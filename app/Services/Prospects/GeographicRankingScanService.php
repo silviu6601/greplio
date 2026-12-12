@@ -161,7 +161,7 @@ class GeographicRankingScanService
             'points' => $observations,
             'competitors' => collect($competitorCells)
                 ->sortByDesc(fn (array $competitor): int => $competitor['top_three_cells'] * 100 + $competitor['top_ten_cells'])
-                ->take(8)
+                ->take(20)
                 ->values()
                 ->all(),
             'cost_usd' => round($actualCost, 6),

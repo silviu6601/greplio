@@ -311,3 +311,9 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - Obsolete Greplio product/operations documents were removed from the active
   tree; they remain in Git history and the encrypted backup.
 - Never archive `.env` files, database dumps, credentials or customer data.
+
+## Final audit intelligence validation (2026-12-12)
+
+Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not a fresh full audit. Final report `1f707d22-19c9-4595-a30e-973afe959f96`
+(native PDF, 20 pages). Evidence is in `silviu6601/dentalpostify-evidence` under `final-audit-validation-2026-12-12/`; start with `README.md`
+(it records the `en` scan-language defect and the repeated keyword research spend). Visual acceptance awaits independent review.

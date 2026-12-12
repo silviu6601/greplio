@@ -38,6 +38,7 @@ use App\Services\ProfileOptimization\ProfileChangeValidator;
 use App\Services\ProfileOptimization\ProfileExecutionAuthorizationService;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\Prospects\GeographicRankingScanService;
+use App\Services\Prospects\KeywordIntelligenceService;
 use App\Services\Prospects\MapsUrlParser;
 use App\Services\Prospects\ProspectBudgetService;
 use App\Services\Prospects\ProspectIntelligenceException;
@@ -736,6 +737,48 @@ class ProspectIntelligenceTest extends FeatureTest
         $this->assertNull($report->competitor_comparison);
         $this->assertModelMissing($draft);
         $this->assertDatabaseCount('prospect_contacts', 0);
+    }
+
+    public function test_selected_evidence_refresh_scans_only_the_top_term_and_keeps_history(): void
+    {
+        $this->travelTo(now());
+        config()->set('profile_audit.internal_benchmark.enabled', true);
+        config()->set('profile_audit.internal_benchmark.authorized_total_usd', 5.00);
+        config()->set('profile_audit.internal_benchmark.daily_limit_usd', 5.00);
+        $source = $this->completedReport();
+        $source->forceFill([
+            'business_snapshot' => [...$source->business_snapshot, 'business_name' => 'Example Dental', 'place_id' => 'place-report', 'address' => '100 Main St, Chicago, IL 60601', 'location' => ['latitude' => 41.8, 'longitude' => -87.6]],
+            'search_visibility' => ['queries' => [], 'geographic' => [['keyword' => 'old term', 'points' => []]]],
+        ])->save();
+
+        $this->mock(DataForSeoClient::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('googleReviewsLive')->once()->andReturn([
+                'items' => [['title' => 'Example Dental', 'items' => [['review_text' => 'Long wait.', 'rating' => ['value' => 2], 'timestamp' => '2026-10-01 10:00:00 +00:00']]]],
+                'cost_usd' => 0.00375,
+                'task_id' => 'task-1',
+            ]);
+        });
+        $this->mock(KeywordIntelligenceService::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('buildPortfolio')->once()->andReturn([
+                'status' => 'available',
+                'keywords' => [],
+                'geo_tracking_candidates' => [['keyword' => 'dentist chicago'], ['keyword' => 'second term']],
+                'research' => ['provider_cost_usd' => 0.12],
+            ]);
+        });
+        $this->mock(GeographicRankingScanService::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('scan')->once()->withArgs(fn (string $keyword): bool => $keyword === 'dentist chicago')
+                ->andReturn(['keyword' => 'dentist chicago', 'points' => [], 'competitors' => [], 'cost_usd' => 0.098]);
+        });
+
+        $report = app(ProspectReportService::class)->refreshSelectedEvidence($source);
+
+        $this->assertNotSame($source->uuid, $report->uuid);
+        $this->assertSame('dentist chicago', data_get($report->search_visibility, 'geographic.0.keyword'));
+        $this->assertSame('old term', data_get($report->search_visibility, 'historical_geographic.0.keyword'));
+        $this->assertSame(1, data_get($report->business_snapshot, 'reviews_activity.sampled_count'));
+        $this->assertEqualsWithDelta(0.22175, (float) $report->actual_provider_cost_usd, 0.0001);
+        $this->assertSame('old term', data_get($source->fresh()->search_visibility, 'geographic.0.keyword'));
     }
 
     private function searchWithCandidate(array $candidate): ProspectSearch

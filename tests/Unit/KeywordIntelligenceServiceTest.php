@@ -24,6 +24,7 @@ class KeywordIntelligenceServiceTest extends TestCase
         parent::setUp();
 
         config()->set('services.prospect_intelligence.keyword_cache_enabled', false);
+        config()->set('services.prospect_intelligence.keyword_local_candidates', false);
     }
 
     public function test_portfolio_seeds_include_verified_additional_categories_and_category_in_locality(): void

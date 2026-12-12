@@ -47,6 +47,7 @@ class ProspectReportService
         private readonly BudgetGuard $aiBudgets,
         private readonly PreparedWorkService $preparedWork,
         private readonly PublicActivityService $publicActivity,
+        private readonly ReviewThemeService $reviewThemes,
     ) {}
 
     public function queue(
@@ -376,6 +377,13 @@ class ProspectReportService
             $report->save();
 
             $business = (array) $source->business_snapshot;
+            $sample = (array) data_get($business, 'reviews_activity.sample', []);
+
+            if ($sample !== [] && data_get($business, 'reviews_activity.themes.status') !== 'available') {
+                $business['reviews_activity']['themes'] = $this->reviewThemes->analyze($sample, (string) ($business['category'] ?? ''));
+                $report->business_snapshot = $business;
+            }
+
             $searchDemand = (array) $source->search_demand;
             $visibility = (array) $source->search_visibility;
             $language = (string) ($searchDemand['language'] ?? data_get($source->source_metadata, 'language', 'en'));
@@ -428,6 +436,107 @@ class ProspectReportService
         } finally {
             $this->internalValidation = false;
         }
+    }
+
+    /**
+     * Refresh only selected public evidence on a retained report: keyword
+     * research, one geographic scan of the selected term and the review texts.
+     * Everything else keeps its original observation. The source is untouched;
+     * the result is a new report row built by the normal replay stages.
+     * A prior refresh may be passed to reuse its paid scan and finished review
+     * task, so a corrected rerun does not buy them again.
+     */
+    public function refreshSelectedEvidence(ProspectReport $source, ?ProspectReport $reuse = null): ProspectReport
+    {
+        $started = microtime(true);
+        $business = (array) $source->business_snapshot;
+        $demand = (array) $source->search_demand;
+        $visibility = (array) $source->search_visibility;
+        $locationName = $this->locationName($business, $source);
+        $context = $this->searchIntelligence->resolveContext(null, null, $locationName, (string) ($business['address'] ?? ''));
+        // The report's own market wins over re-guessing it from the address.
+        $context['country'] = (string) ($demand['country'] ?? $context['country']);
+        $context['language'] = (string) ($demand['language'] ?? $context['language']);
+        $reference = 'evidence-refresh:'.$source->uuid.':'.now()->timestamp;
+        $durations = [];
+        $cost = ['keywords' => 0.0, 'geo_scan' => 0.0, 'reviews' => 0.0];
+
+        $mark = microtime(true);
+        $reviews = $this->fetchReviews(
+            $locationName,
+            filled($business['place_id'] ?? null) ? (string) $business['place_id'] : null,
+            filled($business['cid'] ?? null) ? (string) $business['cid'] : null,
+            (string) $context['language'],
+            $reference.':reviews',
+            $cost['reviews'],
+            true,
+            data_get($reuse?->business_snapshot, 'reviews_activity.retrieval.task_id'),
+        );
+        $durations['reviews'] = round(microtime(true) - $mark, 1);
+
+        if (! ($reviews['observed'] ?? false)) {
+            throw new ProspectIntelligenceException('review_retrieval_empty', 'No review rows were returned: '.implode(' ', (array) ($reviews['limitations'] ?? [])).' Task: '.data_get($reviews, 'retrieval.task_id', 'none'));
+        }
+
+        $reviews['themes'] = $this->reviewThemes->analyze((array) ($reviews['sample'] ?? []), (string) ($business['category'] ?? ''));
+        $business['reviews_activity'] = $reviews;
+
+        $mark = microtime(true);
+        $research = $this->searchDemandResearch(
+            $business,
+            $locationName,
+            $context['country'],
+            $context['language'],
+            $reference.':demand',
+            true,
+            (array) data_get($source->search_intelligence, 'candidates', []),
+        );
+        $durations['keywords'] = round(microtime(true) - $mark, 1);
+        $cost['keywords'] = (float) data_get($research, 'research.provider_cost_usd', 0);
+
+        if (($research['geo_tracking_candidates'] ?? []) === []) {
+            throw new ProspectIntelligenceException('keyword_selection_empty', 'The fresh research selected no tracking keyword: '.implode(' ', (array) ($research['limitations'] ?? [])));
+        }
+
+        // Exactly one scan: the single top-priority term.
+        $keyword = (string) $research['geo_tracking_candidates'][0]['keyword'];
+        $mark = microtime(true);
+        $paidScan = data_get($reuse?->search_visibility, 'geographic.0');
+
+        // A paid scan is kept only while the research still accepts its term.
+        if ($paidScan !== null && ! collect((array) ($research['acquisition_keywords'] ?? []))->contains('keyword', $paidScan['keyword'] ?? null)) {
+            throw new ProspectIntelligenceException('keyword_changed', "The paid scan term is no longer accepted; the selected term is now \"{$keyword}\".");
+        }
+
+        $scanned = $paidScan !== null
+            ? ['geographic' => [$paidScan]]
+            : $this->addGeographicVisibility($business, [], [$keyword], (string) $context['language'], $reference.':geo', true, $cost['geo_scan']);
+        $durations['geo_scan'] = round(microtime(true) - $mark, 1);
+
+        $visibility['historical_geographic'] = (array) ($visibility['geographic'] ?? []);
+        $visibility['geographic'] = (array) ($scanned['geographic'] ?? []);
+
+        // Unsaved overlay; the stored source row is never written.
+        $refreshed = clone $source;
+        $refreshed->forceFill(['business_snapshot' => $business, 'search_demand' => $research, 'search_visibility' => $visibility]);
+        $report = $this->replayIntelligence($refreshed);
+        $report->forceFill([
+            'actual_provider_cost_usd' => round(array_sum($cost), 6),
+            'cost_basis' => 'selected_evidence_refresh',
+            'source_metadata' => [...(array) $report->source_metadata, 'evidence_refresh' => [
+                'refreshed' => ['keyword_research', 'geographic_scan', 'review_texts'],
+                'retained_from' => $source->observed_at?->toIso8601String(),
+                'provider_cost_usd' => $cost,
+                'earlier_attempt' => $reuse === null ? null : [
+                    'report_uuid' => $reuse->uuid,
+                    'provider_cost_usd' => data_get($reuse->source_metadata, 'evidence_refresh.provider_cost_usd'),
+                    'duration_seconds' => data_get($reuse->source_metadata, 'evidence_refresh.duration_seconds'),
+                ],
+                'duration_seconds' => [...$durations, 'total' => round(microtime(true) - $started, 1)],
+            ]],
+        ])->save();
+
+        return $report->refresh();
     }
 
     public function buildInternalValidation(ProspectReport $report): ProspectReport
@@ -552,20 +661,45 @@ class ProspectReportService
         string $reference,
         float &$providerCost,
         bool $internalValidation,
+        ?string $finishedTaskId = null,
     ): array {
         if ($placeId === null && $cid === null) {
             return $this->unavailableActivity('No exact public identifier was available for review activity.');
         }
 
-        $estimate = (float) config('services.prospect_intelligence.estimated_reviews_cost_usd', 0.00075);
+        $depth = (int) config('services.prospect_intelligence.review_depth', 50);
+        // The provider bills each started block of ten reviews.
+        $estimate = (float) config('services.prospect_intelligence.estimated_reviews_cost_usd', 0.00075) * max(1, (int) ceil($depth / 10));
 
         try {
-            $this->budgets->reserve($estimate, $reference, internalValidation: $internalValidation);
-            $response = $this->client->googleReviewsLive($locationName, $placeId, $cid, $language);
-            $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate);
-            $providerCost += (float) ($response['cost_usd'] ?? $estimate);
+            if ($finishedTaskId !== null) {
+                $response = $this->client->googleReviewsTaskResult($finishedTaskId);
+            } else {
+                $this->budgets->reserve($estimate, $reference, internalValidation: $internalValidation);
+                $response = $this->client->googleReviewsLive($locationName, $placeId, $cid, $language, $depth);
+                $this->budgets->settle($reference, $response['cost_usd'] ?? $estimate);
+                $providerCost += (float) ($response['cost_usd'] ?? $estimate);
+            }
 
-            return $this->publicActivity->reviews($this->flattenActivityItems((array) ($response['items'] ?? [])));
+            $wrapper = (array) (($response['items'] ?? [])[0] ?? []);
+
+            return [
+                ...$this->publicActivity->reviews($this->flattenActivityItems((array) ($response['items'] ?? []))),
+                'retrieval' => [
+                    'requested_depth' => $depth,
+                    'sort_by' => 'newest',
+                    'language' => $language,
+                    'location_name' => $locationName,
+                    'requested_place_id' => $placeId,
+                    'listing_title' => $wrapper['title'] ?? null,
+                    'listing_place_id' => $wrapper['place_id'] ?? null,
+                    'listing_cid' => $wrapper['cid'] ?? null,
+                    'listing_reviews_count' => $wrapper['reviews_count'] ?? null,
+                    'cost_usd' => $response['cost_usd'] ?? null,
+                    'task_id' => $response['task_id'] ?? null,
+                    'retrieved_at' => now()->toIso8601String(),
+                ],
+            ];
         } catch (Throwable $exception) {
             $this->settleQuietly($reference);
 
@@ -1317,8 +1451,8 @@ class ProspectReportService
         bool $internalValidation = false,
         array $aiGeneratedQueries = [],
     ): array {
-        $estimate = (float) config('services.prospect_intelligence.estimated_keywords_cost_usd', 0.012)
-            + (float) config('services.prospect_intelligence.estimated_ads_volume_cost_usd', 0.01);
+        $estimate = (float) config('services.prospect_intelligence.estimated_keywords_cost_usd', 0.05)
+            + (float) config('services.prospect_intelligence.estimated_ads_volume_cost_usd', 0.09);
 
         try {
             $this->budgets->reserve($estimate, $reference, internalValidation: $internalValidation);
@@ -1326,8 +1460,10 @@ class ProspectReportService
             return $this->unavailableSearchDemand('Keyword demand was not authorized: '.mb_substr($exception->getMessage(), 0, 180));
         }
 
+        $portfolio = null;
+
         try {
-            return $this->keywordIntelligence->buildPortfolio(
+            return $portfolio = $this->keywordIntelligence->buildPortfolio(
                 $business,
                 $locality,
                 $country,
@@ -1336,7 +1472,8 @@ class ProspectReportService
                 $aiGeneratedQueries,
             );
         } finally {
-            $this->budgets->settle($reference, null);
+            $actual = data_get($portfolio, 'research.provider_cost_usd');
+            $this->budgets->settle($reference, is_numeric($actual) ? (float) $actual : null);
         }
     }
 

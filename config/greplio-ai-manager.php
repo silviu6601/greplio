@@ -130,7 +130,7 @@ return [
         ],
         [
             'id' => 'automatic_review_replies',
-            'title' => 'Automatic review replies',
+            'title' => 'AI-prepared review replies',
             'what' => 'Prepares personal replies in your customers\' languages.',
             'why' => 'Show customers that their feedback matters.',
             'status' => 'coming_soon',

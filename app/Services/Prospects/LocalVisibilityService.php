@@ -90,7 +90,7 @@ class LocalVisibilityService
             );
         $visibilityPercent = count($valid) === 0
             ? null
-            : (int) round(($topThree / count($valid)) * 100);
+            : $this->percent($topThree, count($valid));
 
         return [
             'metric' => 'local_visibility',
@@ -117,5 +117,15 @@ class LocalVisibilityService
     public function computeForReport(ProspectReport $report): array
     {
         return $this->compute((array) $report->search_visibility);
+    }
+
+    /**
+     * Small shares keep one decimal so 1 of 147 reads 0.7%, not 1%.
+     */
+    private function percent(int $part, int $whole): int|float
+    {
+        $percent = ($part / $whole) * 100;
+
+        return $percent > 0 && $percent < 10 && round($percent, 1) !== round($percent) ? round($percent, 1) : (int) round($percent);
     }
 }

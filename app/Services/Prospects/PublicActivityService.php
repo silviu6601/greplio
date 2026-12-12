@@ -57,6 +57,13 @@ class PublicActivityService
                 'owner_reply' => $row['owner_reply'],
                 'has_owner_reply' => $row['has_owner_reply'],
             ])->values()->all(),
+            // Every retrieved text, without reviewer identity, for theme analysis.
+            'sample' => $rows->map(fn (array $row): array => [
+                'rating' => $row['rating'],
+                'text' => $row['text'],
+                'date' => $row['timestamp']?->toDateString(),
+                'has_owner_reply' => $row['has_owner_reply'],
+            ])->values()->all(),
             'limitations' => [
                 'These are sampled recent reviews, not the complete review history or the official total review count.',
                 'A missing owner reply does not mean the business never replies; it only means no reply was observed on the sampled review.',
@@ -101,7 +108,8 @@ class PublicActivityService
      */
     private function normalizeReview(array $item): ?array
     {
-        $text = trim((string) ($item['review_text'] ?? ''));
+        // The customer's own words; the provider also returns a translation.
+        $text = trim((string) (($item['original_review_text'] ?? null) ?: ($item['review_text'] ?? '')));
 
         $rating = data_get($item, 'rating.value', $item['rating'] ?? null);
         $timestamp = $this->parseDate($item['timestamp'] ?? null);
@@ -119,7 +127,7 @@ class PublicActivityService
             $ownerTimestamp = null;
         }
 
-        $ownerReply = trim((string) ($item['owner_answer'] ?? ''));
+        $ownerReply = trim((string) (($item['original_owner_answer'] ?? null) ?: ($item['owner_answer'] ?? '')));
 
         return [
             'rating' => is_numeric($rating) ? (int) $rating : null,

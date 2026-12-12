@@ -51,6 +51,38 @@ class PreparedWorkReadiness
     }
 
     /**
+     * Public data shows what was not found; it cannot confirm that a private
+     * profile field is empty.
+     */
+    public function evidenceWording(string $text, bool $connected = false): string
+    {
+        if ($connected) {
+            return $text;
+        }
+
+        $text = (string) preg_replace('/\s*\((both )?explicitly (empty|unset)\)/iu', ' (not found in public data)', $text);
+        $text = (string) preg_replace('/\b(is|are) (explicitly )?(empty|unset)( in (this|the) public snapshot| in the public snapshot)?/iu', '$1 not shown in public data', $text);
+
+        return str_replace(' despite being an expected field', ', although customers expect this', $text);
+    }
+
+    /**
+     * Drops summary sentences that claim a draft exists when none does.
+     *
+     * @param  array<string, mixed>  $preparedWork
+     */
+    public function summary(string $summary, array $preparedWork, bool $connected = false): string
+    {
+        $sentences = preg_split('/(?<=[.!?])\s+/u', $summary) ?: [];
+
+        if (trim((string) data_get($preparedWork, 'description.text', '')) === '') {
+            $sentences = array_filter($sentences, fn (string $sentence): bool => preg_match('/(prepared|drafted|ready)\b.*\bdescription|description\b.*\b(prepared|drafted|ready)/iu', $sentence) !== 1);
+        }
+
+        return $this->evidenceWording(implode(' ', $sentences), $connected);
+    }
+
+    /**
      * @param  array<int, array<string, mixed>>  $opportunities
      * @param  array<string, mixed>  $preparedWork
      * @return array<int, array<string, mixed>>
@@ -72,10 +104,17 @@ class PreparedWorkReadiness
                 'reviews' => $states['review_invitation']['state'] === 'awaiting_review_link'
                     ? 'A neutral review invitation is prepared below. It is waiting for your verified Google review link, and you send it yourself because automatic sending is not available yet.'
                     : 'Greplio can prepare a neutral review invitation once your profile is connected.',
+                'visibility' => 'I measured this once for this report. Ongoing monitoring is not running yet.',
                 default => self::APPLY_NOTE,
             };
 
             $opportunity['greplio_can_help'] = $help;
+
+            foreach (['observed', 'comparison'] as $key) {
+                if (is_string($opportunity[$key] ?? null)) {
+                    $opportunity[$key] = $this->evidenceWording($opportunity[$key]);
+                }
+            }
 
             if ($topic !== 'other') {
                 // The deterministic help text above already states what exists.
@@ -84,7 +123,22 @@ class PreparedWorkReadiness
 
             if ($topic === 'description' && $states['description']['state'] === 'information_needed') {
                 $opportunity['requires_confirmation'] = true;
+                // No draft exists, so no proposed value is shown as one.
+                $opportunity['prepared_value'] = null;
             }
+
+            // "Prepared" is claimed only when a draft or list really exists.
+            $exists = match ($topic) {
+                'description' => $states['description']['state'] === 'ready_for_approval',
+                'photos' => $states['photo_shot_list']['state'] === 'ready_for_owner',
+                default => false,
+            };
+            $opportunity['badge'] = match (true) {
+                (bool) ($opportunity['requires_confirmation'] ?? false) => 'Needs your input',
+                $exists => 'Prepared by Greplio',
+                $topic === 'visibility' => 'Measured once',
+                default => 'Recommendation',
+            };
 
             return $opportunity;
         }, $opportunities);
@@ -121,6 +175,48 @@ class PreparedWorkReadiness
 
             return $week;
         }, $plan);
+    }
+
+    /**
+     * The 30-day plan for a public audit, composed only from the prepared work,
+     * the open questions and what Greplio can actually do without a connected
+     * profile. AI wording is not used, so no draft or monitoring is claimed
+     * that does not exist.
+     *
+     * @param  array<string, mixed>  $preparedWork
+     * @param  array<int, string>  $questionTopics
+     * @return array<int, array{week: int, title: string, detail: string, owner: string, benefit: string, requires: string}>
+     */
+    public function publicPlan(array $preparedWork, array $questionTopics, int $unansweredReviews = 0): array
+    {
+        $states = $this->artifactStates($preparedWork);
+        $week = fn (int $number, string $title, array $detail, string $owner, string $benefit, string $requires): array => [
+            'week' => $number, 'title' => $title, 'detail' => implode(' ', array_filter($detail)), 'owner' => $owner, 'benefit' => $benefit, 'requires' => $requires,
+        ];
+
+        return [
+            $week(1, 'Confirm the facts', [
+                $questionTopics === []
+                    ? 'Check that the details in this report are still correct.'
+                    : 'Answer the questions under “What I need from you”: '.mb_strtolower(implode(', ', $questionTopics)).'.',
+            ], 'You', 'Customers and Google get only facts you have confirmed.', 'Your answers.'),
+            $week(2, 'Approve and publish your details', [
+                $states['description']['state'] === 'ready_for_approval'
+                    ? 'Review the description draft I prepared.'
+                    : 'From your answers, I prepare a description draft for your approval.',
+                in_array('Opening hours', $questionTopics, true) ? 'I also set out your confirmed opening hours exactly as they should appear.' : null,
+                'You publish the approved details on Google; automatic publishing is not available yet.',
+            ], 'Greplio prepares, you approve and publish', 'Complete details help customers decide to visit.', 'Your approval of the wording.'),
+            $week(3, 'Photos and honest reviews', [
+                $states['photo_shot_list']['state'] === 'ready_for_owner' ? 'Take the photos on the prepared shot list that apply to you and add them to your Google profile yourself.' : null,
+                $states['review_invitation']['state'] === 'awaiting_review_link' ? 'Add your Google review link to the prepared invitation and send it to every eligible customer, whatever their visit was like.' : null,
+                $unansweredReviews > 0 ? 'Reply to reviews that have no owner reply, newest first.' : null,
+            ], 'You', 'Recent photos and answered reviews help customers judge what to expect.', 'Your photos, review link and replies.'),
+            $week(4, 'Check what changed', [
+                'Connect your Google profile if you want me to check your changes against it. Ongoing monitoring is not running yet, so a new audit is the way to compare results.',
+                'No ranking or revenue result is promised.',
+            ], 'You, with Greplio', 'You see whether the published details match what you approved.', 'A connected profile or a new audit.'),
+        ];
     }
 
     /**
@@ -167,6 +263,7 @@ class PreparedWorkReadiness
             str_contains($title, 'hour') => 'hours',
             str_contains($title, 'photo') => 'photos',
             str_contains($title, 'review') => 'reviews',
+            str_contains($title, 'visibility') => 'visibility',
             default => 'other',
         };
     }

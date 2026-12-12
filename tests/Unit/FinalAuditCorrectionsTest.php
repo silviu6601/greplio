@@ -85,9 +85,9 @@ class FinalAuditCorrectionsTest extends TestCase
         $this->assertStringNotContainsString('has_wheelchair', (string) $encoded);
 
         $byField = array_column($findings['checklist'], null, 'field');
-        $this->assertSame('confirmed_empty', $byField['Business description']['state']);
-        $this->assertSame('owner_confirmation_required', $byField['Opening hours']['state']);
-        $this->assertSame('unsupported', $byField['Products']['state']);
+        $this->assertSame('not_found', $byField['Business description']['state']);
+        $this->assertSame('Confirm your actual schedule', $byField['Opening hours']['owner_action']);
+        $this->assertSame('not_visible', $byField['Products']['state']);
         $this->assertStringContainsString('Wheelchair', (string) $byField['Accessibility']['value']);
     }
 
@@ -163,5 +163,19 @@ class FinalAuditCorrectionsTest extends TestCase
     {
         $this->assertStringNotContainsString('Tech Stack', (string) file_get_contents(resource_path('views/components/layouts/app/navigation-links.blade.php')));
         $this->assertLessThan(8000, filesize(public_path('images/logo-light.png')), 'Logo must be the Greplio wordmark, not the template logo.');
+    }
+
+    public function test_public_plan_claims_only_existing_work_and_capabilities(): void
+    {
+        $readiness = app(PreparedWorkReadiness::class);
+        $plan = $readiness->publicPlan(['photo_shot_list' => ['Exterior'], 'review_invitation' => ['text' => 'Thank you']], ['Opening hours', 'Phone number'], 41);
+        $text = implode(' ', array_column($plan, 'detail'));
+
+        $this->assertCount(4, $plan);
+        $this->assertStringNotContainsString('draft I prepared', $text);
+        $this->assertStringContainsString('monitoring is not running yet', $text);
+        $this->assertStringContainsString('every eligible customer', $text);
+        $this->assertSame('Opening hours are not shown in public data.', $readiness->evidenceWording('Opening hours are empty in the public snapshot.'));
+        $this->assertSame('The description is empty.', $readiness->evidenceWording('The description is empty.', true));
     }
 }

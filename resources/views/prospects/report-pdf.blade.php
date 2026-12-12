@@ -22,6 +22,7 @@
         .section { margin-bottom: 2px; }
         .section h2 { page-break-after: avoid; }
         .keep-together { page-break-inside: avoid; }
+        tr { page-break-inside: avoid; }
         .header-meta { color: #334155; font-size: 10px; margin-top: 2px; }
         .info-table td:first-child { color: #334155; width: 28%; font-weight: 600; }
         .info-table td:last-child { color: #0f172a; }
@@ -111,7 +112,7 @@
     <div class="section keep-together">
         <h2>{{ $t("Your Google Business health") }}</h2>
         @if ($score !== null)
-            <p style="font-size: 26px; font-weight: 700; color: {{ $pdfBand[0] }}; margin: 4px 0;">{{ $score }}<span style="font-size: 12px; color: #475569;"> / 100</span> <span style="font-size: 13px;">{{ $readiness['label'] }} · {{ $pdfBand[1] }}</span></p>
+            <p style="font-size: 26px; font-weight: 700; color: {{ $pdfBand[0] }}; margin: 4px 0;">{{ $score }}<span style="font-size: 12px; color: #475569;"> / 100</span> <span style="font-size: 13px;">{{ $readiness['label'] }}</span></p>
             <p>{{ $t("This is Greplio’s profile health score. It combines how complete and useful your Google profile is with your reputation. It is not an official Google score and it does not predict rankings.") }} {{ $readiness['explanation'] }} {{ $t("Evidence coverage") }}: {{ $pdfCoverage }}%.</p>
         @else
             <p>{{ $t("I do not have enough verified information for a reliable health score yet, so I am not showing a number.") }} {{ $t("Evidence coverage") }}: {{ $pdfCoverage }}%.</p>
@@ -250,7 +251,7 @@
             <div class="vis-box" style="border-left-color: {{ $lvHex }};">
                 <strong style="color: {{ $lvHex }};">{{ $t("Local visibility:") }} <span class="vis-score">{{ $lvScore }}%</span></strong>
                 <p>{{ $localVisibility['top_three_observations'] }} {{ $t("of") }} {{ $localVisibility['valid_observations'] }} {{ $t("valid sampled searches showed this business in positions 1–3.") }}</p>
-                <p class="muted">{{ $t("Average rank:") }} {{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }} {{ $t("· Best rank:") }} {{ $localVisibility['best_position'] ?? '—' }} {{ $t("· Top 10:") }} {{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }}</p>
+                <p class="muted">{{ $t("Average position where found:") }} {{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }} {{ $t("· Best rank:") }} {{ $localVisibility['best_position'] ?? '—' }} {{ $t("· Top 10:") }} {{ $localVisibility['top_ten_observations'] }}/{{ $localVisibility['valid_observations'] }}</p>
             </div>
         @else
             <div class="vis-box" style="border-left-color: #64748b;">
@@ -262,6 +263,10 @@
 
     <div class="section">
         <h2>{{ $t("Geographic rankings") }}</h2>
+        @foreach ($presentation['earlier_scans'] as $scan)
+            @if ($loop->first)<p class="muted">{{ $t("Earlier measurements of other searches, not combined with the current one:") }}</p>@endif
+            <p class="muted">{{ $scan['keyword'] }} ({{ $scan['measured_on'] }}): {{ $t("found at") }} {{ $scan['found'] }}/{{ $scan['valid'] }}, {{ $t("top three at") }} {{ $scan['top_three'] }}</p>
+        @endforeach
         @if (filled(data_get($report->search_visibility, 'queries')))
             @foreach (data_get($report->search_visibility, 'queries') as $query)
                 <p><strong>{{ $query['query'] }}</strong> — {{ ($query['status'] ?? null) === 'provider_failure' ? 'Not available right now' : (is_numeric($query['position'] ?? null) ? 'Position '.$query['position'] : 'Not observed in sampled results') }}</p>
@@ -375,12 +380,15 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
 
     <div class="section">
         <h2>{{ $t("Complete profile analysis") }}</h2>
-        <p class="muted">{{ $t("Every part of your Google profile, with what I could and could not see. Nothing here is guessed.") }}</p>
+        <p class="muted">{{ $t("Every part of your Google profile: what I could see, and what I need from you. Nothing here is guessed.") }}</p>
         <table class="info-table">
             @foreach ($profileFindings['checklist'] as $row)
-                <tr><td>{{ $t($row['field']) }}</td><td>{{ $row['value'] ?? '—' }}</td><td><strong>{{ $t($row['label']) }}</strong></td></tr>
+                <tr style="page-break-inside: avoid;"><td>{{ $t($row['field']) }}</td><td>{{ $row['value'] ?? '—' }}@if ($row['owner_action'])<br><span class="muted">{{ $t("Your part") }}: {{ $t($row['owner_action']) }}</span>@endif</td><td><strong>{{ $t($row['label']) }}</strong></td></tr>
             @endforeach
         </table>
+        @foreach ($profileFindings['checklist_legend'] as $item)
+            <p class="muted"><strong>{{ $t($item['label']) }}</strong>: {{ $t($item['meaning']) }}</p>
+        @endforeach
     </div>
 
     <div class="section">
@@ -418,6 +426,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
             <p>{{ $t("Public rating and review information was not available.") }}</p>
         @endif
         @if ($reputation['distribution'] !== [])
+            <div class="keep-together">
             <h3>{{ $t("Rating distribution") }}</h3>
             <table>
                 @foreach ($reputation['distribution'] as $row)
@@ -425,8 +434,26 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 @endforeach
             </table>
             <p>{{ $reputation['positive_percent'] }}% {{ $t("of the") }} {{ $reputation['distribution_total'] }} {{ $t("ratings are 4 or 5 stars and") }} {{ $reputation['critical_percent'] }}% {{ $t("are 1 or 2 stars. This comes from the rating breakdown Google shows publicly.") }}</p>
+            </div>
         @endif
-        @if ($reviewsActivity['observed'])
+        @if ($reviewsActivity['insights'])
+            <h3>{{ $t("What customers say") }}</h3>
+            <p class="muted">{{ $reviewsActivity['insights']['basis'] }}</p>
+            <p><strong>{{ $reviewsActivity['insights']['replies'] }}</strong> {{ $reviewsActivity['insights']['recent'] }}</p>
+            @foreach (['positive' => 'What customers praise', 'complaints' => 'What customers criticise'] as $key => $title)
+                @if ($reviewsActivity['insights'][$key] !== [])
+                    <h3>{{ $t($title) }}</h3>
+                    @foreach ($reviewsActivity['insights'][$key] as $theme)
+                        <p style="page-break-inside: avoid;"><strong>{{ $theme['theme'] }}</strong> — {{ $theme['mentions'] === 1 ? $t('1 review (single mention)') : $theme['mentions'].' '.$t('reviews') }}@if ($theme['last_mentioned']), {{ $t("last mentioned") }} {{ $theme['last_mentioned'] }}@endif
+                            @if ($theme['excerpt'])<br><span class="muted">“{{ $theme['excerpt'] }}” ({{ $theme['excerpt_english'] }})</span>@endif</p>
+                    @endforeach
+                @endif
+            @endforeach
+            @if ($reviewsActivity['insights']['recommendations'] !== [])
+                <h3>{{ $t("What I recommend") }}</h3>
+                <ul>@foreach ($reviewsActivity['insights']['recommendations'] as $recommendation)<li>{{ $recommendation['action'] }}</li>@endforeach</ul>
+            @endif
+        @elseif ($reviewsActivity['observed'])
             <h3>{{ $t("Recent review activity") }}</h3>
             <p>{{ $t("Sampled recent reviews:") }} <strong>{{ $reviewsActivity['sampled_count'] }}</strong> {{ $t("· Latest observed review:") }} {{ $reviewsActivity['latest_review_age_days'] === null ? '—' : $reviewsActivity['latest_review_age_days'].' days ago' }} {{ $t("· Observed owner replies:") }} {{ $reviewsActivity['observed_owner_replies'] }} {{ $t("of") }} {{ $reviewsActivity['sampled_count'] }}</p>
             @foreach ($reviewsActivity['recent'] as $recentReview)
@@ -504,7 +531,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         <h2>{{ $t("Key recommendations") }}</h2>
         @forelse ($sortedOpportunities as $index => $opportunity)
             <div class="recommendation">
-                <h3>{{ $index + 1 }}. {{ $t($opportunity['title']) }} <span class="badge {{ ($opportunity['requires_confirmation'] ?? false) ? 'needs' : 'ready' }}">{{ ($opportunity['requires_confirmation'] ?? false) ? 'Needs your input' : 'Prepared by Greplio' }}</span></h3>
+                <h3>{{ $index + 1 }}. {{ $t($opportunity['title']) }} <span class="badge {{ ($opportunity['requires_confirmation'] ?? false) ? 'needs' : 'ready' }}">{{ $t($opportunity['badge']) }}</span></h3>
                 <p><strong>{{ $t("What I found:") }}</strong> {{ $t($opportunity['observed']) }}</p>
                 <p><strong>{{ $t("Why it matters:") }}</strong> {{ $t($opportunity['why_it_matters']) }}</p>
                 @if (filled($opportunity['improvement'] ?? null) && ($opportunity['improvement'] ?? null) !== 'Confirmation needed before any change is prepared.')

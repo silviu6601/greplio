@@ -151,9 +151,14 @@
                     </div>
                 </div>
                 <div class="min-w-0">
-                    <p class="text-xl font-semibold {{ $bandStyle[0] }}">{{ $readiness['label'] }} <span class="text-base font-medium text-slate-700">· {{ $bandStyle[3] }}</span></p>
+                    <p class="text-xl font-semibold {{ $bandStyle[0] }}">{{ $readiness['label'] }}</p>
                     <p class="mt-1 text-base leading-6 text-slate-800">{{ $t("This is Greplio’s profile health score. It combines how complete and useful your Google profile is with your reputation. It is not an official Google score and it does not predict rankings.") }}</p>
                     <p class="mt-1 text-base leading-6 text-slate-700">{{ $readiness['explanation'] }} {{ $t("Evidence coverage") }}: {{ $coveragePct }}%.</p>
+                    <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-base text-slate-800">
+                        @foreach ($readiness['components'] as $component)
+                            <li>{{ $component['label'] }}: <strong>{{ $component['score'] === null ? $t('not observed') : $component['score'].'%' }}</strong></li>
+                        @endforeach
+                    </ul>
                 </div>
             @else
                 <p class="rounded-lg bg-slate-100 px-4 py-3 text-base font-medium text-slate-800">{{ $t("I do not have enough verified information for a reliable health score yet, so I am not showing a number.") }} {{ $t("Evidence coverage") }}: {{ $coveragePct }}%.</p>
@@ -359,7 +364,7 @@
                     <p class="text-base leading-7 text-slate-800">{{ $localVisibility['top_three_observations'] }} {{ $t("of") }} {{ $localVisibility['valid_observations'] }} {{ $t("valid sampled searches showed this business in positions 1–3.") }}</p>
                     <dl class="mt-4 grid gap-3 sm:grid-cols-3">
                         <div class="rounded-xl border border-slate-200 p-3">
-                            <dt class="text-sm text-slate-600">{{ $t("Average rank") }}</dt>
+                            <dt class="text-sm text-slate-600">{{ $t("Average position where found") }}</dt>
                             <dd class="mt-1 text-2xl font-semibold text-slate-950">{{ $localVisibility['average_observed_rank'] === null ? '—' : $localVisibility['average_observed_rank'] }}</dd>
                         </div>
                         <div class="rounded-xl border border-slate-200 p-3">
@@ -412,6 +417,15 @@
                 $heatmaps = filled(data_get($legacy, 'points')) ? collect([$legacy]) : collect();
             }
         @endphp
+        @if ($presentation['earlier_scans'] !== [])
+            <h3 class="mt-4 text-lg font-semibold text-slate-950">{{ $t("Earlier measurements of other searches") }}</h3>
+            <p class="mt-1 text-sm text-slate-600">{{ $t("Different search wording, shown for reference only. They are not combined with the current measurement and do not show a ranking change.") }}</p>
+            <ul class="mt-2 space-y-1 text-base text-slate-800">
+                @foreach ($presentation['earlier_scans'] as $scan)
+                    <li>{{ $scan['keyword'] }} ({{ $scan['measured_on'] }}): {{ $t("found at") }} {{ $scan['found'] }}/{{ $scan['valid'] }}, {{ $t("top three at") }} {{ $scan['top_three'] }}</li>
+                @endforeach
+            </ul>
+        @endif
         @if ($heatmaps->isNotEmpty())
             <p class="mt-5 text-sm font-semibold text-slate-700">{{ $t("Geographic visibility heatmaps (sampled, real coordinate observations)") }}</p>
             <div class="mt-3 space-y-5">
@@ -564,16 +578,21 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="profile-findings-heading">
         <h2 id="profile-findings-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($pin) !!}{{ $t("Complete profile analysis") }}</h2>
-        <p class="mt-2 text-base leading-6 text-slate-700">{{ $t("Every part of your Google profile, with what I could and could not see. Nothing here is guessed.") }}</p>
+        <p class="mt-2 text-base leading-6 text-slate-700">{{ $t("Every part of your Google profile: what I could see, and what I need from you. Nothing here is guessed.") }}</p>
         <dl class="mt-4 divide-y divide-slate-100">
             @foreach ($profileFindings['checklist'] as $row)
                 <div class="grid gap-1 py-3 sm:grid-cols-[14rem_1fr_11rem] sm:items-start sm:gap-4">
                     <dt class="font-semibold text-slate-950">{{ $t($row['field']) }}</dt>
-                    <dd class="min-w-0 break-words text-base text-slate-800">{{ $row['value'] ?? '—' }}</dd>
-                    <dd><span class="rounded-full px-2.5 py-1 text-sm font-semibold {{ $row['state'] === 'observed' ? 'bg-emerald-100 text-emerald-800' : (in_array($row['state'], ['confirmed_empty', 'owner_confirmation_required'], true) ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700') }}">{{ $t($row['label']) }}</span></dd>
+                    <dd class="min-w-0 break-words text-base text-slate-800">{{ $row['value'] ?? '—' }}@if ($row['owner_action'])<span class="block text-sm text-slate-600">{{ $t("Your part") }}: {{ $t($row['owner_action']) }}</span>@endif</dd>
+                    <dd><span class="rounded-full px-2.5 py-1 text-sm font-semibold {{ $row['state'] === 'observed' ? 'bg-emerald-100 text-emerald-800' : (in_array($row['state'], ['confirmed_empty', 'not_found'], true) ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700') }}">{{ $t($row['label']) }}</span></dd>
                 </div>
             @endforeach
         </dl>
+        <ul class="mt-4 space-y-1 text-sm text-slate-600">
+            @foreach ($profileFindings['checklist_legend'] as $item)
+                <li><strong>{{ $t($item['label']) }}</strong>: {{ $t($item['meaning']) }}</li>
+            @endforeach
+        </ul>
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="readiness-heading">
@@ -670,7 +689,35 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
             </div>
         @endif
 
-        @if ($reviewsActivity['observed'])
+        @if ($reviewsActivity['insights'])
+            <div class="mt-5 rounded-xl border border-slate-200 p-4">
+                <h3 class="text-lg font-semibold text-slate-950">{{ $t("What customers say") }}</h3>
+                <p class="mt-1 text-sm text-slate-600">{{ $reviewsActivity['insights']['basis'] }}</p>
+                <p class="mt-2 text-base text-slate-800"><strong>{{ $reviewsActivity['insights']['replies'] }}</strong> {{ $reviewsActivity['insights']['recent'] }}</p>
+                @foreach (['positive' => 'What customers praise', 'complaints' => 'What customers criticise'] as $key => $title)
+                    @if ($reviewsActivity['insights'][$key] !== [])
+                        <h4 class="mt-4 font-semibold text-slate-950">{{ $t($title) }}</h4>
+                        <ul class="mt-2 space-y-3">
+                            @foreach ($reviewsActivity['insights'][$key] as $theme)
+                                <li class="text-base leading-6 text-slate-800">
+                                    <span class="font-semibold">{{ $theme['theme'] }}</span>
+                                    <span class="text-sm text-slate-600">— {{ $theme['mentions'] === 1 ? $t('1 review (single mention)') : $theme['mentions'].' '.$t('reviews') }}@if ($theme['last_mentioned']), {{ $t("last mentioned") }} {{ $theme['last_mentioned'] }}@endif</span>
+                                    @if ($theme['excerpt'])<span class="block text-sm text-slate-600">“{{ $theme['excerpt'] }}” ({{ $theme['excerpt_english'] }})</span>@endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                @endforeach
+                @if ($reviewsActivity['insights']['recommendations'] !== [])
+                    <h4 class="mt-4 font-semibold text-slate-950">{{ $t("What I recommend") }}</h4>
+                    <ul class="mt-2 list-disc space-y-1 pl-5 text-base leading-6 text-slate-800">
+                        @foreach ($reviewsActivity['insights']['recommendations'] as $recommendation)
+                            <li>{{ $recommendation['action'] }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        @elseif ($reviewsActivity['observed'])
             <div class="mt-5 rounded-xl border border-slate-200 p-4">
                 <h3 class="text-lg font-semibold text-slate-950">{{ $t("Recent review activity") }}</h3>
                 <dl class="mt-3 grid gap-3 text-sm sm:grid-cols-3">
@@ -783,11 +830,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
             <article class="mt-5 rounded-xl border border-slate-200 p-5">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="rounded-full bg-slate-100 px-2.5 py-1 text-sm font-semibold text-slate-700">#{{ $index + 1 }}</span>
-                    @if ($isConfirmation)
-                        <span class="rounded-full bg-amber-100 px-2.5 py-1 text-sm font-semibold text-amber-800">{{ $t("Needs your input") }}</span>
-                    @else
-                        <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-sm font-semibold text-emerald-800">{{ $t("Prepared by Greplio") }}</span>
-                    @endif
+                    <span class="rounded-full px-2.5 py-1 text-sm font-semibold {{ $isConfirmation ? 'bg-amber-100 text-amber-800' : ($opportunity['badge'] === 'Prepared by Greplio' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700') }}">{{ $t($opportunity['badge']) }}</span>
                 </div>
                 <h3 class="mt-3 text-xl font-semibold text-slate-950">{{ $t($opportunity['title']) }}</h3>
                 <dl class="mt-4 space-y-3 text-base leading-6 text-slate-800">

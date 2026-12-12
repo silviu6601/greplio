@@ -607,7 +607,8 @@ class SearchIntelligenceService
     {
         $address = mb_strtolower(Str::ascii(trim($address)));
         $country = match (true) {
-            (bool) preg_match('/\bromania\b|,\s*ro\s*$/', $address) => 'Romania',
+            // Romanian street wording identifies addresses that omit the country.
+            (bool) preg_match('/\bromania\b|,\s*ro\s*$|\b(bulevardul|strada|soseaua|aleea|judetul)\b/', $address) => 'Romania',
             (bool) preg_match('/\bunited states\b|\busa\b|,\s*[a-z]{2}\s+\d{5}\b|,\s*(il|ca|ny)\b/', $address) => 'United States',
             (bool) preg_match('/\bunited kingdom\b|\buk\b/', $address) => 'United Kingdom',
             (bool) preg_match('/\bspain\b|\bespana\b/', $address) => 'Spain',

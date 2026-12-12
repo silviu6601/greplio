@@ -4,6 +4,7 @@ namespace App\Services\Prospects;
 
 use App\Models\ProspectReport;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -48,7 +49,13 @@ class ProspectReportPresentation
         $readiness = app(PreparedWorkReadiness::class);
         $presentation['prepared_states'] = $readiness->artifactStates((array) $presentation['prepared_work']);
         $presentation['opportunities'] = $this->sortedOpportunities($readiness->opportunities(array_values((array) ($report->opportunities ?? [])), (array) $presentation['prepared_work']));
-        $presentation['growth_plan'] = $readiness->growthPlan((array) $presentation['growth_plan'], (array) $presentation['prepared_work']);
+        $presentation['growth_plan'] = $report->audit_mode === 'connected' || $presentation['growth_plan'] === []
+            ? $readiness->growthPlan((array) $presentation['growth_plan'], (array) $presentation['prepared_work'])
+            : $readiness->publicPlan(
+                (array) $presentation['prepared_work'],
+                array_column((array) $presentation['owner_questions'], 'topic'),
+                (int) data_get($report->business_snapshot, 'reviews_activity.unanswered_count', 0),
+            );
         $presentation['capability_note'] = PreparedWorkReadiness::APPLY_NOTE;
         $presentation['heatmap_legend'] = $this->heatmapLegend((int) data_get($presentation, 'local_visibility.search_depth', 20));
 
@@ -102,6 +109,7 @@ class ProspectReportPresentation
             'identity_verification' => $this->identityVerification($report),
             'profile_findings' => $this->profileFindings($report),
             'reviews_activity' => $this->reviewsActivity($report),
+            'earlier_scans' => $this->earlierScans($report),
             'post_activity' => $this->postActivity($report),
             'ai_search_visibility' => $this->aiSearchVisibility($report),
             'growth_plan' => $this->growthPlan($report),
@@ -133,7 +141,7 @@ class ProspectReportPresentation
             return $this->composedCustomerSummary($report);
         }
 
-        return trim($summary);
+        return app(PreparedWorkReadiness::class)->summary(trim($summary), (array) $report->prepared_work, $report->audit_mode === 'connected');
     }
 
     /**
@@ -190,24 +198,23 @@ class ProspectReportPresentation
 
         if (($visibility['valid_observations'] ?? 0) > 0) {
             $sentences[] = ($visibility['found_observations'] ?? 0) > 0
-                ? 'In my Google Maps sample you were found at '.$visibility['found_observations'].' of '.$visibility['valid_observations'].' measured locations and in the top three at '.$visibility['top_three_observations'].'.'
-                : 'In my Google Maps sample you were not found within the top '.$visibility['search_depth'].' results at any of the '.$visibility['valid_observations'].' measured locations.';
+                ? 'In my Google Maps sample you were found at '.$visibility['found_observations'].' of '.$visibility['valid_observations'].' sampled searches and in the top three at '.$visibility['top_three_observations'].'.'
+                : 'In my Google Maps sample you were not found within the top '.$visibility['search_depth'].' results at any of the '.$visibility['valid_observations'].' sampled searches.';
         }
 
         if ($topics !== []) {
             $sentences[] = 'The opportunities that matter most are '.$this->joinNatural(array_slice($topics, 0, 3)).'.';
         }
 
-        $prepared = collect([
-            filled(data_get($report->prepared_work, 'description.text')),
-            filled(data_get($report->prepared_work, 'services')),
-            filled(data_get($report->prepared_work, 'google_posts')),
-            filled(data_get($report->prepared_work, 'photo_shot_list')),
-        ])->filter()->count();
+        $states = collect(app(PreparedWorkReadiness::class)->artifactStates((array) $report->prepared_work));
+        $drafts = $states->where('state', 'ready_for_approval')->count();
         $questions = count($this->ownerQuestions($report));
-        $sentences[] = ($prepared > 0
-            ? "I have already prepared {$prepared} improvement ".($prepared === 1 ? 'draft' : 'drafts').' for your approval'
-            : 'I can prepare the improvements for your approval').($questions > 0 ? " and need {$questions} quick ".($questions === 1 ? 'answer' : 'answers').' from you to finish the rest.' : '.');
+        $ready = match (true) {
+            $drafts > 0 => 'I have prepared '.$drafts.' '.($drafts === 1 ? 'draft' : 'drafts').' for your approval',
+            $states['photo_shot_list']['state'] === 'ready_for_owner' => 'I have a photo shot list ready for you',
+            default => 'I can prepare the improvements for your approval',
+        };
+        $sentences[] = $ready.($questions > 0 ? ' and need '.$questions.' quick '.($questions === 1 ? 'answer' : 'answers').' from you to finish the rest.' : '.');
         $sentences[] = 'Nothing is published without your approval, and this is a snapshot of today, not a promise of rankings or revenue.';
 
         return implode(' ', $sentences);
@@ -370,6 +377,7 @@ class ProspectReportPresentation
             ->take(3);
 
         return $gaps->merge($limitations)
+            ->map(fn (string $text): string => app(PreparedWorkReadiness::class)->evidenceWording($text, $report->audit_mode === 'connected'))
             ->unique()
             ->take(5)
             ->values()
@@ -391,7 +399,7 @@ class ProspectReportPresentation
         )->count();
 
         if ($preparedCount > 0) {
-            return 'Greplio has prepared draft improvements from this evidence and will apply them only after you approve.';
+            return 'Answer the questions under “What I need from you”. I prepare each change for your approval, and you publish approved changes on Google yourself.';
         }
 
         return 'Greplio can prepare these improvements as soon as the missing details are confirmed.';
@@ -545,14 +553,14 @@ class ProspectReportPresentation
         }
 
         if ($found === 0) {
-            return "Your business did not appear within the top {$depth} results at any of the {$valid} measured locations. That means it was not found in the sampled results, not that it ranks at a specific low position.";
+            return "Your business did not appear within the top {$depth} results at any of the {$valid} sampled searches. That means it was not found in the sampled results, not that it ranks at a specific low position.";
         }
 
         $where = $topThree > 0
-            ? "It appeared in the top three at {$topThree} of {$valid} measured locations"
-            : "It was found at {$found} of {$valid} measured locations but not in the top three";
+            ? "It appeared in the top three at {$topThree} of {$valid} sampled searches"
+            : "It was found at {$found} of {$valid} sampled searches but not in the top three";
 
-        return $where.", with a best observed position of {$best} and {$topTen} locations in the top ten. Visibility is usually strongest close to the business location and fades with distance.";
+        return $where.", with a best observed position of {$best} and {$topTen} of them in the top ten. Visibility is usually strongest close to the business location and fades with distance.";
     }
 
     /**
@@ -1033,11 +1041,15 @@ class ProspectReportPresentation
                 $seen[$id] = true;
                 $local = is_numeric($item['search_volume_local'] ?? null) ? (int) $item['search_volume_local'] : null;
                 $national = is_numeric($item['search_volume_national'] ?? null) ? (int) $item['search_volume_national'] : null;
+                $brand = $key === 'own_brand_keywords';
+                $intent = strtolower((string) ($item['intent'] ?? ''));
                 $rows[] = [
                     'group' => $label,
                     'keyword' => $keyword,
-                    'meaning' => (string) $this->englishExplanation((string) ($item['why_it_matters'] ?? ''), (string) ($item['keyword'] ?? ''), $report),
-                    'intent' => in_array(strtolower((string) ($item['intent'] ?? '')), ['commercial', 'transactional', 'informational', 'navigational'], true) ? ucfirst(strtolower((string) $item['intent'])) : null,
+                    'meaning' => $brand
+                        ? 'People searching for your business by name. They already know you, so this is not new-customer discovery.'
+                        : (string) $this->englishExplanation((string) ($item['why_it_matters'] ?? ''), $keyword, $report),
+                    'intent' => $brand ? 'Branded search' : (in_array($intent, ['commercial', 'transactional', 'informational'], true) ? ucfirst($intent) : null),
                     'local_volume' => $local,
                     'national_volume' => $national,
                     'demand_note' => $local === null && $national === null ? 'Search demand not available' : null,
@@ -1049,20 +1061,36 @@ class ProspectReportPresentation
         }
 
         $rejected = collect((array) ($demand['rejected_candidates'] ?? []))
-            ->map(fn ($item): array => ['keyword' => (string) ($item['keyword'] ?? ''), 'reason' => str_replace('_', ' ', (string) ($item['reason'] ?? $item['classification'] ?? 'not relevant'))])
+            ->map(fn ($item): array => ['keyword' => (string) ($item['keyword'] ?? ''), 'reason' => str_replace(['classification_set_limit', '_'], ['not assessed, research limit', ' '], (string) ($item['reason'] ?? $item['classification'] ?? 'not relevant'))])
             ->filter(fn (array $row): bool => $row['keyword'] !== '')
             ->values()
             ->all();
 
         $unmeasured = array_values(array_filter($tracked, fn (string $term): bool => ! isset($measured[$term])));
+        $volumes = collect($rows)->mapWithKeys(fn (array $row): array => [mb_strtolower($row['keyword']) => $row['local_volume'] ?? $row['national_volume']]);
+        $note = null;
+
+        if ($unmeasured !== [] && $measured !== []) {
+            $first = $unmeasured[0];
+            $scan = array_values($measured)[0];
+            $mine = $volumes[mb_strtolower($scan['keyword'])] ?? null;
+            // The same words without diacritics are the same search.
+            $same = collect($this->earlierScans($report))->first(fn (array $earlier): bool => Str::lower(Str::ascii($earlier['keyword'])) === Str::lower(Str::ascii($first)));
+            $theirs = $volumes[$first] ?? null;
+            $note = 'The map measurement in this report used “'.$scan['keyword'].'”.'
+                .($theirs !== null && $mine !== null && $theirs > $mine
+                    ? ' Fresh research then showed more country-level demand for “'.$first.'” ('.number_format($theirs).' against '.number_format($mine).' searches a month), so I selected it for tracking.'
+                    : ' Research then selected “'.$first.'” for tracking.')
+                .($same !== null
+                    ? ' The same words were measured earlier as “'.$same['keyword'].'” on '.$same['measured_on'].': found at '.$same['found'].' of '.$same['valid'].' points, top three at '.$same['top_three'].'.'
+                    : ' “'.$first.'” has not been measured on the map yet, so I show no ranking for it.');
+        }
 
         return [
             'rows' => $rows,
             'rejected' => $rejected,
             'scanned' => array_values($measured),
-            'note' => $unmeasured !== [] && $measured !== []
-                ? 'The map measurements in this report used the searches listed below. The tracking terms I selected afterwards have not been measured on the map yet, so no ranking is shown for them.'
-                : null,
+            'note' => $note,
         ];
     }
 
@@ -1101,6 +1129,31 @@ class ProspectReportPresentation
      *
      * @return array<string, mixed>|null
      */
+    /**
+     * Retained measurements of other searches, listed separately so they are
+     * never combined with the current one or read as a ranking change.
+     *
+     * @return array<int, array{keyword: string, measured_on: string, found: int, top_three: int, valid: int}>
+     */
+    public function earlierScans(ProspectReport $report): array
+    {
+        return collect((array) data_get($report->search_visibility, 'historical_geographic', []))
+            ->map(function (array $scan): array {
+                $valid = collect((array) ($scan['points'] ?? []))->filter(fn (array $point): bool => ($point['status'] ?? null) !== 'provider_failure');
+                $found = $valid->filter(fn (array $point): bool => is_numeric($point['position'] ?? null));
+
+                return [
+                    'keyword' => (string) ($scan['keyword'] ?? ''),
+                    'measured_on' => Carbon::parse((string) ($scan['observed_at'] ?? now()))->format('M j, Y'),
+                    'found' => $found->count(),
+                    'top_three' => $found->filter(fn (array $point): bool => (int) $point['position'] <= 3)->count(),
+                    'valid' => $valid->count(),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
     /**
      * Honest statement of what the competitor figures are measured over.
      */
@@ -1155,12 +1208,15 @@ class ProspectReportPresentation
             $notes[] = $sameCategory.' of the '.count($competitors).' nearby businesses use the same primary category as you ('.$report->category.').';
         }
 
-        $leader = ($this->areaLeaders($report, 1)[0] ?? null);
+        $leaders = collect($this->areaLeaders($report, 20));
 
-        if ($leader !== null) {
-            $notes[] = $leader['name'].' appears most often in the measured results (top 10 in '.$leader['top_ten_share'].'% of sampled searches)'
-                .(is_numeric($leader['review_count']) ? ', with '.number_format((int) $leader['review_count']).' reviews' : '')
-                .(is_numeric($leader['rating']) ? ' and a '.number_format((float) $leader['rating'], 1).' rating' : '').'.';
+        foreach (['top_three_share' => 'the top three', 'top_ten_share' => 'the top ten'] as $metric => $place) {
+            $best = (int) $leaders->max($metric);
+
+            if ($best > 0) {
+                $names = $leaders->where($metric, $best)->pluck('name')->values()->all();
+                $notes[] = $this->joinNatural($names).(count($names) === 1 ? ' leads' : ' are tied for').' '.$place.', appearing there in '.$best.'% of sampled searches.';
+            }
         }
 
         $notes[] = 'These are descriptive comparisons with the businesses shown above. I do not claim that ratings, review counts, photos or posts cause the ranking differences.';
@@ -1235,7 +1291,11 @@ class ProspectReportPresentation
             ->take(3)
             ->map(fn (array $candidate): array => [
                 'keyword' => (string) $candidate['keyword'],
-                'intent' => $this->englishIntent((string) ($candidate['intent'] ?? '')),
+                // A selected acquisition term is category discovery, whatever
+                // the provider's generic intent label says.
+                'intent' => preg_match('/naviga/iu', (string) ($candidate['intent'] ?? '')) === 1 || ($candidate['intent'] ?? 'unknown') === 'unknown'
+                    ? 'Local discovery'
+                    : $this->englishIntent((string) $candidate['intent']),
                 'why' => $this->englishExplanation((string) ($candidate['why_it_matters'] ?? ''), (string) $candidate['keyword'], $report),
             ])
             ->values()
@@ -1323,15 +1383,15 @@ class ProspectReportPresentation
         $questions = [];
 
         if ($connected ? blank($snapshot['regular_hours'] ?? null) : blank($this->openingHours($snapshot))) {
-            $questions[] = ['topic' => 'Opening hours', 'question' => 'What are your opening hours for each day, including any days you are closed?', 'unlocks' => 'I can add accurate hours and tell customers when you are open.'];
+            $questions[] = ['topic' => 'Opening hours', 'question' => 'What are your opening hours for each day, including any days you are closed?', 'unlocks' => 'I can prepare the exact hours change for you to approve and publish on Google.'];
         }
 
         if (blank($snapshot['primary_phone'] ?? $snapshot['phone'] ?? null)) {
-            $questions[] = ['topic' => 'Phone number', 'question' => 'Which phone number should customers use to call you?', 'unlocks' => 'I can make it easy for customers to contact you from Google.'];
+            $questions[] = ['topic' => 'Phone number', 'question' => 'Which phone number should customers use to call you?', 'unlocks' => 'I can prepare the phone change for you to approve and publish on Google.'];
         }
 
         if (blank($snapshot['website'] ?? null)) {
-            $questions[] = ['topic' => 'Website or social page', 'question' => 'Is there a website, booking page or social media page customers should use?', 'unlocks' => 'I can link customers to the right place and use it to check facts.'];
+            $questions[] = ['topic' => 'Website or social page', 'question' => 'Is there a website, booking page or social media page customers should use?', 'unlocks' => 'I can prepare the link change for your approval and use the page to check facts.'];
         }
 
         if (blank(array_filter((array) ($snapshot['service_items'] ?? $snapshot['services'] ?? [])))) {
@@ -1392,78 +1452,27 @@ class ProspectReportPresentation
             'accessibility' => $this->accessibility($available, $unavailable),
             'total_photos' => is_numeric($snapshot['total_photos'] ?? null) ? (int) $snapshot['total_photos'] : null,
             'is_claimed' => $snapshot['is_claimed'] ?? null,
-            'checklist' => $this->profileChecklist($snapshot),
+            'checklist' => $checklist = $this->profileChecklist($snapshot, $report->audit_mode === 'connected'),
+            'checklist_legend' => app(ProfileChecklist::class)->legend($checklist),
         ];
     }
 
     /**
-     * Customer-readable profile checklist built only from the retained snapshot.
-     * Every row has one honest state: observed, confirmed_empty, unknown,
-     * retrieval_failed, unsupported, not_applicable or owner_confirmation_required.
-     *
      * @param  array<string, mixed>  $snapshot
-     * @return array<int, array{field: string, state: string, label: string, value: string|null}>
+     * @return array<int, array{field: string, state: string, label: string, value: string|null, owner_action: string|null}>
      */
-    private function profileChecklist(array $snapshot): array
+    private function profileChecklist(array $snapshot, bool $connected): array
     {
-        $labels = [
-            'observed' => 'Observed', 'confirmed_empty' => 'Confirmed empty', 'unknown' => 'Unknown',
-            'retrieval_failed' => 'Retrieval failed', 'unsupported' => 'Not visible in public data',
-            'not_applicable' => 'Not applicable', 'owner_confirmation_required' => 'Owner confirmation required',
-        ];
-        $rows = [];
-        $add = function (string $field, string $state, ?string $value = null) use (&$rows, $labels): void {
-            $rows[] = ['field' => $field, 'state' => $state, 'label' => $labels[$state], 'value' => $value];
-        };
-        $publicOk = data_get($snapshot, 'capability_matrix.public_observation') === 'available';
-        $emptyState = fn (string $key): string => array_key_exists($key, $snapshot) && $publicOk ? 'confirmed_empty' : 'unknown';
-        $text = fn (string $key): ?string => filled($snapshot[$key] ?? null) && is_scalar($snapshot[$key]) ? trim((string) $snapshot[$key]) : null;
+        $grouped = $this->groupedAttributes((array) ($snapshot['available_attributes'] ?? []));
+        $accessibility = $this->accessibility($grouped, (array) ($snapshot['unavailable_attributes'] ?? []));
+        $accessibility['unavailable'] = array_map(fn (string $key): string => $this->humanAttribute($key), $accessibility['unavailable']);
 
-        $category = $text('category');
-        $category !== null ? $add('Primary category', 'observed', $category) : $add('Primary category', 'unknown');
-
-        $extra = array_values(array_filter(array_map('strval', (array) ($snapshot['additional_categories'] ?? []))));
-        $extra !== [] ? $add('Additional categories', 'observed', implode(', ', $extra)) : $add('Additional categories', $emptyState('additional_categories'));
-
-        $text('description') !== null ? $add('Business description', 'observed', mb_strimwidth((string) $text('description'), 0, 140, '…')) : $add('Business description', $emptyState('description'));
-
-        $serviceRows = $this->serviceRows((array) ($snapshot['services'] ?? []));
-        $serviceRows !== [] ? $add('Services', 'observed', implode(', ', array_map(fn (array $row): string => $row['name'], array_slice($serviceRows, 0, 6)))) : $add('Services', $emptyState('services'));
-
-        $add('Products', 'unsupported');
-
-        $hours = $this->openingHours($snapshot);
-        $hours !== null ? $add('Opening hours', 'observed', $hours) : $add('Opening hours', 'owner_confirmation_required');
-        $add('Special and holiday hours', 'unsupported');
-
-        $text('phone') !== null ? $add('Phone number', 'observed', $text('phone')) : $add('Phone number', 'owner_confirmation_required');
-        $text('website') !== null ? $add('Website', 'observed', $text('website')) : $add('Website', 'owner_confirmation_required');
-        $links = array_values(array_filter([$text('book_online_url') ? 'Booking link' : null, ! empty($snapshot['local_business_links']) ? 'Menu or order links' : null]));
-        $links !== [] ? $add('Booking, menu and order links', 'observed', implode(', ', $links)) : $add('Booking, menu and order links', $emptyState('local_business_links'));
-
-        $add('Service area', 'unsupported');
-
-        $accessibility = $this->accessibility($this->groupedAttributes((array) ($snapshot['available_attributes'] ?? [])), (array) ($snapshot['unavailable_attributes'] ?? []));
-        $accessibility['available'] !== []
-            ? $add('Accessibility', 'observed', implode(', ', $accessibility['available']))
-            : $add('Accessibility', 'unknown', $accessibility['unavailable'] !== [] ? 'Not reported for: '.implode(', ', array_map(fn (string $key): string => $this->humanAttribute($key), $accessibility['unavailable'])) : null);
-
-        $attributes = $this->groupedAttributes((array) ($snapshot['available_attributes'] ?? []));
-        $attributes !== [] ? $add('Business attributes', 'observed', implode('; ', array_map(fn (array $group): string => $group['group'].': '.implode(', ', $group['values']), $attributes))) : $add('Business attributes', 'unknown');
-
-        is_numeric($snapshot['total_photos'] ?? null) ? $add('Photos', 'observed', (int) $snapshot['total_photos'].' public photos') : $add('Photos', 'unknown');
-        $add('Videos', 'unsupported');
-
-        is_numeric($snapshot['review_count'] ?? null)
-            ? $add('Reviews', 'observed', (int) $snapshot['review_count'].' reviews, rated '.(is_numeric($snapshot['rating'] ?? null) ? number_format((float) $snapshot['rating'], 1) : 'n/a'))
-            : $add('Reviews', 'unknown');
-
-        $posts = (array) ($snapshot['post_activity'] ?? []);
-        ($posts['observed'] ?? false) ? $add('Google posts', 'observed', (int) ($posts['sampled_count'] ?? 0).' recent posts seen') : $add('Google posts', 'owner_confirmation_required');
-        $add('Offers', 'unsupported');
-        $add('Events', 'unsupported');
-
-        return $rows;
+        return app(ProfileChecklist::class)->rows($snapshot, [
+            'opening_hours' => $this->openingHours($snapshot),
+            'services' => array_column($this->serviceRows((array) ($snapshot['services'] ?? [])), 'name'),
+            'accessibility' => $accessibility,
+            'attributes' => implode('; ', array_map(fn (array $group): string => $group['group'].': '.implode(', ', $group['values']), $grouped)),
+        ], $connected);
     }
 
     private function humanAttribute(string $key): string
@@ -1500,9 +1509,42 @@ class ProspectReportPresentation
             'reply_rate_percent' => $activity['reply_rate_percent'] ?? null,
             'average_reply_delay_days' => $activity['average_reply_delay_days'] ?? null,
             'unanswered_count' => (int) ($activity['unanswered_count'] ?? 0),
-            'recent' => (array) ($activity['recent'] ?? []),
+            'recent' => array_slice(array_values(array_filter((array) ($activity['recent'] ?? []), fn (array $row): bool => filled($row['text'] ?? null))), 0, 3),
             'limitations' => (array) ($activity['limitations'] ?? []),
             'explanation' => $this->reviewEvidenceExplanation($report, (bool) ($activity['observed'] ?? false)),
+            'insights' => $this->reviewInsights($report, $activity),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $activity
+     * @return array<string, mixed>|null
+     */
+    private function reviewInsights(ProspectReport $report, array $activity): ?array
+    {
+        $themes = (array) ($activity['themes'] ?? []);
+
+        if (($themes['status'] ?? null) !== 'available') {
+            return null;
+        }
+
+        $retrieved = (int) ($activity['sampled_count'] ?? 0);
+        $rows = collect((array) ($themes['themes'] ?? []))->map(fn (array $theme): array => [
+            ...$theme,
+            'last_mentioned' => filled($theme['latest_date'] ?? null) ? Carbon::parse($theme['latest_date'])->format('M Y') : null,
+        ]);
+        $total = (int) (data_get($activity, 'retrieval.listing_reviews_count') ?: data_get($report->business_snapshot, 'review_count', 0));
+        $replied = (int) ($activity['observed_owner_replies'] ?? 0);
+
+        return [
+            'positive' => $rows->where('sentiment', 'positive')->values()->all(),
+            'complaints' => $rows->where('sentiment', 'complaint')->values()->all(),
+            'recommendations' => (array) ($themes['recommendations'] ?? []),
+            'basis' => 'I retrieved '.$retrieved.' of '.$total.' Google reviews; '.(int) ($themes['reviews_with_text'] ?? 0).' of them include written text, and the themes come only from those. Several are years old, so check each date before acting.',
+            'recent' => (int) ($activity['reviews_last_90_days'] ?? 0).' of the retrieved reviews arrived in the last 90 days.',
+            'replies' => $replied === 0
+                ? 'None of the '.$retrieved.' retrieved reviews has an owner reply.'
+                : $replied.' of the '.$retrieved.' retrieved reviews have an owner reply.',
         ];
     }
 

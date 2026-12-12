@@ -107,13 +107,14 @@ class DataForSeoClient
         ?string $placeId,
         ?string $cid,
         string $languageCode = 'en',
-        int $depth = 20,
+        int $depth = 50,
     ): array {
         $keyword = filled($placeId) ? 'place_id:'.$placeId : 'cid:'.(string) $cid;
         $payload = [[
             'keyword' => $keyword,
             'language_code' => $languageCode,
-            'depth' => max(1, min(50, $depth)),
+            'depth' => max(10, min(50, $depth)),
+            'sort_by' => 'newest',
         ]];
         $locationCode = $this->resolveLocationCode($locationName);
 
@@ -121,11 +122,30 @@ class DataForSeoClient
             $payload[0]['location_code'] = $locationCode;
         }
 
+        // Review tasks are queued at the provider and can take minutes.
         return $this->task(
             'v3/business_data/google/reviews/task_post',
             'v3/business_data/google/reviews/task_get',
             $payload,
+            (int) config('services.prospect_intelligence.review_poll_attempts', 90),
         );
+    }
+
+    /**
+     * Re-read a finished review task. Reading a result is not billed again.
+     *
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float, raw_status: int, task_id: string}
+     */
+    public function googleReviewsTaskResult(string $taskId): array
+    {
+        $json = $this->request('get', 'v3/business_data/google/reviews/task_get/'.rawurlencode($taskId));
+
+        return [
+            'items' => array_values((array) data_get($json, 'tasks.0.result', [])),
+            'cost_usd' => 0.0,
+            'raw_status' => 200,
+            'task_id' => $taskId,
+        ];
     }
 
     /**
@@ -331,6 +351,27 @@ class DataForSeoClient
         }
 
         return $this->post('v3/dataforseo_labs/google/keyword_ideas/live', [$payload]);
+    }
+
+    /**
+     * Long-tail keyword suggestions containing the seed phrase.
+     *
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
+     */
+    public function keywordSuggestionsLive(string $keyword, string $countryName, string $languageCode, int $limit = 30): array
+    {
+        $locationCode = $this->resolveLabsLocationCode($countryName);
+
+        if ($locationCode === null) {
+            throw new ProfileOptimizationException('location_unresolved', 'A DataForSEO Labs country location could not be resolved.');
+        }
+
+        return $this->post('v3/dataforseo_labs/google/keyword_suggestions/live', [[
+            'keyword' => mb_substr(trim($keyword), 0, 80),
+            'location_code' => $locationCode,
+            'language_code' => $languageCode,
+            'limit' => max(1, min(100, $limit)),
+        ]]);
     }
 
     /**
@@ -598,6 +639,7 @@ class DataForSeoClient
             'items' => $items,
             'cost_usd' => $cost,
             'raw_status' => 200,
+            'task_id' => $taskId,
         ];
     }
 

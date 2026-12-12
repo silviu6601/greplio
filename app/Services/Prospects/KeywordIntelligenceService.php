@@ -46,6 +46,14 @@ class KeywordIntelligenceService
      */
     public const CLASSIFICATION_BATCH_SIZE = 40;
 
+    /**
+     * Actual seeds, parameters, result counts and provider costs of the current
+     * research run, retained with the portfolio so it can be inspected.
+     *
+     * @var array<string, mixed>
+     */
+    private array $research = [];
+
     public function __construct(
         private readonly DataForSeoClient $client,
         private readonly AiProviderRouter $router,
@@ -70,6 +78,10 @@ class KeywordIntelligenceService
         $cached = $cacheKey === null ? null : Cache::get($cacheKey);
 
         if (is_array($cached)) {
+            if (isset($cached['research'])) {
+                $cached['research']['provider_cost_usd'] = 0.0;
+            }
+
             return $cached;
         }
 
@@ -96,12 +108,15 @@ class KeywordIntelligenceService
         array $aiGeneratedQueries,
     ): array {
         $businessName = trim((string) ($business['business_name'] ?? ''));
+        $this->research = ['requests' => [], 'provider_cost_usd' => 0.0, 'local_candidates' => []];
         $provider = $this->providerCandidates($business, $country, $language, $locality, $aiGeneratedQueries);
         $providerFailed = isset($provider[0]['provider_failure']);
+        $local = $this->localCandidates($business, $locality, $language);
+        $this->research['local_candidates'] = array_column($local, 'query');
 
         $candidates = $this->mergeCandidates(
-            $provider,
-            $this->normalizeGeneratedQueries($aiGeneratedQueries),
+            [...($providerFailed ? [] : $provider), ...$this->suggestionCandidates($business, $locality, $country, $language)],
+            [...$this->normalizeGeneratedQueries($aiGeneratedQueries), ...$this->normalizeGeneratedQueries($local)],
         );
 
         if ($candidates === []) {
@@ -115,9 +130,17 @@ class KeywordIntelligenceService
 
         $assessed = $this->classify($candidates, $business, $locality, $country, $language);
         $portfolios = $this->portfolios($assessed['candidates']);
+        // One volume request covers acquisition and brand terms alike.
+        $measured = collect($this->attachLocalDemand(
+            [...$portfolios['acquisition_keywords'], ...$portfolios['own_brand_keywords']],
+            $locality,
+            $country,
+            $language,
+        ));
         $acquisition = $this->prioritize(
-            $this->attachLocalDemand($portfolios['acquisition_keywords'], $locality, $country, $language),
+            $measured->take(count($portfolios['acquisition_keywords']))->values()->all(),
         );
+        $portfolios['own_brand_keywords'] = $measured->slice(count($portfolios['acquisition_keywords']))->values()->all();
         $hasIncomplete = collect($assessed['candidates'])
             ->contains(fn (array $candidate): bool => ($candidate['assessment_complete'] ?? false) !== true);
 
@@ -135,6 +158,7 @@ class KeywordIntelligenceService
             'rejected_candidates' => $portfolios['rejected_candidates'],
             'geo_tracking_candidates' => $this->selectGeoTracking($acquisition),
             'intelligence' => $assessed['intelligence'],
+            'research' => $this->research,
             'limitations' => $this->limitations($businessName, $locality, $assessed['intelligence'], $providerFailed),
         ];
     }
@@ -146,11 +170,13 @@ class KeywordIntelligenceService
      */
     private function providerCandidates(array $business, string $country, string $language, string $locality = '', array $aiGeneratedQueries = []): array
     {
-        $seeds = $this->seeds($business, $locality, $aiGeneratedQueries);
+        $seeds = $this->seeds($business, $locality, $aiGeneratedQueries, $language);
 
         if ($seeds === []) {
             return [];
         }
+
+        $this->research['seeds'] = array_slice($seeds, 0, 10);
 
         try {
             $ideas = $this->client->keywordIdeasLive(
@@ -165,7 +191,117 @@ class KeywordIntelligenceService
             return [['provider_failure' => mb_substr($exception->getMessage(), 0, 180)]];
         }
 
-        return $this->normalizeProviderItems($this->flattenProviderItems($ideas['items'] ?? []));
+        $items = $this->flattenProviderItems($ideas['items'] ?? []);
+        $this->recordRequest('dataforseo_labs/google/keyword_ideas', ['keywords' => array_slice($seeds, 0, 10), 'country' => $country, 'language' => $language, 'limit' => 40], count($items), $ideas['cost_usd'] ?? null);
+
+        return $this->normalizeProviderItems($items);
+    }
+
+    /**
+     * Long-tail searches that actually contain the local phrase. Category
+     * ideas alone return other cities and unrelated brands.
+     *
+     * @param  array<string, mixed>  $business
+     * @return array<int, array<string, mixed>>
+     */
+    private function suggestionCandidates(array $business, string $locality, string $country, string $language): array
+    {
+        $city = $this->cityName($locality);
+        $terms = $this->localTerms($business, $language);
+
+        if ($city === '' || $terms === []) {
+            return [];
+        }
+
+        $candidates = [];
+
+        foreach (array_slice($terms, 0, 2) as $term) {
+            $seed = mb_strtolower($term.' '.Str::ascii($city));
+
+            try {
+                $response = $this->client->keywordSuggestionsLive($seed, $country, $language, 30);
+            } catch (Throwable $exception) {
+                $this->recordRequest('dataforseo_labs/google/keyword_suggestions', ['keyword' => $seed, 'error' => mb_substr($exception->getMessage(), 0, 160)], 0, null);
+
+                continue;
+            }
+
+            $items = $this->flattenProviderItems($response['items'] ?? []);
+            $this->recordRequest('dataforseo_labs/google/keyword_suggestions', ['keyword' => $seed, 'country' => $country, 'language' => $language, 'limit' => 30], count($items), $response['cost_usd'] ?? null);
+            $candidates = [...$candidates, ...$this->normalizeProviderItems($items)];
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * Natural local-language searches built only from the verified category,
+     * city and street name. They are hypotheses until demand is measured.
+     *
+     * @param  array<string, mixed>  $business
+     * @return array<int, array{query: string, supported_by: array<int, string>}>
+     */
+    private function localCandidates(array $business, string $locality, string $language): array
+    {
+        $city = $this->cityName($locality);
+        $terms = $this->localTerms($business, $language);
+
+        if (! config('services.prospect_intelligence.keyword_local_candidates', true) || $city === '' || $terms === []) {
+            return [];
+        }
+
+        $area = $this->streetArea((string) ($business['address'] ?? ''));
+        $singular = $terms[0];
+        $phrases = $language === 'ro'
+            ? [...array_map(fn (string $term): string => "{$term} {$city}", $terms), "{$singular} aproape de mine", $area === null ? null : "{$singular} {$area} {$city}"]
+            : [...array_map(fn (string $term): string => "{$term} in {$city}", $terms), "{$singular} near me", $area === null ? null : "{$singular} near {$area} {$city}"];
+
+        return array_map(
+            fn (string $phrase): array => ['query' => mb_strtolower($phrase), 'supported_by' => ['category', 'address']],
+            array_values(array_filter($phrases)),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @return array<int, string>
+     */
+    private function localTerms(array $business, string $language): array
+    {
+        $category = mb_strtolower((string) $this->categoryKey($business));
+
+        if ($category === '') {
+            return [];
+        }
+
+        if ($language === 'en') {
+            return [$category];
+        }
+
+        return [
+            'ro' => ['bar' => ['bar', 'baruri'], 'restaurant' => ['restaurant', 'restaurante'], 'coffee shop' => ['cafenea', 'cafenele']],
+        ][$language][$category] ?? [];
+    }
+
+    private function streetArea(string $address): ?string
+    {
+        return preg_match('/(?:^|,)\s*(?:Bulevardul|Bd\.?|Strada|Str\.?|Calea|Șoseaua|Soseaua|Aleea)\s+([^,\d]+)/iu', $address, $matches) === 1
+            ? trim($matches[1])
+            : null;
+    }
+
+    private function cityName(string $locality): string
+    {
+        return trim((string) Str::before(trim($locality), ','));
+    }
+
+    /**
+     * @param  array<string, mixed>  $parameters
+     */
+    private function recordRequest(string $endpoint, array $parameters, int $results, mixed $cost): void
+    {
+        $this->research['requests'][] = ['endpoint' => $endpoint, 'parameters' => $parameters, 'results' => $results, 'cost_usd' => is_numeric($cost) ? (float) $cost : null];
+        $this->research['provider_cost_usd'] = round((float) ($this->research['provider_cost_usd'] ?? 0) + (is_numeric($cost) ? (float) $cost : 0.0), 6);
     }
 
     /**
@@ -334,9 +470,11 @@ class KeywordIntelligenceService
             }
         }
 
+        $city = mb_strtolower(Str::ascii($this->cityName($locality)));
         $ordered = collect($semantic)
             ->sortByDesc(fn (array $candidate): array => [
                 $candidate['provenance'] === 'ai_generated' ? 1 : 0,
+                $city !== '' && str_contains(mb_strtolower(Str::ascii((string) $candidate['keyword'])), $city) ? 1 : 0,
                 (int) ($candidate['search_volume_national'] ?? 0),
             ])
             ->values()
@@ -866,8 +1004,10 @@ class KeywordIntelligenceService
                             : null,
                     ])
                     ->all();
-            } catch (Throwable) {
+                $this->recordRequest('keywords_data/google_ads/search_volume', ['keywords' => collect($accepted)->pluck('keyword')->all(), 'city' => $locality, 'country' => $country, 'language' => $language], count($localVolumes), $response['cost_usd'] ?? null);
+            } catch (Throwable $exception) {
                 $localVolumes = [];
+                $this->recordRequest('keywords_data/google_ads/search_volume', ['city' => $locality, 'error' => mb_substr($exception->getMessage(), 0, 160)], 0, null);
             }
         }
 
@@ -1003,15 +1143,17 @@ class KeywordIntelligenceService
      * @param  array<string, mixed>  $business
      * @return array<int, string>
      */
-    private function seeds(array $business, string $locality = '', array $aiGeneratedQueries = []): array
+    private function seeds(array $business, string $locality = '', array $aiGeneratedQueries = [], string $language = 'en'): array
     {
+        $businessName = (string) ($business['business_name'] ?? '');
         // A bare category such as "Bar" is ambiguous (pressure unit, nightlife in
         // other cities). Seed with the natural local-language customer searches
         // the business-understanding step produced, then the category in its
         // local context, then the verified category and service terms.
         $localSeeds = collect($aiGeneratedQueries)
             ->map(fn ($item): string => is_array($item) ? (string) ($item['query'] ?? $item['keyword'] ?? '') : (string) $item)
-            ->filter(fn (string $term): bool => trim($term) !== '')
+            // Brand searches are not discovery seeds.
+            ->filter(fn (string $term): bool => trim($term) !== '' && ! $this->isOwnBrand(mb_strtolower($term), $businessName))
             ->take(6)
             ->all();
         $category = $this->categoryKey($business);
@@ -1022,7 +1164,8 @@ class KeywordIntelligenceService
         return collect([
             ...$localSeeds,
             $categoryInCity,
-            $category,
+            // Outside English a bare category word pulls in unrelated meanings.
+            $language !== 'en' && $categoryInCity !== null ? null : $category,
             ...$this->additionalCategoryTerms($business),
             ...$this->serviceTerms($business),
         ])
@@ -1249,8 +1392,9 @@ class KeywordIntelligenceService
         }
 
         return 'prospect:keyword-portfolio:'.hash('sha256', json_encode([
-            'version' => 4,
-            'business' => $business,
+            'version' => 5,
+            // Sampled activity changes between retrievals and never shapes research.
+            'business' => array_diff_key($business, ['reviews_activity' => 1, 'post_activity' => 1]),
             'locality' => $locality,
             'country' => $country,
             'language' => $language,
