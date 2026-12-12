@@ -17,7 +17,7 @@ class ReviewReplyDraftService
 {
     private const LIMIT = 3;
 
-    private const UNSUPPORTED = '/https?:|www\.|@|\+?\d[\d\s().-]{6,}\d|\b(refund|discount|free of charge|voucher|coupon|reducere|gratuit|rambursare|we have (?:fixed|changed|trained|fired)|am (?:rezolvat|schimbat|instruit|concediat|sanc[tț]ionat)|our fault|vina noastr[aă])\b/iu';
+    private const UNSUPPORTED = '/https?:|www\.|@|\+?\d[\d\s().-]{6,}\d|\b(refund|discount|free of charge|voucher|coupon|reducere|gratuit|rambursare|we have (?:fixed|changed|trained|fired)|am (?:rezolvat|schimbat|instruit|concediat|sanc[tț]ionat)|our fault|vina noastr[aă]|(?:are|am) passing (?:them|it|this)|le transmitem|we will (?:train|fix|change)|vom (?:instrui|remedia|schimba))\b/iu';
 
     public function __construct(
         private readonly AiProviderRouter $router,
@@ -123,8 +123,7 @@ class ReviewReplyDraftService
                 $english = trim((string) ($row['reply_english'] ?? ''));
 
                 if ($review === null || $reply === '' || mb_strlen($reply) > 700
-                    || preg_match(self::UNSUPPORTED, $reply.' '.$english) === 1
-                    || ReviewPolicyGuard::violates($reply) || ReviewPolicyGuard::violates($english)) {
+                    || ! $this->isSafe($reply) || ! $this->isSafe($english)) {
                     return null;
                 }
 
@@ -141,6 +140,15 @@ class ReviewReplyDraftService
             ->unique('review_id')
             ->values()
             ->all();
+    }
+
+    /**
+     * No admissions, promises, unconfirmed actions, contact details or policy
+     * breaches.
+     */
+    public function isSafe(string $text): bool
+    {
+        return preg_match(self::UNSUPPORTED, $text) !== 1 && ! ReviewPolicyGuard::violates($text);
     }
 
     /**

@@ -226,7 +226,10 @@ class ProfileChangeExecutionService
     {
         $action->forceFill([
             'status' => 'applied_verified',
-            'execution_status' => 'applied_verified',
+            // Anything but the production provider is a stand-in, never a live Google change.
+            'execution_status' => parse_url((string) config('services.bundle_social.base_url'), PHP_URL_HOST) === 'api.bundle.social'
+                ? 'applied_verified'
+                : 'applied_verified_simulated',
             'verified_at' => now(),
             'failure_code' => null,
             'failure_message' => null,

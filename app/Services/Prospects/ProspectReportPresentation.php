@@ -1602,7 +1602,7 @@ class ProspectReportPresentation
             'positive' => $rows->where('sentiment', 'positive')->values()->all(),
             'complaints' => $rows->where('sentiment', 'complaint')->values()->all(),
             'recommendations' => (array) ($themes['recommendations'] ?? []),
-            'reply_drafts' => collect((array) data_get($activity, 'reply_drafts.items', []))->map(fn (array $draft): array => [
+            'reply_drafts' => collect((array) data_get($activity, 'reply_drafts.items', []))->filter(fn (array $draft): bool => app(ReviewReplyDraftService::class)->isSafe((string) ($draft['reply'] ?? '').' '.(string) ($draft['reply_english'] ?? '')))->values()->map(fn (array $draft): array => [
                 ...$draft,
                 'written_on' => filled($draft['date'] ?? null) ? Carbon::parse($draft['date'])->format('M Y') : null,
             ])->all(),

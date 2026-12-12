@@ -78,7 +78,7 @@ TXT;
                 ['schema' => $this->schema(), 'schema_name' => 'audit_action_plan', 'max_output_tokens' => 2500, 'reasoning_effort' => 'low', 'timeout' => 90],
             );
             $this->aiBudgets->settleSuccess($reservation, $result);
-            $schedule = $this->validated((array) $result->structured, $actions);
+            $schedule = $this->validated((array) $result->structured, $actions, $this->facts($business, $measurement));
 
             return $schedule === null
                 ? $this->weeks($actions, $this->fallbackSchedule($actions), 'deterministic')
@@ -92,6 +92,17 @@ TXT;
 
             return $this->weeks($actions, $this->fallbackSchedule($actions), 'deterministic');
         }
+    }
+
+    /**
+     * The measured facts an explanation may quote.
+     *
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $measurement
+     */
+    public function facts(array $business, array $measurement): string
+    {
+        return (string) json_encode([$business['rating'] ?? null, $business['review_count'] ?? null, $measurement['measured'] ?? []]);
     }
 
     /**
@@ -203,10 +214,10 @@ TXT;
      * @param  array<string, array<string, mixed>>  $actions
      * @return array<string, array{week: int, why: string}>|null
      */
-    public function validated(array $output, array $actions): ?array
+    public function validated(array $output, array $actions, string $facts = ''): ?array
     {
         $rows = (array) ($output['actions'] ?? []);
-        $supplied = implode(' ', array_column($actions, 'detail'));
+        $supplied = implode(' ', array_column($actions, 'detail')).' '.$facts;
         $schedule = [];
 
         foreach ($rows as $row) {
