@@ -39,7 +39,7 @@ return [
     'Three semantically distinct terms chosen for ongoing visibility tracking, so each one measures a different customer need rather than repeating the same idea.' => 'Termeni distincți ca sens, aleși pentru urmărirea vizibilității, astfel încât fiecare să măsoare o altă nevoie a clienților, nu aceeași idee repetată.',
     'Questions worth answering' => 'Întrebări la care merită să răspunzi',
     'Common questions this business could answer to help customers choose them.' => 'Întrebări frecvente la care această afacere ar putea răspunde pentru a ajuta clienții să o aleagă.',
-    'Services to confirm' => 'Servicii de confirmat',
+    'Offerings and venue types to confirm' => 'Oferte și tipuri de local de confirmat',
     'Possible services that may be relevant but are not yet verified for this business.' => 'Servicii posibil relevante, dar încă neverificate pentru această afacere.',
     'Geographic rankings' => 'Clasamente geografice',
     'Sampled Google Maps positions for the exact searches below. This is a snapshot, not a guarantee of future visibility.' => 'Poziții eșantionate în Google Maps pentru căutările exacte de mai jos. Este o imagine de moment, nu o garanție a vizibilității viitoare.',

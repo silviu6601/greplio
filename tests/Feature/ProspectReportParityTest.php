@@ -64,7 +64,7 @@ class ProspectReportParityTest extends TestCase
             ...array_column($presentation['prepared_inventory']['ready'], 'item'),
             ...array_column($presentation['prepared_inventory']['waiting'], 'item'),
             ...array_column($presentation['keyword_inventory']['rows'], 'keyword'),
-            ...array_column($presentation['keyword_inventory']['rows'], 'scope'),
+            ...array_column($presentation['keyword_inventory']['rows'], 'kind'),
             ...array_column($presentation['owner_questions'], 'question'),
             ...array_column((array) data_get($presentation, 'reviews_activity.insights.reply_drafts', []), 'reply'),
             ...$presentation['content_ideas'],
@@ -92,6 +92,82 @@ class ProspectReportParityTest extends TestCase
             $needle = $this->squash((string) $fact);
             $this->assertStringContainsString($needle, $this->squash($web), "Web page is missing: {$fact}");
             $this->assertStringContainsString($needle, $this->squash($pdf), "PDF is missing: {$fact}");
+        }
+    }
+
+    /**
+     * Every structured field a reader is shown, not a sample of them.
+     */
+    #[DataProvider('markets')]
+    public function test_every_report_field_and_catalogue_entry_is_in_both_formats(string $market): void
+    {
+        $report = $market === 'rich' ? $this->usDentist() : $this->romanianBar();
+        $presentation = app(ProspectReportPresentation::class)->forReport($report);
+        $web = $this->squash($this->webText($report));
+        $pdf = $this->squash($this->pdfText($report));
+        $facts = [];
+        $take = function (mixed $rows, array $keys) use (&$facts): void {
+            foreach ((array) $rows as $row) {
+                foreach ($keys as $key) {
+                    $facts[] = data_get($row, $key);
+                }
+            }
+        };
+
+        foreach ($presentation['ai_manager_groups'] as $group) {
+            $facts = [...$facts, $group['title'], $group['outcome']];
+            $take($group['features'], ['title', 'what', 'why']);
+            $take(array_filter($group['features'], fn (array $feature): bool => $feature['status'] !== 'live'), ['limitation']);
+        }
+
+        $this->assertSame(count(config('greplio-ai-manager.features')), collect($presentation['ai_manager_groups'])->sum(fn (array $group): int => count($group['features'])));
+        $take($presentation['profile_findings']['checklist'], ['field', 'label', 'value', 'owner_action']);
+        $take($presentation['profile_findings']['checklist_legend'], ['label', 'meaning']);
+        $take($presentation['competitors'], ['name', 'rating', 'review_count', 'relevance']);
+        $take($presentation['area_leaders'], ['name', 'category', 'relevance']);
+        $take($presentation['profile_readiness']['components'], ['label']);
+        $take($presentation['profile_readiness']['methodology']['rows'], ['basis']);
+        $take($presentation['opportunities'], ['title', 'observed', 'why_it_matters']);
+        $take($presentation['keyword_inventory']['rows'], ['keyword', 'kind', 'meaning', 'status']);
+        $take($presentation['tracking_keywords'], ['keyword', 'why']);
+        $take($presentation['prepared_inventory']['ready'], ['item', 'state']);
+        $take($presentation['prepared_inventory']['waiting'], ['item', 'state']);
+        $take($presentation['owner_questions'], ['question', 'unlocks']);
+        $take($presentation['post_drafts'], ['text', 'basis', 'confirm']);
+        $take(data_get($presentation, 'reviews_activity.insights.positive'), ['theme', 'note']);
+        $take(data_get($presentation, 'reviews_activity.insights.complaints'), ['theme', 'note']);
+        $take(data_get($presentation, 'reviews_activity.insights.recommendations'), ['action']);
+        $take(data_get($presentation, 'reviews_activity.insights.coverage'), ['label']);
+        $take(data_get($presentation, 'reviews_activity.insights.reply_drafts'), ['reply', 'review_excerpt']);
+
+        foreach ($presentation['growth_plan'] as $week) {
+            $take($week['actions'], ['title', 'detail', 'requires']);
+        }
+
+        $facts = [...$facts, ...$presentation['methodology'], ...$presentation['content_ideas'], $presentation['relevance_note'],
+            $presentation['keyword_inventory']['selection_note'], $presentation['keyword_inventory']['note']];
+
+        $missing = [];
+
+        foreach (array_unique(array_filter($facts, fn (mixed $fact): bool => is_scalar($fact) && (string) $fact !== '')) as $fact) {
+            $needle = $this->squash((string) $fact);
+            $missing = [...$missing, ...(str_contains($web, $needle) ? [] : ["web: {$fact}"]), ...(str_contains($pdf, $needle) ? [] : ["pdf: {$fact}"])];
+        }
+
+        $this->assertSame([], $missing);
+    }
+
+    public function test_every_prepared_draft_has_its_action_in_the_plan(): void
+    {
+        $presentation = app(ProspectReportPresentation::class)->forReport($this->romanianBar());
+        $artifacts = collect($presentation['growth_plan'])->flatMap(fn (array $week): array => $week['actions'])->pluck('artifact')->filter()->all();
+
+        foreach (['review_reply_drafts', 'google_post_drafts', 'review_invitation', 'photo_shot_list'] as $artifact) {
+            $this->assertContains($artifact, $artifacts);
+        }
+
+        foreach ($presentation['growth_plan'] as $week) {
+            $this->assertLessThanOrEqual(3, count($week['actions']));
         }
     }
 

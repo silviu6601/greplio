@@ -22,20 +22,34 @@ class ProfileChecklist
         'not_checked' => ['Not checked', 'This audit did not collect it.'],
     ];
 
+    /** Fields that only some kinds of business use. */
+    private const CONDITIONAL_FIELDS = ['Service area', 'Videos', 'Offers', 'Events', 'Questions and answers'];
+
     /** Fields many businesses never need; not an immediate task. */
     private const OPTIONAL_FIELDS = ['Additional categories', 'Products', 'Special and holiday hours', 'Booking, menu and order links', 'Google posts'];
 
     /**
      * @param  array<string, mixed>  $snapshot
      * @param  array<string, mixed>  $context  opening_hours, services, accessibility and attribute values already worded for customers
-     * @return array<int, array{field: string, state: string, label: string, value: string|null, owner_action: string|null}>
+     *                                         Each row keeps four things apart: whether the field applies (applicability),
+     *                                         what the evidence showed (state), whether the owner is needed
+     *                                         (needs_owner) and what Greplio can actually do (execution).
+     * @return array<int, array{field: string, state: string, label: string, value: string|null, owner_action: string|null, applicability: string, needs_owner: bool, execution: string}>
      */
     public function rows(array $snapshot, array $context, bool $connected = false): array
     {
         $rows = [];
         $add = function (string $field, string $state, ?string $value = null, ?string $action = null) use (&$rows): void {
             $optional = $action !== null && in_array($field, self::OPTIONAL_FIELDS, true);
-            $rows[] = ['field' => $field, 'state' => $state, 'label' => self::STATES[$state][0], 'value' => $value, 'owner_action' => $optional ? 'Optional: '.lcfirst($action) : $action];
+            $rows[] = ['field' => $field, 'state' => $state, 'label' => self::STATES[$state][0], 'value' => $value, 'owner_action' => $optional ? 'Optional: '.lcfirst($action) : $action,
+                'applicability' => match (true) {
+                    in_array($field, self::CONDITIONAL_FIELDS, true) => 'conditional',
+                    in_array($field, self::OPTIONAL_FIELDS, true) => 'optional',
+                    default => 'core',
+                },
+                'needs_owner' => $action !== null,
+                // Nothing is written to Google automatically yet.
+                'execution' => $state === 'unsupported' ? 'none' : ($action === null ? 'read_only' : 'owner_publishes')];
         };
         $publicOk = data_get($snapshot, 'capability_matrix.public_observation') === 'available';
         $missing = fn (string $key): string => ! array_key_exists($key, $snapshot) || ! ($publicOk || $connected)
@@ -78,6 +92,7 @@ class ProfileChecklist
         ($posts['observed'] ?? false)
             ? $add('Google posts', 'observed', (int) ($posts['sampled_count'] ?? 0).' recent posts seen')
             : $add('Google posts', 'not_found', null, 'Tell me news or events worth sharing');
+        $add('Questions and answers', 'unsupported');
         $add('Offers', 'unsupported');
         $add('Events', 'unsupported');
 

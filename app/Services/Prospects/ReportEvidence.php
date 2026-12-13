@@ -96,13 +96,15 @@ class ReportEvidence
         foreach ((array) data_get($report->search_visibility, 'geographic', []) as $scan) {
             $points = count((array) ($scan['points'] ?? []));
             $lines[] = 'Map scan: “'.($scan['keyword'] ?? '').'” checked on Google Maps from '.$points.' points around your business, '
-                .'desktop results in '.$this->languageName($scan['language_code'] ?? null).', down to position 20, using a wide city-level map view (zoom 10).';
+                .'desktop results in '.$this->languageName($scan['language_code'] ?? null).', down to position 20, using a wide city-level map view (zoom '.(int) data_get($scan, 'request.map_zoom', 10).'). '
+                .(data_get($scan, 'request.measurement_version') === null ? 'Paid ads were not separated from organic results in this measurement; they are left out of the business comparison.' : 'Paid ads are not counted.')
+                .' Measurements made with different map views or counting rules are not compared as a gain or a loss.';
         }
 
         $lines[] = 'Keyword demand is an estimate from Google keyword datasets, not your own impressions or clicks. Where no estimate exists, demand is unknown, not zero.';
         $lines[] = match (true) {
             $retrieved > 0 && $written !== null => 'Reviews: '.$retrieved.' individual reviews were retrieved, '.(int) $written.' with written text. AI grouped the written ones into themes; counts and dates are calculated by code.',
-            $retrieved > 0 => 'Reviews: '.$retrieved.' individual reviews were retrieved. Their text was not grouped into themes.',
+            $retrieved > 0 => 'Reviews: '.$retrieved.($retrieved === 1 ? ' individual review was retrieved. Its text was not grouped into themes.' : ' individual reviews were retrieved. Their text was not grouped into themes.'),
             default => 'Reviews: individual review text was not retrieved, so only the public rating and count are used.',
         };
         $lines[] = 'Photos: only the number of public photos was observed. Their content, quality and dates were not assessed.';
@@ -156,7 +158,9 @@ class ReportEvidence
         }
 
         if ($postDrafts !== []) {
-            $ready[] = ['item' => count($postDrafts).' Google post '.(count($postDrafts) === 1 ? 'draft' : 'drafts'), 'state' => 'Waiting for your review; you publish on Google'];
+            $ready[] = ['item' => count($postDrafts).' Google post '.(count($postDrafts) === 1 ? 'draft' : 'drafts'), 'state' => collect($postDrafts)->contains(fn (array $post): bool => filled($post['confirm'] ?? null))
+                ? 'Needs your confirmation; then you publish on Google'
+                : 'Waiting for your review; you publish on Google'];
         }
 
         if ($states['review_invitation']['state'] === 'awaiting_review_link') {
@@ -217,13 +221,15 @@ class ReportEvidence
     }
 
     /**
-     * A post that says only what the listing itself establishes: name, category
-     * and street. No offering, price or quality is claimed.
+     * A customer-facing post built from the listing and, where reviews from the
+     * last year praise something, from that praise. Praise is not a verified
+     * fact about today, so a post that uses it says what the owner must confirm.
      *
      * @param  array<string, mixed>  $preparedWork
-     * @return array<int, array{text: string, english: string|null, basis: string}>
+     * @param  array<int, array<string, mixed>>  $positiveThemes
+     * @return array<int, array{text: string, english: string|null, basis: string, confirm: string|null}>
      */
-    public function postDrafts(ProspectReport $report, array $preparedWork, string $marketCode): array
+    public function postDrafts(ProspectReport $report, array $preparedWork, string $marketCode, array $positiveThemes = []): array
     {
         $name = trim((string) $report->business_name);
         $category = mb_strtolower(trim((string) $report->category));
@@ -235,17 +241,44 @@ class ReportEvidence
 
         $street = collect($segments)->first(fn (string $part): bool => preg_match('/\b(Bulevardul|Bd\.?|Strada|Str\.?|Calea|Șoseaua|Aleea|Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr)\b/iu', $part) === 1) ?? $segments[0];
         $romanian = $marketCode === 'RO';
-        $city = $romanian ? $segments[count($segments) - 1] : $segments[1];
-        $article = preg_match('/^[aeiou]/', $category) === 1 ? 'an' : 'a';
-        $english = "{$name} is {$article} {$category} on {$street}, {$city}. Been in recently? Tell us about your visit.";
-        $local = ['bar' => 'bar', 'restaurant' => 'restaurant', 'coffee shop' => 'cafenea'][$category] ?? null;
+        $city = app(QueryTaxonomy::class)->city((string) $report->address);
+        $at = preg_match('/^\d/', $street) === 1 ? 'at' : 'on';
+        $recent = collect($positiveThemes)->filter(fn (array $theme): bool => ($theme['age_months'] ?? 99) <= 12);
+        $praised = array_values(array_filter([
+            'atmosphere' => $recent->first(fn (array $theme): bool => preg_match('/atmosphere|cosy|cozy|quiet|relax/i', (string) $theme['theme']) === 1),
+            'staff' => $recent->first(fn (array $theme): bool => preg_match('/staff|team|service|welcom|friendly/i', (string) $theme['theme']) === 1),
+        ]));
+        $keys = array_keys(array_filter([
+            'atmosphere' => $recent->contains(fn (array $theme): bool => preg_match('/atmosphere|cosy|cozy|quiet|relax/i', (string) $theme['theme']) === 1),
+            'staff' => $recent->contains(fn (array $theme): bool => preg_match('/staff|team|service|welcom|friendly/i', (string) $theme['theme']) === 1),
+        ]));
+        $noun = ['bar' => 'bar', 'restaurant' => 'restaurant', 'coffee shop' => 'cafenea'][$category] ?? null;
+        $offer = [
+            'ro' => ['atmosphere' => 'o atmosferă plăcută', 'staff' => 'personal prietenos'],
+            'en' => ['atmosphere' => 'a relaxed atmosphere', 'staff' => 'a friendly welcome'],
+        ];
+        $phrase = fn (string $language): string => implode($language === 'ro' ? ' și ' : ' and ', array_map(fn (string $key): string => $offer[$language][$key], $keys));
+
+        $english = $keys === []
+            ? 'Looking for '.(preg_match('/^[aeiou]/', $category) === 1 ? 'an' : 'a')." {$category} {$at} {$street}? {$name} is here, in {$city}. Drop in, and tell us what you enjoyed."
+            : ucfirst($phrase('en'))." {$at} {$street}. If you are nearby in {$city}, drop into {$name} and tell us what you enjoyed.";
+        $text = $english;
+
+        if ($romanian) {
+            $text = $keys === []
+                ? 'Căutați '.($noun === null ? 'un loc nou' : ($noun === 'cafenea' ? 'o cafenea' : 'un '.$noun)).' pe '.$street.'? '.$name.' vă așteaptă în '.$city.'. Treceți pe la noi și spuneți-ne ce v-a plăcut.'
+                : ucfirst($phrase('ro')).' pe '.$street.'. Dacă sunteți prin '.$city.', treceți pe la '.$name.' și spuneți-ne ce v-a plăcut.';
+        }
+
+        $latest = collect($praised)->pluck('last_mentioned')->filter()->first();
 
         return [[
-            'text' => $romanian
-                ? $name.' — '.($local === null ? '' : $local.' pe ').$street.', '.$city.'. Ne-ați vizitat recent? Spuneți-ne cum a fost.'
-                : $english,
+            'text' => $text,
             'english' => $romanian ? $english : null,
-            'basis' => 'Uses only your name, category and address from the public listing.',
+            'basis' => $keys === []
+                ? 'Uses your name, category and address from the public listing.'
+                : 'Uses your name and address, and what recent reviews praise'.($latest === null ? '' : ' (latest '.$latest.')').'.',
+            'confirm' => $keys === [] ? null : 'Confirm before publishing: is “'.$phrase('en').'” still a fair description today?',
         ]];
     }
 

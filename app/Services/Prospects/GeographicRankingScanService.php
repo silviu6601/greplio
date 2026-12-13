@@ -17,6 +17,12 @@ use Throwable;
  */
 class GeographicRankingScanService
 {
+    /**
+     * Version 2 counts organic Maps results only. Scans without a version also
+     * treated paid placements as results.
+     */
+    public const MEASUREMENT_VERSION = 2;
+
     public function __construct(
         private readonly DataForSeoClient $client,
         private readonly ProspectBudgetService $budgets,
@@ -227,7 +233,14 @@ class GeographicRankingScanService
                 'language_code' => $language,
                 'location' => 'one coordinate per grid point',
                 'centre' => ['lat' => round((float) collect($points)->avg('lat'), 6), 'lng' => round((float) collect($points)->avg('lng'), 6)],
-                'map_zoom' => 10,
+                'map_zoom' => DataForSeoClient::mapZoom(),
+                'measurement_version' => self::MEASUREMENT_VERSION,
+                // Provider defaults that are not overridden.
+                'search_this_area' => true,
+                'search_places' => true,
+                'results' => 'organic only',
+                'rank_field' => 'rank_group',
+                'identity_match' => 'place_id, then cid, then exact name and address',
                 'points' => count($points),
                 'radius_meters' => $radiusMeters,
                 'depth' => $depth,
@@ -339,6 +352,8 @@ class GeographicRankingScanService
     {
         return collect($items)
             ->flatMap(fn (array $item): array => (array) ($item['items'] ?? []))
+            // Paid placements are ranked separately and are not a position.
+            ->reject(fn (mixed $item): bool => ($item['type'] ?? null) === 'maps_paid_item')
             ->values()
             ->all();
     }

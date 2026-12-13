@@ -560,6 +560,30 @@ class ProspectReportService
     }
 
     /**
+     * The same stored evidence and analysis in a new report row, so that the
+     * current presentation rules apply while the source revision stays as it
+     * was. Nothing is analysed or observed again, and the source's expiry is
+     * kept.
+     */
+    public function copyForNewRevision(ProspectReport $source): ProspectReport
+    {
+        $copy = $source->replicate(['uuid', 'public_token_hash', 'public_token_encrypted']);
+        $copy->uuid = (string) Str::uuid();
+        $copy->public_token_hash = hash('sha256', Str::random(64));
+        $copy->listing_key = hash('sha256', $source->listing_key.'|revision|'.$copy->uuid);
+        $copy->source_metadata = [
+            ...Arr::except((array) $source->source_metadata, [ReportSnapshot::METADATA_KEY]),
+            'replay_of_report_uuid' => $source->uuid,
+        ];
+        $copy->actual_provider_cost_usd = 0;
+        $copy->estimated_ai_cost_usd = 0;
+        $copy->cost_basis = 'replay_of_retained_evidence';
+        $copy->save();
+
+        return $copy->refresh();
+    }
+
+    /**
      * Brings an outdated reusable report up to date for a new search. If the
      * new analysis cannot be completed (for example the budget is exhausted),
      * the previous validated report is shown, labelled as the earlier version.
@@ -1481,6 +1505,25 @@ class ProspectReportService
     }
 
     /**
+     * Straight-line distance, only when both coordinates are known.
+     *
+     * @param  array{0: float, 1: float}|null  $from
+     * @param  array<string, mixed>  $item
+     */
+    private function distanceMeters(?array $from, array $item): ?int
+    {
+        if ($from === null || ! is_numeric($item['latitude'] ?? null) || ! is_numeric($item['longitude'] ?? null)) {
+            return null;
+        }
+
+        [$latitude, $longitude] = [deg2rad((float) $from[0]), deg2rad((float) $from[1])];
+        [$toLatitude, $toLongitude] = [deg2rad((float) $item['latitude']), deg2rad((float) $item['longitude'])];
+        $half = sin(($toLatitude - $latitude) / 2) ** 2 + cos($latitude) * cos($toLatitude) * sin(($toLongitude - $longitude) / 2) ** 2;
+
+        return (int) round(12742000 * asin(sqrt($half)));
+    }
+
+    /**
      * @param  array<int, array<string, mixed>>  $sightings
      * @return array<int, array<string, mixed>>
      */
@@ -1520,6 +1563,7 @@ class ProspectReportService
                         'place_id' => $item['place_id'] ?? null,
                         'cid' => $item['cid'] ?? null,
                         'best_position' => (int) ($item['rank_group'] ?? $item['rank_absolute'] ?? $position + 1),
+                        'distance_meters' => $this->distanceMeters($this->coordinates($business), $item),
                         'queries' => [],
                     ];
                 }
@@ -2133,6 +2177,8 @@ class ProspectReportService
                 'review_count' => $competitor['review_count'],
                 'sampled_best_position' => $competitor['best_position'],
                 'selection_reason' => $competitor['selection_reason'],
+                // Absent rather than null, so stored comparisons are unchanged.
+                ...(is_numeric($competitor['distance_meters'] ?? null) ? ['distance_meters' => (int) $competitor['distance_meters']] : []),
             ], $competitors),
             'review_count' => $reviewComparison,
             'scope' => count($competitors) > 0
@@ -3099,7 +3145,8 @@ class ProspectReportService
         $flattened = [];
 
         foreach ($items as $item) {
-            if (! is_array($item)) {
+            // Paid placements are not search positions or competitors.
+            if (! is_array($item) || ($item['type'] ?? null) === 'maps_paid_item') {
                 continue;
             }
 

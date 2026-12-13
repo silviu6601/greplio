@@ -2,6 +2,8 @@
 
 namespace App\Services\Prospects;
 
+use App\Services\DataForSeo\DataForSeoClient;
+
 /**
  * Deterministic check that runs before any paid geographic measurement. A scan
  * bought with the wrong country or language cannot be corrected afterwards, so
@@ -136,6 +138,8 @@ class MeasurementPreflight
             'depth' => $depth,
             'device' => 'desktop',
             'os' => 'windows',
+            'map_zoom' => DataForSeoClient::mapZoom(),
+            'measurement_version' => GeographicRankingScanService::MEASUREMENT_VERSION,
         ];
 
         return [...$configuration, 'fingerprint' => hash('sha256', (string) json_encode([

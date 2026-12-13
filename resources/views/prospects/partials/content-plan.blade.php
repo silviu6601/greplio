@@ -13,6 +13,7 @@
             <p>{{ $post['text'] }}</p>
             @if ($post['english'])<p @class(['mt-1 text-sm text-slate-600' => ! $pdf, 'muted' => $pdf])>In English: {{ $post['english'] }}</p>@endif
             <p @class(['mt-1 text-sm text-slate-600' => ! $pdf, 'muted' => $pdf])>{{ $post['basis'] }} Check the address is right, add a photo you took, then publish it on Google yourself.</p>
+            @if ($post['confirm'] ?? null)<p @class(['mt-1 text-sm font-semibold text-amber-800' => ! $pdf, 'muted' => $pdf])><strong>{{ $post['confirm'] }}</strong></p>@endif
         </div>
     @endforeach
 @endif

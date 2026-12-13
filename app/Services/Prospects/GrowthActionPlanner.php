@@ -20,6 +20,12 @@ class GrowthActionPlanner
 
     public const PROMPT_VERSION = 3;
 
+    /** The prepared artifact each action uses, so the plan and the inventory cannot drift apart. */
+    public const ARTIFACTS = [
+        'description' => 'description', 'replies' => 'review_reply_drafts', 'post' => 'google_post_drafts',
+        'photos' => 'photo_shot_list', 'invitation' => 'review_invitation',
+    ];
+
     private const PROMPT = <<<'TXT'
 You are planning the next 30 days for one local business's Google Business Profile.
 You receive facts and a closed list of eligible actions. Order them for THIS business.
@@ -104,11 +110,39 @@ TXT;
      * @param  array<string, mixed>  $measurement
      * @return array<int, array<string, mixed>>
      */
-    public function deterministicPlan(array $business, array $preparedWork, array $measurement, ?Carbon $asOf = null): array
+    public function deterministicPlan(array $business, array $preparedWork, array $measurement, ?Carbon $asOf = null, int $postDrafts = 0): array
     {
-        $actions = $this->inventory($business, $preparedWork, $measurement, $asOf);
+        $actions = $this->inventory($business, $preparedWork, $measurement, $asOf, $postDrafts);
 
         return $this->weeks($actions, $this->fallbackSchedule($actions), 'deterministic');
+    }
+
+    /**
+     * A stored plan brought into line with what is prepared now. Its order and
+     * reasons are kept; an eligible action it lacks is added to the first week
+     * with room, and an action that is no longer eligible is dropped.
+     *
+     * @param  array<int, array<string, mixed>>  $stored
+     * @param  array<string, array<string, mixed>>  $actions
+     * @return array<int, array<string, mixed>>
+     */
+    public function reconcile(array $stored, array $actions): array
+    {
+        $kept = [];
+
+        foreach ($stored as $week) {
+            foreach ((array) ($week['action_refs'] ?? []) as $ref) {
+                if (isset($actions[$ref])) {
+                    $kept[$ref] = ['week' => (int) $week['week'], 'why' => (string) ($week['benefit'] ?? $actions[$ref]['benefit'])];
+                }
+            }
+        }
+
+        if ($kept === []) {
+            return $this->weeks($actions, $this->fallbackSchedule($actions), 'deterministic');
+        }
+
+        return $this->weeks($actions, $this->schedule($actions, $kept), (string) ($stored[0]['ordering'] ?? 'deterministic'));
     }
 
     /**
@@ -130,7 +164,7 @@ TXT;
      * @param  array<string, mixed>  $measurement
      * @return array<string, array<string, mixed>>
      */
-    public function inventory(array $business, array $preparedWork, array $measurement, ?Carbon $asOf = null): array
+    public function inventory(array $business, array $preparedWork, array $measurement, ?Carbon $asOf = null, int $postDrafts = 0): array
     {
         $states = app(PreparedWorkReadiness::class)->artifactStates($preparedWork);
         $actions = [];
@@ -190,6 +224,10 @@ TXT;
             $add('invitation', 'Invite honest reviews', 'Copy your review link from your Google profile (“Ask for reviews”), add it to the prepared invitation and send it to every eligible customer, whatever their visit was like.', 'You', 'Your review link.', 'Recent reviews reflect the business as it is now.');
         }
 
+        if ($postDrafts > 0) {
+            $add('post', 'Publish your first Google post', 'Check the post draft in this report, confirm that what it says is still true, add your own photo and publish it on Google yourself.', 'You', 'Your confirmation and a photo.', 'A current post shows customers the business is active.');
+        }
+
         if (($measurement['measured'] ?? []) !== []) {
             $add('measure_again', 'Measure again after your changes', 'Once the changes above are published, repeat the same measurement (same search, area, Google language, device and depth) so the positions can be compared. Ranking monitoring is not running yet.', 'You, with Greplio', 'Published changes and a new audit.', 'You see what changed without assuming why.', array_keys($actions));
         }
@@ -203,22 +241,48 @@ TXT;
      */
     private function fallbackSchedule(array $actions): array
     {
-        // Facts and connection first, then what depends on them, then what is
-        // measured after changes are live.
-        $weeks = ['connect' => 1, 'contact_facts' => 1, 'offerings' => 1, 'description' => 2, 'replies' => 2, 'complaints' => 2, 'photos' => 3, 'invitation' => 3, 'measure_again' => 4];
-        $schedule = [];
+        return $this->schedule($actions, []);
+    }
+
+    /**
+     * Facts and connection first, then what depends on them, then what is
+     * measured after changes are live. At most three actions a week.
+     *
+     * @param  array<string, array<string, mixed>>  $actions
+     * @param  array<string, array{week: int, why: string}>  $fixed
+     * @return array<string, array{week: int, why: string}>
+     */
+    private function schedule(array $actions, array $fixed): array
+    {
+        $preferred = ['connect' => 1, 'contact_facts' => 1, 'offerings' => 1, 'invitation' => 1, 'description' => 2, 'replies' => 2, 'complaints' => 2, 'post' => 2, 'photos' => 3, 'measure_again' => 4];
+        $schedule = $fixed;
 
         foreach (array_keys($actions) as $ref) {
-            $week = $weeks[$ref] ?? 3;
-
-            foreach ($actions[$ref]['depends_on'] as $dependency) {
-                $week = max($week, $schedule[$dependency]['week'] ?? 1);
+            if (isset($schedule[$ref])) {
+                continue;
             }
 
-            $schedule[$ref] = ['week' => $week, 'why' => $actions[$ref]['benefit']];
+            $earliest = 1;
+
+            foreach ($actions[$ref]['depends_on'] as $dependency) {
+                $earliest = max($earliest, $schedule[$dependency]['week'] ?? 1);
+            }
+
+            $counts = array_count_values(array_column($schedule, 'week'));
+            $from = max($earliest, $preferred[$ref] ?? 3);
+            // Later weeks first, then an earlier one that still respects dependencies.
+            $options = array_filter([...range(min(4, $from), 4), ...range(min(4, $from), $earliest)], fn (int $week): bool => ($counts[$week] ?? 0) < 3);
+            $schedule[$ref] = ['week' => (int) (reset($options) ?: 4), 'why' => $actions[$ref]['benefit']];
         }
 
-        return $schedule;
+        // Kept in the inventory's order within each week.
+        $ordered = [];
+
+        foreach (array_keys($actions) as $ref) {
+            $ordered[$ref] = $schedule[$ref];
+        }
+
+        return $ordered;
     }
 
     /**
@@ -306,7 +370,7 @@ TXT;
                     'source' => self::SOURCE,
                     'ordering' => $ordering,
                     'action_refs' => $rows->keys()->all(),
-                    'actions' => $chosen->map(fn (array $action): array => ['title' => $action['title'], 'detail' => $action['detail'], 'owner' => $action['owner'], 'requires' => $action['requires']])->values()->all(),
+                    'actions' => $chosen->map(fn (array $action): array => ['title' => $action['title'], 'detail' => $action['detail'], 'owner' => $action['owner'], 'requires' => $action['requires'], 'artifact' => self::ARTIFACTS[$action['ref']] ?? null])->values()->all(),
                     'prompt_version' => self::PROMPT_VERSION,
                 ];
             })

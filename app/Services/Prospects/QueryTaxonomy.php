@@ -22,7 +22,7 @@ class QueryTaxonomy
 
     public const PROXIMITY = 'proximity';
 
-    private const PROXIMITY_PATTERN = '/\b(near me|nearby|near|close to me|aproape de mine|aproape de|aproape|langa mine|langa|in zona|cerca de mi|cerca)\b/u';
+    private const PROXIMITY_PATTERN = '/\b(near me|nearby|nearest|near|close to me|aproape de mine|aproape de|aproape|in apropiere|din apropiere|apropiere|langa mine|langa|in zona|cerca de mi|cerca)\b/u';
 
     private const FACILITY_PATTERN = '/\b(terasa|terrace|patio|parcare|parking|wifi|wi fi|wheelchair|accessible|accesibil|outdoor seating|seating|toilet|restroom|pet friendly|delivery|livrare|takeaway|takeout)\b/u';
 
@@ -45,9 +45,26 @@ class QueryTaxonomy
             'bar' => ['bar', 'bars', 'baruri', 'barul', 'barurile'],
             'restaurant' => ['restaurant', 'restaurants', 'restaurante', 'restaurantul'],
             'coffee shop' => ['coffee', 'cafe', 'cafenea', 'cafenele'],
+            'dentist' => ['dentist', 'dentists', 'dental', 'office', 'clinic'],
+            'dental clinic' => ['dentist', 'dentists', 'dental', 'office', 'clinic'],
         ][$category] ?? [];
 
         return array_values(array_unique([...$words, ...$synonyms]));
+    }
+
+    /**
+     * The city of a postal address. A US address ends with the state and ZIP
+     * code, so the city is the part before them.
+     */
+    public function city(string $address): string
+    {
+        $segments = array_values(array_filter(array_map('trim', explode(',', $address))));
+
+        while (count($segments) > 1 && preg_match('/^(?:[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?|\d{5}(?:-\d{4})?|USA|United States)$/', (string) end($segments)) === 1) {
+            array_pop($segments);
+        }
+
+        return (string) (end($segments) ?: '');
     }
 
     /**
@@ -186,13 +203,52 @@ class QueryTaxonomy
             $demand['rejected_candidates'] = $rejected;
         }
 
-        return $this->withLocationSearches($demand, $locationSearches, $business);
+        return $this->withOwnName($this->withLocationSearches($demand, $locationSearches, $business), $business, $locality);
+    }
+
+    /**
+     * Customers who already know the business search for its name. That search
+     * stays in the inventory even when a research run returns no row for it;
+     * its demand is then unknown.
+     *
+     * @param  array<string, mixed>  $demand
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function withOwnName(array $demand, array $business, string $locality): array
+    {
+        $name = trim((string) ($business['business_name'] ?? ''));
+
+        if ($name === '' || ($demand['own_brand_keywords'] ?? []) !== [] || ($demand['acquisition_keywords'] ?? []) === []) {
+            return $demand;
+        }
+
+        $city = trim($locality);
+        $demand['own_brand_keywords'] = [[
+            'keyword' => trim($name.(str_contains($this->normalize($name), $this->normalize($city)) ? '' : ' '.$city)),
+            'classification' => 'own_brand',
+            'added_from_listing' => true,
+            'search_volume_local' => null,
+            'search_volume_national' => null,
+        ]];
+
+        return $demand;
+    }
+
+    /**
+     * A word for the kind of place or experience (a jazz bar, a secret bar)
+     * rather than something sold.
+     */
+    public function namesAVenueType(string $query): bool
+    {
+        return preg_match('/\b(jazz|secret|speakeasy|cocktail|wine|sports?|lounge|rooftop|karaoke|live music|themed|craft|dive)\b.*\bbar|\bbar\b.*\b(jazz|secret|speakeasy|cocktail|karaoke)\b/u', $this->normalize($query)) === 1;
     }
 
     /** Recognised kinds of one business category, without the city. */
     private const BUSINESS_KINDS = [
         'bar' => ['cocktail bar', 'wine bar', 'sports bar', 'lounge bar', 'beer bar'],
         'dentist' => ['cosmetic dentist', 'pediatric dentist', 'emergency dentist'],
+        'dental clinic' => ['cosmetic dentist', 'pediatric dentist', 'emergency dentist'],
         'restaurant' => ['pizza restaurant', 'vegan restaurant', 'seafood restaurant'],
     ];
 

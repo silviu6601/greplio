@@ -266,7 +266,7 @@
                     <tbody>
                         @foreach ($presentation['keyword_inventory']['rows'] as $row)
                             <tr class="block border-b border-slate-100 py-2 align-top sm:table-row sm:py-0">
-                                <th class="block px-1 py-1 font-medium text-slate-950 sm:table-cell sm:p-3">{{ $row['keyword'] }}<span class="block text-sm font-normal text-slate-600">{{ $t($row['group']) }} · {{ $row['scope'] }}</span></th>
+                                <th class="block px-1 py-1 font-medium text-slate-950 sm:table-cell sm:p-3">{{ $row['keyword'] }}<span class="block text-sm font-normal text-slate-600">{{ $t($row['kind']) }}</span></th>
                                 <td class="block px-1 py-1 text-slate-800 sm:table-cell sm:p-3">{{ $row['meaning'] !== '' ? $row['meaning'] : $t('Relevant to your category and area.') }}</td>
                                 <td class="block px-1 py-1 text-slate-800 sm:table-cell sm:p-3">
                                     <span class="text-sm text-slate-600 sm:hidden">{{ $t("Monthly demand") }}: </span>
@@ -300,7 +300,7 @@
     @if ($trackingKeywords !== [])
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="tracking-keywords-heading" data-section="tracking-keywords">
             <h2 id="tracking-keywords-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($magnify) !!}{{ $t("Tracking keywords") }}</h2>
-            <p class="mt-2 text-base leading-7 text-slate-700">{{ count($trackingKeywords) === 1 ? $t("The one distinct customer need I could verify for ongoing visibility tracking. I only track as many terms as are genuinely different.") : $t("Distinct customer-need terms chosen for ongoing visibility tracking, so each one measures a different customer need.") }}</p>
+            <p class="mt-2 text-base leading-7 text-slate-700">{{ count($trackingKeywords) === 1 ? $t("The search measured and tracked in this audit. It is one way customers look for a business like yours; the other wordings above are not measured yet.") : $t("Distinct customer-need terms chosen for ongoing visibility tracking, so each one measures a different customer need.") }}</p>
             <div class="mt-5 space-y-3">
                 @foreach ($trackingKeywords as $trackingKeyword)
                     <div class="rounded-xl border border-slate-200 p-4">
@@ -338,7 +338,7 @@
 
     @if ($candidateServices->isNotEmpty())
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="candidate-services-heading" data-section="candidate-services">
-            <h2 id="candidate-services-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($check) !!}{{ $t("Services to confirm") }}</h2>
+            <h2 id="candidate-services-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($check) !!}{{ $t("Offerings and venue types to confirm") }}</h2>
             <p class="mt-2 text-base text-slate-700">{{ $t("Possible services that may be relevant but are not yet verified for this business.") }}</p>
             <div class="mt-5 space-y-3">
                 @foreach ($candidateServices as $service)
@@ -400,28 +400,6 @@
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="ranking-heading" data-section="ranking">
         <h2 id="ranking-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($map) !!}{{ $t("Geographic rankings") }}</h2>
-        @if (filled(data_get($report->search_visibility, 'queries')))
-            <p class="mt-2 text-base text-slate-700">{{ $t("Single-point checks: one search each from your own location. They are not comparable with the grid measurements.") }}</p>
-            <ul class="mt-4 space-y-2">
-                @foreach (data_get($report->search_visibility, 'queries') as $query)
-                    <li class="rounded-xl border border-slate-200 p-4 text-base">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-semibold text-slate-900">{{ $query['query'] }}</span>
-                            @if (($query['status'] ?? null) === 'provider_failure')
-                                <span class="text-slate-500">{{ $t("Not available right now") }}</span>
-                            @elseif (is_numeric($query['position'] ?? null))
-                                <span class="font-semibold {{ $query['position'] <= 3 ? 'text-emerald-700' : ($query['position'] <= 10 ? 'text-amber-700' : 'text-slate-700') }}">{{ $t("Position") }} {{ $query['position'] }}</span>
-                            @else
-                                <span class="text-slate-500">{{ $t("Not observed in sampled results") }}</span>
-                            @endif
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
-        @else
-            <p class="mt-3 rounded-lg bg-slate-100 px-4 py-3 text-base font-medium text-slate-800">{{ $t("No sampled geographic ranking data was available for this audit.") }}</p>
-        @endif
-
         @php
             $heatmaps = collect(data_get($report->search_visibility, 'geographic', []))
                 ->filter(fn ($scan) => filled(data_get($scan, 'points')))
@@ -431,15 +409,6 @@
                 $heatmaps = filled(data_get($legacy, 'points')) ? collect([$legacy]) : collect();
             }
         @endphp
-        @if ($presentation['earlier_scans'] !== [])
-            <h3 class="mt-4 text-lg font-semibold text-slate-950">{{ $t("Earlier measurements of other searches") }}</h3>
-            <p class="mt-1 text-sm text-slate-600">{{ $t("Different search wording, shown for reference only. They are not combined with the current measurement and do not show a ranking change.") }}</p>
-            <ul class="mt-2 space-y-1 text-base text-slate-800">
-                @foreach ($presentation['earlier_scans'] as $scan)
-                    <li>{{ $scan['keyword'] }} ({{ $scan['measured_on'] }}): {{ $t("found at") }} {{ $scan['found'] }}/{{ $scan['valid'] }}, {{ $t("top three at") }} {{ $scan['top_three'] }}</li>
-                @endforeach
-            </ul>
-        @endif
         @if ($heatmaps->isNotEmpty())
             <p class="mt-5 text-sm font-semibold text-slate-700">{{ $t("Geographic visibility heatmaps (sampled, real coordinate observations)") }}</p>
             <div class="mt-3 space-y-5">
@@ -556,6 +525,36 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 </div>
             @endif
         @endif
+        @if ($presentation['earlier_scans'] !== [])
+            <h3 class="mt-4 text-lg font-semibold text-slate-950">{{ $t("Earlier measurements of other searches") }}</h3>
+            <p class="mt-1 text-sm text-slate-600">{{ $t("Different search wording, shown for reference only. They are not combined with the current measurement and do not show a ranking change.") }}</p>
+            <ul class="mt-2 space-y-1 text-base text-slate-800">
+                @foreach ($presentation['earlier_scans'] as $scan)
+                    <li>{{ $scan['keyword'] }} ({{ $scan['measured_on'] }}): {{ $t("found at") }} {{ $scan['found'] }}/{{ $scan['valid'] }}, {{ $t("top three at") }} {{ $scan['top_three'] }}</li>
+                @endforeach
+            </ul>
+        @endif
+        @if (filled(data_get($report->search_visibility, 'queries')))
+            <p class="mt-5 text-base text-slate-700">{{ $t("Single-point checks: one search each from your own location. They are not comparable with the grid measurements.") }}</p>
+            <ul class="mt-4 space-y-2">
+                @foreach (data_get($report->search_visibility, 'queries') as $query)
+                    <li class="rounded-xl border border-slate-200 p-4 text-base">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-semibold text-slate-900">{{ $query['query'] }}</span>
+                            @if (($query['status'] ?? null) === 'provider_failure')
+                                <span class="text-slate-500">{{ $t("Not available right now") }}</span>
+                            @elseif (is_numeric($query['position'] ?? null))
+                                <span class="font-semibold {{ $query['position'] <= 3 ? 'text-emerald-700' : ($query['position'] <= 10 ? 'text-amber-700' : 'text-slate-700') }}">{{ $t("Position") }} {{ $query['position'] }}</span>
+                            @else
+                                <span class="text-slate-500">{{ $t("Not observed in sampled results") }}</span>
+                            @endif
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        @elseif ($heatmaps->isEmpty())
+            <p class="mt-3 rounded-lg bg-slate-100 px-4 py-3 text-base font-medium text-slate-800">{{ $t("No sampled geographic ranking data was available for this audit.") }}</p>
+        @endif
     </section>
 
     @if ($competitorRows)
@@ -575,7 +574,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     <tbody>
                         @foreach ($competitorRows as $row)
                             <tr class="border-b border-slate-100 {{ $row['is_subject'] ? 'bg-primary-50/60' : '' }}">
-                                <th class="p-3 font-medium text-slate-950">{{ $row['name'] }}@if ($row['relevance'])<span class="block text-sm font-normal text-slate-600">{{ $row['relevance'] }}</span>@endif</th>
+                                <th class="p-3 font-medium text-slate-950">{{ $row['name'] }}@if ($row['relevance'])<span class="block text-sm font-normal text-slate-600">{{ implode(' · ', array_filter([$row['category'] ?? '', $row['relevance'], $row['distance'] ?? null])) }}</span>@endif</th>
                                 <td class="p-3 text-slate-800">{{ $row['rating'] ?? '—' }}</td>
                                 <td class="p-3 text-slate-800">{{ $row['review_count'] ?? '—' }}</td>
                                 <td class="p-3 text-slate-800">{{ $row['is_subject'] ? 'Your listing' : ($row['sampled_best_position'] ?? '—') }}</td>
@@ -746,7 +745,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     <ul class="mt-2 space-y-4">
                         @foreach ($reviewsActivity['insights']['reply_drafts'] as $draft)
                             <li class="rounded-xl border border-slate-200 p-3 text-base leading-6 text-slate-800">
-                                <span class="block text-sm text-slate-600">{{ $draft['rating'] !== null ? $draft['rating'].'★ ' : '' }}{{ $t("review") }}@if ($draft['written_on']) · {{ $draft['written_on'] }}@endif: “{{ $draft['review_excerpt'] }}”</span>
+                                <span class="block text-sm text-slate-600">{{ $draft['rating'] !== null ? $draft['rating'].'★ ' : '' }}{{ $t(($draft['shortened'] ?? false) ? 'review excerpt' : 'review') }}@if ($draft['written_on']) · {{ $draft['written_on'] }}@endif: “{{ $draft['review_excerpt'] }}”</span>
                                 @if ($draft['selected_because'] ?? '')<span class="block text-sm text-slate-600">Chosen as: {{ mb_strtolower($draft['selected_because']) }} without an owner reply.</span>@endif
                                 <span class="mt-1 block">{{ $draft['reply'] }}</span>
                                 @if ($draft['neutral'])<span class="mt-1 block text-sm text-slate-600">A deliberately neutral reply. Add only what you know to be true.</span>@endif

@@ -506,7 +506,13 @@ class DataForSeoClient
     private function coordinate(array $coordinates): string
     {
         return number_format((float) $coordinates[0], 6, '.', '')
-            .','.number_format((float) $coordinates[1], 6, '.', '').',10';
+            .','.number_format((float) $coordinates[1], 6, '.', '').','.self::mapZoom().'z';
+    }
+
+    /** The map viewport of every coordinate search; part of the measurement configuration. */
+    public static function mapZoom(): int
+    {
+        return max(3, min(21, (int) config('services.prospect_intelligence.maps_zoom', 10)));
     }
 
     /**

@@ -232,6 +232,9 @@ return [
         'total_cost_limit_usd' => (float) env('PROSPECT_TOTAL_COST_LIMIT_USD', 0.00),
         'estimated_search_cost_usd' => (float) env('PROSPECT_SEARCH_COST_USD', 0.012),
         'estimated_detail_cost_usd' => (float) env('PROSPECT_DETAIL_COST_USD', 0.0054),
+        // Google Maps viewport for coordinate searches. Changing it makes new
+        // measurements incomparable with stored ones.
+        'maps_zoom' => (int) env('PROSPECT_MAPS_ZOOM', 10),
         'estimated_maps_cost_usd' => (float) env('PROSPECT_MAPS_COST_USD', 0.002),
         'estimated_keywords_cost_usd' => (float) env('PROSPECT_KEYWORDS_COST_USD', 0.05),
         'estimated_ads_volume_cost_usd' => (float) env('PROSPECT_ADS_VOLUME_COST_USD', 0.09),

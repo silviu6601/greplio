@@ -6,9 +6,9 @@ use App\Models\ProspectReport;
 use App\Services\ProfileOptimization\DescriptionPreparationService;
 
 /**
- * Deterministic, explainable Greplio Profile Readiness Score.
+ * Deterministic, explainable Google Business Profile health score.
  *
- * This is a product-readiness summary, never an official Google ranking score.
+ * This is Greplio's assessment, never an official Google ranking score.
  * Unknown information is neutral rather than penalised, and insufficient
  * evidence is reported honestly instead of producing a fabricated number.
  */
@@ -29,7 +29,7 @@ class ProfileReadinessScore
             $this->component('identity', 'Business identity', $this->identityScore($source), 12, 'A complete, accurate identity helps customers recognise and contact the business.'),
             $this->component('offerings', 'Services and offerings', $this->offeringsScore($source, $nullMeansEmpty), 20, 'Specific services or products help customers understand what the business offers. Not scored when the listing does not expose them.'),
             $this->component('description', 'Description', $this->descriptionScore($source, $nullMeansEmpty), 12, 'A useful description explains the business and its value to prospective customers.'),
-            $this->component('contact', 'Contact readiness', $this->contactScore($source, $nullMeansEmpty || filled(data_get($source, 'address'))), 12, 'Visible phone, website and accurate hours make it easy to get in touch.'),
+            $this->component('contact', $nullMeansEmpty ? 'Contact details' : 'Contact details customers can see', $this->contactScore($source, $nullMeansEmpty || filled(data_get($source, 'address'))), 12, 'Visible phone, website and accurate hours make it easy to get in touch.'),
             $this->component('visuals', 'Photos', $this->visualScore($source), 12, 'Photos help customers know what to expect. Only the presence of photos is scored; their authenticity and quality are not assumed from a count, and posting activity is reported separately.'),
             $this->component('reputation', 'Reviews and reputation', $this->reputationScore($report), 16, 'A healthy review presence builds trust with nearby customers.'),
         ];
@@ -48,7 +48,7 @@ class ProfileReadinessScore
             'explanation' => $this->explanation($score, $components),
             'components' => $components,
             'methodology' => $this->methodology($report, $components, $score),
-            'disclaimer' => 'This is a Greplio product-readiness summary based on the evidence collected, not an official Google ranking score.',
+            'disclaimer' => 'This is Greplio’s assessment of your Google Business Profile from the evidence collected. It is not an official Google score and does not predict rankings.',
         ];
     }
 
@@ -67,7 +67,7 @@ class ProfileReadinessScore
         $median = data_get($report->competitor_comparison, 'review_count.competitor_median');
         $photos = data_get($report->business_snapshot, 'total_photos');
 
-        $rows = array_map(function (array $component) use ($assessedWeight, $rating, $reviews, $median, $photos): array {
+        $rows = array_map(function (array $component) use ($report, $assessedWeight, $rating, $reviews, $median, $photos): array {
             $share = ($component['score'] !== null && $assessedWeight > 0) ? (int) round($component['weight'] / $assessedWeight * 100) : null;
             $basis = match ($component['key']) {
                 'visuals' => $component['score'] === null
@@ -76,6 +76,14 @@ class ProfileReadinessScore
                 'reputation' => $component['score'] === null
                     ? 'Rating and review count were not available.'
                     : 'Rating '.(is_numeric($rating) ? number_format((float) $rating, 1) : 'n/a').' of 5 counts for 60% and review count against the nearby median ('.(is_numeric($reviews) ? number_format((int) $reviews) : 'n/a').' vs '.(is_numeric($median) ? number_format((int) $median) : 'n/a').', capped at 100%) counts for 40%.',
+                'contact' => $component['score'] === null
+                    ? 'Not scored because the evidence was not observable.'
+                    : ($report->audit_mode === 'connected'
+                        ? 'Telephone, website and opening hours in your connected profile.'
+                        : 'Telephone, website and opening hours that customers can see on your public listing. The public source returns these when a listing shows them, so a blank counts as not visible to customers. It does not prove the field is empty on Google; connecting your profile confirms that and the score is recalculated.'),
+                'description', 'offerings' => $component['score'] === null
+                    ? 'Not scored: the public source does not reliably return this even when it is filled in on Google.'
+                    : $component['explanation'],
                 default => $component['score'] === null ? 'Not scored because the evidence was not observable.' : $component['explanation'],
             };
 
@@ -440,7 +448,7 @@ class ProfileReadinessScore
     private function explanation(?int $score, array $components): string
     {
         if ($score === null) {
-            return 'We do not have enough verified information to calculate a meaningful readiness score. The available observations are shown below without penalty for what is still unknown.';
+            return 'We do not have enough verified information to calculate a meaningful health score. The available observations are shown below without penalty for what is still unknown.';
         }
 
         $weakest = collect($components)
@@ -448,7 +456,7 @@ class ProfileReadinessScore
             ->sortBy('score')
             ->first();
 
-        $sentence = "The profile readiness score is {$score} out of 100.";
+        $sentence = "Your Google Business Profile health score is {$score} out of 100.";
 
         if (is_array($weakest)) {
             $sentence .= " The clearest area to strengthen is {$weakest['label']}.";
