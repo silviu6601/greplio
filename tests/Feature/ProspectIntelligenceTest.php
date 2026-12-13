@@ -724,7 +724,18 @@ class ProspectIntelligenceTest extends FeatureTest
             'contact_consent' => true,
             'marketing_consent' => false,
         ]);
+        $contentColumns = [
+            'profile_snapshot', 'source_comparison', 'business_data', 'local_visibility', 'google_search_keywords',
+            'search_demand', 'search_intelligence', 'prepared_work', 'management_plan', 'business_understanding',
+        ];
         $report->forceFill([
+            ...array_fill_keys($contentColumns, ['provider' => 'content']),
+            'address' => '100 Main St',
+            'category' => 'Dentist',
+            'cid' => '123',
+            'readiness_score' => 70,
+            'readiness_score_methodology' => 6,
+            'place_id' => 'place-kept',
             'expires_at' => now()->subMinute(),
             'observed_at' => now()->subDays(31),
         ])->save();
@@ -735,6 +746,10 @@ class ProspectIntelligenceTest extends FeatureTest
         $this->assertSame('retention_expired', $report->status);
         $this->assertNull($report->business_snapshot);
         $this->assertNull($report->competitor_comparison);
+        foreach ([...$contentColumns, 'address', 'category', 'cid', 'readiness_score', 'readiness_score_methodology'] as $column) {
+            $this->assertNull($report->getAttribute($column), $column);
+        }
+        $this->assertSame('place-kept', $report->place_id);
         $this->assertModelMissing($draft);
         $this->assertDatabaseCount('prospect_contacts', 0);
     }
