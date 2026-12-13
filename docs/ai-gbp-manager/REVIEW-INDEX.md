@@ -361,3 +361,21 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
 - Competitor distances: a new report reused or rebuilt from an older analysis now fills them from stored Maps results, matched on
   name and address. Older report rows are not written. On DEV, 5 of 265 live reports can be filled; the rest lack stored competitor
   or business coordinates. Full suite: 891 passed, 1 known MetricService baseline failure. No paid call for this change.
+
+## Business-owner growth intelligence and recurring management plan (2026-12-14)
+
+- App commit `0fed1c87`. Adds deterministic `GrowthSignals` and AI-judged
+  `GrowthIntelligence` shared by the Growth Audit, replacing the generic
+  “audit in 30 seconds” opening with a business-owner summary for public
+  audits: what is working, the top findings, why they matter, who does the
+  next step and what is not available yet.
+- Adds a deterministic `RecurringManagementPlan` and two report sections —
+  “What I'll manage for you every month” and “How we'll measure progress” —
+  rendered in both HTML and PDF with honest availability labels.
+- Admin AI Brain gains the `business_growth` feature, prompts, knowledge and
+  evaluation fixture; growth intelligence is versioned and selectively
+  reusable like the other audit stages.
+- Regression: 904 passed, 1 known MetricService ARPU baseline failure.
+  Focused growth-intelligence, AiBrain, rendering and parity tests pass.
+  No paid call and no Google write in this pass. Visual acceptance awaits
+  independent review.
