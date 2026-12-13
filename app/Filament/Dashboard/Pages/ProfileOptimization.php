@@ -8,10 +8,14 @@ use App\Models\Location;
 use App\Models\ProfileAudit;
 use App\Models\ProfileGuardScan;
 use App\Services\LocationAccessService;
+use App\Services\ProfileOptimization\GoogleProfileReadService;
+use App\Services\ProfileOptimization\ProfileChangeExecutionService;
 use App\Services\ProfileOptimization\ProfileDescriptionDrafter;
 use App\Services\ProfileOptimization\ProfileOpportunityService;
+use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\ProfileOptimization\ProfileOptimizationService;
 use App\Services\ProfileOptimization\ProfileProposalService;
+use App\Services\ProfileOptimization\ProfileQuestionService;
 use App\Services\ProfileOptimization\ProfileValueFormatter;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -45,7 +49,63 @@ class ProfileOptimization extends Page
     public function mount(int|string|null $location = null): void
     {
         $this->locationId = (int) $location;
-        $this->location();
+        $this->syncWithProfile($this->location());
+    }
+
+    /**
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function questions(): Collection
+    {
+        return app(ProfileQuestionService::class)->questions($this->location());
+    }
+
+    public function answer(string $key, string $answer): void
+    {
+        $question = $this->questions()->firstWhere('key', $key);
+        abort_if($question === null, 404);
+
+        if ($answer === 'change') {
+            $this->edit($question['area']);
+
+            return;
+        }
+
+        app(ProfileQuestionService::class)->answer($this->location(), auth()->user(), $key, $answer);
+        Notification::make()
+            ->title($question['attribute'] !== null && in_array($answer, ['yes', 'no'], true)
+                ? __('Saved. I prepared the exact change for you to approve.')
+                : __('Saved. I will not ask you that again for a while.'))
+            ->success()
+            ->send();
+    }
+
+    public function checkGoogle(): void
+    {
+        $location = $this->location();
+        abort_unless($this->canManageLocation($location), 403);
+
+        try {
+            app(GoogleProfileReadService::class)->refresh($location);
+        } catch (ProfileOptimizationException) {
+            Notification::make()->title(__("I couldn't read your profile from Google just now."))->danger()->send();
+
+            return;
+        }
+
+        $this->syncWithProfile($location);
+        Notification::make()->title(__('I read your profile from Google again.'))->success()->send();
+    }
+
+    /** Compares open changes with the latest profile read; calls no provider. */
+    private function syncWithProfile(Location $location): void
+    {
+        $snapshot = app(ProfileOpportunityService::class)->snapshot($location);
+
+        if ($snapshot !== null) {
+            app(ProfileChangeExecutionService::class)->reconcile($location, $snapshot);
+            app(ProfileProposalService::class)->invalidateStale($location);
+        }
     }
 
     public function getTitle(): string
@@ -151,9 +211,21 @@ class ProfileOptimization extends Page
         $card = $this->cards()->firstWhere('key', $area);
         // Start from the full proposed or current value: nothing is retyped, and
         // a form that replaces the whole value cannot drop what was left out.
-        $this->input = in_array($area, ['description', 'primary_category', 'additional_categories', 'phone', 'website'], true)
+        $this->input = in_array($area, ['description', 'primary_category', 'additional_categories', 'services', 'phone', 'website', 'products', 'service_area'], true)
             ? ['text' => implode("\n", $card['proposed'] ?: $card['current'])]
             : ['text' => ''];
+
+        if ($area === 'address') {
+            $service = app(ProfileOpportunityService::class);
+            $action = $card['action_id'] === null || ! in_array($card['state'], ['ready_for_approval', 'approved', 'reconfirm'], true) ? null : $this->location()->businessActions()->find($card['action_id']);
+            $address = (array) ($action?->proposed_value ?? $service->currentValue('address', $service->snapshot($this->location())));
+            $this->input = [
+                'text' => implode("\n", (array) ($address['addressLines'] ?? [])),
+                'locality' => (string) ($address['locality'] ?? ''),
+                'administrative_area' => (string) ($address['administrativeArea'] ?? ''),
+                'postal_code' => (string) ($address['postalCode'] ?? ''),
+            ];
+        }
 
         foreach ($card['periods'] as $period) {
             $formatter = app(ProfileValueFormatter::class);
@@ -199,6 +271,15 @@ class ProfileOptimization extends Page
     public function saveProposal(): void
     {
         abort_if($this->editing === null, 404);
+
+        if (ProfileOpportunityService::AREAS[$this->editing]['action'] === null) {
+            app(ProfileProposalService::class)->saveOwnerList($this->location(), auth()->user(), $this->editing, (string) ($this->input['text'] ?? ''));
+            $this->cancelEdit();
+            Notification::make()->title(__('I saved your list, ready for you to add in Google.'))->success()->send();
+
+            return;
+        }
+
         app(ProfileProposalService::class)->propose($this->location(), auth()->user(), $this->editing, $this->input, $this->photo);
         $this->cancelEdit();
         Notification::make()->title(__('I prepared the exact change. Please check it, then approve.'))->success()->send();

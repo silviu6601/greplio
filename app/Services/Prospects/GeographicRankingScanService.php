@@ -18,10 +18,21 @@ use Throwable;
 class GeographicRankingScanService
 {
     /**
-     * Version 2 counts organic Maps results only. Scans without a version also
-     * treated paid placements as results.
+     * What is measured: the business's rank_group among ordinary (maps_search)
+     * results of one desktop Google Maps search per coordinate. Version 2
+     * leaves paid placements out of the competitor counts; they are numbered
+     * in their own rank_group sequence, so positions are not affected.
      */
     public const MEASUREMENT_VERSION = 2;
+
+    /** Request and counting settings that are not varied but decide the result. */
+    public const REQUEST_RULES = [
+        'search_this_area' => true,
+        'search_places' => true,
+        'results' => 'organic only',
+        'rank_field' => 'rank_group',
+        'identity_match' => 'place_id, then cid, then exact name and address',
+    ];
 
     public function __construct(
         private readonly DataForSeoClient $client,
@@ -236,11 +247,7 @@ class GeographicRankingScanService
                 'map_zoom' => DataForSeoClient::mapZoom(),
                 'measurement_version' => self::MEASUREMENT_VERSION,
                 // Provider defaults that are not overridden.
-                'search_this_area' => true,
-                'search_places' => true,
-                'results' => 'organic only',
-                'rank_field' => 'rank_group',
-                'identity_match' => 'place_id, then cid, then exact name and address',
+                ...self::REQUEST_RULES,
                 'points' => count($points),
                 'radius_meters' => $radiusMeters,
                 'depth' => $depth,

@@ -140,6 +140,8 @@ class MeasurementPreflight
             'os' => 'windows',
             'map_zoom' => DataForSeoClient::mapZoom(),
             'measurement_version' => GeographicRankingScanService::MEASUREMENT_VERSION,
+            // Two measurements are comparable only when their fingerprints match.
+            ...GeographicRankingScanService::REQUEST_RULES,
         ];
 
         return [...$configuration, 'fingerprint' => hash('sha256', (string) json_encode([

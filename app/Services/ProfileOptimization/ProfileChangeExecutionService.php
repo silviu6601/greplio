@@ -4,6 +4,7 @@ namespace App\Services\ProfileOptimization;
 
 use App\Models\BusinessAction;
 use App\Models\BusinessManagerEvent;
+use App\Models\Location;
 use App\Models\ProfileSnapshot;
 use App\Services\BusinessManager\BusinessActionValidator;
 use App\Services\GoogleBusiness\BundleSocialClient;
@@ -53,7 +54,7 @@ class ProfileChangeExecutionService
             });
             $current = $this->profiles->refresh($action->location);
             $field = $this->payloads->fieldFor($action->registry_key);
-            $currentValue = $this->payloads->fieldValue($current, $field);
+            $currentValue = $this->payloads->currentFor($action->registry_key, $action->proposed_value, $current);
 
             if (! hash_equals(
                 (string) $action->current_value_hash,
@@ -107,6 +108,23 @@ class ProfileChangeExecutionService
             return $action->refresh();
         } finally {
             $lock->release();
+        }
+    }
+
+    /**
+     * A submitted change counts as applied only once a later read of the
+     * authorized profile shows it.
+     */
+    public function reconcile(Location $location, ProfileSnapshot $snapshot): void
+    {
+        $pending = $location->businessActions()->where('status', 'submitted_awaiting_google_review')
+            ->where('registry_key', '!=', 'publish_business_photo')->get();
+
+        foreach ($pending as $action) {
+            if ($action->executed_at !== null && $snapshot->captured_at?->gte($action->executed_at)
+                && $this->confirmed($action, $snapshot, $this->payloads->fieldFor($action->registry_key), [])) {
+                $this->verified($action);
+            }
         }
     }
 
@@ -176,8 +194,8 @@ class ProfileChangeExecutionService
     {
         $teamId = (string) $action->location->bundle_team_id;
 
-        // Category names are checked by Google before anything is changed.
-        if (isset($request['payload']['categories'])) {
+        // Categories and addresses are checked by Google before anything is changed.
+        if (isset($request['payload']['categories']) || isset($request['payload']['storefrontAddress'])) {
             $this->client->updateGoogleBusinessLocation($teamId, $request['payload'], validateOnly: true);
         }
 
@@ -271,6 +289,8 @@ class ProfileChangeExecutionService
     {
         return match ($actionKey) {
             'update_profile_description', 'update_website' => $this->normalizeText($proposed, $actual),
+            'update_address' => mb_strtolower(implode('|', app(ProfileValueFormatter::class)->lines('address', $proposed)))
+                === mb_strtolower(implode('|', app(ProfileValueFormatter::class)->lines('address', $actual))),
             'update_primary_phone' => preg_replace('/\D+/', '', (string) data_get($proposed, 'primaryPhone'))
                 === preg_replace('/\D+/', '', (string) $actual),
             'update_primary_category' => data_get($proposed, 'name') === data_get($actual, 'name'),

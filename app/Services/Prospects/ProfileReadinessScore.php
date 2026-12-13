@@ -14,7 +14,7 @@ use App\Services\ProfileOptimization\DescriptionPreparationService;
  */
 class ProfileReadinessScore
 {
-    public const METHODOLOGY_VERSION = 6;
+    public const METHODOLOGY_VERSION = 7;
 
     /**
      * @return array<string, mixed>
@@ -75,7 +75,7 @@ class ProfileReadinessScore
                     : 'Presence only: '.(int) $photos.' public photos '.((int) $photos > 0 ? 'scores 60 of 100' : 'scores 0').'. The score does not judge photo quality or quantity beyond presence.',
                 'reputation' => $component['score'] === null
                     ? 'Rating and review count were not available.'
-                    : 'Rating '.(is_numeric($rating) ? number_format((float) $rating, 1) : 'n/a').' of 5 counts for 60% and review count against the nearby median ('.(is_numeric($reviews) ? number_format((int) $reviews) : 'n/a').' vs '.(is_numeric($median) ? number_format((int) $median) : 'n/a').', capped at 100%) counts for 40%.',
+                    : 'Rating '.(is_numeric($rating) ? number_format((float) $rating, 1) : 'n/a').' of 5 counts for 60% and review count against the compared businesses’ median ('.(is_numeric($reviews) ? number_format((int) $reviews) : 'n/a').' vs '.(is_numeric($median) ? number_format((int) $median) : 'n/a').', capped at 100%) counts for 40%.',
                 'contact' => $component['score'] === null
                     ? 'Not scored because the evidence was not observable.'
                     : ($report->audit_mode === 'connected'
@@ -293,8 +293,10 @@ class ProfileReadinessScore
 
         foreach (['primary_phone' => 'phone', 'website' => 'website', 'regular_hours' => 'work_hours'] as $target => $fallback) {
             $value = data_get($source, $target, data_get($source, $fallback));
+            // A field the source never returned is unknown, not blank.
+            $returned = array_key_exists($target, $source) || array_key_exists($fallback, $source);
 
-            if ($value === null && ! $nullMeansEmpty) {
+            if ($value === null && (! $nullMeansEmpty || ! $returned)) {
                 continue;
             }
 

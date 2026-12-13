@@ -25,6 +25,7 @@ use App\Services\ProfileOptimization\ProfileChangeExecutionService;
 use App\Services\ProfileOptimization\ProfileOpportunityService;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\ProfileOptimization\ProfileProposalService;
+use App\Services\ProfileOptimization\ProfileQuestionService;
 use Database\Seeders\AiBrainSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -232,7 +233,7 @@ class ProfileWorkspaceTest extends FeatureTest
         $this->assertSame('manual', $this->card('products')['state']);
         $this->assertArrayNotHasKey('publish_business_photo', app(BusinessActionRegistry::class)->all());
 
-        foreach ([['phone', ['text' => 'call us']], ['regular_hours', ['hours' => ['MONDAY' => ['open' => '09:00']]]], ['products', ['text' => 'x']]] as [$area, $input]) {
+        foreach ([['phone', ['text' => 'call us']], ['regular_hours', ['hours' => ['MONDAY' => ['open' => '09:00']]]], ['address', ['text' => 'x']]] as [$area, $input]) {
             try {
                 $this->propose($area, $input);
                 $this->fail($area.' accepted an invalid value.');
@@ -276,6 +277,112 @@ class ProfileWorkspaceTest extends FeatureTest
         $this->assertFalse($this->card('regular_hours')['can_edit']);
     }
 
+    public function test_an_owner_answer_becomes_a_fact_and_an_exact_change_that_read_back_verifies(): void
+    {
+        config()->set('services.profile_optimization.public_write_enabled', true);
+        $this->mock(BundleSocialClient::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('updateGoogleBusinessAttributes')->once()->andReturnUsing(function (string $team, array $attributes): array {
+                $this->google['current_attributes'] = $attributes;
+
+                return [];
+            });
+        });
+        $key = 'attribute:attributes/has_wheelchair_accessible_entrance';
+        $page = Livewire::test(ProfileOptimization::class, ['location' => $this->location->id])
+            ->assertSee('What I need from you')
+            ->assertSee('Is this true for your business: Wheelchair accessible entrance?')
+            ->call('answer', $key, 'yes')
+            ->assertHasNoErrors()
+            ->assertDontSee('Is this true for your business')
+            ->assertSee('Ready for your approval');
+        $this->assertSame('yes', $this->fact('answer:'.$key)->value['value']);
+        $action = $this->action('update_verified_attribute');
+        $page->call('approve', $action->id, $this->card('accessibility')['fingerprint']);
+        app(ProfileChangeExecutionService::class)->execute($action->fresh());
+
+        $this->assertSame('verified', $this->card('accessibility')['state']);
+    }
+
+    public function test_a_confirmed_value_is_not_asked_again_until_google_shows_something_else(): void
+    {
+        $asked = fn (): bool => app(ProfileQuestionService::class)->questions($this->location->fresh())->contains('key', 'confirm:phone');
+        $this->assertTrue($asked());
+
+        app(ProfileQuestionService::class)->answer($this->location, $this->owner, 'confirm:phone', 'yes');
+
+        $this->assertFalse($asked());
+        $this->assertSame('+15125550100', $this->fact('primary_phone')->value['value']);
+        $this->google['primary_phone'] = '+15125550199';
+        $this->snapshot();
+        $this->assertTrue($asked());
+    }
+
+    public function test_only_someone_who_manages_the_location_can_answer(): void
+    {
+        $this->expectException(AuthorizationException::class);
+        app(ProfileQuestionService::class)->answer($this->location, $this->createUser($this->createTenant()), 'confirm:phone', 'yes');
+    }
+
+    public function test_an_approval_is_withdrawn_when_google_changes_but_not_for_another_attribute(): void
+    {
+        $website = $this->approved('website', ['text' => 'https://lonestarsmiles.example']);
+        $attribute = $this->approved('accessibility', ['attribute' => 'attributes/has_wheelchair_accessible_entrance', 'answer' => 'yes']);
+        $this->google['website'] = 'https://changed-by-someone.example';
+        $this->google['current_attributes'] = [['name' => 'attributes/has_restroom', 'values' => [true]]];
+        $this->snapshot();
+
+        Livewire::test(ProfileOptimization::class, ['location' => $this->location->id])->assertSee('Please confirm again');
+
+        $this->assertSame(['needs_confirmation', 'stale_proposal', null], [$website->fresh()->status, $website->fresh()->failure_code, $website->fresh()->authorization_fingerprint]);
+        $this->assertSame('approved', $attribute->fresh()->status);
+    }
+
+    public function test_a_submitted_change_waits_for_google_and_is_verified_by_a_later_read(): void
+    {
+        config()->set('services.profile_optimization.public_write_enabled', true);
+        $this->mock(BundleSocialClient::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('updateGoogleBusinessLocation')->twice()->andReturn([]);
+        });
+        $this->google['address'] = ['regionCode' => 'US', 'addressLines' => ['100 Congress Ave'], 'locality' => 'Austin', 'administrativeArea' => 'TX', 'postalCode' => '78701'];
+        $this->snapshot();
+        $action = $this->approved('address', ['text' => '200 Congress Ave', 'locality' => 'Austin', 'administrative_area' => 'TX', 'postal_code' => '78701']);
+
+        $this->assertSame('submitted_awaiting_google_review', app(ProfileChangeExecutionService::class)->execute($action)->execution_status);
+        $this->snapshot(['has_pending_edits' => 'available']);
+        $this->assertSame('awaiting_google', $this->card('address')['state']);
+
+        $this->google['address']['addressLines'] = ['200 Congress Ave'];
+        app(ProfileChangeExecutionService::class)->reconcile($this->location->fresh(), $this->snapshot());
+        $this->assertSame('verified', $this->card('address')['state']);
+    }
+
+    public function test_services_can_be_reworded_and_removed_and_untouched_ones_keep_googles_entry(): void
+    {
+        $kept = ['structuredServiceItem' => ['serviceTypeId' => 'job_type_id:teeth_cleaning']];
+        $this->google['service_items'] = [$kept, ['freeFormServiceItem' => ['category' => 'categories/gcid:dentist', 'label' => ['displayName' => 'Whitening']]], ['freeFormServiceItem' => ['category' => 'categories/gcid:dentist', 'label' => ['displayName' => 'Braces']]]];
+        $this->snapshot(['service_list_editable' => 'available']);
+
+        $action = $this->propose('services', ['text' => "Teeth cleaning\nWhitening - In-chair whitening"]);
+
+        $this->assertSame($kept, $action->proposed_value['serviceItems'][0]);
+        $this->assertSame('In-chair whitening', $action->proposed_value['serviceItems'][1]['freeFormServiceItem']['label']['description']);
+        $this->assertCount(2, $action->proposed_value['serviceItems']);
+        $this->assertSame(['Braces'], $this->card('services')['removes']);
+    }
+
+    public function test_a_product_list_is_kept_for_the_owner_to_add_and_never_called_published(): void
+    {
+        Livewire::test(ProfileOptimization::class, ['location' => $this->location->id])
+            ->call('edit', 'products')
+            ->set('input.text', "Electric toothbrush\nWhitening kit")
+            ->call('saveProposal')
+            ->assertHasNoErrors()
+            ->assertSee('Prepared for you to add');
+
+        $this->assertSame(['Electric toothbrush', 'Whitening kit'], $this->card('products')['proposed']);
+        $this->assertSame(0, BusinessAction::query()->whereBelongsTo($this->location)->count());
+    }
+
     public function test_a_drafted_description_only_fills_the_box(): void
     {
         $this->seed(AiBrainSeeder::class);
@@ -295,14 +402,22 @@ class ProfileWorkspaceTest extends FeatureTest
         $this->assertSame(0, BusinessAction::query()->whereBelongsTo($this->location)->count());
     }
 
-    private function snapshot(): ProfileSnapshot
+    private function fact(string $key): BusinessFact
+    {
+        return BusinessFact::query()->whereBelongsTo($this->location)->where('key', $key)->current()->firstOrFail();
+    }
+
+    /**
+     * @param  array<string, string>  $capabilities
+     */
+    private function snapshot(array $capabilities = []): ProfileSnapshot
     {
         return ProfileSnapshot::factory()->create([
             'tenant_id' => $this->location->tenant_id,
             'location_id' => $this->location->id,
             'provider' => 'bundle_social',
             'normalized' => $this->google,
-            'capability_matrix' => ['description' => 'not_set', 'special_hours' => 'not_set', 'website' => 'available', 'primary_phone' => 'available', 'primary_category' => 'available', 'regular_hours' => 'available', 'available_attributes' => 'available', 'place_actions' => 'available', 'media' => 'available', 'service_list_editable' => 'unsupported'],
+            'capability_matrix' => ['description' => 'not_set', 'special_hours' => 'not_set', 'website' => 'available', 'primary_phone' => 'available', 'primary_category' => 'available', 'regular_hours' => 'available', 'available_attributes' => 'available', 'place_actions' => 'available', 'media' => 'available', 'service_list_editable' => 'unsupported', ...$capabilities],
             'expires_at' => now()->addDay(),
             'captured_at' => now(),
         ]);

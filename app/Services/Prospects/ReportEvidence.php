@@ -97,7 +97,8 @@ class ReportEvidence
             $points = count((array) ($scan['points'] ?? []));
             $lines[] = 'Map scan: “'.($scan['keyword'] ?? '').'” checked on Google Maps from '.$points.' points around your business, '
                 .'desktop results in '.$this->languageName($scan['language_code'] ?? null).', down to position 20, using a wide city-level map view (zoom '.(int) data_get($scan, 'request.map_zoom', 10).'). '
-                .(data_get($scan, 'request.measurement_version') === null ? 'Paid ads were not separated from organic results in this measurement; they are left out of the business comparison.' : 'Paid ads are not counted.')
+                .(data_get($scan, 'request.measurement_version') === null ? 'Google numbers ads separately from ordinary results, so they do not move your position; this measurement did not label them, and they are left out of the business comparison.' : 'Paid ads are not counted.')
+                .' Each point is one search, and Google can order results differently from one search to the next, so a single position is an observation rather than a fixed rank.'
                 .' Measurements made with different map views or counting rules are not compared as a gain or a loss.';
         }
 
@@ -117,7 +118,7 @@ class ReportEvidence
         }
 
         if ((array) data_get($report->competitor_comparison, 'competitors', []) !== []) {
-            $lines[] = 'Nearby businesses: names, categories, ratings and review counts come from the sampled results. Their offerings, hours, photos and posts were not collected.';
+            $lines[] = 'Other businesses: names, categories, ratings and review counts come from the sampled results. Their offerings, hours, photos and posts were not collected.';
         }
 
         $lines[] = 'Map positions vary by location, language, device and time. A small sample does not establish a universal ranking.';

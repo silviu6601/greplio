@@ -97,8 +97,7 @@ class ProfileAuthorizationService
 
             try {
                 $fresh = $this->profiles->refresh($action->location);
-                $field = $this->payloads->fieldFor($action->registry_key);
-                $currentValue = $this->payloads->fieldValue($fresh, $field);
+                $currentValue = $this->payloads->currentFor($action->registry_key, $action->proposed_value, $fresh);
             } catch (ProfileOptimizationException $exception) {
                 $action->forceFill([
                     'status' => 'needs_confirmation',

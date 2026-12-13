@@ -2079,7 +2079,7 @@ class ProspectReportService
                 'field' => 'reviews',
                 'action_key' => null,
                 'observed' => 'The business has '.$reviewComparison['target'].' public reviews in this snapshot.',
-                'comparison' => 'The median review count among the selected nearby comparators is '.$reviewComparison['competitor_median'].'.',
+                'comparison' => 'The median review count among the selected comparators is '.$reviewComparison['competitor_median'].'.',
                 'why_it_matters' => 'Review count can contribute to customer confidence and profile prominence, but it does not guarantee ranking or revenue.',
                 'improvement' => 'Use a neutral review-request process without gating, incentives or pressure.',
                 'greplio_can_help' => 'A future managed workflow can help the business request reviews fairly from genuine customers.',
@@ -2182,7 +2182,7 @@ class ProspectReportService
             ], $competitors),
             'review_count' => $reviewComparison,
             'scope' => count($competitors) > 0
-                ? 'Compared with '.count($competitors).' nearby public business listing(s).'
+                ? 'Compared with '.count($competitors).' other public business listing(s).'
                 : 'No comparable competitor comparison was available.',
         ];
     }
@@ -3045,7 +3045,7 @@ class ProspectReportService
             return 'I reviewed the publicly visible listing for '.$business['business_name'].'. '.$fallback;
         }
 
-        return 'I compared '.$business['business_name'].' with '.count($competitors).' nearby public business listing(s). '.$fallback;
+        return 'I compared '.$business['business_name'].' with '.count($competitors).' other public business listing(s). '.$fallback;
     }
 
     /**

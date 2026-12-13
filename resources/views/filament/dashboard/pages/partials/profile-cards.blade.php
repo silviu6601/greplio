@@ -1,16 +1,51 @@
 @php
     $canManage = $this->canManageLocation($location);
     $field = 'w-full min-h-11 rounded-lg border-gray-300 text-base text-gray-950 dark:border-white/10 dark:bg-white/5 dark:text-white';
-    $badge = ['ready_for_approval' => 'primary', 'needs_you' => 'warning', 'failed' => 'danger', 'verified' => 'success', 'observed' => 'success'];
+    $badge = ['ready_for_approval' => 'primary', 'needs_you' => 'warning', 'reconfirm' => 'warning', 'prepared' => 'primary', 'failed' => 'danger', 'verified' => 'success', 'observed' => 'success'];
 @endphp
+@php
+    $questions = $this->questions();
+    $waiting = $cards->where('state', 'ready_for_approval')->count();
+@endphp
+<p role="status" class="greplio-body font-semibold">
+    {{ __(':approve waiting for your approval · :answer questions for you · :done verified on Google', ['approve' => $waiting, 'answer' => $questions->count(), 'done' => $cards->where('state', 'verified')->count()]) }}
+</p>
+
+@if ($canManage && $questions->isNotEmpty())
+    <section class="space-y-3" aria-labelledby="manager-questions">
+        <h2 id="manager-questions" class="greplio-section-title">{{ __('What I need from you') }}</h2>
+        <p class="greplio-supporting">{{ __('Short answers only. I remember them, and I never guess them.') }}</p>
+        @foreach ($questions->take(\App\Services\ProfileOptimization\ProfileQuestionService::LIMIT) as $question)
+            <div wire:key="question-{{ md5($question['key']) }}" class="space-y-2 rounded-lg border border-gray-200 p-4 dark:border-white/10">
+                <p class="font-bold text-gray-950 dark:text-white">{{ __($question['question']) }}</p>
+                @if ($question['current'] !== [])
+                    <p class="break-words text-sm text-gray-700 dark:text-gray-300">@foreach ($question['current'] as $line)<span class="block">{{ $line }}</span>@endforeach</p>
+                @endif
+                <div class="flex flex-col gap-2 sm:flex-row">
+                    @foreach ($question['answers'] as $value => $label)
+                        <x-filament::button wire:click="answer('{{ $question['key'] }}', '{{ $value }}')" wire:loading.attr="disabled" :color="$loop->first ? 'primary' : 'gray'" class="min-h-11">{{ __($label) }}</x-filament::button>
+                    @endforeach
+                </div>
+            </div>
+        @endforeach
+        @if ($questions->count() > \App\Services\ProfileOptimization\ProfileQuestionService::LIMIT)
+            <p class="greplio-supporting">{{ __(':count more after these.', ['count' => $questions->count() - \App\Services\ProfileOptimization\ProfileQuestionService::LIMIT]) }}</p>
+        @endif
+        @error('proposal')<p role="alert" class="text-sm font-semibold text-danger-600">{{ $message }}</p>@enderror
+    </section>
+@endif
+
 <section class="space-y-3" aria-labelledby="manager-areas">
     <h2 id="manager-areas" class="greplio-section-title">{{ __('Your profile, area by area') }}</h2>
     <p class="greplio-supporting">{{ __('Anything ready for your decision comes first. Nothing changes on Google without your approval of the exact text.') }}</p>
+    @if ($canManage)
+        <x-filament::button wire:click="checkGoogle" wire:loading.attr="disabled" color="gray" icon="heroicon-o-arrow-path" class="min-h-11">{{ __('Check Google again') }}</x-filament::button>
+    @endif
 
     @foreach ($cards as $card)
-        <article wire:key="area-{{ $card['key'] }}" class="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-white/10" aria-labelledby="area-{{ $card['key'] }}">
+        <article wire:key="area-{{ $card['uid'] }}" class="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-white/10" aria-labelledby="area-{{ $card['uid'] }}">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 id="area-{{ $card['key'] }}" class="font-bold text-gray-950 dark:text-white">{{ __($card['label']) }}</h3>
+                <h3 id="area-{{ $card['uid'] }}" class="font-bold text-gray-950 dark:text-white">{{ __($card['label']) }}</h3>
                 <x-filament::badge color="{{ $badge[$card['state']] ?? 'gray' }}">{{ __($card['state_label']) }}</x-filament::badge>
             </div>
             <p class="text-sm text-gray-700 dark:text-gray-300">{{ __($card['discovered']) }} {{ __($card['why']) }}</p>
@@ -19,7 +54,7 @@
                 <div class="min-w-0">
                     <dt class="font-semibold text-gray-500">{{ __('Current') }}</dt>
                     <dd class="mt-1 break-words text-gray-700 dark:text-gray-300">
-                        @forelse ($card['current'] as $line)<span class="block whitespace-pre-line">{{ $line }}</span>@empty{{ __('Not set') }}@endforelse
+                        @forelse ($card['current'] as $line)<span class="block whitespace-pre-line">{{ $line }}</span>@empty{{ $card['key'] === 'products' ? __('I can’t read this from Google') : __('Not set') }}@endforelse
                     </dd>
                 </div>
                 @if ($card['proposed'] !== [])
@@ -32,11 +67,15 @@
                 @endif
             </dl>
 
+            @if ($card['removes'] !== [])
+                <p class="break-words text-sm font-semibold text-danger-600">{{ __('No longer shown:') }} {{ implode(' · ', $card['removes']) }}</p>
+            @endif
+
             @if ($card['confirmation'])<p class="text-sm font-semibold text-gray-800 dark:text-gray-200">{{ __($card['confirmation']) }}</p>@endif
             <p class="text-sm text-gray-600 dark:text-gray-400">{{ __($card['execution']) }}</p>
             @if ($card['verification'])<p class="text-sm text-gray-600 dark:text-gray-400">{{ $card['verification'] }}</p>@endif
 
-            @if ($canManage && $editing !== $card['key'])
+            @if ($canManage && ($editing !== $card['key'] || $card['uid'] !== $card['key']))
                 <div class="flex flex-col gap-2 sm:flex-row">
                     @if ($card['state'] === 'ready_for_approval')
                         <x-filament::button wire:click="approve({{ $card['action_id'] }}, '{{ $card['fingerprint'] }}')" wire:loading.attr="disabled" icon="heroicon-o-check-circle" class="min-h-11">{{ __('Approve this exact change') }}</x-filament::button>
@@ -50,8 +89,8 @@
                 </div>
             @endif
 
-            @if ($editing === $card['key'])
-                <form wire:submit="saveProposal" class="space-y-3 border-t border-gray-200 pt-3 dark:border-white/10">
+            @if ($editing === $card['key'] && $card['can_edit'])
+                <form wire:submit="saveProposal" x-init="$el.scrollIntoView({ block: 'center' })" class="space-y-3 border-t border-gray-200 pt-3 dark:border-white/10">
                     @switch($card['key'])
                         @case('description')
                             <label class="block text-sm font-semibold">{{ __('Your description (up to 750 characters)') }}
@@ -62,7 +101,14 @@
                             @break
                         @case('services')
                         @case('additional_categories')
-                            <label class="block text-sm font-semibold">{{ $card['key'] === 'services' ? __('New services, one per line, optionally “Name - short description”. Your current services stay.') : __('Every additional category you want, one Google category per line') }}
+                        @case('products')
+                        @case('service_area')
+                            <label class="block text-sm font-semibold">{{ match ($card['key']) {
+                                'services' => __('Your services, one per line, optionally “Name - short description”. Add, reword or delete lines.'),
+                                'products' => __('The products you sell, one per line'),
+                                'service_area' => __('The towns or areas you serve, one per line'),
+                                default => __('Every additional category you want, one Google category per line'),
+                            } }}
                                 <textarea wire:model="input.text" rows="5" class="{{ $field }} mt-1"></textarea>
                             </label>
                             @break
@@ -98,6 +144,12 @@
                                 <label class="block text-sm">{{ __('Closes') }}<input type="time" wire:model="input.close" class="{{ $field }} mt-1"></label>
                             </div>
                             @break
+                        @case('address')
+                            <label class="block text-sm font-semibold">{{ __('Street address') }}<textarea wire:model="input.text" rows="2" class="{{ $field }} mt-1"></textarea></label>
+                            <label class="block text-sm font-semibold">{{ __('City') }}<input type="text" wire:model="input.locality" class="{{ $field }} mt-1"></label>
+                            <label class="block text-sm font-semibold">{{ __('State or county') }}<input type="text" wire:model="input.administrative_area" class="{{ $field }} mt-1"></label>
+                            <label class="block text-sm font-semibold">{{ __('ZIP or postal code') }}<input type="text" wire:model="input.postal_code" class="{{ $field }} mt-1"></label>
+                            @break
                         @case('links')
                             <label class="block text-sm font-semibold">{{ __('What the link is for') }}
                                 <select wire:model="input.type" class="{{ $field }} mt-1">
@@ -122,7 +174,7 @@
                     @endswitch
                     @error('proposal')<p role="alert" class="text-sm font-semibold text-danger-600">{{ $message }}</p>@enderror
                     <div class="flex flex-col gap-2 sm:flex-row">
-                        <x-filament::button type="submit" icon="heroicon-o-eye" class="min-h-11" wire:loading.attr="disabled">{{ __('Show me the change') }}</x-filament::button>
+                        <x-filament::button type="submit" icon="heroicon-o-eye" class="min-h-11" wire:loading.attr="disabled">{{ in_array($card['key'], ['products', 'service_area'], true) ? __('Save my list') : __('Show me the change') }}</x-filament::button>
                         <x-filament::button type="button" wire:click="cancelEdit" color="gray" class="min-h-11">{{ __('Cancel') }}</x-filament::button>
                     </div>
                 </form>

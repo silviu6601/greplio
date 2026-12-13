@@ -310,6 +310,7 @@
                                 <span class="text-sm text-slate-600">{{ $trackingKeyword['intent'] }}</span>
                             @endif
                         </div>
+                        <p class="mt-1 text-sm font-medium text-slate-700">{{ $t($trackingKeyword['status']) }}</p>
                         @if (filled($trackingKeyword['why']))
                             <p class="mt-1 text-base leading-6 text-slate-700">{{ $trackingKeyword['why'] }}</p>
                         @endif
@@ -559,7 +560,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
 
     @if ($competitorRows)
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="comparison-heading" data-section="comparison">
-            <h2 id="comparison-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($users) !!}{{ $t("How you compare nearby") }}</h2>
+            <h2 id="comparison-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($users) !!}{{ $t("How you compare with other businesses") }}</h2>
             <p class="mt-2 text-base text-slate-700">{{ $t("Selected from the sampled Maps results by category and market overlap.") }}</p>
             <div class="mt-4 overflow-x-auto">
                 <table class="min-w-full text-left text-base">
@@ -593,7 +594,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     <p class="mt-2 text-sm text-slate-600">{{ $presentation['competitor_stats']['scope'] }}</p>
                 </div>
             @endif
-            <p class="mt-3 text-sm text-slate-600">{{ $t("Nearby competitors are relevant businesses close to you. The “Who appears most in these Maps searches” table above shows the businesses that appeared most often in the measured search results, which can be different businesses.") }}</p>
+            <p class="mt-3 text-sm text-slate-600">{{ $t("These are relevant businesses found for your category; how far each one is from you is shown only where it was measured. The “Who appears most in these Maps searches” table above shows the businesses that appeared most often in the measured search results, which can be different businesses.") }}</p>
         </section>
     @endif
 

@@ -1392,7 +1392,7 @@ class ProspectReportPresentation
                     'local_volume' => $local,
                     'national_volume' => $national,
                     'demand_note' => $local === null && $national === null ? 'Search demand not available' : null,
-                    'status' => isset($measured[$id]) ? 'Measured on Google Maps' : (in_array($id, $tracked, true) ? 'Selected for tracking' : ($key === 'candidate_services' ? 'Needs your confirmation' : (in_array($id, $futureIds, true) ? 'Candidate for the next measurement' : (($item['added_from_listing'] ?? false) ? 'Added from your business name; not researched' : 'Researched')))),
+                    'status' => isset($measured[$id]) ? 'Measured on Google Maps' : (in_array($id, $tracked, true) ? 'Selected for tracking' : ($key === 'candidate_services' ? 'Needs your confirmation' : (in_array($id, $futureIds, true) ? 'Candidate for the next measurement' : (($item['added_from_listing'] ?? false) ? 'Added from your business name; not researched' : ($local !== null || $national !== null ? 'Provider demand estimate' : 'Suggested wording, no demand data'))))),
                     'measured' => $measured[$id] ?? null,
                     'evidence' => $local !== null || $national !== null ? 'Provider-observed demand estimate' : 'Relevant to your category and area; no demand data',
                 ];
@@ -1547,7 +1547,7 @@ class ProspectReportPresentation
     }
 
     /**
-     * Descriptive peer statistics from the displayed nearby competitors only.
+     * Descriptive peer statistics from the displayed competitors only.
      *
      * @return array<string, mixed>|null
      */
@@ -1584,7 +1584,7 @@ class ProspectReportPresentation
         $scans = (array) data_get($report->search_visibility, 'geographic', []);
         $cells = collect($scans)->sum(fn ($scan): int => collect((array) data_get($scan, 'points', []))->filter(fn ($point): bool => ($point['status'] ?? null) !== 'provider_failure')->count());
 
-        return 'Medians use the '.$competitorCount.' nearby businesses found for your category. Share figures are calculated over '.number_format($cells)
+        return 'Medians use the '.$competitorCount.' other businesses found for your category. Share figures are calculated over '.number_format($cells)
             .' valid sampled query-location observations ('.count($scans).' map scan'.(count($scans) === 1 ? '' : 's').'); each observation is one search from one grid point, not a unique physical location. Public profile completeness, photos and posts of competitors were not collected for this report.';
     }
 
@@ -1616,18 +1616,18 @@ class ProspectReportPresentation
 
         if (is_numeric($ownRating) && $medianRating !== null) {
             $diff = round((float) $ownRating - (float) $medianRating, 1);
-            $notes[] = 'Your rating is '.number_format((float) $ownRating, 1).' compared with a nearby median of '.number_format((float) $medianRating, 1).($diff < 0 ? ' ('.number_format(abs($diff), 1).' lower).' : ($diff > 0 ? ' ('.number_format($diff, 1).' higher).' : ' (the same).'));
+            $notes[] = 'Your rating is '.number_format((float) $ownRating, 1).' compared with a median of '.number_format((float) $medianRating, 1).($diff < 0 ? ' ('.number_format(abs($diff), 1).' lower).' : ($diff > 0 ? ' ('.number_format($diff, 1).' higher).' : ' (the same).'));
         }
 
         if (is_numeric($ownReviews) && $medianReviews !== null) {
-            $notes[] = 'You have '.number_format((int) $ownReviews).' reviews compared with a nearby median of '.number_format((int) $medianReviews).'.';
+            $notes[] = 'You have '.number_format((int) $ownReviews).' reviews compared with a median of '.number_format((int) $medianReviews).'.';
         }
 
         $ownCategory = mb_strtolower(trim((string) $report->category));
         $sameCategory = collect($competitors)->filter(fn ($c): bool => mb_strtolower(trim((string) ($c['category'] ?? ''))) === $ownCategory && $ownCategory !== '')->count();
 
         if ($competitors !== [] && $ownCategory !== '') {
-            $notes[] = $sameCategory.' of the '.count($competitors).' nearby businesses use the same primary category as you ('.$report->category.').';
+            $notes[] = $sameCategory.' of the '.count($competitors).' compared businesses use the same primary category as you ('.$report->category.').';
         }
 
         $leaders = collect($this->areaLeaders($report, 20));
@@ -1708,6 +1708,10 @@ class ProspectReportPresentation
             $candidates = collect(data_get($report->search_intelligence, 'geo_tracking_candidates', []));
         }
 
+        $measured = collect((array) data_get($report->search_visibility, 'geographic', []))
+            ->map(fn (mixed $scan): string => mb_strtolower((string) data_get($scan, 'keyword')))
+            ->all();
+
         return $candidates
             ->filter(fn ($candidate): bool => filled($candidate['keyword'] ?? null))
             ->take(3)
@@ -1715,7 +1719,8 @@ class ProspectReportPresentation
                 'keyword' => (string) $candidate['keyword'],
                 // A selected acquisition term is category discovery, whatever
                 // the provider's generic intent label says.
-                'intent' => preg_match('/naviga/iu', (string) ($candidate['intent'] ?? '')) === 1 || ($candidate['intent'] ?? 'unknown') === 'unknown'
+                'status' => in_array(mb_strtolower((string) $candidate['keyword']), $measured, true) ? 'Measured on Google Maps' : 'Selected, not measured yet',
+                'intent' => preg_match('/naviga|informa/iu', (string) ($candidate['intent'] ?? '')) === 1 || ($candidate['intent'] ?? 'unknown') === 'unknown'
                     ? 'Local discovery'
                     : $this->englishIntent((string) $candidate['intent']),
                 'why' => $this->customerNeed((string) $candidate['keyword'], $report),
@@ -1758,7 +1763,7 @@ class ProspectReportPresentation
         $labels = [
             'discovery' => 'Discovery', 'descoperire' => 'Discovery', 'comparison' => 'Comparison', 'comparare' => 'Comparison',
             'transactional' => 'Ready to choose', 'tranzac' => 'Ready to choose', 'navigational' => 'Looking for a specific business',
-            'informational' => 'Research', 'informa' => 'Research', 'local' => 'Local search',
+            'informational' => 'Looking for information', 'informa' => 'Looking for information', 'local' => 'Local search',
         ];
         $found = [];
 

@@ -54,6 +54,10 @@ class ProfileValueFormatter
                 .$this->time(data_get($period, 'openTime')).'–'.$this->time(data_get($period, 'closeTime')), (array) data_get($value, 'periods', [])),
             'special_hours' => array_map(fn (mixed $period): string => sprintf('%04d-%02d-%02d', data_get($period, 'startDate.year'), data_get($period, 'startDate.month'), data_get($period, 'startDate.day'))
                 .': '.(data_get($period, 'closed') ? 'Closed' : $this->time(data_get($period, 'openTime')).'–'.$this->time(data_get($period, 'closeTime'))), (array) data_get($value, 'specialHourPeriods', [])),
+            'address' => array_values(array_filter([
+                ...array_map('strval', (array) data_get($value, 'addressLines', [])),
+                trim(implode(' ', array_filter([data_get($value, 'locality') ? data_get($value, 'locality').(data_get($value, 'administrativeArea') ? ',' : '') : null, data_get($value, 'administrativeArea'), data_get($value, 'postalCode')]))),
+            ])),
             'phone' => [(string) (is_array($value) ? ($value['primaryPhone'] ?? '') : $value)],
             'website' => [(string) (is_array($value) ? ($value['uri'] ?? '') : $value)],
             'links' => array_map(
@@ -69,10 +73,15 @@ class ProfileValueFormatter
         return array_values(array_filter($lines, filled(...)));
     }
 
-    private function service(mixed $item): string
+    public function serviceName(mixed $item): string
     {
-        $name = (string) (data_get($item, 'freeFormServiceItem.label.displayName')
+        return (string) (data_get($item, 'freeFormServiceItem.label.displayName')
             ?: $this->readable((string) data_get($item, 'structuredServiceItem.serviceTypeId')));
+    }
+
+    public function service(mixed $item): string
+    {
+        $name = $this->serviceName($item);
         $description = (string) (data_get($item, 'freeFormServiceItem.label.description') ?: data_get($item, 'structuredServiceItem.description'));
 
         return $description === '' ? $name : $name.' — '.$description;

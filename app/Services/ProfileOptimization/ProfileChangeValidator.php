@@ -26,6 +26,7 @@ class ProfileChangeValidator
             'regularHours' => $this->validateHours($value),
             'phoneNumbers.primaryPhone' => $this->validatePhone($value),
             'websiteUri' => $this->validateWebsite($value),
+            'storefrontAddress' => $this->validateAddress($value),
             'attributes' => $this->validateAttribute($value),
             'categories.additionalCategories' => $this->validateAdditionalCategories($value),
             'specialHours' => $this->validateSpecialHours($value),
@@ -173,6 +174,15 @@ class ProfileChangeValidator
         }
 
         return is_string($value) && preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/', $value) === 1;
+    }
+
+    private function validateAddress(mixed $value): void
+    {
+        $lines = array_filter((array) data_get($value, 'addressLines', []), fn (mixed $line): bool => is_string($line) && trim($line) !== '' && mb_strlen($line) <= 200);
+
+        if ($lines === [] || count($lines) > 5 || blank(data_get($value, 'locality')) || preg_match('/^[A-Z]{2}$/', (string) data_get($value, 'regionCode')) !== 1) {
+            throw new InvalidArgumentException('Give the street address and the city.');
+        }
     }
 
     private function validatePhone(mixed $value): void

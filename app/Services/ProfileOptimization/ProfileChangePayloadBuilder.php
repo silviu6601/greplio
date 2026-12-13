@@ -17,6 +17,7 @@ class ProfileChangePayloadBuilder
         'update_special_hours' => 'special_hours',
         'update_primary_phone' => 'primary_phone',
         'update_website' => 'website',
+        'update_address' => 'address',
         'update_verified_attribute' => 'attributes',
         'update_place_action_link' => 'place_actions',
         'publish_business_photo' => 'photo_target',
@@ -51,6 +52,10 @@ class ProfileChangePayloadBuilder
             'update_website' => [
                 'endpoint' => 'location',
                 'payload' => ['websiteUri' => (string) data_get($value, 'uri')],
+            ],
+            'update_address' => [
+                'endpoint' => 'location',
+                'payload' => ['storefrontAddress' => $value],
             ],
             'update_service_list' => [
                 'endpoint' => 'service_list',
@@ -90,6 +95,27 @@ class ProfileChangePayloadBuilder
         };
     }
 
+    /**
+     * The value one action would replace, read from the profile.
+     */
+    public function currentFor(string $actionKey, mixed $proposed, ProfileSnapshot $snapshot): mixed
+    {
+        return $this->scoped($actionKey, $this->fieldValue($snapshot, $this->fieldFor($actionKey)), $proposed);
+    }
+
+    /**
+     * An attribute change replaces one attribute, so another attribute changing
+     * must not make it outdated.
+     */
+    public function scoped(string $actionKey, mixed $current, mixed $proposed): mixed
+    {
+        if ($actionKey !== 'update_verified_attribute') {
+            return $current;
+        }
+
+        return array_values(array_filter((array) $current, fn (mixed $attribute): bool => data_get($attribute, 'name') === data_get($proposed, 'name')));
+    }
+
     public function fieldValue(ProfileSnapshot $snapshot, string $field): mixed
     {
         return match ($field) {
@@ -97,6 +123,7 @@ class ProfileChangePayloadBuilder
             'primary_category' => data_get($snapshot->normalized, 'primary_category'),
             'primary_phone' => data_get($snapshot->normalized, 'primary_phone'),
             'website' => data_get($snapshot->normalized, 'website'),
+            'address' => data_get($snapshot->normalized, 'address'),
             'service_items' => data_get($snapshot->normalized, 'service_items'),
             'regular_hours' => data_get($snapshot->normalized, 'regular_hours'),
             'attributes' => data_get($snapshot->normalized, 'current_attributes'),

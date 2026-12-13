@@ -35,6 +35,7 @@ class ProfileProposalService
         'update_special_hours' => 'special_hours',
         'update_primary_phone' => 'primary_phone',
         'update_website' => 'website',
+        'update_address' => 'address_change',
         'update_place_action_link' => 'action_link',
         'publish_business_photo' => 'business_photo',
     ];
@@ -68,7 +69,7 @@ class ProfileProposalService
         }
 
         $value = $this->value($location, $area, $snapshot, $input, $photo);
-        $current = $this->payloads->fieldValue($snapshot, $this->payloads->fieldFor($actionKey));
+        $current = $this->payloads->currentFor($actionKey, $value, $snapshot);
         $definition = $this->registry->get($actionKey);
         $this->rejectUnchanged($snapshot, $area, $value, $current);
         $action = $location->businessActions()
@@ -78,11 +79,9 @@ class ProfileProposalService
             // Separate links, photos and attributes are separate changes.
             ->when(in_array($actionKey, ['update_verified_attribute', 'update_place_action_link', 'publish_business_photo'], true), fn ($query) => $query->where('status', '!=', 'approved'))
             ->latest('id')
-            ->first();
-
-        if ($action !== null && $actionKey === 'update_verified_attribute' && data_get($action->proposed_value, 'name') !== data_get($value, 'name')) {
-            $action = null;
-        }
+            ->get()
+            ->first(fn (BusinessAction $candidate): bool => $actionKey !== 'update_verified_attribute'
+                || data_get($candidate->proposed_value, 'name') === data_get($value, 'name'));
 
         $action ??= new BusinessAction([
             'uuid' => (string) Str::uuid(),
@@ -130,6 +129,56 @@ class ProfileProposalService
         $action->save();
 
         return $action;
+    }
+
+    /**
+     * Withdraws proposals and approvals whose current value no longer matches
+     * Google, so the owner is asked again before anything can be sent.
+     */
+    public function invalidateStale(Location $location): void
+    {
+        $snapshot = $this->opportunities->snapshot($location);
+
+        if ($snapshot === null) {
+            return;
+        }
+
+        $open = $location->businessActions()->whereIn('status', ['awaiting_approval', 'approved'])
+            ->where('allowed_operation', 'profile_update')->where('registry_key', '!=', 'publish_business_photo')->get();
+
+        foreach ($open as $action) {
+            $current = $this->payloads->currentFor($action->registry_key, $action->proposed_value, $snapshot);
+
+            if (blank($action->current_value_hash) || hash_equals((string) $action->current_value_hash, $this->validator->currentValueHash($current))) {
+                continue;
+            }
+
+            $action->forceFill([
+                'status' => 'needs_confirmation',
+                'execution_status' => null,
+                'approved_by' => null,
+                'authorized_at' => null,
+                'authorization_fingerprint' => null,
+                'failure_code' => 'stale_proposal',
+                'failure_message' => 'The current Google value changed after this proposal was prepared.',
+            ])->save();
+        }
+    }
+
+    /**
+     * Keeps the owner's list for an area I cannot write to Google.
+     */
+    public function saveOwnerList(Location $location, User $user, string $area, string $text): void
+    {
+        $this->authorizeManager($location, $user);
+        $lines = array_slice($this->lines($text), 0, 50);
+
+        if ((ProfileOpportunityService::AREAS[$area] ?? null) === null || ProfileOpportunityService::AREAS[$area]['action'] !== null || $lines === []) {
+            $this->fail('Write at least one line.');
+        }
+
+        $this->context->putFact($location, 'owner_list:'.$area, ['value' => $lines], 'profile', BusinessFact::CUSTOMER_CONFIRMED,
+            'manager_question', 'Listed by the owner', now(), confirmedAt: now(), freshUntil: now()->addDays(180));
     }
 
     /**
@@ -244,6 +293,7 @@ class ProfileProposalService
             'special_hours' => $this->specialHours($snapshot, $input),
             'phone' => ['primaryPhone' => (string) preg_replace('/[^\d+]/', '', $text)],
             'website' => ['uri' => $text],
+            'address' => $this->address($snapshot, $input),
             'links' => ['uri' => $text, 'placeActionType' => (string) ($input['type'] ?? '')],
             'photos' => $this->photo($location, $input, $photo),
             default => $this->fail('I cannot change this.'),
@@ -288,34 +338,65 @@ class ProfileProposalService
     }
 
     /**
-     * Existing services stay; typed lines are added.
+     * The owner edits the whole list. An untouched line keeps Google's own
+     * entry; a removed line removes the service.
      *
      * @return array<int, array<string, mixed>>
      */
     private function services(ProfileSnapshot $snapshot, string $text, string $primary): array
     {
-        $existing = array_values((array) data_get($snapshot->normalized, 'service_items', []));
-        $known = array_map(fn (mixed $item): string => mb_strtolower((string) data_get($item, 'freeFormServiceItem.label.displayName')), $existing);
-        $added = [];
+        $existing = collect((array) data_get($snapshot->normalized, 'service_items', []));
+        $result = [];
 
         foreach ($this->lines($text) as $line) {
-            [$name, $description] = array_pad(array_map('trim', preg_split('/\s+[-–—:]\s+/u', $line, 2) ?: [$line]), 2, '');
+            $item = $existing->first(fn (mixed $item): bool => $this->formatter->service($item) === $line);
 
-            if (mb_strlen($name) > 140 || mb_strlen($description) > 300) {
-                $this->fail('A service name can have 140 characters and its description 300.');
+            if ($item === null) {
+                [$name, $description] = array_pad(array_map('trim', preg_split('/\s+[-–—:]\s+/u', $line, 2) ?: [$line]), 2, '');
+
+                if (mb_strlen($name) > 140 || mb_strlen($description) > 300) {
+                    $this->fail('A service name can have 140 characters and its description 300.');
+                }
+
+                $item = $existing->first(fn (mixed $item): bool => mb_strtolower($this->formatter->serviceName($item)) === mb_strtolower($name));
+
+                if ($item === null) {
+                    $item = ['freeFormServiceItem' => ['category' => $primary, 'label' => array_filter(['displayName' => $name, 'description' => $description])]];
+                } elseif (isset($item['freeFormServiceItem'])) {
+                    $item['freeFormServiceItem']['label'] = array_filter([...$item['freeFormServiceItem']['label'], 'description' => $description]);
+                } else {
+                    $item['structuredServiceItem'] = array_filter([...$item['structuredServiceItem'], 'description' => $description]);
+                }
             }
 
-            if (! in_array(mb_strtolower($name), $known, true)) {
-                $added[] = ['freeFormServiceItem' => ['category' => $primary, 'label' => array_filter(['displayName' => $name, 'description' => $description])]];
-                $known[] = mb_strtolower($name);
-            }
+            $result[mb_strtolower($this->formatter->serviceName($item))] = $item;
         }
 
-        if ($added === []) {
-            $this->fail('Add at least one service that is not already listed, one per line.');
+        return $result === [] ? $this->fail('Keep at least one service, one per line.') : array_values($result);
+    }
+
+    /**
+     * The country and interface language stay as Google has them.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function address(ProfileSnapshot $snapshot, array $input): array
+    {
+        $current = (array) data_get($snapshot->normalized, 'address', []);
+
+        if (! $this->opportunities->editable('address', $snapshot)) {
+            $this->fail('I cannot change this through Google for your business.');
         }
 
-        return [...$existing, ...$added];
+        return array_filter([
+            'regionCode' => $current['regionCode'] ?? null,
+            'languageCode' => $current['languageCode'] ?? null,
+            'postalCode' => trim((string) ($input['postal_code'] ?? '')),
+            'administrativeArea' => trim((string) ($input['administrative_area'] ?? '')),
+            'locality' => trim((string) ($input['locality'] ?? '')),
+            'addressLines' => $this->lines((string) ($input['text'] ?? '')),
+        ], filled(...));
     }
 
     /**

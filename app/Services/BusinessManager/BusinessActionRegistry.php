@@ -329,6 +329,28 @@ class BusinessActionRegistry
             'completion_criteria' => ['Customer approves the exact value', 'Provider read-back matches'],
             'failure_handling' => ['Never invent a value', 'Do not retry an unknown outcome without reconciliation'],
         ],
+        'update_address' => [
+            'title' => 'Correct the business address',
+            'purpose' => 'Send customers to the right door.',
+            'intelligence' => 'profile_optimisation',
+            'required_facts' => ['address_change'],
+            'required_permission' => 'manage_location',
+            'allowed_operation' => 'profile_update',
+            // Proposed only from what the owner enters, never by an assessment.
+            'owner_initiated' => true,
+            'accepted_sources' => ['customer_confirmed', 'verified_provider'],
+            'required_capability' => null,
+            'risk_level' => 'high',
+            'approval_requirement' => 'specific_customer_authorization',
+            'execution_contract' => [
+                'endpoint' => 'PATCH /api/v1/misc/google-business/location',
+                'field' => 'storefrontAddress',
+                'verification' => 'Read the address after the update and compare it line by line.',
+            ],
+            'expected_result' => 'Set the address, exactly as the customer approved it.',
+            'completion_criteria' => ['Customer approves the exact value', 'Provider read-back matches'],
+            'failure_handling' => ['Never invent a value', 'Do not retry an unknown outcome without reconciliation'],
+        ],
         'update_place_action_link' => [
             'title' => 'Add a booking or ordering link',
             'purpose' => 'Let customers book or order directly from the profile.',

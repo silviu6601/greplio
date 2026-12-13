@@ -255,6 +255,7 @@ class ProfileAnalysisEngine
                 try {
                     $this->changes->validate($candidate);
                     $finding['proposed_value'] = $proposed;
+                    $current = app(ProfileChangePayloadBuilder::class)->scoped((string) $actionKey, $current, $proposed);
                     $finding['current_value'] = is_array($current) ? $current : ['value' => $current];
                     $finding['current_value_hash'] = $this->changes->currentValueHash($current);
                 } catch (\InvalidArgumentException) {
