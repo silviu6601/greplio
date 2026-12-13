@@ -66,11 +66,13 @@ class ProfileAudits extends Page
      */
     public function publicReports(): Collection
     {
+        // Sort ids first: full report rows overflow the database sort buffer.
+        $ids = ProspectReport::query()->whereNotNull('coverage_summary')->latest()->latest('id')->limit(20)->pluck('id');
+
         return ProspectReport::query()
-            ->whereNotNull('coverage_summary')
-            ->latest()
-            ->limit(20)
-            ->get();
+            ->findMany($ids)
+            ->sortBy(fn (ProspectReport $report): int => (int) $ids->search($report->getKey()))
+            ->values();
     }
 
     /**

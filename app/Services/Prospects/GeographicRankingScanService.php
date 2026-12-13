@@ -113,6 +113,7 @@ class GeographicRankingScanService
         $actualCost = 0.0;
         $observations = [];
         $competitorCells = [];
+        $sample = [];
 
         try {
             $searches = array_map(
@@ -189,6 +190,15 @@ class GeographicRankingScanService
                     'status' => 'observed',
                 ];
                 $actualCost += $cost;
+
+                if ($index === 0) {
+                    $sample = array_map(fn (array $item): array => [
+                        'position' => $item['rank_group'] ?? $item['rank_absolute'] ?? null,
+                        'name' => (string) ($item['title'] ?? ''),
+                        'category' => (string) ($item['category'] ?? ''),
+                        'is_this_business' => $this->matches($business, $item),
+                    ], array_slice($flattened, 0, 10));
+                }
             }
 
             $this->budgets->settle($reservation, $actualCost > 0 ? $actualCost : null);
@@ -210,6 +220,21 @@ class GeographicRankingScanService
                 'rings' => $gridColumns > 0 && $gridRows > 0 ? null : $rings,
             ],
             'scope' => 'Bounded DataForSEO Maps coordinate scan; sampled observations, not a universal ranking.',
+            // What was actually sent, so a measurement can be compared only with a like one.
+            'request' => [
+                'endpoint' => 'serp/google/maps/live/advanced',
+                'keyword' => $keyword,
+                'language_code' => $language,
+                'location' => 'one coordinate per grid point',
+                'centre' => ['lat' => round((float) collect($points)->avg('lat'), 6), 'lng' => round((float) collect($points)->avg('lng'), 6)],
+                'map_zoom' => 10,
+                'points' => count($points),
+                'radius_meters' => $radiusMeters,
+                'depth' => $depth,
+                'device' => 'desktop',
+                'os' => 'windows',
+            ],
+            'first_point_results' => $sample,
             'points' => $observations,
             'competitors' => collect($competitorCells)
                 ->sortByDesc(fn (array $competitor): int => $competitor['top_three_cells'] * 100 + $competitor['top_ten_cells'])

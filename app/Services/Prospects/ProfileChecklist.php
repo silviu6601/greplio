@@ -17,10 +17,13 @@ class ProfileChecklist
         'observed' => ['Seen', 'The evidence shows this value.'],
         'not_found' => ['Not found publicly', 'Public data returned nothing. The field may still be filled in on Google.'],
         'confirmed_empty' => ['Empty on Google', 'Your connected profile confirms the field is empty.'],
-        'needs_connection' => ['Needs your connected profile', 'This public audit cannot read it. Greplio can read it after you connect your profile.'],
+        'needs_connection' => ['Needs your connected profile', 'This public audit cannot read it. Connecting your profile may let me read it, where the Google connection supports that field.'],
         'unsupported' => ['Not available to Greplio', 'Neither public data nor the current Google connection provides this.'],
         'not_checked' => ['Not checked', 'This audit did not collect it.'],
     ];
+
+    /** Fields many businesses never need; not an immediate task. */
+    private const OPTIONAL_FIELDS = ['Additional categories', 'Products', 'Special and holiday hours', 'Booking, menu and order links', 'Google posts'];
 
     /**
      * @param  array<string, mixed>  $snapshot
@@ -31,7 +34,8 @@ class ProfileChecklist
     {
         $rows = [];
         $add = function (string $field, string $state, ?string $value = null, ?string $action = null) use (&$rows): void {
-            $rows[] = ['field' => $field, 'state' => $state, 'label' => self::STATES[$state][0], 'value' => $value, 'owner_action' => $action];
+            $optional = $action !== null && in_array($field, self::OPTIONAL_FIELDS, true);
+            $rows[] = ['field' => $field, 'state' => $state, 'label' => self::STATES[$state][0], 'value' => $value, 'owner_action' => $optional ? 'Optional: '.lcfirst($action) : $action];
         };
         $publicOk = data_get($snapshot, 'capability_matrix.public_observation') === 'available';
         $missing = fn (string $key): string => ! array_key_exists($key, $snapshot) || ! ($publicOk || $connected)

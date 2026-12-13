@@ -2,6 +2,9 @@
 <ul @class(['mt-3 list-disc space-y-1 pl-5 text-base leading-6 text-slate-800' => ! $pdf])>
     @foreach ($presentation['methodology'] as $line)<li>{{ $line }}</li>@endforeach
 </ul>
+@if ($presentation['revision'] ?? null)
+    <p @class(['mt-2 text-sm text-slate-600' => ! $pdf, 'muted' => $pdf])>Report revision {{ $presentation['revision']['id'] }}, fixed on {{ $presentation['revision']['fixed_on'] }}. The web page and the PDF show this same stored analysis.</p>
+@endif
 @include('prospects.partials.freshness', ['freshness' => $presentation['freshness'], 'pdf' => $pdf])
 @if ($presentation['keyword_inventory']['set_aside'] !== [])
     <h3 @class(['mt-4 text-lg font-semibold text-slate-950' => ! $pdf])>Search research not shown as opportunities</h3>

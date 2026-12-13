@@ -131,11 +131,14 @@ class ProspectDesk extends Page
      */
     public function reports(): Collection
     {
+        // Sort ids first: full report rows overflow the database sort buffer.
+        $ids = ProspectReport::query()->latest()->latest('id')->limit(50)->pluck('id');
+
         return ProspectReport::query()
             ->with(['search', 'outreachDrafts' => fn ($query) => $query->latest()])
-            ->latest()
-            ->limit(50)
-            ->get();
+            ->findMany($ids)
+            ->sortBy(fn (ProspectReport $report): int => (int) $ids->search($report->getKey()))
+            ->values();
     }
 
     public function currentSearch(): ProspectSearch

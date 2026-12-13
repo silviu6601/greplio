@@ -97,7 +97,7 @@ class FinalAuditCorrectionsTest extends TestCase
         $m = $result['methodology'];
         $rows = array_column($m['rows'], null, 'label');
 
-        $this->assertSame(5, $result['methodology_version']);
+        $this->assertSame(6, $result['methodology_version']);
         $this->assertStringContainsString('Presence only', $rows['Photos']['basis']);
         $this->assertStringContainsString('60%', $rows['Reviews and reputation']['basis']);
         $this->assertStringContainsString('% evidence coverage', $m['coverage']);

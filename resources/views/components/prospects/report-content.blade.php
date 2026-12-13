@@ -401,7 +401,7 @@
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="ranking-heading" data-section="ranking">
         <h2 id="ranking-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($map) !!}{{ $t("Geographic rankings") }}</h2>
         @if (filled(data_get($report->search_visibility, 'queries')))
-            <p class="mt-2 text-base text-slate-700">{{ $t("Sampled Google Maps positions for the exact searches below. This is a snapshot, not a guarantee of future visibility.") }}</p>
+            <p class="mt-2 text-base text-slate-700">{{ $t("Single-point checks: one search each from your own location. They are not comparable with the grid measurements.") }}</p>
             <ul class="mt-4 space-y-2">
                 @foreach (data_get($report->search_visibility, 'queries') as $query)
                     <li class="rounded-xl border border-slate-200 p-4 text-base">
@@ -548,7 +548,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                                 <tr class="border-b border-slate-100 bg-primary-50/60"><td class="p-3 font-semibold">{{ $presentation['area_target']['name'] }} ({{ $t("you") }})</td><td>{{ $presentation['area_target']['category'] }}</td><td class="p-3">{{ $presentation['area_target']['rating'] ?? '—' }}</td><td class="p-3">{{ $presentation['area_target']['review_count'] ?? '—' }}</td><td class="p-3">{{ $presentation['area_target']['top_three'] }} ({{ $presentation['area_target']['top_three_share'] }}%)</td><td class="p-3">{{ $presentation['area_target']['top_ten'] }} ({{ $presentation['area_target']['top_ten_share'] }}%)</td></tr>
                             @endif
                             @foreach ($presentation['area_leaders'] as $leader)
-                                <tr class="border-b border-slate-100"><td class="p-3 font-medium">{{ $leader['name'] }}</td><td>{{ $leader['category'] }}</td><td class="p-3">{{ $leader['rating'] ?? '—' }}</td><td class="p-3">{{ $leader['review_count'] ?? '—' }}</td><td class="p-3">{{ $leader['top_three'] }} ({{ $leader['top_three_share'] }}%)</td><td class="p-3">{{ $leader['top_ten'] }} ({{ $leader['top_ten_share'] }}%)</td></tr>
+                                <tr class="border-b border-slate-100"><td class="p-3 font-medium">{{ $leader['name'] }}<span class="block text-sm font-normal text-slate-600">{{ $leader['relevance'] }}</span></td><td>{{ $leader['category'] }}</td><td class="p-3">{{ $leader['rating'] ?? '—' }}</td><td class="p-3">{{ $leader['review_count'] ?? '—' }}</td><td class="p-3">{{ $leader['top_three'] }} ({{ $leader['top_three_share'] }}%)</td><td class="p-3">{{ $leader['top_ten'] }} ({{ $leader['top_ten_share'] }}%)</td></tr>
                             @endforeach
                         </tbody>
                     </table>
@@ -575,7 +575,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     <tbody>
                         @foreach ($competitorRows as $row)
                             <tr class="border-b border-slate-100 {{ $row['is_subject'] ? 'bg-primary-50/60' : '' }}">
-                                <th class="p-3 font-medium text-slate-950">{{ $row['name'] }}</th>
+                                <th class="p-3 font-medium text-slate-950">{{ $row['name'] }}@if ($row['relevance'])<span class="block text-sm font-normal text-slate-600">{{ $row['relevance'] }}</span>@endif</th>
                                 <td class="p-3 text-slate-800">{{ $row['rating'] ?? '—' }}</td>
                                 <td class="p-3 text-slate-800">{{ $row['review_count'] ?? '—' }}</td>
                                 <td class="p-3 text-slate-800">{{ $row['is_subject'] ? 'Your listing' : ($row['sampled_best_position'] ?? '—') }}</td>
@@ -584,6 +584,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     </tbody>
                 </table>
             </div>
+                <p class="mt-2 text-sm text-slate-600">{{ $presentation['relevance_note'] }}</p>
             @if ($presentation['competitor_stats'])
                 <div class="mt-4 rounded-xl bg-slate-50 p-4 text-base leading-6 text-slate-800">
                     <p class="font-semibold text-slate-950">{{ $t("What this means for you") }}</p>
@@ -593,7 +594,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     <p class="mt-2 text-sm text-slate-600">{{ $presentation['competitor_stats']['scope'] }}</p>
                 </div>
             @endif
-            <p class="mt-3 text-sm text-slate-600">{{ $t("Nearby competitors are relevant businesses close to you. The “Who leads in your area” table above shows the businesses that appeared most often in the measured search results, which can be different businesses.") }}</p>
+            <p class="mt-3 text-sm text-slate-600">{{ $t("Nearby competitors are relevant businesses close to you. The “Who appears most in these Maps searches” table above shows the businesses that appeared most often in the measured search results, which can be different businesses.") }}</p>
         </section>
     @endif
 
@@ -658,11 +659,11 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
             @endforeach
         </div>
 
-        @if ($report->strengths)
+        @if ($presentation['executive_summary']['strengths'] !== [])
             <div class="mt-5 border-t border-slate-100 pt-5">
                 <h3 class="text-lg font-semibold text-slate-950">{{ $t("What's already working") }}</h3>
                 <ul class="mt-3 space-y-2 text-base leading-6 text-slate-800">
-                    @foreach ($report->strengths as $strength)
+                    @foreach ($presentation['executive_summary']['strengths'] as $strength)
                         <li class="flex gap-2"><span aria-hidden="true" class="font-semibold text-emerald-700">✓</span><span>{{ $t($strength) }}</span></li>
                     @endforeach
                 </ul>
@@ -746,6 +747,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                         @foreach ($reviewsActivity['insights']['reply_drafts'] as $draft)
                             <li class="rounded-xl border border-slate-200 p-3 text-base leading-6 text-slate-800">
                                 <span class="block text-sm text-slate-600">{{ $draft['rating'] !== null ? $draft['rating'].'★ ' : '' }}{{ $t("review") }}@if ($draft['written_on']) · {{ $draft['written_on'] }}@endif: “{{ $draft['review_excerpt'] }}”</span>
+                                @if ($draft['selected_because'] ?? '')<span class="block text-sm text-slate-600">Chosen as: {{ mb_strtolower($draft['selected_because']) }} without an owner reply.</span>@endif
                                 <span class="mt-1 block">{{ $draft['reply'] }}</span>
                                 @if ($draft['neutral'])<span class="mt-1 block text-sm text-slate-600">A deliberately neutral reply. Add only what you know to be true.</span>@endif
                                 @if ($draft['reply_english'] !== '' && $draft['reply_english'] !== $draft['reply'])<span class="mt-1 block text-sm text-slate-600">{{ $t("In English:") }} {{ $draft['reply_english'] }}</span>@endif
@@ -815,6 +817,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
             <p class="mt-4 text-base text-slate-800">{{ $t("This profile shows") }} <strong>{{ $postActivity['total_photos'] }}</strong> {{ $postActivity['total_photos'] === 1 ? $t("public photo") : $t("public photos") }}{{ $t(", and the prepared photography shot list below shows which real photos would help most.") }} Their dates, subjects and quality were not assessed.</p>
         @endif
     
+        @include('prospects.partials.content-plan', ['pdf' => false])
         @if ($presentation['content_ideas'] !== [])
             <h3 class="mt-4 text-lg font-semibold text-slate-950">Content ideas from your reviews</h3>
             <p class="mt-1 text-sm text-slate-600">These are topics, not written posts. Use only what is true today.</p>
@@ -989,7 +992,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
     @if ($presentation['owner_questions'] !== [])
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="questions-heading" data-section="questions">
             <h2 id="questions-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($question) !!}{{ $t("What I need from you") }}</h2>
-            <p class="mt-2 text-base leading-6 text-slate-700">{{ $t("These answers help Greplio prepare the next improvements accurately.") }}</p>
+            <p class="mt-2 text-base leading-6 text-slate-700">{{ $t("These answers help Greplio prepare the next improvements accurately.") }} If you plan to connect your Google profile, do that first: I may be able to read some of them, and you only confirm.</p>
             <ul class="mt-4 space-y-3">
                 @foreach ($presentation['owner_questions'] as $request)
                     <li class="rounded-xl border border-slate-200 p-4 text-base">
@@ -1079,7 +1082,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="service-heading" data-section="service">
         <h2 id="service-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}{{ $t("Greplio AI Manager") }}</h2>
-        <p class="mt-3 text-base leading-7 text-slate-800">{{ $t("Greplio is a done-for-you Google Business Profile manager, planned at") }} <strong>${{ number_format($aiPrice) }}{{ $t("/month per location") }}</strong>. Today it audits your profile and prepares drafts for you. Ongoing monitoring and publishing changes to Google are not running yet.</p>
+        <p class="mt-3 text-base leading-7 text-slate-800">{{ $t("Greplio is a done-for-you Google Business Profile manager, planned at") }} <strong>${{ number_format($aiPrice) }}{{ $t("/month per location") }}</strong>. {{ $presentation['ai_manager_intro'] }}</p>
 
         <div class="mt-6 space-y-6">
             @foreach ($presentation['ai_manager_groups'] as $group)

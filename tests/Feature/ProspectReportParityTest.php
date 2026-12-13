@@ -69,11 +69,24 @@ class ProspectReportParityTest extends TestCase
             ...array_column((array) data_get($presentation, 'reviews_activity.insights.reply_drafts', []), 'reply'),
             ...$presentation['content_ideas'],
             $presentation['calculator']['unit'],
+            ...array_column($presentation['post_drafts'], 'text'),
+            ...array_column($presentation['content_overview'], 'value'),
+            ...$presentation['executive_summary']['strengths'],
+            $presentation['revision']['id'] ?? '',
         ];
 
         foreach ($presentation['growth_plan'] as $week) {
             $facts = [...$facts, ...array_column($week['actions'], 'detail')];
         }
+
+        // The web calculator computes in the browser from the same defaults the PDF prints.
+        $markup = Blade::render('<x-prospects.report-content :report="$report" :token="null" :inline="false" :pdf-url="null" />', ['report' => $report]);
+        $value = (float) $presentation['calculator']['customer_value'];
+        $customers = (float) $presentation['calculator']['customers'];
+        $this->assertStringContainsString('data-default-value="'.$presentation['calculator']['customer_value'].'"', $markup);
+        $this->assertStringContainsString('data-default-customers="'.$presentation['calculator']['customers'].'"', $markup);
+        $annual = $presentation['market']['locale'] === 'ro-RO' ? number_format($value * $customers * 12, 2, ',', '.') : number_format($value * $customers * 12, 2);
+        $this->assertStringContainsString($this->squash($annual), $this->squash($pdf));
 
         foreach (array_filter($facts) as $fact) {
             $needle = $this->squash((string) $fact);

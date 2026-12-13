@@ -18,7 +18,7 @@ class GrowthActionPlanner
 {
     public const SOURCE = 'action_plan';
 
-    public const PROMPT_VERSION = 2;
+    public const PROMPT_VERSION = 3;
 
     private const PROMPT = <<<'TXT'
 You are planning the next 30 days for one local business's Google Business Profile.
@@ -26,7 +26,8 @@ You receive facts and a closed list of eligible actions. Order them for THIS bus
 
 - Use every action ref exactly once, spread over weeks 1-4, at most 3 per week and at least 1 per week when there are 4 or more actions.
 - Never place an action in an earlier week than an action it depends on.
-- Connecting the Google profile saves the owner work: place it in week 1 or 2.
+- Connecting the Google profile saves the owner work: place it in week 1, before asking for facts it may already hold.
+- Follow the order connect, confirm remaining facts, prepare, approve, publish, check.
 - Prioritise what helps a customer decide and contact this business: missing facts, reputation, unanswered reviews, verified offerings. Map monitoring is not automatically the most important.
 - For each action write "why": one or two plain sentences in English explaining why it has this place for this business, using only the supplied facts.
 - Do not invent actions, numbers, offerings or results. Do not say anything is done. Never promise rankings, reviews or revenue.
@@ -145,15 +146,16 @@ TXT;
             'website' => blank($business['website'] ?? null),
         ]));
 
+        // Connecting comes first: what Google already holds need not be typed.
+        $add('connect', 'Connect your Google profile', 'Once connected, I can read what your profile already holds, where the connection supports it, so you have fewer questions to answer.', 'You', 'Your Google authorization.', 'Connecting early means less typing for you and advice based on your actual profile.');
+
         if ($missing !== []) {
-            $add('contact_facts', 'Confirm your '.implode(' and ', $missing), 'This public audit did not find your '.implode(', ', $missing).'. Tell me the correct details; you then add them to your Google profile.', 'You', 'Your answers.', 'Customers need these to visit or contact you.');
+            $add('contact_facts', 'Confirm your '.$this->joinNames($missing), 'This public audit did not find your '.$this->joinNames($missing).'. Confirm what connecting does not already answer; you then add the details to your Google profile.', 'You', 'Your answers.', 'Customers need these to visit or contact you.', ['connect']);
         }
 
         if (blank($business['services'] ?? null)) {
-            $add('offerings', 'Confirm what you offer', 'Tell me what you actually serve or sell, so that nothing is described or listed from guesswork.', 'You', 'Your answers.', 'Accurate offerings help customers choose you.');
+            $add('offerings', 'Confirm what you offer', 'Tell me what you actually serve or sell, so that nothing is described or listed from guesswork.', 'You', 'Your answers.', 'Accurate offerings help customers choose you.', ['connect']);
         }
-
-        $add('connect', 'Connect your Google profile', 'Once connected, I can read your categories, description, hours, phone and website directly from Google, so you have fewer questions to answer.', 'You', 'Your Google authorization.', 'Connecting early means less typing for you and advice based on your actual profile.');
 
         if ($states['description']['state'] === 'ready_for_approval') {
             $add('description', 'Approve your description', 'Review the description draft I prepared and publish the approved wording on Google yourself.', 'You approve and publish', 'Your approval of the wording.', 'A clear description explains why to visit.');
@@ -185,11 +187,11 @@ TXT;
         }
 
         if ($states['review_invitation']['state'] === 'awaiting_review_link') {
-            $add('invitation', 'Invite honest reviews', 'Add your Google review link to the prepared invitation and send it to every eligible customer, whatever their visit was like.', 'You', 'Your review link.', 'Recent reviews reflect the business as it is now.');
+            $add('invitation', 'Invite honest reviews', 'Copy your review link from your Google profile (“Ask for reviews”), add it to the prepared invitation and send it to every eligible customer, whatever their visit was like.', 'You', 'Your review link.', 'Recent reviews reflect the business as it is now.');
         }
 
         if (($measurement['measured'] ?? []) !== []) {
-            $add('measure_again', 'Measure again after your changes', 'Run a new audit once the changes above are published, to compare map positions. Ongoing monitoring is not running yet.', 'You, with Greplio', 'Published changes and a new audit.', 'You see what changed without assuming why.', array_keys($actions));
+            $add('measure_again', 'Measure again after your changes', 'Once the changes above are published, repeat the same measurement (same search, area, Google language, device and depth) so the positions can be compared. Ranking monitoring is not running yet.', 'You, with Greplio', 'Published changes and a new audit.', 'You see what changed without assuming why.', array_keys($actions));
         }
 
         return $actions;
@@ -203,7 +205,7 @@ TXT;
     {
         // Facts and connection first, then what depends on them, then what is
         // measured after changes are live.
-        $weeks = ['contact_facts' => 1, 'offerings' => 1, 'connect' => 1, 'description' => 2, 'replies' => 2, 'complaints' => 2, 'photos' => 3, 'invitation' => 3, 'measure_again' => 4];
+        $weeks = ['connect' => 1, 'contact_facts' => 1, 'offerings' => 1, 'description' => 2, 'replies' => 2, 'complaints' => 2, 'photos' => 3, 'invitation' => 3, 'measure_again' => 4];
         $schedule = [];
 
         foreach (array_keys($actions) as $ref) {
@@ -330,5 +332,13 @@ TXT;
                 ]],
             ],
         ];
+    }
+
+    /**
+     * @param  array<int, string>  $names
+     */
+    private function joinNames(array $names): string
+    {
+        return count($names) < 2 ? implode('', $names) : implode(', ', array_slice($names, 0, -1)).' and '.$names[count($names) - 1];
     }
 }

@@ -67,7 +67,11 @@ class ReportEvidence
                 default => $this->day($first).' to '.$this->day($last),
             },
             'rows' => $rows,
-            'reuse_note' => $reused ? 'This report reuses evidence collected on the dates above. Opening or downloading it does not collect anything new.' : null,
+            'reuse_note' => match (true) {
+                (bool) data_get($report->source_metadata, 'intelligence_outdated') => 'This report shows my previous validated analysis. It was produced with an earlier version of my method and has not been analysed again.',
+                $reused => 'This report reuses evidence collected on the dates above. Opening or downloading it does not collect anything new.',
+                default => null,
+            },
         ];
     }
 
@@ -92,7 +96,7 @@ class ReportEvidence
         foreach ((array) data_get($report->search_visibility, 'geographic', []) as $scan) {
             $points = count((array) ($scan['points'] ?? []));
             $lines[] = 'Map scan: “'.($scan['keyword'] ?? '').'” checked on Google Maps from '.$points.' points around your business, '
-                .'desktop results in '.$this->languageName($scan['language_code'] ?? null).', down to position 20.';
+                .'desktop results in '.$this->languageName($scan['language_code'] ?? null).', down to position 20, using a wide city-level map view (zoom 10).';
         }
 
         $lines[] = 'Keyword demand is an estimate from Google keyword datasets, not your own impressions or clicks. Where no estimate exists, demand is unknown, not zero.';
@@ -140,7 +144,7 @@ class ReportEvidence
      * @param  array<int, array{topic: string}>  $questions
      * @return array{ready: array<int, array{item: string, state: string}>, waiting: array<int, array{item: string, state: string}>}
      */
-    public function preparedInventory(array $preparedWork, array $replyDrafts, array $questions): array
+    public function preparedInventory(array $preparedWork, array $replyDrafts, array $questions, array $postDrafts = []): array
     {
         $states = app(PreparedWorkReadiness::class)->artifactStates($preparedWork);
         $ready = [];
@@ -149,6 +153,10 @@ class ReportEvidence
 
         if ($count > 0) {
             $ready[] = ['item' => $count.' review reply '.($count === 1 ? 'draft' : 'drafts'), 'state' => 'Waiting for your review; you publish on Google'];
+        }
+
+        if ($postDrafts !== []) {
+            $ready[] = ['item' => count($postDrafts).' Google post '.(count($postDrafts) === 1 ? 'draft' : 'drafts'), 'state' => 'Waiting for your review; you publish on Google'];
         }
 
         if ($states['review_invitation']['state'] === 'awaiting_review_link') {
@@ -160,6 +168,10 @@ class ReportEvidence
         }
 
         foreach (['description' => 'Business description', 'services' => 'Service list', 'google_posts' => 'Google posts'] as $key => $label) {
+            if ($key === 'google_posts' && $postDrafts !== []) {
+                continue;
+            }
+
             if (in_array($states[$key]['state'], ['information_needed'], true)) {
                 $waiting[] = ['item' => $label, 'state' => 'Not prepared yet: I need facts from you'];
             } else {
@@ -202,6 +214,56 @@ class ReportEvidence
             })
             ->values()
             ->all();
+    }
+
+    /**
+     * A post that says only what the listing itself establishes: name, category
+     * and street. No offering, price or quality is claimed.
+     *
+     * @param  array<string, mixed>  $preparedWork
+     * @return array<int, array{text: string, english: string|null, basis: string}>
+     */
+    public function postDrafts(ProspectReport $report, array $preparedWork, string $marketCode): array
+    {
+        $name = trim((string) $report->business_name);
+        $category = mb_strtolower(trim((string) $report->category));
+        $segments = array_values(array_filter(array_map('trim', explode(',', (string) $report->address))));
+
+        if ((array) ($preparedWork['google_posts'] ?? []) !== [] || $name === '' || $category === '' || count($segments) < 2) {
+            return [];
+        }
+
+        $street = collect($segments)->first(fn (string $part): bool => preg_match('/\b(Bulevardul|Bd\.?|Strada|Str\.?|Calea|Șoseaua|Aleea|Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr)\b/iu', $part) === 1) ?? $segments[0];
+        $romanian = $marketCode === 'RO';
+        $city = $romanian ? $segments[count($segments) - 1] : $segments[1];
+        $article = preg_match('/^[aeiou]/', $category) === 1 ? 'an' : 'a';
+        $english = "{$name} is {$article} {$category} on {$street}, {$city}. Been in recently? Tell us about your visit.";
+        $local = ['bar' => 'bar', 'restaurant' => 'restaurant', 'coffee shop' => 'cafenea'][$category] ?? null;
+
+        return [[
+            'text' => $romanian
+                ? $name.' — '.($local === null ? '' : $local.' pe ').$street.', '.$city.'. Ne-ați vizitat recent? Spuneți-ne cum a fost.'
+                : $english,
+            'english' => $romanian ? $english : null,
+            'basis' => 'Uses only your name, category and address from the public listing.',
+        ]];
+    }
+
+    /**
+     * What is actually known about photos and posts.
+     *
+     * @return array<int, array{label: string, value: string}>
+     */
+    public function contentOverview(ProspectReport $report): array
+    {
+        $snapshot = (array) $report->business_snapshot;
+        $posts = (array) ($snapshot['post_activity'] ?? []);
+
+        return [
+            ['label' => 'Public photos observed', 'value' => is_numeric($snapshot['total_photos'] ?? null) ? (string) (int) $snapshot['total_photos'] : 'Not observed'],
+            ['label' => 'Photo dates and subjects', 'value' => 'Not collected, so I do not judge whether they are current'],
+            ['label' => 'Google posts observed', 'value' => ($posts['observed'] ?? false) ? (string) (int) ($posts['sampled_count'] ?? 0) : 'None in the sampled window (this does not prove none was ever published)'],
+        ];
     }
 
     /**

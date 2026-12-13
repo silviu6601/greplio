@@ -84,10 +84,55 @@ class ProspectReportService
                     fn ($query) => $query->where('cid', $candidate['cid'] ?? '__missing_cid__'),
                 )
                 ->latest('observed_at')
-                ->first()
+                ->latest('id')
+                // Sort ids only: full report rows overflow the sort buffer.
+                ->value('id')
             : null;
+        $reusable = $reusable === null ? null : ProspectReport::query()->find($reusable);
+
+        $versions = app(IntelligenceVersions::class);
+
+        // Outdated AI wording is never served as current: it is analysed again
+        // from the evidence already held.
+        if ($reusable instanceof ProspectReport && $this->settings->aiEnabled() && $versions->outdatedStages($reusable) !== []) {
+            $rebuild = $search->reports()->create([
+                'uuid' => (string) Str::uuid(),
+                'listing_key' => $listingKey,
+                'anonymous_session_hash' => $search->anonymous_session_hash,
+                'place_id' => $candidate['place_id'] ?? null,
+                'cid' => $candidate['cid'] ?? null,
+                'business_name' => (string) $candidate['name'],
+                'address' => $candidate['address'] ?? null,
+                'category' => $candidate['category'] ?? null,
+                'status' => 'queued',
+                'public_token_hash' => hash('sha256', Str::random(64)),
+                // New wording does not make the evidence any younger.
+                'expires_at' => $reusable->expires_at,
+                'analysis_status' => 'pending',
+                'cost_basis' => 'estimated',
+                'source_metadata' => [
+                    'authorization_mode' => $authorizationMode === 'internal_validation' ? $authorizationMode : 'public',
+                    'rebuild_of_report_uuid' => $reusable->uuid,
+                ],
+            ]);
+
+            if ($dispatch) {
+                BuildProspectReportJob::dispatch($rebuild->getKey())->onQueue('ai');
+            }
+
+            return $rebuild;
+        }
 
         if ($reusable instanceof ProspectReport) {
+            // A scoring change is recalculated from stored evidence, with no AI.
+            if ($versions->deterministicOutdated($reusable)) {
+                $readiness = app(ProfileReadinessScore::class)->compute($reusable);
+                $reusable->forceFill([
+                    'readiness_score' => $readiness['score'],
+                    'readiness_score_methodology' => $readiness['methodology_version'],
+                ])->save();
+            }
+
             if ($search->anonymous_session_hash === null
                 || hash_equals((string) $reusable->anonymous_session_hash, (string) $search->anonymous_session_hash)) {
                 return $reusable;
@@ -161,6 +206,13 @@ class ProspectReportService
 
             if (in_array($report->status, ['completed', 'completed_partial', 'failed', 'revoked'], true)) {
                 return $report;
+            }
+
+            $rebuildOf = data_get($report->source_metadata, 'rebuild_of_report_uuid');
+            $previous = $rebuildOf === null ? null : ProspectReport::query()->where('uuid', $rebuildOf)->first();
+
+            if ($previous instanceof ProspectReport && filled($previous->business_snapshot)) {
+                return $this->rebuild($report, $previous);
             }
 
             $report->forceFill(['status' => 'running', 'analysis_status' => 'running'])->save();
@@ -326,6 +378,9 @@ class ProspectReportService
             $report->forceFill([
                 'readiness_score' => $readiness['score'],
                 'readiness_score_methodology' => $readiness['methodology_version'],
+                'source_metadata' => [...(array) $report->source_metadata, IntelligenceVersions::METADATA_KEY => $this->stageRecords(
+                    $business, $comparison, $visibility, $deterministic, $comprehensive, $context['country'], $context['language'], $searchDemand, $businessUnderstanding, $preparedWork,
+                )],
             ])->save();
 
             return $report->refresh();
@@ -353,53 +408,112 @@ class ProspectReportService
     /**
      * Re-run only the deterministic and AI stages for a stored report using its
      * retained provider evidence. No provider call is made. The source report is
-     * never modified; the result is a new, clearly labelled report row.
+     * never modified; the result is a new revision. A stage whose version and
+     * inputs are unchanged keeps its stored output without an AI call.
      */
-    public function replayIntelligence(ProspectReport $source): ProspectReport
+    public function replayIntelligence(ProspectReport $source, ?ProspectReport $into = null, bool $internalValidation = true): ProspectReport
     {
-        $this->internalValidation = true;
+        $previousMode = $this->internalValidation;
+        $this->internalValidation = $internalValidation;
 
         try {
             $report = $source->replicate([
                 'uuid', 'public_token_hash', 'public_token_encrypted', 'analysis_status', 'status',
                 'readiness_score', 'readiness_score_methodology', 'ai_execution_id',
             ]);
-            $report->uuid = (string) Str::uuid();
-            $report->public_token_hash = hash('sha256', Str::random(64));
-            $report->listing_key = hash('sha256', $source->listing_key.'|replay|'.$report->uuid);
+            $metadata = Arr::except((array) $source->source_metadata, [ReportSnapshot::METADATA_KEY, IntelligenceVersions::METADATA_KEY, 'intelligence_outdated', 'rebuild_of_report_uuid', 'cache_reused_from_report_uuid']);
+
+            if ($into === null) {
+                $report->uuid = (string) Str::uuid();
+                $report->public_token_hash = hash('sha256', Str::random(64));
+                $report->listing_key = hash('sha256', $source->listing_key.'|replay|'.$report->uuid);
+            } else {
+                $report = $into->forceFill(Arr::except($report->getAttributes(), ['uuid', 'prospect_search_id', 'listing_key', 'anonymous_session_hash', 'public_token_hash', 'public_token_encrypted', 'expires_at', 'created_at', 'updated_at']));
+                $metadata['authorization_mode'] = data_get($into->getOriginal('source_metadata'), 'authorization_mode', $metadata['authorization_mode'] ?? 'public');
+            }
+
             $report->status = 'running';
             $report->analysis_status = 'running';
+            $report->source_metadata = $metadata;
             $report->save();
 
+            $versions = app(IntelligenceVersions::class);
             $business = (array) $source->business_snapshot;
             $business = $this->analyzeReviews($business);
             $report->business_snapshot = $business;
+            $locationName = $this->locationName($business, $source);
 
             $visibility = (array) $source->search_visibility;
-            $searchDemand = $this->portfolio->freeze(
-                app(QueryTaxonomy::class)->reassess((array) $source->search_demand, $business, $this->locationName($business, $source)),
-                $visibility,
-            );
-            $language = (string) ($searchDemand['language'] ?? data_get($source->source_metadata, 'language', 'en'));
-            $country = (string) ($searchDemand['country'] ?? 'United States');
+            $demand = (array) $source->search_demand;
+            $classificationFailed = false;
+            $language = (string) ($demand['language'] ?? data_get($source->source_metadata, 'language', 'en'));
+            $country = (string) ($demand['country'] ?? 'United States');
+
+            if (data_get($source->source_metadata, IntelligenceVersions::METADATA_KEY.'.keyword_classification.version') !== $versions->version('keyword_classification')) {
+                $reclassified = $this->keywordIntelligence->reclassify($demand, $business, $locationName, $country, $language);
+                $classificationFailed = $reclassified === $demand;
+                $demand = $reclassified;
+            }
+
+            $searchDemand = $this->portfolio->freeze(app(QueryTaxonomy::class)->reassess($demand, $business, $locationName), $visibility);
             $competitors = array_map(fn ($competitor): array => [...(array) $competitor, 'best_position' => $competitor['sampled_best_position'] ?? null], (array) data_get($source->competitor_comparison, 'competitors', []));
             $comprehensive = $this->comprehensiveAudit->public($business);
             $deterministic = $this->opportunities($business, $competitors, $comprehensive);
             $comparison = $this->comparison($business, $competitors);
-            $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive, $language);
-            $businessUnderstanding = $this->businessUnderstanding($report, $business, $comprehensive);
-            $preparedWork = $this->preparedWork->buildPublic($business, $comprehensive, [
-                'country' => $country,
-                'language' => $language,
-                'keywords' => collect((array) ($searchDemand['acquisition_keywords'] ?? []))->pluck('keyword')->filter()->values()->all(),
-                'understanding' => (array) data_get($businessUnderstanding, 'dimensions', []),
-            ]);
-            $managementPlan = $this->actionPlanner->plan($business, $preparedWork, app(LocalVisibilityService::class)->currentMeasurement($visibility));
+
+            $reused = [];
+            $analysis = null;
+
+            if ($source->analysis_status === 'completed_with_ai' && $versions->reusable($source, 'prioritization', $this->prioritizationInput($business, $comparison, $visibility, $deterministic, $language))) {
+                $reused[] = 'prioritization';
+                $analysis = [
+                    'mode' => $source->analysis_status, 'strengths' => $source->strengths, 'opportunities' => $source->opportunities,
+                    'limitations' => $source->limitations, 'summary' => null, 'prompt_id' => $source->ai_brain_prompt_id,
+                    'prompt_version' => $source->prompt_version, 'execution_id' => $source->ai_execution_id,
+                    'input_tokens' => null, 'output_tokens' => null, 'ai_cost' => 0,
+                ];
+            }
+
+            $analysis ??= $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive, $language);
+
+            if ($versions->reusable($source, 'business_understanding', $this->understandingInput($business, $comprehensive))) {
+                $reused[] = 'business_understanding';
+                $businessUnderstanding = $source->business_understanding;
+            } else {
+                $businessUnderstanding = $this->businessUnderstanding($report, $business, $comprehensive);
+            }
+
+            $keywords = collect((array) ($searchDemand['acquisition_keywords'] ?? []))->pluck('keyword')->filter()->values()->all();
+
+            if ($versions->reusable($source, 'prepared_work', $this->preparedInput($business, $country, $language))) {
+                $reused[] = 'prepared_work';
+                $preparedWork = (array) $source->prepared_work;
+            } else {
+                $preparedWork = $this->preparedWork->buildPublic($business, $comprehensive, [
+                    'country' => $country,
+                    'language' => $language,
+                    'keywords' => $keywords,
+                    'understanding' => (array) data_get($businessUnderstanding, 'dimensions', []),
+                ]);
+            }
+
+            $measurement = app(LocalVisibilityService::class)->currentMeasurement($visibility);
+
+            if ($versions->reusable($source, 'growth_plan', $this->planInput($business, $preparedWork, $measurement))) {
+                $reused[] = 'growth_plan';
+                $managementPlan = (array) $source->management_plan;
+            } else {
+                $managementPlan = $this->actionPlanner->plan($business, $preparedWork, $measurement);
+            }
+
             [$coverageSummary, $sectionAnalysis] = $this->markQualityEvaluated((array) $comprehensive['coverage_summary'], (array) $comprehensive['section_analysis'], (array) $analysis['opportunities']);
 
             $report->forceFill([
                 'status' => $source->status,
+                'business_snapshot' => $business,
                 'search_demand' => $searchDemand,
+                'search_visibility' => $visibility,
+                'registry_version' => $comprehensive['registry_version'],
                 'coverage_summary' => $coverageSummary,
                 'section_analysis' => $sectionAnalysis,
                 'evidence_graph' => $comprehensive['evidence_graph'],
@@ -409,7 +523,7 @@ class ProspectReportService
                 'prepared_work' => $preparedWork,
                 'strengths' => $analysis['strengths'],
                 'opportunities' => $analysis['opportunities'],
-                'summary' => $this->summary($business, $competitors, $analysis['summary']),
+                'summary' => $analysis['summary'] === null ? $source->summary : $this->summary($business, $competitors, $analysis['summary']),
                 'limitations' => $analysis['limitations'],
                 'analysis_status' => $analysis['mode'],
                 'business_understanding' => $businessUnderstanding,
@@ -421,17 +535,107 @@ class ProspectReportService
                 'estimated_ai_cost_usd' => $analysis['ai_cost'],
                 'actual_provider_cost_usd' => 0,
                 'cost_basis' => 'replay_of_retained_evidence',
-                'source_metadata' => [...(array) $source->source_metadata, 'replay_of_report_uuid' => $source->uuid, 'effective_prompt' => $analysis['effective_prompt'] ?? null],
+                'source_metadata' => [...$metadata,
+                    'replay_of_report_uuid' => $source->uuid,
+                    'effective_prompt' => $analysis['effective_prompt'] ?? data_get($source->source_metadata, 'effective_prompt'),
+                    'reused_ai_stages' => $reused,
+                    IntelligenceVersions::METADATA_KEY => array_filter([
+                        ...$this->stageRecords($business, $comparison, $visibility, $deterministic, $comprehensive, $country, $language, $searchDemand, $businessUnderstanding, $preparedWork),
+                        // Wording that could not be classified again keeps its old record.
+                        ...($classificationFailed ? ['keyword_classification' => data_get($source->source_metadata, IntelligenceVersions::METADATA_KEY.'.keyword_classification')] : []),
+                    ]),
+                ],
                 // A replay analyses retained evidence; it observes nothing new.
                 'observed_at' => $source->observed_at,
+                'error_code' => null,
+                'error_message' => null,
             ])->save();
             $readiness = app(ProfileReadinessScore::class)->compute($report);
             $report->forceFill(['readiness_score' => $readiness['score'], 'readiness_score_methodology' => $readiness['methodology_version']])->save();
 
             return $report->refresh();
         } finally {
-            $this->internalValidation = false;
+            $this->internalValidation = $previousMode;
         }
+    }
+
+    /**
+     * Brings an outdated reusable report up to date for a new search. If the
+     * new analysis cannot be completed (for example the budget is exhausted),
+     * the previous validated report is shown, labelled as the earlier version.
+     */
+    private function rebuild(ProspectReport $report, ProspectReport $previous): ProspectReport
+    {
+        return Cache::lock('prospect-rebuild:'.$previous->uuid, 1500)->block(5, function () use ($report, $previous): ProspectReport {
+            try {
+                $rebuilt = $this->replayIntelligence($previous, $report, $this->internalValidation);
+            } catch (Throwable $exception) {
+                Log::warning('Report re-analysis failed; keeping the previous validated version.', ['report_uuid' => $report->uuid, 'error' => mb_substr($exception->getMessage(), 0, 200)]);
+                $rebuilt = null;
+            }
+
+            if ($rebuilt?->analysis_status !== 'completed_with_ai') {
+                $copy = Arr::except($previous->replicate()->getAttributes(), ['uuid', 'prospect_search_id', 'listing_key', 'anonymous_session_hash', 'public_token_hash', 'public_token_encrypted', 'expires_at', 'created_at', 'updated_at']);
+                $report->refresh()->setRawAttributes([...$report->getAttributes(), ...$copy]);
+                $report->source_metadata = [...(array) $previous->source_metadata, 'cache_reused_from_report_uuid' => $previous->uuid, 'intelligence_outdated' => true];
+                $report->actual_provider_cost_usd = 0;
+                $report->cost_basis = 'cached_permitted_reuse';
+                $report->save();
+                $rebuilt = $report->refresh();
+            }
+
+            ProspectEvent::query()->create([
+                'prospect_search_id' => $rebuilt->prospect_search_id,
+                'prospect_report_id' => $rebuilt->getKey(),
+                'event' => 'report_completed',
+                'metadata' => ['analysis_status' => $rebuilt->analysis_status, 'provider_cost_usd' => 0, 'rebuilt_from' => $previous->uuid],
+            ]);
+
+            return $rebuilt;
+        });
+    }
+
+    /**
+     * @return array<string, array{version: string, input: string}>
+     */
+    private function stageRecords(array $business, array $comparison, array $visibility, array $deterministic, array $comprehensive, string $country, string $language, array $searchDemand, ?array $understanding, array $preparedWork): array
+    {
+        $versions = app(IntelligenceVersions::class);
+        $measurement = app(LocalVisibilityService::class)->currentMeasurement($visibility);
+
+        return [
+            'keyword_classification' => $versions->record('keyword_classification', [$country, $language, $business['category'] ?? null]),
+            'business_understanding' => $versions->record('business_understanding', $this->understandingInput($business, $comprehensive)),
+            'prioritization' => $versions->record('prioritization', $this->prioritizationInput($business, $comparison, $visibility, $deterministic, $language)),
+            // Text kept from an earlier method keeps that method's record.
+            'review_themes' => (array) data_get($business, 'reviews_activity.themes.record') ?: $versions->record('review_themes', data_get($business, 'reviews_activity.sample', [])),
+            'review_replies' => (array) data_get($business, 'reviews_activity.reply_drafts.record') ?: $versions->record('review_replies', data_get($business, 'reviews_activity.sample', [])),
+            'prepared_work' => $versions->record('prepared_work', $this->preparedInput($business, $country, $language)),
+            'growth_plan' => $versions->record('growth_plan', $this->planInput($business, $preparedWork, $measurement)),
+        ];
+    }
+
+    private function understandingInput(array $business, array $comprehensive): array
+    {
+        return [Arr::except($this->compactPublicObservation($business), ['observed_at']), data_get($comprehensive, 'website_evidence.pages', [])];
+    }
+
+    private function prioritizationInput(array $business, array $comparison, array $visibility, array $deterministic, string $language): array
+    {
+        return [Arr::except($this->compactPublicObservation($business), ['observed_at']), $comparison, app(LocalVisibilityService::class)->currentMeasurement($visibility)['measured'] ?? [], $deterministic, $language];
+    }
+
+    private function preparedInput(array $business, string $country, string $language): array
+    {
+        return [Arr::only($business, ['business_name', 'category', 'address', 'phone', 'website', 'services', 'description']), $country, $language];
+    }
+
+    private function planInput(array $business, array $preparedWork, array $measurement): array
+    {
+        return [
+            array_map(fn (array $action): array => Arr::only($action, ['ref', 'detail', 'depends_on']), $this->actionPlanner->inventory($business, $preparedWork, $measurement)),
+            $this->actionPlanner->facts($business, $measurement),
+        ];
     }
 
     /**
@@ -442,7 +646,7 @@ class ProspectReportService
      * A prior refresh may be passed to reuse its paid scan and finished review
      * task, so a corrected rerun does not buy them again.
      */
-    public function refreshSelectedEvidence(ProspectReport $source, ?ProspectReport $reuse = null): ProspectReport
+    public function refreshSelectedEvidence(ProspectReport $source, ?ProspectReport $reuse = null, bool $keepReviews = false, ?string $keyword = null): ProspectReport
     {
         $started = microtime(true);
         $business = (array) $source->business_snapshot;
@@ -457,24 +661,27 @@ class ProspectReportService
         $durations = [];
         $cost = ['keywords' => 0.0, 'geo_scan' => 0.0, 'reviews' => 0.0];
 
-        $mark = microtime(true);
-        $reviews = $this->fetchReviews(
-            $locationName,
-            filled($business['place_id'] ?? null) ? (string) $business['place_id'] : null,
-            filled($business['cid'] ?? null) ? (string) $business['cid'] : null,
-            (string) $context['language'],
-            $reference.':reviews',
-            $cost['reviews'],
-            true,
-            data_get($reuse?->business_snapshot, 'reviews_activity.retrieval.task_id'),
-        );
-        $durations['reviews'] = round(microtime(true) - $mark, 1);
+        if (! $keepReviews) {
+            $mark = microtime(true);
+            $reviews = $this->fetchReviews(
+                $locationName,
+                filled($business['place_id'] ?? null) ? (string) $business['place_id'] : null,
+                filled($business['cid'] ?? null) ? (string) $business['cid'] : null,
+                (string) $context['language'],
+                $reference.':reviews',
+                $cost['reviews'],
+                true,
+                data_get($reuse?->business_snapshot, 'reviews_activity.retrieval.task_id'),
+            );
+            $durations['reviews'] = round(microtime(true) - $mark, 1);
 
-        if (! ($reviews['observed'] ?? false)) {
-            throw new ProspectIntelligenceException('review_retrieval_empty', 'No review rows were returned: '.implode(' ', (array) ($reviews['limitations'] ?? [])).' Task: '.data_get($reviews, 'retrieval.task_id', 'none'));
+            if (! ($reviews['observed'] ?? false)) {
+                throw new ProspectIntelligenceException('review_retrieval_empty', 'No review rows were returned: '.implode(' ', (array) ($reviews['limitations'] ?? [])).' Task: '.data_get($reviews, 'retrieval.task_id', 'none'));
+            }
+
+            $business['reviews_activity'] = $reviews;
         }
 
-        $business['reviews_activity'] = $reviews;
         $business = $this->analyzeReviews($business);
 
         $mark = microtime(true);
@@ -494,8 +701,13 @@ class ProspectReportService
             throw new ProspectIntelligenceException('keyword_selection_empty', 'The fresh research selected no tracking keyword: '.implode(' ', (array) ($research['limitations'] ?? [])));
         }
 
-        // Exactly one scan: the single top-priority term.
-        $keyword = (string) $research['geo_tracking_candidates'][0]['keyword'];
+        // Exactly one scan: the single top-priority term, or a named term the
+        // fresh research accepted.
+        if ($keyword !== null && ! collect((array) ($research['acquisition_keywords'] ?? []))->contains('keyword', $keyword)) {
+            throw new ProspectIntelligenceException('keyword_not_accepted', 'The fresh research did not accept "'.$keyword.'".');
+        }
+
+        $keyword ??= (string) $research['geo_tracking_candidates'][0]['keyword'];
         $mark = microtime(true);
         $paidScan = data_get($reuse?->search_visibility, 'geographic.0');
 
@@ -519,13 +731,19 @@ class ProspectReportService
 
         // Unsaved overlay; the stored source row is never written.
         $refreshed = clone $source;
-        $refreshed->forceFill(['business_snapshot' => $business, 'search_demand' => $research, 'search_visibility' => $visibility]);
+        $refreshed->forceFill(['business_snapshot' => $business, 'search_demand' => $research, 'search_visibility' => $visibility,
+            // Fresh research is already classified with the current rules.
+            'source_metadata' => [...(array) $source->source_metadata, IntelligenceVersions::METADATA_KEY => [
+                ...(array) data_get($source->source_metadata, IntelligenceVersions::METADATA_KEY, []),
+                'keyword_classification' => app(IntelligenceVersions::class)->record('keyword_classification', [$context['country'], $context['language'], $business['category'] ?? null]),
+            ]],
+        ]);
         $report = $this->replayIntelligence($refreshed);
         $report->forceFill([
             'actual_provider_cost_usd' => round(array_sum($cost), 6),
             'cost_basis' => 'selected_evidence_refresh',
             'source_metadata' => [...(array) $report->source_metadata, 'evidence_refresh' => [
-                'refreshed' => ['keyword_research', 'geographic_scan', 'review_texts'],
+                'refreshed' => ['keyword_research', 'geographic_scan', ...($keepReviews ? [] : ['review_texts'])],
                 'retained_from' => $source->observed_at?->toIso8601String(),
                 'provider_cost_usd' => $cost,
                 'earlier_attempt' => $reuse === null ? null : [
@@ -555,12 +773,25 @@ class ProspectReportService
             return $business;
         }
 
-        if (data_get($business, 'reviews_activity.themes.status') !== 'available') {
-            $business['reviews_activity']['themes'] = $this->reviewThemes->analyze($sample, (string) ($business['category'] ?? ''));
-        }
+        $versions = app(IntelligenceVersions::class);
 
-        if (data_get($business, 'reviews_activity.reply_drafts.status') !== 'available') {
-            $business['reviews_activity']['reply_drafts'] = $this->replyDrafts->draft($sample, (string) ($business['business_name'] ?? ''), (string) ($business['category'] ?? ''));
+        foreach ([
+            'themes' => ['review_themes', fn (): array => $this->reviewThemes->analyze($sample, (string) ($business['category'] ?? ''))],
+            'reply_drafts' => ['review_replies', fn (): array => $this->replyDrafts->draft($sample, (string) ($business['business_name'] ?? ''), (string) ($business['category'] ?? ''))],
+        ] as $key => [$stage, $produce]) {
+            $stored = (array) data_get($business, "reviews_activity.{$key}", []);
+            $record = $versions->record($stage, $sample);
+
+            if (($stored['status'] ?? null) === 'available' && $versions->matches($stored['record'] ?? null, $stage, $sample)) {
+                continue;
+            }
+
+            $fresh = $produce();
+
+            // A failed attempt never discards an earlier validated result.
+            if (($fresh['status'] ?? null) === 'available' || ($stored['status'] ?? null) !== 'available') {
+                $business['reviews_activity'][$key] = [...$fresh, 'record' => $record];
+            }
         }
 
         return $business;

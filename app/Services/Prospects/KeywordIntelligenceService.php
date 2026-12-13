@@ -46,6 +46,19 @@ class KeywordIntelligenceService
      */
     public const CLASSIFICATION_BATCH_SIZE = 40;
 
+    /** Bumped when the classification rules below change. */
+    public const RULES_VERSION = 2;
+
+    private const RULES = <<<'TXT'
+
+Additional rules:
+- A search naming the business category together with this business's city, street, neighbourhood or "near me" wording is a relevant acquisition search, supported by the category and address facts. The place narrows the search; it is not a separate service and needs no confirmation. A neighbourhood or street variant is not a duplicate of the city-wide search.
+- Category and city in either order are the same category search.
+- A search naming the category plus a specific offering or venue type that the facts do not show (a kind of drink, food, entertainment or style of venue) is candidate_service with requires_confirmation true, not unrelated.
+- A search for a different trade that only shares a word (furniture, a dessert buffet, a person's name, a clinic, equipment or mobile hire) is unrelated.
+- In why_it_matters write one plain English sentence about what this customer wants and where they are searching from. Do not repeat the search phrase.
+TXT;
+
     /**
      * Actual seeds, parameters, result counts and provider costs of the current
      * research run, retained with the portfolio so it can be inspected.
@@ -93,6 +106,70 @@ class KeywordIntelligenceService
         }
 
         return $result;
+    }
+
+    /**
+     * Assess retained research again with the current rules. The searches and
+     * their measured demand are reused; no provider is called. The stored
+     * assessment is kept when a new one cannot be produced.
+     *
+     * @param  array<string, mixed>  $demand
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    public function reclassify(array $demand, array $business, string $locality, string $country, string $language): array
+    {
+        $stored = [];
+
+        foreach (['acquisition_keywords', 'informational_topics', 'candidate_services', 'own_brand_keywords', 'competitor_brand_keywords', 'rejected_candidates'] as $group) {
+            foreach ((array) ($demand[$group] ?? []) as $row) {
+                $keyword = trim((string) ($row['keyword'] ?? ''));
+
+                if ($keyword !== '') {
+                    $stored[$this->canonicalKeyword($keyword)] ??= (array) $row;
+                }
+            }
+        }
+
+        if ($stored === []) {
+            return $demand;
+        }
+
+        $candidates = array_values(array_map(fn (array $row): array => [
+            'keyword' => (string) $row['keyword'],
+            'intent' => (string) ($row['intent'] ?? 'unknown'),
+            'search_volume_national' => $row['search_volume_national'] ?? null,
+            'discovery_evidence' => [],
+            'provenance' => 'provider',
+            'is_another_language' => false,
+            'detected_language' => '',
+        ], $stored));
+        $assessed = $this->classify($candidates, $business, $locality, $country, $language);
+
+        if (($assessed['intelligence']['mode'] ?? '') !== 'adaptive') {
+            return $demand;
+        }
+
+        $portfolios = $this->taxonomy->reassess($this->portfolios($assessed['candidates']), $business, $locality);
+        $withDemand = fn (array $rows): array => array_map(function (array $row) use ($stored): array {
+            $known = $stored[$this->canonicalKeyword((string) $row['keyword'])] ?? [];
+            $row['search_volume_local'] = $known['search_volume_local'] ?? null;
+            $row['search_volume_national'] = $known['search_volume_national'] ?? $row['search_volume_national'] ?? null;
+            $row['demand_scope'] = $this->demandScope($row);
+
+            return $row;
+        }, $rows);
+        $acquisition = $this->prioritize($withDemand($portfolios['acquisition_keywords']));
+
+        return [
+            ...$demand,
+            ...$portfolios,
+            'own_brand_keywords' => $withDemand($portfolios['own_brand_keywords']),
+            'keywords' => $acquisition,
+            'acquisition_keywords' => $acquisition,
+            'geo_tracking_candidates' => $this->selectGeoTracking($acquisition, $business, $locality),
+            'intelligence' => $assessed['intelligence'],
+        ];
     }
 
     /**
@@ -537,9 +614,13 @@ class KeywordIntelligenceService
         }
 
         $city = mb_strtolower(Str::ascii($this->cityName($locality)));
+        // Searches that name what the business is come before broad city noise,
+        // so the bounded classification set is not spent on unrelated terms.
+        $crowded = count($semantic) > self::CLASSIFICATION_SET_LIMIT;
         $ordered = collect($semantic)
             ->sortByDesc(fn (array $candidate): array => [
                 $candidate['provenance'] === 'ai_generated' ? 1 : 0,
+                $crowded && $this->taxonomy->mentionsBusiness((string) $candidate['keyword'], $business) ? 1 : 0,
                 $city !== '' && str_contains(mb_strtolower(Str::ascii((string) $candidate['keyword'])), $city) ? 1 : 0,
                 (int) ($candidate['search_volume_national'] ?? 0),
             ])
@@ -934,7 +1015,7 @@ class KeywordIntelligenceService
                 $result = $this->router->run(
                     $provider,
                     is_string($model) ? $model : null,
-                    ['instructions' => $batchParts['system'], 'prompt' => $batchParts['user']],
+                    ['instructions' => $batchParts['system'].self::RULES, 'prompt' => $batchParts['user']],
                     [
                         'schema' => ProspectIntelligenceSchemas::keywordClassification(),
                         'schema_name' => 'search_keyword_classification',
@@ -1462,6 +1543,7 @@ class KeywordIntelligenceService
 
         return 'prospect:keyword-portfolio:'.hash('sha256', json_encode([
             'version' => 6,
+            'rules' => self::RULES_VERSION,
             // Sampled activity changes between retrievals and never shapes research.
             'business' => array_diff_key($business, ['reviews_activity' => 1, 'post_activity' => 1]),
             'locality' => $locality,

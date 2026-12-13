@@ -94,7 +94,7 @@ class PremiumAuditRegressionTest extends TestCase
         ]);
         $topics = array_column(app(ProspectReportPresentation::class)->ownerQuestions($report), 'topic');
 
-        $this->assertSame(['Opening hours', 'Phone number', 'Website or social page', 'What you offer', 'Differentiator'], $topics);
+        $this->assertSame(['Opening hours', 'Phone number', 'Website or social page', 'What you offer'], $topics);
 
         $known = new ProspectReport([
             'audit_mode' => 'public',

@@ -167,6 +167,19 @@ class QueryTaxonomy
             }
         }
 
+        // A recognised kind of the same business (a cocktail bar for a bar) is
+        // something to confirm, never unrelated.
+        $kept = [];
+
+        foreach ($rejected as $row) {
+            if (($row['reason'] ?? null) === 'unrelated' && $this->isKindOfBusiness((string) ($row['keyword'] ?? ''), $business, $locality)) {
+                $services[] = $label([...(array) $row, 'relevance' => 'candidate', 'classification' => 'candidate_service', 'requires_confirmation' => true]);
+            } else {
+                $kept[] = $row;
+            }
+        }
+
+        $rejected = $kept;
         $demand['candidate_services'] = $services;
 
         if (isset($demand['rejected_candidates'])) {
@@ -174,6 +187,25 @@ class QueryTaxonomy
         }
 
         return $this->withLocationSearches($demand, $locationSearches, $business);
+    }
+
+    /** Recognised kinds of one business category, without the city. */
+    private const BUSINESS_KINDS = [
+        'bar' => ['cocktail bar', 'wine bar', 'sports bar', 'lounge bar', 'beer bar'],
+        'dentist' => ['cosmetic dentist', 'pediatric dentist', 'emergency dentist'],
+        'restaurant' => ['pizza restaurant', 'vegan restaurant', 'seafood restaurant'],
+    ];
+
+    /**
+     * @param  array<string, mixed>  $business
+     */
+    private function isKindOfBusiness(string $keyword, array $business, string $locality): bool
+    {
+        $kinds = self::BUSINESS_KINDS[$this->normalize((string) ($business['category'] ?? ''))] ?? [];
+        $city = $this->normalize($locality);
+        $text = trim((string) preg_replace('/\s+/', ' ', str_replace($city === '' ? [] : [$city], ' ', $this->normalize($keyword))));
+
+        return in_array($text, $kinds, true);
     }
 
     /**

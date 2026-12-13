@@ -14,7 +14,7 @@ use App\Services\ProfileOptimization\DescriptionPreparationService;
  */
 class ProfileReadinessScore
 {
-    public const METHODOLOGY_VERSION = 5;
+    public const METHODOLOGY_VERSION = 6;
 
     /**
      * @return array<string, mixed>
@@ -28,7 +28,7 @@ class ProfileReadinessScore
         $components = [
             $this->component('identity', 'Business identity', $this->identityScore($source), 12, 'A complete, accurate identity helps customers recognise and contact the business.'),
             $this->component('offerings', 'Services and offerings', $this->offeringsScore($source, $nullMeansEmpty), 20, 'Specific services or products help customers understand what the business offers. Not scored when the listing does not expose them.'),
-            $this->component('description', 'Description', $this->descriptionScore($source), 12, 'A useful description explains the business and its value to prospective customers.'),
+            $this->component('description', 'Description', $this->descriptionScore($source, $nullMeansEmpty), 12, 'A useful description explains the business and its value to prospective customers.'),
             $this->component('contact', 'Contact readiness', $this->contactScore($source, $nullMeansEmpty || filled(data_get($source, 'address'))), 12, 'Visible phone, website and accurate hours make it easy to get in touch.'),
             $this->component('visuals', 'Photos', $this->visualScore($source), 12, 'Photos help customers know what to expect. Only the presence of photos is scored; their authenticity and quality are not assumed from a count, and posting activity is reported separately.'),
             $this->component('reputation', 'Reviews and reputation', $this->reputationScore($report), 16, 'A healthy review presence builds trust with nearby customers.'),
@@ -241,9 +241,11 @@ class ProfileReadinessScore
         return $authorized ? 0.0 : null;
     }
 
-    private function descriptionScore(array $source): ?float
+    private function descriptionScore(array $source, bool $authorized = false): ?float
     {
-        if (! array_key_exists('description', $source)) {
+        // Public data often omits a description that is set on Google, so only
+        // the authorized profile can establish that it is empty.
+        if (! array_key_exists('description', $source) || (! $authorized && blank($source['description']))) {
             return null;
         }
 
