@@ -18,7 +18,7 @@ class IntelligenceVersions
     public const METADATA_KEY = 'intelligence';
 
     /** AI outputs: a change means the stored text is outdated. */
-    public const AI_STAGES = ['keyword_classification', 'business_understanding', 'prioritization', 'review_themes', 'review_replies', 'prepared_work', 'growth_plan'];
+    public const AI_STAGES = ['keyword_classification', 'business_understanding', 'prioritization', 'review_themes', 'review_replies', 'prepared_work', 'growth_plan', 'growth_intelligence'];
 
     /**
      * @return array<string, string>
@@ -47,6 +47,7 @@ class IntelligenceVersions
             'review_replies' => [...$this->prompt('review_replies', 'review_reply_generation'), ReviewReplyDraftService::RULES_VERSION],
             'prepared_work' => $this->prompt('profile_optimisation', 'prepared_work_generation'),
             'growth_plan' => [$this->model(), GrowthActionPlanner::PROMPT_VERSION],
+            'growth_intelligence' => [...$this->prompt(GrowthIntelligence::FEATURE, GrowthIntelligence::PROMPT), GrowthIntelligence::RULES_VERSION, GrowthIntelligence::schema()],
             default => [],
         };
 

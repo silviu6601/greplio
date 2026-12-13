@@ -383,6 +383,7 @@ class ProspectReportService
                     $business, $comparison, $visibility, $deterministic, $comprehensive, $context['country'], $context['language'], $searchDemand, $businessUnderstanding, $preparedWork,
                 )],
             ])->save();
+            $this->addGrowthIntelligence($report->refresh());
 
             return $report->refresh();
         } catch (Throwable $exception) {
@@ -554,10 +555,60 @@ class ProspectReportService
             $readiness = app(ProfileReadinessScore::class)->compute($report);
             $report->forceFill(['readiness_score' => $readiness['score'], 'readiness_score_methodology' => $readiness['methodology_version']])->save();
 
+            if (in_array('growth_intelligence', $this->addGrowthIntelligence($report->refresh(), $source), true)) {
+                $report->source_metadata = [...(array) $report->source_metadata, 'reused_ai_stages' => [...$reused, 'growth_intelligence']];
+                $report->save();
+            }
+
             return $report->refresh();
         } finally {
             $this->internalValidation = $previousMode;
         }
+    }
+
+    /**
+     * A new revision of a stored report in which only Business Growth
+     * Intelligence is produced again. No provider call is made and no other
+     * stage runs; the source report is not written.
+     */
+    public function refreshGrowthIntelligence(ProspectReport $source, bool $internalValidation = true): ProspectReport
+    {
+        $previousMode = $this->internalValidation;
+        $this->internalValidation = $internalValidation;
+
+        try {
+            $copy = $this->copyForNewRevision($source);
+            $this->addGrowthIntelligence($copy);
+
+            return $copy->refresh();
+        } finally {
+            $this->internalValidation = $previousMode;
+        }
+    }
+
+    /**
+     * Stores the judgement beside the business understanding it extends, with
+     * the record of what produced it.
+     *
+     * @return array<int, string> stages reused from the source revision
+     */
+    private function addGrowthIntelligence(ProspectReport $report, ?ProspectReport $source = null): array
+    {
+        $growth = app(GrowthIntelligence::class);
+        $versions = app(IntelligenceVersions::class);
+        $input = $growth->input($report);
+        $stored = data_get($source?->business_understanding, 'growth');
+        $reused = data_get($stored, 'mode') === 'ai' && $versions->reusable($source, 'growth_intelligence', $input);
+        $report->business_understanding = [
+            ...(array) $report->business_understanding,
+            'growth' => $reused ? $stored : $growth->analyze($report, $this->internalValidation),
+        ];
+        $metadata = (array) $report->source_metadata;
+        data_set($metadata, IntelligenceVersions::METADATA_KEY.'.growth_intelligence', $versions->record('growth_intelligence', $input));
+        $report->source_metadata = $metadata;
+        $report->save();
+
+        return $reused ? ['growth_intelligence'] : [];
     }
 
     /**

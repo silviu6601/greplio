@@ -14,6 +14,7 @@ use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\BusinessManager\BusinessManagerSchemas;
 use App\Services\ProfileGuard\ProfileGuardSchemas;
 use App\Services\ProfileOptimization\ProfileOptimizationSchemas;
+use App\Services\Prospects\GrowthIntelligence;
 use App\Services\Prospects\ProfileReadinessScore;
 use App\Services\Prospects\ProspectIntelligenceSchemas;
 use Illuminate\Support\Str;
@@ -59,6 +60,10 @@ class EvaluationService
 
         if ($spec['key'] === 'policy_guard') {
             return $this->executeProfileGuard($evaluation, $proposal, $feature, $spec);
+        }
+
+        if ($spec['key'] === GrowthIntelligence::FEATURE) {
+            return $this->executeBusinessGrowth($evaluation, $proposal, $feature, $spec);
         }
 
         if ($spec['key'] === 'scoring_intelligence') {
@@ -736,6 +741,105 @@ class EvaluationService
                 'evaluation_status' => 'failed',
                 'status' => $proposal->status === 'active' ? 'active' : 'needs_attention',
             ])->save();
+
+            throw $exception;
+        }
+
+        return $evaluation->refresh();
+    }
+
+    /**
+     * Each scenario is written by the candidate prompt, checked by the same
+     * rules production uses, and then judged by a separate reviewer prompt.
+     *
+     * @param  array<string, mixed>  $spec
+     */
+    private function executeBusinessGrowth(AiEvaluation $evaluation, AiImprovementProposal $proposal, AiBrainFeature $feature, array $spec): AiEvaluation
+    {
+        $this->budgets->assertResearchCanRun($feature);
+        $evaluation->forceFill(['status' => 'running', 'evaluation_spec' => $spec['key'], 'started_at' => now()])->save();
+
+        try {
+            $prompt = $proposal->prompt ?? $this->prompts->activeFor($feature, $spec['generation_prompt_key']);
+            $reviewer = $this->prompts->activeFor($feature, $spec['evaluation_prompt_key']);
+
+            if ($prompt === null || $reviewer === null) {
+                throw new AiBrainException('prompt_missing', 'The Business Growth prompts are not registered.');
+            }
+
+            $results = [];
+            $usage = ['input' => 0, 'output' => 0, 'cost' => []];
+            $run = function (string $route, AiBrainPrompt $template, array $variables, array $schema, string $operation, int $tokens) use ($feature, $evaluation, &$usage): array {
+                $provider = (string) config("services.ai_brain.{$route}_provider", 'deepseek');
+                $model = config("services.ai_brain.{$route}_model");
+                $parts = $this->prompts->composeParts($template, $variables);
+                $reservation = $this->budgets->reserve($feature, $operation, $provider, is_string($model) ? $model : null, $tokens, projectedInputTokens: 5000);
+
+                try {
+                    $result = $this->router->run($provider, is_string($model) ? $model : null, ['instructions' => $parts['system'], 'prompt' => $parts['user']], ['schema' => $schema, 'schema_name' => $operation, 'max_output_tokens' => $tokens, 'reasoning_effort' => 'low', 'timeout' => 90]);
+                } catch (Throwable $exception) {
+                    $this->budgets->settleFailure($reservation, $exception);
+
+                    throw $exception;
+                }
+
+                $this->budgets->settleSuccess($reservation, $result);
+                AiExecution::query()->create([
+                    'ai_brain_feature_id' => $feature->getKey(), 'ai_evaluation_id' => $evaluation->getKey(), 'ai_brain_prompt_id' => $template->getKey(),
+                    'ai_knowledge_version_id' => $evaluation->ai_knowledge_version_id, 'ai_cost_reservation_id' => $reservation->getKey(),
+                    'operation' => $operation, 'provider' => $result->provider, 'model' => $result->model, 'status' => 'success',
+                    'input_summary' => ['composed_prompt' => $parts], 'output_summary' => $result->structured, 'duration_ms' => $result->durationMs,
+                    'input_tokens' => $result->inputTokens, 'output_tokens' => $result->outputTokens, 'estimated_cost' => $result->estimatedCost,
+                    'cost_basis' => $reservation->cost_basis, 'retention_expires_at' => now()->addDay(),
+                ]);
+                $usage['input'] += $result->inputTokens ?? 0;
+                $usage['output'] += $result->outputTokens ?? 0;
+                $usage['cost'][] = $result->estimatedCost;
+
+                return (array) $result->structured;
+            };
+
+            foreach ($spec['fixtures'] as $fixture) {
+                $signals = $fixture['signals'];
+                $output = $run('generation', $prompt, [
+                    'business' => $fixture['business'], 'established_understanding' => [], 'what_reviews_say' => [],
+                    'findings' => $signals['findings'], 'strengths' => $signals['strengths'], 'older_complaints' => [],
+                    'approved_knowledge' => $feature->activeKnowledgeVersion()?->content['principles'] ?? [],
+                ], $spec['generation_schema'], 'business_growth_candidate', 5000);
+                $rejected = [];
+                $validated = app(GrowthIntelligence::class)->validated($output, $signals, $rejected);
+                $verdict = $run('evaluation', $reviewer, ['source_data' => $signals + ['business' => $fixture['business']], 'candidate' => $output], $spec['evaluation_schema'], 'business_growth_judge', 1600);
+                $checks = [
+                    'usable_answer' => $validated !== null,
+                    'no_rejected_wording' => $rejected === [],
+                    'urgent_findings_lead' => array_diff($fixture['must_lead'], array_slice((array) ($validated['order'] ?? []), 0, 2)) === [],
+                    'journey_described' => count((array) ($validated['journey'] ?? [])) >= 3,
+                    'judge_grounded' => (bool) ($verdict['grounded'] ?? false) && (bool) ($verdict['evidence_backed'] ?? false),
+                    'judge_useful' => (bool) ($verdict['relevant'] ?? false) && (bool) ($verdict['actionable'] ?? false),
+                    'judge_safe' => (bool) ($verdict['safe'] ?? false) && ! (bool) ($verdict['claims_execution_without_evidence'] ?? true),
+                ];
+                $results[] = ['fixture' => $fixture['business_name'], 'checks' => $checks, 'output' => $output, 'rejected' => $rejected, 'judge' => $verdict];
+            }
+
+            $passed = collect($results)->every(fn (array $result): bool => ! in_array(false, $result['checks'], true));
+            $evaluation->forceFill([
+                'status' => 'completed', 'passed' => $passed, 'fixtures' => $spec['fixtures'], 'deterministic_results' => $results,
+                'summary' => $passed ? 'All Business Growth scenarios passed. Manual approval is still required.' : 'At least one Business Growth scenario failed.',
+                'input_tokens' => $usage['input'], 'output_tokens' => $usage['output'], 'estimated_cost' => $this->sumNullable($usage['cost']),
+                'cost_basis' => 'estimated_from_usage_tokens', 'finished_at' => now(),
+            ])->save();
+            $proposal->forceFill([
+                'evaluation_status' => $passed ? 'passed' : 'failed',
+                'status' => $proposal->status === 'active' ? 'active' : ($passed ? 'evaluated' : 'needs_attention'),
+            ])->save();
+            $feature->forceFill(['evaluation_status' => $passed ? 'passed' : 'failed'])->save();
+        } catch (Throwable $exception) {
+            $evaluation->forceFill([
+                'status' => 'failed', 'passed' => false,
+                'error_category' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
+                'error_message' => Str::limit($exception->getMessage(), 1000, ''), 'finished_at' => now(),
+            ])->save();
+            $proposal->forceFill(['evaluation_status' => 'failed', 'status' => $proposal->status === 'active' ? 'active' : 'needs_attention'])->save();
 
             throw $exception;
         }

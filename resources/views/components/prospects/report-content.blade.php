@@ -117,6 +117,17 @@
         </div>
     </header>
 
+    @if ($presentation['growth_summary'] ?? null)
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="growth-summary-heading" data-section="growth-summary">
+            @include('prospects.partials.growth-summary', ['summary' => $presentation['growth_summary'], 'pdf' => false])
+        </section>
+    @else
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="thirty-second-heading" data-section="thirty-second">
+            <h2 id="thirty-second-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($clock) !!}{{ $t("Your audit in 30 seconds") }}</h2>
+            <p class="mt-3 text-base leading-7 text-slate-800">{{ $thirtySecond }}</p>
+        </section>
+    @endif
+
     @php
         $bandStyle = match ($readiness['band'] ?? 'unknown') {
             'good' => ['text-emerald-700', '#15803d', 'bg-emerald-50 border-emerald-200', 'Looking good'],
@@ -125,7 +136,8 @@
             default => ['text-slate-700', '#64748b', 'bg-slate-50 border-slate-200', 'Not enough evidence'],
         };
         $coveragePct = (int) round(($readiness['evidence_coverage'] ?? 0) * 100);
-        $topPriorities = $sortedOpportunities->take(5);
+        // The opening summary already lists the priorities when there is one.
+        $topPriorities = ($presentation['growth_summary'] ?? null) ? collect() : $sortedOpportunities->take(5);
         $ratingValue = data_get($report->business_snapshot, 'rating');
         $reviewValue = data_get($report->business_snapshot, 'review_count');
         $photoValue = data_get($report->business_snapshot, 'total_photos');
@@ -184,11 +196,6 @@
         @if ($presentation['headline_limits'] !== [])
             <p class="mt-4 text-sm leading-6 text-slate-600"><span class="font-semibold">{{ $t("Measurement limits") }}:</span> {{ implode(' ', $presentation['headline_limits']) }}</p>
         @endif
-    </section>
-
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="thirty-second-heading" data-section="thirty-second">
-        <h2 id="thirty-second-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($clock) !!}{{ $t("Your audit in 30 seconds") }}</h2>
-        <p class="mt-3 text-base leading-7 text-slate-800">{{ $thirtySecond }}</p>
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="inventory-heading" data-section="inventory">
@@ -989,6 +996,12 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         </section>
     @endif
 
+    @if (($presentation['recurring']['plan'] ?? null) !== null)
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="recurring-heading" data-section="recurring">
+            @include('prospects.partials.recurring-plan', ['plan' => $presentation['recurring']['plan'], 'pdf' => false])
+        </section>
+    @endif
+
     @if ($presentation['owner_questions'] !== [])
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="questions-heading" data-section="questions">
             <h2 id="questions-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($question) !!}{{ $t("What I need from you") }}</h2>
@@ -1002,6 +1015,12 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     </li>
                 @endforeach
             </ul>
+        </section>
+    @endif
+
+    @if (($presentation['recurring']['measurement'] ?? null) !== null)
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="measurement-heading" data-section="measurement">
+            @include('prospects.partials.progress-measurement', ['measurement' => $presentation['recurring']['measurement'], 'pdf' => false])
         </section>
     @endif
 

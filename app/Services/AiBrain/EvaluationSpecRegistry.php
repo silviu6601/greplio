@@ -7,6 +7,7 @@ use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\BusinessManager\BusinessManagerSchemas;
 use App\Services\ProfileGuard\ProfileGuardSchemas;
 use App\Services\ProfileOptimization\ProfileOptimizationSchemas;
+use App\Services\Prospects\GrowthIntelligence;
 use App\Services\Prospects\ProspectIntelligenceSchemas;
 
 class EvaluationSpecRegistry
@@ -229,7 +230,43 @@ class EvaluationSpecRegistry
                 'evaluation_schema' => [],
                 'deterministic_checker' => 'scoring_intelligence',
             ],
+            GrowthIntelligence::FEATURE => [
+                'key' => GrowthIntelligence::FEATURE,
+                'fixtures' => [
+                    $this->growthFixture('Sparse neighbourhood bar', 'Bar', ['unclaimed' => 'Public data marks this profile as not claimed.', 'hours' => 'The public data I collected shows no opening hours.', 'description' => 'The public data I collected shows no business description.'], [], ['unclaimed']),
+                    $this->growthFixture('Well-kept auto repair shop', 'Auto repair shop', [], ['contact_complete' => 'Customers can see your opening hours, phone number and website.', 'rating' => 'You are rated 4.8 out of 5 from 314 Google reviews.'], []),
+                    $this->growthFixture('Heating contractor with two numbers', 'Heating contractor', ['contact_conflict' => 'Google shows one number; the website shows another. One may be a tracking number.', 'photos' => 'I saw 2 public photos on your listing.'], ['rating' => 'You are rated 4.9 out of 5 from 900 Google reviews.'], ['contact_conflict']),
+                ],
+                'generation_prompt_key' => GrowthIntelligence::PROMPT,
+                'evaluation_prompt_key' => 'business_growth_evaluation',
+                'generation_schema' => GrowthIntelligence::schema(),
+                'evaluation_schema' => BusinessManagerSchemas::evaluation(),
+                'deterministic_checker' => GrowthIntelligence::FEATURE,
+            ],
             default => throw new AiBrainException('evaluation_unavailable', 'No evaluation specification is registered for this intelligence module.'),
         };
+    }
+
+    /**
+     * @param  array<string, string>  $findings  topic id => fact
+     * @param  array<string, string>  $strengths
+     * @param  array<int, string>  $mustLead
+     * @return array<string, mixed>
+     */
+    private function growthFixture(string $name, string $category, array $findings, array $strengths, array $mustLead): array
+    {
+        return [
+            'business_name' => $name,
+            'must_lead' => $mustLead,
+            'signals' => [
+                'findings' => collect($findings)->map(fn (string $fact, string $id): array => [
+                    'id' => $id, 'topic' => $id, 'title' => $id, 'fact' => $fact, 'value' => 'decision',
+                    'certainty' => str_contains($fact, 'shows no') ? 'not_shown' : 'observed',
+                ])->values()->all(),
+                'strengths' => collect($strengths)->map(fn (string $text, string $id): array => ['id' => $id, 'text' => $text])->values()->all(),
+                'older_complaints' => [],
+            ],
+            'business' => ['name' => $name, 'category' => $category],
+        ];
     }
 }

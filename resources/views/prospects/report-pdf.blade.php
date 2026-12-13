@@ -109,6 +109,17 @@
     <p class="header-meta">Report created {{ $presentation['freshness']['created_on'] }} · Evidence collected {{ $presentation['freshness']['evidence_range'] }} · {{ $report->audit_mode === 'connected' ? 'Connected audit (authorized Google data)' : 'Public audit (public data only)' }}</p>
     <p class="header-meta">PDF exported {{ $presentation['freshness']['shown_on'] }}</p>
 
+    @if ($presentation['growth_summary'] ?? null)
+        <div class="section" data-section="growth-summary">
+            @include('prospects.partials.growth-summary', ['summary' => $presentation['growth_summary'], 'pdf' => true])
+        </div>
+    @else
+    <div class="section keep-together" data-section="thirty-second">
+        <h2>{{ $t("Your audit in 30 seconds") }}</h2>
+        <p>{{ $thirtySecond }}</p>
+    </div>
+    @endif
+
     @php
         $pdfBand = match ($readiness['band'] ?? 'unknown') {
             'good' => ['#15803d', 'Looking good'],
@@ -143,7 +154,7 @@
                 <td>{{ ($localVisibility['valid_observations'] ?? 0) > 0 ? $localVisibility['top_three_observations'].' of '.$localVisibility['valid_observations'].' sampled spots in the top three' : 'Not measured' }}</td>
             </tr>
         </table>
-        @if ($sortedOpportunities->isNotEmpty())
+        @if ($sortedOpportunities->isNotEmpty() && ! ($presentation['growth_summary'] ?? null))
             <h3>{{ $t("Your top priorities") }}</h3>
             @foreach ($sortedOpportunities->take(5) as $priority)
                 <p style="margin: 2px 0;">{{ $loop->iteration }}. {{ $priority['title'] ?? '' }}</p>
@@ -152,11 +163,6 @@
         @if ($presentation['headline_limits'] !== [])
             <p class="muted"><strong>{{ $t("Measurement limits") }}:</strong> {{ implode(' ', $presentation['headline_limits']) }}</p>
         @endif
-    </div>
-
-    <div class="section keep-together" data-section="thirty-second">
-        <h2>{{ $t("Your audit in 30 seconds") }}</h2>
-        <p>{{ $thirtySecond }}</p>
     </div>
 
     <div class="section keep-together" data-section="inventory">
@@ -665,6 +671,12 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         </div>
     @endif
 
+    @if (($presentation['recurring']['plan'] ?? null) !== null)
+        <div class="section" data-section="recurring">
+            @include('prospects.partials.recurring-plan', ['plan' => $presentation['recurring']['plan'], 'pdf' => true])
+        </div>
+    @endif
+
     @if ($presentation['owner_questions'] !== [])
         <div class="section" data-section="questions">
             <h2>{{ $t("What I need from you") }}</h2>
@@ -672,6 +684,12 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
             @foreach ($presentation['owner_questions'] as $request)
                 <p><strong>{{ $request['topic'] }}</strong> — {{ $request['question'] }} <span class="muted">{{ $request['unlocks'] }}</span></p>
             @endforeach
+        </div>
+    @endif
+
+    @if (($presentation['recurring']['measurement'] ?? null) !== null)
+        <div class="section" data-section="measurement">
+            @include('prospects.partials.progress-measurement', ['measurement' => $presentation['recurring']['measurement'], 'pdf' => true])
         </div>
     @endif
 

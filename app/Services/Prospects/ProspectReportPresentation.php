@@ -104,9 +104,24 @@ class ProspectReportPresentation
         $presentation['headline_limits'] = $evidence->headlineLimits($report);
         $presentation['coverage'] = $evidence->coverage((array) $report->section_analysis);
         $presentation['capability_note'] = PreparedWorkReadiness::APPLY_NOTE;
+
+        // Connected audits keep their own summary until their evidence is mapped.
+        if ($report->audit_mode === 'public') {
+            $presentation['growth_summary'] = app(GrowthIntelligence::class)->summary($report, [
+                'states' => $presentation['prepared_states'],
+                'reply_drafts' => count($drafts),
+                'post_drafts' => count($presentation['post_drafts']),
+                'ready' => $presentation['prepared_inventory']['ready'],
+            ]);
+            $presentation['recurring'] = app(RecurringManagementPlan::class)->build($report, [
+                'states' => $presentation['prepared_states'],
+                'reply_drafts' => count($drafts),
+                'post_drafts' => count($presentation['post_drafts']),
+            ]);
+        }
         $presentation['heatmap_legend'] = $this->heatmapLegend((int) data_get($presentation, 'local_visibility.search_depth', 20));
 
-        foreach (['summary', 'executive_summary', 'thirty_second_summary', 'growth_plan', 'prepared_work', 'opportunities'] as $key) {
+        foreach (['summary', 'executive_summary', 'thirty_second_summary', 'growth_plan', 'prepared_work', 'opportunities', 'growth_summary', 'recurring'] as $key) {
             $presentation[$key] = $this->scrubReviewPolicy($presentation[$key] ?? null);
         }
 
@@ -904,7 +919,7 @@ class ProspectReportPresentation
             return $presentation;
         }
 
-        $keys = ['summary', 'executive_summary', 'thirty_second_summary', 'ai_manager_features', 'ai_manager_trust_statement', 'local_visibility', 'profile_readiness', 'tracking_keywords', 'ai_search_visibility', 'growth_plan'];
+        $keys = ['summary', 'executive_summary', 'thirty_second_summary', 'ai_manager_features', 'ai_manager_trust_statement', 'local_visibility', 'profile_readiness', 'tracking_keywords', 'ai_search_visibility', 'growth_plan', 'growth_summary', 'recurring'];
         $texts = [];
         $collect = function (mixed $value) use (&$collect, &$texts): void {
             if (is_string($value)) {
