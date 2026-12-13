@@ -739,6 +739,29 @@ class ProspectIntelligenceTest extends FeatureTest
         $this->assertDatabaseCount('prospect_contacts', 0);
     }
 
+    public function test_several_expired_reports_are_purged_together_with_separate_dead_links(): void
+    {
+        $first = $this->completedReport();
+        $second = $first->replicate();
+        $second->forceFill(['uuid' => (string) Str::uuid(), 'listing_key' => 'second-listing', 'public_token_hash' => hash('sha256', 'second')])->save();
+        $live = $first->replicate();
+        $live->forceFill(['uuid' => (string) Str::uuid(), 'listing_key' => 'live-listing', 'public_token_hash' => hash('sha256', 'live')])->save();
+        ProspectReport::query()->whereKey([$first->getKey(), $second->getKey()])->update(['expires_at' => now()->subMinute()]);
+        $before = [$first->public_token_hash, $second->public_token_hash];
+
+        app(ProspectReportAccessService::class)->purgeExpired();
+
+        $first->refresh();
+        $second->refresh();
+        $this->assertSame(['retention_expired', 'retention_expired'], [$first->status, $second->status]);
+        $this->assertNull($second->business_snapshot);
+        $this->assertNotSame($first->public_token_hash, $second->public_token_hash);
+        $this->assertNotContains($first->public_token_hash, $before);
+        $this->assertNotContains($second->public_token_hash, $before);
+        $this->assertSame('completed', $live->refresh()->status);
+        $this->assertNotNull($live->business_snapshot);
+    }
+
     public function test_selected_evidence_refresh_scans_only_the_top_term_and_keeps_history(): void
     {
         $this->travelTo(now());

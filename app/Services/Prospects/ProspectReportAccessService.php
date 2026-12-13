@@ -140,10 +140,15 @@ class ProspectReportAccessService
                     'summary' => 'This public data snapshot has expired.',
                     'limitations' => ['The provider-content retention period ended.'],
                     'source_metadata' => null,
-                    'public_token_hash' => hash('sha256', Str::random(64)),
                     'public_token_encrypted' => null,
                     'updated_at' => now(),
                 ]);
+
+            // The token hash is unique, so each old link is replaced separately.
+            foreach ($reportIds as $reportId) {
+                ProspectReport::query()->whereKey($reportId)->update(['public_token_hash' => hash('sha256', Str::random(64))]);
+            }
+
             ProspectOutreachDraft::query()->whereIn('prospect_report_id', $reportIds)->delete();
             ProspectProviderCall::query()
                 ->whereIn('prospect_report_id', $reportIds)
