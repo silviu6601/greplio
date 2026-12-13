@@ -2,6 +2,18 @@
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Package 00 — Growth Audit vNext contract and roadmap (2026-12-14)
+
+- Governing contract: `GROWTH-AUDIT-VNEXT-CONTRACT.md`.
+- Ten-package tracker: `FEATURE-ROADMAP.md`, "Growth Audit vNext tracker".
+- `AGENTS.md` canonical-roadmap pointer updated; `CLAUDE.md` / `CLAUDE.MD`
+  symlinks still resolve to `AGENTS.md`.
+- Starting revision `33a9cbf74154f87bf56cec681ec181044a4214c9`; final revision
+  is recorded in Git history after the Package 00 push.
+- No application functionality, production AI prompt, provider configuration,
+  paid audit or deployment was changed. Packages 01-10 are Pending; Package 01
+  has not started.
+
 ## 2026-12-13 — Final audit validation and Feature 2 owner workflow
 
 Application `0ac9428d`; evidence `ad486b58` in `silviu6601/dentalpostify-evidence`,

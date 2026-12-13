@@ -4,9 +4,13 @@ Keep token usage low.
 
 ## Canonical roadmap
 
-Remaining work is organized into six customer-facing deliveries in
-`docs/ai-gbp-manager/FEATURE-ROADMAP.md`. This file (`AGENTS.md`) is the
-canonical instruction source; `CLAUDE.md` and `CLAUDE.MD` are symlinks to it.
+Remaining work for the Growth Audit vNext workstream is organized into ten
+implementation packages governed by
+`docs/ai-gbp-manager/GROWTH-AUDIT-VNEXT-CONTRACT.md` and tracked in the
+`docs/ai-gbp-manager/FEATURE-ROADMAP.md` "Growth Audit vNext tracker". The
+earlier six-delivery roadmap in that file is retained as the accepted baseline
+for already-delivered work. This file (`AGENTS.md`) is the canonical
+instruction source; `CLAUDE.md` and `CLAUDE.MD` are symlinks to it.
 
 ## Product rules
 - Greplio is a personal, proactive, done-for-you AI growth manager for Google

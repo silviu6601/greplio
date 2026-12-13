@@ -1,11 +1,36 @@
 # Greplio Feature Roadmap
 
-Date: 2026-12-09. This is the single canonical roadmap. Remaining work is
-organized into six complete, visible customer-facing deliveries, each one
-something the owner can open and evaluate as a customer. Billing preparation
-and external authorization tasks progress alongside development rather than
-becoming separate milestones.
+Date: 2026-12-14 (vNext update). The Growth Audit vNext workstream is governed
+by `GROWTH-AUDIT-VNEXT-CONTRACT.md`. The six-delivery roadmap below is retained
+as the accepted baseline for already-delivered work; where the two differ, the
+vNext contract wins.
 
+## Growth Audit vNext tracker
+
+Status vocabulary: Pending, Investigating, Implementing, Awaiting independent
+acceptance, Remediation required, Accepted, Blocked.
+
+| Package | Delivery | Status | Notes |
+| --- | --- | --- | --- |
+| 00 | Development and acceptance contract | Awaiting independent acceptance | This Package 00 documentation delivery |
+| 01 | Business Understanding Intelligence | Pending | Not started |
+| 02 | Complete Profile Intelligence | Pending | Not started |
+| 03 | Local Search Intelligence | Pending | Not started |
+| 04 | Reputation and Review Intelligence | Pending | Not started |
+| 05 | Content and Photography Intelligence | Pending | Not started |
+| 06 | Business Growth and Executive Intelligence | Pending | Not started |
+| 07 | Actual AI Manager Execution | Pending | Separately authorized parallel workstream when ready |
+| 08 | Recurring Management Intelligence | Pending | Not started |
+| 09 | Premium Growth Audit Customer Experience | Pending | Not started |
+| 10 | AI Search Visibility Intelligence | Pending | Must not delay the Google-first product |
+
+Prior accepted phases, features and evidence recorded in `REVIEW-INDEX.md`
+remain accepted. This tracker does not reopen or re-rank them; vNext packages
+reuse accepted infrastructure unless a package explicitly changes it.
+
+## Accepted baseline: six customer-facing deliveries
+
+This section is the previous roadmap, retained as the accepted baseline.
 Market priority is US-first (American English, USD, miles, US local searches)
 with active US and Romanian testing retained for regression coverage.
 
