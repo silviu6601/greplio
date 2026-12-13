@@ -52,6 +52,20 @@ class ProspectReportPresentation
         $presentation['opportunities'] = $this->sortedOpportunities($readiness->opportunities(array_values((array) ($report->opportunities ?? [])), (array) $presentation['prepared_work']));
         // An action plan is already composed from eligible actions in code.
         $isActionPlan = data_get($report->management_plan, '0.source') === GrowthActionPlanner::SOURCE;
+        $drafts = (array) data_get($presentation, 'reviews_activity.insights.reply_drafts', []);
+
+        if ($isActionPlan && (int) data_get($report->management_plan, '0.prompt_version', 0) < GrowthActionPlanner::PROMPT_VERSION) {
+            // Plans written before counts were enforced are rebuilt from the same actions.
+            $business = (array) $report->business_snapshot;
+            data_set($business, 'reviews_activity.reply_drafts.items', $drafts);
+            $presentation['growth_plan'] = $this->growthPlan($report, app(GrowthActionPlanner::class)->deterministicPlan(
+                $business,
+                (array) $presentation['prepared_work'],
+                app(LocalVisibilityService::class)->currentMeasurement((array) $report->search_visibility),
+                $report->observed_at,
+            ));
+        }
+
         $presentation['growth_plan'] = match (true) {
             $isActionPlan => $presentation['growth_plan'],
             $report->audit_mode === 'connected' || $presentation['growth_plan'] === [] => $readiness->growthPlan((array) $presentation['growth_plan'], (array) $presentation['prepared_work']),
@@ -61,6 +75,15 @@ class ProspectReportPresentation
                 (int) data_get($report->business_snapshot, 'reviews_activity.unanswered_count', 0),
             ),
         };
+        // Plans without an itemised list (earlier formats) render as one block per week.
+        $presentation['growth_plan'] = array_map(fn (array $week): array => [...$week, 'actions' => (array) ($week['actions'] ?? [])], $presentation['growth_plan']);
+        $evidence = app(ReportEvidence::class);
+        $presentation['prepared_inventory'] = $evidence->preparedInventory((array) $presentation['prepared_work'], $drafts, (array) $presentation['owner_questions']);
+        $presentation['content_ideas'] = $evidence->contentIdeas((array) data_get($presentation, 'reviews_activity.insights.positive', []));
+        $presentation['freshness'] = $evidence->freshness($report);
+        $presentation['methodology'] = $evidence->methodology($report);
+        $presentation['headline_limits'] = $evidence->headlineLimits($report);
+        $presentation['coverage'] = $evidence->coverage((array) $report->section_analysis);
         $presentation['capability_note'] = PreparedWorkReadiness::APPLY_NOTE;
         $presentation['heatmap_legend'] = $this->heatmapLegend((int) data_get($presentation, 'local_visibility.search_depth', 20));
 
@@ -208,12 +231,20 @@ class ProspectReportPresentation
                 : 'In my Google Maps sample you were not found within the top '.$visibility['search_depth'].' results at any of the '.$visibility['valid_observations'].' sampled searches.';
         }
 
+        $insights = (array) data_get($this->reviewsActivity($report), 'insights', []);
+        $praise = data_get($insights, 'positive.0.theme');
+        $complaint = data_get($insights, 'complaints.0');
+
+        if ($praise !== null && $complaint !== null) {
+            $sentences[] = 'Reviewers praise the '.mb_strtolower((string) $praise).'; the main criticism, '.mb_strtolower((string) $complaint['theme']).', was last written in '.$complaint['last_mentioned'].'.';
+        }
+
         if ($topics !== []) {
-            $sentences[] = 'The opportunities that matter most are '.$this->joinNatural(array_slice($topics, 0, 3)).'.';
+            $sentences[] = 'What I would do first: '.implode('; ', array_map(fn (string $title): string => mb_strtolower(mb_substr($title, 0, 1)).mb_substr($title, 1), array_slice($topics, 0, 3))).'.';
         }
 
         $states = collect(app(PreparedWorkReadiness::class)->artifactStates((array) $report->prepared_work));
-        $drafts = $states->where('state', 'ready_for_approval')->count();
+        $drafts = $states->where('state', 'ready_for_approval')->count() + count((array) data_get($insights, 'reply_drafts', []));
         $questions = count($this->ownerQuestions($report));
         $ready = match (true) {
             $drafts > 0 => 'I have prepared '.$drafts.' '.($drafts === 1 ? 'draft' : 'drafts').' for your approval',
@@ -221,7 +252,10 @@ class ProspectReportPresentation
             default => 'I can prepare the improvements for your approval',
         };
         $sentences[] = $ready.($questions > 0 ? ' and need '.$questions.' quick '.($questions === 1 ? 'answer' : 'answers').' from you to finish the rest.' : '.');
-        $sentences[] = 'Nothing is published without your approval, and this is a snapshot of today, not a promise of rankings or revenue.';
+        $range = app(ReportEvidence::class)->freshness($report)['evidence_range'];
+        $sentences[] = 'Nothing is published without your approval. '.($range === 'date not recorded'
+            ? 'This is a picture of the evidence collected, not a promise of rankings or revenue.'
+            : 'This reflects evidence collected '.$range.' and is not a promise of rankings or revenue.');
 
         return implode(' ', $sentences);
     }
@@ -374,13 +408,11 @@ class ProspectReportPresentation
     {
         $gaps = collect((array) ($dimensions['gaps'] ?? []))
             ->map(fn (mixed $gap): string => trim((string) (is_array($gap) ? ($gap['detail'] ?? '') : $gap)))
+            ->map(fn (string $gap): string => $this->withoutInternalWording($gap))
             ->filter(fn (string $gap): bool => $gap !== '')
             ->take(4);
 
-        $limitations = collect((array) $report->limitations)
-            ->map(fn (mixed $limitation): string => trim((string) $limitation))
-            ->filter(fn (string $limitation): bool => $limitation !== '')
-            ->take(3);
+        $limitations = collect(app(ReportEvidence::class)->headlineLimits($report));
 
         return $gaps->merge($limitations)
             ->map(fn (string $text): string => app(PreparedWorkReadiness::class)->evidenceWording($text, $report->audit_mode === 'connected'))
@@ -388,6 +420,19 @@ class ProspectReportPresentation
             ->take(5)
             ->values()
             ->all();
+    }
+
+    /**
+     * Stored AI notes can name data structures. The one useful pattern is put
+     * into plain English; any other sentence that does so is left out.
+     */
+    private function withoutInternalWording(string $text): string
+    {
+        $text = (string) preg_replace('/\s*\([^)]*\bprovider\b[^)]*\)/i', '', $text);
+        $text = (string) preg_replace("/The provider's public observation returns an explicit(?:ly)? empty '([a-z ]+)' array/i", 'The public listing shows no $1', $text);
+        $sentences = preg_split('/(?<=[.!?])\s+/u', $text) ?: [];
+
+        return trim(implode(' ', array_filter($sentences, fn (string $sentence): bool => preg_match("/\bprovider's\b|\barray\b|\bpayload\b|\bcapability\b|\b[a-z]+_[a-z_]+\b/", $sentence) !== 1)));
     }
 
     /**
@@ -566,7 +611,43 @@ class ProspectReportPresentation
             ? "It appeared in the top three at {$topThree} of {$valid} sampled searches"
             : "It was found at {$found} of {$valid} sampled searches but not in the top three";
 
-        return $where.", with a best observed position of {$best} and {$topTen} of them in the top ten. Visibility is usually strongest close to the business location and fades with distance.";
+        return $where.", with a best observed position of {$best} and {$topTen} of them in the top ten.";
+    }
+
+    /**
+     * Where the sightings actually were, relative to the business.
+     *
+     * @param  array<int, mixed>  $points
+     * @param  array<string, mixed>  $scan
+     */
+    private function foundPattern(array $points, int $columns, int $rows, array $scan, bool $metric): string
+    {
+        $found = array_keys(array_filter($points, fn (mixed $point): bool => is_numeric(data_get($point, 'position'))));
+
+        if ($found === [] || $columns % 2 === 0 || $rows % 2 === 0 || ! is_numeric($scan['radius_meters'] ?? null)) {
+            return '';
+        }
+
+        $step = ((float) $scan['radius_meters']) * 2 / ($columns - 1);
+        $offsets = collect($found)->map(fn (int $index): array => [
+            'east' => ($index % $columns - intdiv($columns, 2)) * $step,
+            'north' => (intdiv($rows, 2) - intdiv($index, $columns)) * $step,
+        ]);
+        $furthest = $offsets->max(fn (array $offset): float => hypot($offset['east'], $offset['north']));
+        $distance = $metric ? round($furthest, -1).' m' : number_format($furthest / 1609.344, 1).' miles';
+
+        if (count($found) === 1) {
+            if ($furthest < $step / 2) {
+                return 'The only sighting was at the point on your own location; none of the surrounding points showed you.';
+            }
+
+            $offset = $offsets->first();
+            $direction = trim(($offset['north'] > 0 ? 'north' : ($offset['north'] < 0 ? 'south' : '')).($offset['east'] > 0 ? 'east' : ($offset['east'] < 0 ? 'west' : '')));
+
+            return "The only sighting was about {$distance} {$direction} of your business.";
+        }
+
+        return "All sightings were within about {$distance} of your business.";
     }
 
     /**
@@ -657,7 +738,11 @@ class ProspectReportPresentation
             'found' => count($found),
             'best_position' => $found === [] ? null : min($found),
             'average_found' => $found === [] ? null : round(array_sum($found) / count($found), 2),
-            'interpretation' => $this->heatmapInterpretation($valid, count($found), $topThree, $topTen, $found === [] ? null : min($found), $depth),
+            'interpretation' => trim($this->heatmapInterpretation($valid, count($found), $topThree, $topTen, $found === [] ? null : min($found), $depth)
+                .' '.$this->foundPattern($points, $columns, $rowsCount, $scan, $metric)),
+            'spacing' => is_numeric($scan['radius_meters'] ?? null)
+                ? ($metric ? round(((float) $scan['radius_meters']) * 2 / ($columns - 1)).' m between points' : number_format(((float) $scan['radius_meters']) * 2 / ($columns - 1) / 1609.344, 2).' miles between points')
+                : null,
             'keyword' => (string) ($scan['keyword'] ?? ''),
             'observed_at' => (string) ($scan['observed_at'] ?? ''),
             'depth' => $depth,
@@ -784,7 +869,7 @@ class ProspectReportPresentation
         foreach ($scans as $scan) {
             foreach ((array) data_get($scan, 'competitors', []) as $competitor) {
                 $key = filled($competitor['place_id'] ?? null) ? 'p:'.$competitor['place_id'] : 'n:'.mb_strtolower((string) ($competitor['name'] ?? ''));
-                $merged[$key] ??= ['name' => (string) ($competitor['name'] ?? ''), 'rating' => $competitor['rating'] ?? null, 'review_count' => $competitor['review_count'] ?? null, 'top_three_cells' => 0, 'top_ten_cells' => 0];
+                $merged[$key] ??= ['name' => (string) ($competitor['name'] ?? ''), 'category' => (string) ($competitor['category'] ?? ''), 'rating' => $competitor['rating'] ?? null, 'review_count' => $competitor['review_count'] ?? null, 'top_three_cells' => 0, 'top_ten_cells' => 0];
                 $merged[$key]['top_three_cells'] += (int) ($competitor['top_three_cells'] ?? 0);
                 $merged[$key]['top_ten_cells'] += (int) ($competitor['top_ten_cells'] ?? 0);
             }
@@ -804,8 +889,11 @@ class ProspectReportPresentation
             })
             ->map(fn (array $competitor): array => [
                 'name' => $competitor['name'],
+                'category' => $competitor['category'] !== '' ? $competitor['category'] : 'Not listed',
                 'rating' => $competitor['rating'],
                 'review_count' => $competitor['review_count'],
+                'top_three' => $competitor['top_three_cells'].' of '.$validCells,
+                'top_ten' => $competitor['top_ten_cells'].' of '.$validCells,
                 'top_three_share' => (int) round(100 * $competitor['top_three_cells'] / $validCells),
                 'top_ten_share' => (int) round(100 * $competitor['top_ten_cells'] / $validCells),
             ])
@@ -831,8 +919,13 @@ class ProspectReportPresentation
 
         $within = fn (int $limit): int => (int) round(100 * $points->filter(fn (array $point): bool => is_numeric($point['position'] ?? null) && (int) $point['position'] <= $limit)->count() / $points->count());
 
+        $count = fn (int $limit): int => $points->filter(fn (array $point): bool => is_numeric($point['position'] ?? null) && (int) $point['position'] <= $limit)->count();
+
         return [
             'name' => (string) ($report->business_name ?: data_get($report->business_snapshot, 'business_name', 'Your business')),
+            'category' => (string) ($report->category ?: 'Not listed'),
+            'top_three' => $count(3).' of '.$points->count(),
+            'top_ten' => $count(10).' of '.$points->count(),
             'rating' => data_get($report->business_snapshot, 'rating'),
             'review_count' => data_get($report->business_snapshot, 'review_count'),
             'top_three_share' => $within(3),
@@ -925,7 +1018,7 @@ class ProspectReportPresentation
 
         $specific = match (true) {
             (bool) preg_match('/\b(bar|pub|club|lounge|cocktail)\b/', $lower) => [
-                'Bar counter: Shoot along the counter with the shelves behind it. Why: it is the first thing guests look for.',
+                'Bar counter (if guests are served at one): Shoot along the counter with the shelves behind it. Why: it shows guests where they order.',
                 'Menu (only if you have one): If you have a printed or board menu, photograph it flat and readable. Why: customers decide faster when they can see what you serve.',
             ],
             (bool) preg_match('/restaurant|cafe|coffee|bakery|pizzeria|bistro|diner/', $lower) => [
@@ -1044,7 +1137,11 @@ class ProspectReportPresentation
      */
     public function keywordInventory(ProspectReport $report): array
     {
-        $demand = (array) $report->search_demand;
+        $taxonomy = app(QueryTaxonomy::class);
+        $business = (array) $report->business_snapshot;
+        $locality = trim((string) Str::afterLast((string) $report->address, ','));
+        $demand = $taxonomy->reassess((array) $report->search_demand, $business, $locality);
+        $scopes = ['neighbourhood' => 'Neighbourhood or street search', 'city' => 'City-wide search', 'proximity' => 'Near-me search', 'category' => 'Category search'];
         $tracked = collect((array) ($demand['geo_tracking_candidates'] ?? []))
             ->map(fn ($c): string => mb_strtolower(trim((string) ($c['keyword'] ?? ''))))
             ->filter()
@@ -1094,6 +1191,7 @@ class ProspectReportPresentation
                 $intent = strtolower((string) ($item['intent'] ?? ''));
                 $rows[] = [
                     'group' => $label,
+                    'scope' => $brand ? 'Search for your name' : $scopes[$taxonomy->scope($keyword, $business, $locality)],
                     'keyword' => $keyword,
                     'meaning' => $brand
                         ? 'People searching for your business by name. They already know you, so this is not new-customer discovery.'
@@ -1109,9 +1207,28 @@ class ProspectReportPresentation
             }
         }
 
-        $rejected = collect((array) ($demand['rejected_candidates'] ?? []))
-            ->map(fn ($item): array => ['keyword' => (string) ($item['keyword'] ?? ''), 'reason' => str_replace(['classification_set_limit', '_'], ['not assessed, research limit', ' '], (string) ($item['reason'] ?? $item['classification'] ?? 'not relevant'))])
+        // "Not assessed" is never presented as "not relevant".
+        $unassessed = ['classification_set_limit', 'ai_classification_missing', 'ai_classification_unavailable', 'duplicate_classification_id'];
+        $reasons = [
+            'unrelated' => 'unrelated to your business', 'classification_set_limit' => 'research limit', 'ai_classification_missing' => 'no assessment returned',
+            'ai_classification_unavailable' => 'assessment unavailable', 'competitor_brand' => 'another business', 'duplicate_wording' => 'same wording as a listed search',
+        ];
+        $rejected = collect([...(array) ($demand['rejected_candidates'] ?? []), ...array_map(fn (mixed $row): array => [...(array) $row, 'reason' => 'competitor_brand'], (array) ($demand['competitor_brand_keywords'] ?? []))])
+            ->map(function (mixed $item) use ($unassessed, $reasons): array {
+                $reason = (string) ($item['reason'] ?? $item['classification'] ?? 'unrelated');
+
+                return [
+                    'keyword' => (string) ($item['keyword'] ?? ''),
+                    'group' => match (true) {
+                        in_array($reason, $unassessed, true) => 'Not assessed',
+                        $reason === 'competitor_brand' => 'Other business names',
+                        default => 'Set aside as not relevant',
+                    },
+                    'reason' => $reasons[$reason] ?? str_replace('_', ' ', $reason),
+                ];
+            })
             ->filter(fn (array $row): bool => $row['keyword'] !== '')
+            ->unique(fn (array $row): string => mb_strtolower($row['keyword']))
             ->values()
             ->all();
 
@@ -1128,7 +1245,22 @@ class ProspectReportPresentation
                     : '');
         }
 
+        $volume = fn (string $term): ?int => collect($rows)->first(fn (array $row): bool => mb_strtolower($row['keyword']) === mb_strtolower($term))['national_volume'] ?? null;
+        $selection = null;
+
+        foreach (array_values($measured) as $scan) {
+            $higher = collect($rows)->where('group', 'Customer search')->filter(fn (array $row): bool => ($row['national_volume'] ?? 0) > ($volume($scan['keyword']) ?? 0) && ! isset($measured[mb_strtolower($row['keyword'])]))->sortByDesc('national_volume')->first();
+
+            if ($higher !== null) {
+                $selection = '“'.$higher['keyword'].'” shows higher national demand ('.number_format($higher['national_volume']).' a month) than the measured “'.$scan['keyword'].'”'
+                    .($volume($scan['keyword']) !== null ? ' ('.number_format($volume($scan['keyword'])).')' : '')
+                    .'. The measured wording stays on this report because it is what was actually scanned. Similar wordings overlap, so their volumes are not added together.';
+            }
+        }
+
         return [
+            'selection_note' => $selection,
+            'set_aside' => collect($rejected)->groupBy('group')->map(fn (Collection $items): array => $items->map(fn (array $row): string => $row['keyword'].' ('.$row['reason'].')')->all())->all(),
             'language_note' => $this->measurementLanguageNote($report),
             'rows' => $rows,
             'rejected' => $rejected,
@@ -1180,6 +1312,7 @@ class ProspectReportPresentation
         return [
             'customer_value' => (float) ($ron ? $profile[1] : $profile[0]),
             'customers' => (float) $profile[2],
+            'unit' => str_contains($profile[3], 'per visit') ? 'Additional customer visits per month' : 'Additional customers per month',
             'basis' => $profile[3],
             'basis_help' => $profile[4],
         ];
@@ -1494,6 +1627,17 @@ class ProspectReportPresentation
             $questions[] = ['topic' => $topic, 'question' => $question, 'unlocks' => 'I can prepare the related improvement for your approval.'];
         }
 
+        $dated = collect((array) data_get($report->business_snapshot, 'reviews_activity.themes.themes', []))
+            ->filter(fn (mixed $theme): bool => ($theme['sentiment'] ?? '') === 'positive' && filled($theme['latest_date'] ?? null)
+                && Carbon::parse($theme['latest_date'])->diffInMonths($report->observed_at ?? now(), true) > 24)
+            ->sortByDesc('latest_date')
+            ->first();
+
+        if ($dated !== null) {
+            $questions = array_slice($questions, 0, 5);
+            $questions[] = ['topic' => 'Still true today?', 'question' => 'A review from '.Carbon::parse($dated['latest_date'])->format('Y').' mentions “'.mb_strtolower((string) $dated['theme']).'”. Is that still the case?', 'unlocks' => 'If it is, I can use it in content for your approval.'];
+        }
+
         return array_slice($questions, 0, 6);
     }
 
@@ -1602,15 +1746,70 @@ class ProspectReportPresentation
             'positive' => $rows->where('sentiment', 'positive')->values()->all(),
             'complaints' => $rows->where('sentiment', 'complaint')->values()->all(),
             'recommendations' => (array) ($themes['recommendations'] ?? []),
-            'reply_drafts' => collect((array) data_get($activity, 'reply_drafts.items', []))->filter(fn (array $draft): bool => app(ReviewReplyDraftService::class)->isSafe((string) ($draft['reply'] ?? '').' '.(string) ($draft['reply_english'] ?? '')))->values()->map(fn (array $draft): array => [
-                ...$draft,
-                'written_on' => filled($draft['date'] ?? null) ? Carbon::parse($draft['date'])->format('M Y') : null,
-            ])->all(),
+            'reply_drafts' => $this->replyDrafts($report, (array) data_get($activity, 'reply_drafts.items', [])),
+            'coverage' => $this->reviewCoverage($report, $activity, $total),
             'basis' => 'I retrieved '.$retrieved.' of '.$total.' Google reviews; '.(int) ($themes['reviews_with_text'] ?? 0).' of them include written text, and the themes come only from those. Several are years old, so check each date before acting.',
             'recent' => (int) ($activity['reviews_last_90_days'] ?? 0).' of the retrieved reviews arrived in the last 90 days.',
             'replies' => $replied === 0
                 ? 'None of the '.$retrieved.' retrieved reviews has an owner reply.'
                 : $replied.' of the '.$retrieved.' retrieved reviews have an owner reply.',
+        ];
+    }
+
+    /**
+     * An unsafe draft for a critical review is replaced by a neutral reply; an
+     * unsafe draft for praise is simply left out.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, array<string, mixed>>
+     */
+    private function replyDrafts(ProspectReport $report, array $items): array
+    {
+        $service = app(ReviewReplyDraftService::class);
+        $language = $this->market($report)['code'] === 'RO' ? 'ro' : 'en';
+
+        return collect($items)
+            ->map(function (array $draft) use ($service, $language): ?array {
+                $draft['neutral'] = false;
+
+                if (! $service->isSafe(($draft['reply'] ?? '').' '.($draft['reply_english'] ?? ''))) {
+                    if (($draft['rating'] ?? 5) > 3) {
+                        return null;
+                    }
+
+                    $draft = [...$draft, ...$service->neutralReply($language), 'neutral' => true];
+                }
+
+                return [...$draft, 'written_on' => filled($draft['date'] ?? null) ? Carbon::parse($draft['date'])->format('M Y') : null];
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $activity
+     * @return array<int, array{label: string, value: int}>
+     */
+    private function reviewCoverage(ProspectReport $report, array $activity, int $total): array
+    {
+        $sample = collect((array) ($activity['sample'] ?? []));
+        $retrieved = (int) ($activity['sampled_count'] ?? 0);
+        $written = (int) data_get($activity, 'themes.reviews_with_text', $sample->filter(fn (mixed $row): bool => filled(data_get($row, 'text')))->count());
+        $rows = [
+            ['label' => 'Ratings Google reports', 'value' => $total],
+            ['label' => 'Individual reviews retrieved', 'value' => $retrieved],
+            ['label' => 'With written text', 'value' => $written],
+            ['label' => 'Rating only, no text', 'value' => max(0, $retrieved - $written)],
+        ];
+
+        if ($sample->isNotEmpty() && $sample->count() === $retrieved) {
+            $rows[] = ['label' => 'With a date', 'value' => $sample->filter(fn (mixed $row): bool => filled(data_get($row, 'date')))->count()];
+        }
+
+        return [...$rows,
+            ['label' => 'Written in the 90 days before retrieval', 'value' => (int) ($activity['reviews_last_90_days'] ?? 0)],
+            ['label' => 'Owner replies observed', 'value' => (int) ($activity['observed_owner_replies'] ?? 0)],
         ];
     }
 
@@ -1675,7 +1874,7 @@ class ProspectReportPresentation
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function growthPlan(ProspectReport $report): array
+    public function growthPlan(ProspectReport $report, ?array $plan = null): array
     {
         return array_values(array_filter(
             array_map(
@@ -1686,8 +1885,9 @@ class ProspectReportPresentation
                     'owner' => (string) ($week['owner'] ?? ''),
                     'benefit' => (string) ($week['benefit'] ?? ''),
                     'requires' => (string) ($week['requires'] ?? ''),
+                    'actions' => (array) ($week['actions'] ?? []),
                 ] : [],
-                (array) ($report->management_plan ?? []),
+                $plan ?? (array) ($report->management_plan ?? []),
             ),
             fn (array $week): bool => $week !== [] && filled($week['title']),
         ));

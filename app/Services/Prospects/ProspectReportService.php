@@ -422,7 +422,8 @@ class ProspectReportService
                 'actual_provider_cost_usd' => 0,
                 'cost_basis' => 'replay_of_retained_evidence',
                 'source_metadata' => [...(array) $source->source_metadata, 'replay_of_report_uuid' => $source->uuid, 'effective_prompt' => $analysis['effective_prompt'] ?? null],
-                'observed_at' => now(),
+                // A replay analyses retained evidence; it observes nothing new.
+                'observed_at' => $source->observed_at,
             ])->save();
             $readiness = app(ProfileReadinessScore::class)->compute($report);
             $report->forceFill(['readiness_score' => $readiness['score'], 'readiness_score_methodology' => $readiness['methodology_version']])->save();
@@ -497,6 +498,11 @@ class ProspectReportService
         $keyword = (string) $research['geo_tracking_candidates'][0]['keyword'];
         $mark = microtime(true);
         $paidScan = data_get($reuse?->search_visibility, 'geographic.0');
+
+        // A scan bought for another market is kept as history, never as this market's measurement.
+        if ($paidScan !== null && ($paidScan['language_code'] ?? null) !== $context['language']) {
+            throw new ProspectIntelligenceException('scan_market_mismatch', 'The earlier paid scan used the "'.($paidScan['language_code'] ?? 'unknown').'" interface language, but this market is "'.$context['language'].'". Run the refresh without it.');
+        }
 
         // A paid scan is kept only while the research still accepts its term.
         if ($paidScan !== null && ! collect((array) ($research['acquisition_keywords'] ?? []))->contains('keyword', $paidScan['keyword'] ?? null)) {

@@ -133,9 +133,9 @@ return [
             'title' => 'AI-prepared review replies',
             'what' => 'Prepares personal replies in your customers\' languages.',
             'why' => 'Show customers that their feedback matters.',
-            'status' => 'coming_soon',
+            'status' => 'partial',
             'intelligence_module' => 'review_replies',
-            'limitation' => 'Reply drafts are prepared for human approval; automatic publication is not operational and is not advertised.',
+            'limitation' => 'The audit prepares reply drafts that you publish yourself. Ongoing review monitoring and publishing from Greplio are not running yet.',
         ],
         [
             'id' => 'negative_review_handling',

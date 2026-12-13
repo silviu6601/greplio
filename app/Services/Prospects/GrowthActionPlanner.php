@@ -18,7 +18,7 @@ class GrowthActionPlanner
 {
     public const SOURCE = 'action_plan';
 
-    public const PROMPT_VERSION = 1;
+    public const PROMPT_VERSION = 2;
 
     private const PROMPT = <<<'TXT'
 You are planning the next 30 days for one local business's Google Business Profile.
@@ -26,6 +26,7 @@ You receive facts and a closed list of eligible actions. Order them for THIS bus
 
 - Use every action ref exactly once, spread over weeks 1-4, at most 3 per week and at least 1 per week when there are 4 or more actions.
 - Never place an action in an earlier week than an action it depends on.
+- Connecting the Google profile saves the owner work: place it in week 1 or 2.
 - Prioritise what helps a customer decide and contact this business: missing facts, reputation, unanswered reviews, verified offerings. Map monitoring is not automatically the most important.
 - For each action write "why": one or two plain sentences in English explaining why it has this place for this business, using only the supplied facts.
 - Do not invent actions, numbers, offerings or results. Do not say anything is done. Never promise rankings, reviews or revenue.
@@ -95,6 +96,21 @@ TXT;
     }
 
     /**
+     * The same eligible actions in their default order, with no AI call.
+     *
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $preparedWork
+     * @param  array<string, mixed>  $measurement
+     * @return array<int, array<string, mixed>>
+     */
+    public function deterministicPlan(array $business, array $preparedWork, array $measurement, ?Carbon $asOf = null): array
+    {
+        $actions = $this->inventory($business, $preparedWork, $measurement, $asOf);
+
+        return $this->weeks($actions, $this->fallbackSchedule($actions), 'deterministic');
+    }
+
+    /**
      * The measured facts an explanation may quote.
      *
      * @param  array<string, mixed>  $business
@@ -113,7 +129,7 @@ TXT;
      * @param  array<string, mixed>  $measurement
      * @return array<string, array<string, mixed>>
      */
-    public function inventory(array $business, array $preparedWork, array $measurement): array
+    public function inventory(array $business, array $preparedWork, array $measurement, ?Carbon $asOf = null): array
     {
         $states = app(PreparedWorkReadiness::class)->artifactStates($preparedWork);
         $actions = [];
@@ -137,6 +153,8 @@ TXT;
             $add('offerings', 'Confirm what you offer', 'Tell me what you actually serve or sell, so that nothing is described or listed from guesswork.', 'You', 'Your answers.', 'Accurate offerings help customers choose you.');
         }
 
+        $add('connect', 'Connect your Google profile', 'Once connected, I can read your categories, description, hours, phone and website directly from Google, so you have fewer questions to answer.', 'You', 'Your Google authorization.', 'Connecting early means less typing for you and advice based on your actual profile.');
+
         if ($states['description']['state'] === 'ready_for_approval') {
             $add('description', 'Approve your description', 'Review the description draft I prepared and publish the approved wording on Google yourself.', 'You approve and publish', 'Your approval of the wording.', 'A clear description explains why to visit.');
         } elseif (blank($business['description'] ?? null)) {
@@ -152,7 +170,7 @@ TXT;
                 : 'Answer written reviews that have no owner reply, newest first.', 'You', 'Your edits and publishing on Google.', 'Visitors read how a business responds.');
         }
 
-        $asOf = Carbon::now();
+        $asOf ??= Carbon::now();
         $complaints = collect(app(ReviewThemeService::class)->judge((array) data_get($business, 'reviews_activity.themes', []), $asOf)['themes'])
             ->filter(fn (array $theme): bool => ($theme['sentiment'] ?? '') === 'complaint' && ! $theme['safeguard'])
             ->sortByDesc('latest_date')
@@ -174,8 +192,6 @@ TXT;
             $add('measure_again', 'Measure again after your changes', 'Run a new audit once the changes above are published, to compare map positions. Ongoing monitoring is not running yet.', 'You, with Greplio', 'Published changes and a new audit.', 'You see what changed without assuming why.', array_keys($actions));
         }
 
-        $add('connect', 'Connect your Google profile', 'With a connected profile I can read the private fields this audit cannot and check published details against what you approved.', 'You', 'Your Google authorization.', 'Advice then rests on your actual profile.');
-
         return $actions;
     }
 
@@ -185,25 +201,19 @@ TXT;
      */
     private function fallbackSchedule(array $actions): array
     {
-        $perWeek = max(1, (int) ceil(count($actions) / 4));
+        // Facts and connection first, then what depends on them, then what is
+        // measured after changes are live.
+        $weeks = ['contact_facts' => 1, 'offerings' => 1, 'connect' => 1, 'description' => 2, 'replies' => 2, 'complaints' => 2, 'photos' => 3, 'invitation' => 3, 'measure_again' => 4];
         $schedule = [];
 
-        foreach (array_keys($actions) as $index => $ref) {
-            $week = min(4, intdiv($index, $perWeek) + 1);
-
-            if ($ref === 'measure_again') {
-                $week = 4;
-            }
+        foreach (array_keys($actions) as $ref) {
+            $week = $weeks[$ref] ?? 3;
 
             foreach ($actions[$ref]['depends_on'] as $dependency) {
                 $week = max($week, $schedule[$dependency]['week'] ?? 1);
             }
 
             $schedule[$ref] = ['week' => $week, 'why' => $actions[$ref]['benefit']];
-        }
-
-        if (isset($schedule['connect'])) {
-            $schedule['connect']['week'] = 4;
         }
 
         return $schedule;
@@ -224,7 +234,7 @@ TXT;
             $ref = (string) ($row['ref'] ?? '');
             $week = (int) ($row['week'] ?? 0);
             $why = trim((string) ($row['why'] ?? ''));
-            preg_match_all('/\d+/', $why, $numbers);
+            preg_match_all('/\d+/', $this->digits($why), $numbers);
 
             if (! isset($actions[$ref]) || isset($schedule[$ref]) || $week < 1 || $week > 4
                 || $why === '' || mb_strlen($why) > 320
@@ -259,6 +269,19 @@ TXT;
     }
 
     /**
+     * Spelled-out counts are checked like digits, so a count cannot be invented
+     * in words.
+     */
+    private function digits(string $text): string
+    {
+        return (string) preg_replace_callback(
+            '/\b(two|three|four|five|six|seven|eight|nine|ten)\b/iu',
+            fn (array $match): string => (string) (array_search(strtolower($match[1]), ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], true) + 2),
+            $text,
+        );
+    }
+
+    /**
      * @param  array<string, array<string, mixed>>  $actions
      * @param  array<string, array{week: int, why: string}>  $schedule
      * @return array<int, array<string, mixed>>
@@ -281,6 +304,7 @@ TXT;
                     'source' => self::SOURCE,
                     'ordering' => $ordering,
                     'action_refs' => $rows->keys()->all(),
+                    'actions' => $chosen->map(fn (array $action): array => ['title' => $action['title'], 'detail' => $action['detail'], 'owner' => $action['owner'], 'requires' => $action['requires']])->values()->all(),
                     'prompt_version' => self::PROMPT_VERSION,
                 ];
             })

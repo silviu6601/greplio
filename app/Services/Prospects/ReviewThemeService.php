@@ -160,10 +160,13 @@ TEXT;
     private const RESPONSIBLE_SERVICE = '/refus|won\'?t serve|stop(?:s|ped)? serving|not (?:be )?serv(?:e|ed)|no longer serve|nu (?:te |mai |te mai )?serve|intoxicat|id check|prescription|unsafe|safety/iu';
 
     private const TOPICS = [
-        'staff' => '/staff|service|bartender|waiter|waitress|personnel|team/i',
+        // Different aspects of a visit never contradict each other.
+        'tables' => '/tabl|clear(?:ing)?\b/i',
+        'waiting' => '/wait|slow|queue|speed/i',
+        'staff_attitude' => '/friendly|welcoming staff|rude|attitude|unprofessional|polite|kind/i',
         'atmosphere' => '/atmosphere|ambien|cosy|cozy|unwelcoming|welcoming place/i',
-        'drinks and food' => '/beer|drink|food|coffee|menu|selection|taste/i',
         'price' => '/price|expensive|cheap|value/i',
+        'drinks and food' => '/beer|drink|food|coffee|menu|selection|taste/i',
         'cleanliness' => '/clean|toilet|restroom|dirty|hygien/i',
         'entertainment' => '/music|event|party|entertainment/i',
     ];
@@ -215,7 +218,7 @@ TEXT;
                 }
 
                 if ($theme['safeguard']) {
-                    return [...$row, 'action' => 'Keep your responsible-service rule. When staff decline further service, have them explain it calmly and respectfully.'];
+                    return [...$row, 'action' => 'One review cannot show whether declining service was right. If staff ever stop serving someone, agree how they explain it calmly and respectfully.'];
                 }
 
                 $age = (int) ($theme['age_months'] ?? 0);

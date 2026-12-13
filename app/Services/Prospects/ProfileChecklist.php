@@ -17,7 +17,8 @@ class ProfileChecklist
         'observed' => ['Seen', 'The evidence shows this value.'],
         'not_found' => ['Not found publicly', 'Public data returned nothing. The field may still be filled in on Google.'],
         'confirmed_empty' => ['Empty on Google', 'Your connected profile confirms the field is empty.'],
-        'not_visible' => ['Not available through this public audit', 'This audit cannot read it. A connected profile can.'],
+        'needs_connection' => ['Needs your connected profile', 'This public audit cannot read it. Greplio can read it after you connect your profile.'],
+        'unsupported' => ['Not available to Greplio', 'Neither public data nor the current Google connection provides this.'],
         'not_checked' => ['Not checked', 'This audit did not collect it.'],
     ];
 
@@ -47,14 +48,14 @@ class ProfileChecklist
         $description = $text('description');
         $field('Business description', 'description', $description === null ? null : mb_strimwidth($description, 0, 140, '…'), 'Tell me what you offer and what makes you different');
         $field('Services', 'services', implode(', ', array_slice((array) ($context['services'] ?? []), 0, 6)), 'Confirm what you actually offer');
-        $add('Products', 'not_visible', null, 'Tell me which products to feature');
+        $add('Products', 'unsupported', null, 'Tell me which products to feature');
         $field('Opening hours', 'work_hours', $context['opening_hours'] ?? null, 'Confirm your actual schedule');
-        $add('Special and holiday hours', 'not_visible', null, 'Tell me upcoming holiday hours');
+        $add('Special and holiday hours', 'needs_connection', null, 'Tell me upcoming holiday hours');
         $field('Phone number', 'phone', $text('phone'), 'Give me the number customers should call');
         $field('Website', 'website', $text('website'), 'Share your website or social page, if you have one');
         $links = implode(', ', array_filter([$text('book_online_url') ? 'Booking link' : null, ! empty($snapshot['local_business_links']) ? 'Menu or order links' : null]));
         $field('Booking, menu and order links', 'local_business_links', $links, 'Share booking, menu or order links');
-        $add('Service area', 'not_visible');
+        $add('Service area', 'needs_connection');
 
         $accessibility = (array) ($context['accessibility'] ?? []);
         ($accessibility['available'] ?? []) !== []
@@ -65,7 +66,7 @@ class ProfileChecklist
         is_numeric($snapshot['total_photos'] ?? null)
             ? $add('Photos', 'observed', (int) $snapshot['total_photos'].' public photos', 'Add recent photos of your business')
             : $add('Photos', 'not_checked');
-        $add('Videos', 'not_visible');
+        $add('Videos', 'needs_connection');
         is_numeric($snapshot['review_count'] ?? null)
             ? $add('Reviews', 'observed', (int) $snapshot['review_count'].' reviews, rated '.(is_numeric($snapshot['rating'] ?? null) ? number_format((float) $snapshot['rating'], 1) : 'n/a'))
             : $add('Reviews', 'not_checked');
@@ -73,8 +74,8 @@ class ProfileChecklist
         ($posts['observed'] ?? false)
             ? $add('Google posts', 'observed', (int) ($posts['sampled_count'] ?? 0).' recent posts seen')
             : $add('Google posts', 'not_found', null, 'Tell me news or events worth sharing');
-        $add('Offers', 'not_visible');
-        $add('Events', 'not_visible');
+        $add('Offers', 'unsupported');
+        $add('Events', 'unsupported');
 
         return $rows;
     }

@@ -87,7 +87,7 @@ class FinalAuditCorrectionsTest extends TestCase
         $byField = array_column($findings['checklist'], null, 'field');
         $this->assertSame('not_found', $byField['Business description']['state']);
         $this->assertSame('Confirm your actual schedule', $byField['Opening hours']['owner_action']);
-        $this->assertSame('not_visible', $byField['Products']['state']);
+        $this->assertSame('unsupported', $byField['Products']['state']);
         $this->assertStringContainsString('Wheelchair', (string) $byField['Accessibility']['value']);
     }
 

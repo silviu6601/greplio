@@ -17,7 +17,7 @@ class ReviewReplyDraftService
 {
     private const LIMIT = 3;
 
-    private const UNSUPPORTED = '/https?:|www\.|@|\+?\d[\d\s().-]{6,}\d|\b(refund|discount|free of charge|voucher|coupon|reducere|gratuit|rambursare|we have (?:fixed|changed|trained|fired)|am (?:rezolvat|schimbat|instruit|concediat|sanc[tț]ionat)|our fault|vina noastr[aă]|(?:are|am) passing (?:them|it|this)|le transmitem|we will (?:train|fix|change)|vom (?:instrui|remedia|schimba))\b/iu';
+    private const UNSUPPORTED = '/https?:|www\.|@|\+?\d[\d\s().-]{6,}\d|\b(refund|discount|free of charge|voucher|coupon|reducere|gratuit|rambursare|we have (?:fixed|changed|trained|fired)|am (?:rezolvat|schimbat|instruit|concediat|sanc[tț]ionat)|our fault|vina noastr[aă]|(?:are|am) passing (?:them|it|this)|le transmitem|we will (?:train|fix|change)|vom (?:instrui|remedia|schimba)|manager\w*|administrator\w*|responsibl[ye]|responsabil\w*|our (?:policy|rule)s?|politica noastr[aă]|regulament\w*|decisions? (?:in this regard )?rests?|apar[tț]in personalului|speak (?:directly )?with|discuta[tț]i (?:direct )?cu)\b/iu';
 
     public function __construct(
         private readonly AiProviderRouter $router,
@@ -146,6 +146,24 @@ class ReviewReplyDraftService
      * No admissions, promises, unconfirmed actions, contact details or policy
      * breaches.
      */
+    /**
+     * A reply that admits nothing, promises nothing and assumes no contact
+     * channel. Used when an AI draft for a critical review is withheld.
+     *
+     * @return array{reply: string, reply_english: string}
+     */
+    public function neutralReply(string $language): array
+    {
+        $english = 'Thank you for writing to us. We are sorry your visit did not go the way you expected. We have noted your comments.';
+
+        return [
+            'reply' => $language === 'ro'
+                ? 'Vă mulțumim că ne-ați scris. Ne pare rău că vizita nu a fost așa cum vă așteptați. Am luat notă de observațiile dumneavoastră.'
+                : $english,
+            'reply_english' => $english,
+        ];
+    }
+
     public function isSafe(string $text): bool
     {
         return preg_match(self::UNSUPPORTED, $text) !== 1 && ! ReviewPolicyGuard::violates($text);

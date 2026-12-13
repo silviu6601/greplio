@@ -110,7 +110,8 @@ class GrowthAuditValidationTest extends TestCase
 
         $this->assertStringNotContainsString('Add more beers', $actions);
         $this->assertStringNotContainsString('Serve customers', $actions);
-        $this->assertStringContainsString('responsible-service', $actions);
+        // The audit cannot know the business has such a rule, so it must not tell the owner to keep one.
+        $this->assertStringContainsString('cannot show whether declining service was right', $actions);
         $this->assertStringContainsString('Check whether this still happens', $actions);
         $this->assertStringContainsString('Customers differ', (string) $result['themes'][2]['note']);
     }

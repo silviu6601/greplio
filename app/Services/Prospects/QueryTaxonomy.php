@@ -146,26 +146,99 @@ class QueryTaxonomy
         }
 
         $services = [];
+        $locationSearches = [];
 
         foreach (array_map($label, (array) ($demand['candidate_services'] ?? [])) as $row) {
             if (in_array($row['query_type'], [self::OFFERING, self::FACILITY], true)) {
                 $services[] = $row;
-
-                continue;
+            } else {
+                $locationSearches[] = $row;
             }
+        }
 
-            $demand['rejected_candidates'][] = [
-                'keyword' => (string) ($row['keyword'] ?? ''),
-                'classification' => 'location_variant',
-                'relevance' => 'irrelevant',
-                'intent' => (string) ($row['intent'] ?? 'unknown'),
-                'reason' => 'location_wording_not_a_service',
-            ];
+        // Earlier research set location searches aside as "not a service".
+        $rejected = [];
+
+        foreach ((array) ($demand['rejected_candidates'] ?? []) as $row) {
+            if (($row['reason'] ?? null) === 'location_wording_not_a_service') {
+                $locationSearches[] = $label((array) $row);
+            } else {
+                $rejected[] = $row;
+            }
         }
 
         $demand['candidate_services'] = $services;
 
+        if (isset($demand['rejected_candidates'])) {
+            $demand['rejected_candidates'] = $rejected;
+        }
+
+        return $this->withLocationSearches($demand, $locationSearches, $business);
+    }
+
+    /**
+     * A place or "near me" wording of the business category is a way customers
+     * find the business, not a separate service that needs confirming.
+     *
+     * @param  array<string, mixed>  $demand
+     * @param  array<int, array<string, mixed>>  $rows
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function withLocationSearches(array $demand, array $rows, array $business): array
+    {
+        $known = array_map(
+            fn (mixed $row): string => $this->normalize((string) data_get($row, 'keyword')),
+            (array) ($demand['acquisition_keywords'] ?? []),
+        );
+        $categoryWords = $this->categoryWords($business);
+
+        foreach ($rows as $row) {
+            $text = $this->normalize((string) ($row['keyword'] ?? ''));
+
+            // A bare place name is not a search for this kind of business.
+            if (in_array($text, $known, true) || array_intersect(explode(' ', $text), $categoryWords) === []) {
+                $demand['rejected_candidates'][] = [...$row, 'reason' => in_array($text, $known, true) ? 'duplicate_wording' : 'unrelated'];
+
+                continue;
+            }
+
+            $known[] = $text;
+            $demand['acquisition_keywords'][] = [
+                ...$row,
+                'classification' => 'acquisition',
+                'relevance' => 'relevant',
+                'requires_confirmation' => false,
+                'why_it_matters' => 'A customer looking for your kind of business in a particular place. The place narrows the search; it is not a separate service.',
+                'search_volume_national' => $row['search_volume_national'] ?? null,
+                'search_volume_local' => $row['search_volume_local'] ?? null,
+            ];
+        }
+
         return $demand;
+    }
+
+    /**
+     * Where the customer is searching from, as far as the wording says.
+     *
+     * @param  array<string, mixed>  $business
+     */
+    public function scope(string $query, array $business, string $locality = ''): string
+    {
+        $text = $this->normalize($query);
+
+        if (preg_match(self::PROXIMITY_PATTERN, $text) === 1) {
+            return self::PROXIMITY;
+        }
+
+        $city = preg_split('/\s+/', $this->normalize(Str::before($locality, ',')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $used = array_diff(array_intersect(explode(' ', $text), $this->placeWords($business, $locality)), $city, $this->categoryWords($business));
+
+        return match (true) {
+            $used !== [] => 'neighbourhood',
+            array_intersect(explode(' ', $text), $city) !== [] => 'city',
+            default => self::CATEGORY,
+        };
     }
 
     private function normalize(string $value): string

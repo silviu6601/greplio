@@ -157,9 +157,9 @@ class KeywordIntelligenceService
             'own_brand_keywords' => $portfolios['own_brand_keywords'],
             'competitor_brand_keywords' => $portfolios['competitor_brand_keywords'],
             'rejected_candidates' => $portfolios['rejected_candidates'],
-            'geo_tracking_candidates' => $this->selectGeoTracking($acquisition),
+            'geo_tracking_candidates' => $this->selectGeoTracking($acquisition, $business, $locality),
             'intelligence' => $assessed['intelligence'],
-            'research' => $this->research,
+            'research' => [...$this->research, 'observed_at' => now()->toIso8601String()],
             'limitations' => $this->limitations($businessName, $locality, $assessed['intelligence'], $providerFailed),
         ];
     }
@@ -314,7 +314,12 @@ class KeywordIntelligenceService
         $area = $this->streetArea((string) ($business['address'] ?? ''));
         $singular = $terms[0];
         $phrases = $language === 'ro'
-            ? [...array_map(fn (string $term): string => "{$term} {$city}", $terms), "{$singular} aproape de mine", $area === null ? null : "{$singular} {$area} {$city}"]
+            ? [
+                ...array_map(fn (string $term): string => "{$term} {$city}", $terms),
+                "{$singular} aproape de mine",
+                "{$singular} în apropiere",
+                ...($area === null ? [] : [...array_map(fn (string $term): string => "{$term} {$area} {$city}", $terms), "{$singular} în {$area}"]),
+            ]
             : [...array_map(fn (string $term): string => "{$term} in {$city}", $terms), "{$singular} near me", $area === null ? null : "{$singular} near {$area} {$city}"];
 
         return array_map(
@@ -1135,7 +1140,7 @@ class KeywordIntelligenceService
      * @param  array<int, array<string, mixed>>  $acquisition
      * @return array<int, array<string, mixed>>
      */
-    private function selectGeoTracking(array $acquisition): array
+    private function selectGeoTracking(array $acquisition, array $business = [], string $locality = ''): array
     {
         if ($acquisition === []) {
             return [];
@@ -1147,7 +1152,9 @@ class KeywordIntelligenceService
         foreach ($acquisition as $candidate) {
             $offering = $this->offeringKey((string) ($candidate['keyword'] ?? ''));
             $need = (string) ($candidate['customer_need'] ?? '');
-            $needKey = $need !== '' ? 'need:'.$need : null;
+            // A neighbourhood search is a different opportunity from a city-wide one.
+            $area = $this->taxonomy->scope((string) ($candidate['keyword'] ?? ''), $business, $locality) === 'neighbourhood' ? ':neighbourhood' : '';
+            $needKey = $need !== '' ? 'need:'.$need.$area : null;
 
             if ($offering === '' || isset($seen[$offering]) || ($needKey !== null && isset($seen[$needKey]))) {
                 continue;
