@@ -324,3 +324,10 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   `silviu6601/dentalpostify-evidence` under `feature-02-ai-manager-2026-12-13/`. Start with `START-HERE.html`,
   `KNOWN-LIMITATIONS.md` and `COSTS-AND-AI-ROUTING.md` (AI spend went over the authorization).
 - Full suite: 851 passed, 1 known MetricService baseline failure. No live Google write. Visual acceptance awaits independent review.
+
+## Growth audit freshness, intelligence and web/PDF parity (2026-12-13)
+
+- `greplio-growth-audit-final-2026-12-13.zip` (SHA-256 `750debf25c7f95ce0f6e4adcad161d0a2a947f5ac1b0c70c5faf900107a1098a`); app commits `cdedd497` and `c94eb7d7`; evidence commit `bed367a` in
+  `silviu6601/dentalpostify-evidence` under `growth-audit-final-2026-12-13/`. Start with `README.md` and `KNOWN-LIMITATIONS.md`.
+- Full suite: 860 passed, 1 known MetricService baseline failure. No paid call, no Google write. Cache invalidation on prompt, model or
+  score-method change is not done. Visual acceptance awaits independent review.
