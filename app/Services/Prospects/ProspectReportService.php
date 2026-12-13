@@ -147,6 +147,7 @@ class ProspectReportService
                 'public_token_encrypted' => null,
                 'actual_provider_cost_usd' => 0,
                 'cost_basis' => 'cached_permitted_reuse',
+                'competitor_comparison' => $this->withRecordedDistances((array) $reusable->competitor_comparison, (array) $reusable->business_snapshot),
                 'source_metadata' => [
                     ...(array) $reusable->source_metadata,
                     'cache_reused_from_report_uuid' => $reusable->uuid,
@@ -517,7 +518,7 @@ class ProspectReportService
                 'coverage_summary' => $coverageSummary,
                 'section_analysis' => $sectionAnalysis,
                 'evidence_graph' => $comprehensive['evidence_graph'],
-                'competitor_comparison' => $comparison,
+                'competitor_comparison' => $this->withRecordedDistances($comparison, $business),
                 'local_visibility' => app(LocalVisibilityService::class)->compute($visibility),
                 'management_plan' => $managementPlan,
                 'prepared_work' => $preparedWork,
@@ -646,6 +647,11 @@ class ProspectReportService
 
     private function prioritizationInput(array $business, array $comparison, array $visibility, array $deterministic, string $language): array
     {
+        // Distance is for display, so filling it in later never re-runs the analysis.
+        if (isset($comparison['competitors'])) {
+            $comparison['competitors'] = array_map(fn ($competitor): array => Arr::except((array) $competitor, ['distance_meters']), (array) $comparison['competitors']);
+        }
+
         return [Arr::except($this->compactPublicObservation($business), ['observed_at']), $comparison, app(LocalVisibilityService::class)->currentMeasurement($visibility)['measured'] ?? [], $deterministic, $language];
     }
 
@@ -1502,6 +1508,58 @@ class ProspectReportService
         }
 
         return ! collect($terms)->contains(fn (string $term): bool => str_contains($value, $term));
+    }
+
+    /**
+     * Fill missing competitor distances for a new report made from an older
+     * analysis, using Maps results already held. A listing must match on both
+     * name and address, so another branch is never measured by mistake.
+     * Nothing is bought and the older report is not written.
+     *
+     * @param  array<string, mixed>  $comparison
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function withRecordedDistances(array $comparison, array $business): array
+    {
+        $from = $this->coordinates($business);
+        $key = fn (array $listing, string $name): string => mb_strtolower(trim((string) ($listing[$name] ?? ''))).'|'.mb_strtolower(trim((string) ($listing['address'] ?? '')));
+        $missing = [];
+
+        foreach ((array) ($comparison['competitors'] ?? []) as $index => $competitor) {
+            if (! is_numeric($competitor['distance_meters'] ?? null) && filled($competitor['address'] ?? null)) {
+                $missing[$key($competitor, 'name')][] = $index;
+            }
+        }
+
+        if ($from === null || $missing === []) {
+            return $comparison;
+        }
+
+        $calls = ProspectProviderCall::query()->where('operation', 'like', 'maps:%')->whereNotNull('result')->select(['id', 'result']);
+
+        foreach ($calls->lazyById(50) as $call) {
+            foreach ($this->flattenProviderItems((array) data_get($call->result, 'items', [])) as $item) {
+                $match = $key($item, 'title');
+                $distance = isset($missing[$match]) ? $this->distanceMeters($from, $item) : null;
+
+                if ($distance === null) {
+                    continue;
+                }
+
+                foreach ($missing[$match] as $index) {
+                    $comparison['competitors'][$index]['distance_meters'] = $distance;
+                }
+
+                unset($missing[$match]);
+            }
+
+            if ($missing === []) {
+                break;
+            }
+        }
+
+        return $comparison;
     }
 
     /**

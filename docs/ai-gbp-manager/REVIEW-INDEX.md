@@ -354,3 +354,10 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
 - Full suite: 880 passed, 1 known MetricService baseline failure. No paid call, no Google write.
 - Open: fresh replies and themes and a Maps zoom comparison need authorization; Feature 2 was not advanced in this pass.
   Visual acceptance awaits independent review.
+
+## US Maps zoom comparison and competitor distances (2026-12-13)
+
+- `docs/ai-gbp-manager/evidence/maps-zoom-us-2026-12-13/METHODOLOGY.md`: 18 requests, $0.036; zoom stays 10.
+- Competitor distances: a new report reused or rebuilt from an older analysis now fills them from stored Maps results, matched on
+  name and address. Older report rows are not written. On DEV, 5 of 265 live reports can be filled; the rest lack stored competitor
+  or business coordinates. Full suite: 891 passed, 1 known MetricService baseline failure. No paid call for this change.

@@ -45,10 +45,13 @@ use App\Services\Prospects\ProspectIntelligenceException;
 use App\Services\Prospects\ProspectOutreachService;
 use App\Services\Prospects\ProspectProviderCheckpointService;
 use App\Services\Prospects\ProspectReportAccessService;
+use App\Services\Prospects\ProspectReportPdf;
+use App\Services\Prospects\ProspectReportPresentation;
 use App\Services\Prospects\ProspectReportService;
 use App\Services\Prospects\ProspectSettingsService;
 use App\Services\Prospects\PublicProspectDiscoveryService;
 use Database\Seeders\AiBrainSeeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -431,8 +434,8 @@ class ProspectIntelligenceTest extends FeatureTest
             ],
         ];
         $competitors = [
-            ['title' => 'Nearby Dental', 'address' => '101 Main St, Chicago, IL 60601', 'category' => 'Dentist', 'rating' => ['value' => 4.8, 'votes_count' => 80], 'place_id' => 'place-a', 'cid' => 'cid-a'],
-            ['title' => 'Lakeview Dentistry', 'address' => '102 Lake St, Chicago, IL 60601', 'category' => 'Dentist', 'rating' => ['value' => 4.6, 'votes_count' => 120], 'place_id' => 'place-b', 'cid' => 'cid-b'],
+            ['title' => 'Nearby Dental', 'address' => '101 Main St, Chicago, IL 60601', 'category' => 'Dentist', 'rating' => ['value' => 4.8, 'votes_count' => 80], 'place_id' => 'place-a', 'cid' => 'cid-a', 'latitude' => 41.89, 'longitude' => -87.63],
+            ['title' => 'Lakeview Dentistry', 'address' => '102 Lake St, Chicago, IL 60601', 'category' => 'Dentist', 'rating' => ['value' => 4.6, 'votes_count' => 120], 'place_id' => 'place-b', 'cid' => 'cid-b', 'latitude' => 41.88, 'longitude' => -87.66],
             ['title' => 'High Review Law Firm', 'address' => '103 LaSalle St, Chicago, IL 60601', 'category' => 'Law firm', 'rating' => ['value' => 4.9, 'votes_count' => 1000], 'place_id' => 'place-law', 'cid' => 'cid-law'],
         ];
         $this->mock(DataForSeoClient::class, function (MockInterface $mock) use ($target, $competitors): void {
@@ -466,6 +469,15 @@ class ProspectIntelligenceTest extends FeatureTest
         $this->assertSame('deterministic_fallback', $report->analysis_status);
         $this->assertCount(2, $report->competitor_comparison['competitors']);
         $this->assertNotContains('High Review Law Firm', collect($report->competitor_comparison['competitors'])->pluck('name')->all());
+        // About 0.01 degrees north (0.7 miles) and 0.03 degrees west (1.5 miles).
+        $distances = collect($report->competitor_comparison['competitors'])->pluck('distance_meters', 'name');
+        $this->assertEqualsWithDelta(1112, $distances['Nearby Dental'], 5);
+        $this->assertEqualsWithDelta(2484, $distances['Lakeview Dentistry'], 10);
+        $shown = collect(app(ProspectReportPresentation::class)->competitorRows($report))->pluck('distance', 'name');
+        $this->assertStringContainsString('0.7 miles', (string) $shown['Nearby Dental']);
+        $this->assertStringContainsString('1.5 miles', (string) $shown['Lakeview Dentistry']);
+        $this->assertStringContainsString($shown['Nearby Dental'], view('components.prospects.report-content', ['report' => $report])->render());
+        $this->assertStringContainsString($shown['Nearby Dental'], view('prospects.report-pdf', ['report' => $report, 'calculator' => app(ProspectReportPdf::class)->calculatorAssumptions(null, null)])->render());
         $this->assertSame('place_id_exact', $report->identity_verification);
         $this->assertSame(9, data_get($report->business_snapshot, 'work_hours.monday.0.open.hour'));
         $this->assertSame(17, data_get($report->business_snapshot, 'work_hours.monday.0.close.hour'));
@@ -488,6 +500,20 @@ class ProspectIntelligenceTest extends FeatureTest
         $this->assertEqualsWithDelta(0.0134 + 1 * 0.05, (float) $report->actual_provider_cost_usd, 0.00001);
         $this->assertSame(4, $report->providerCalls()->where('status', 'succeeded')->count());
         $this->assertGreaterThan(0, ProviderCostEvent::query()->sum('amount_usd'));
+
+        // A report stored before distances existed stays as it is; the new one made from it gets them.
+        $comparison = $report->competitor_comparison;
+        $comparison['competitors'] = array_map(fn (array $competitor): array => Arr::except($competitor, ['distance_meters']), $comparison['competitors']);
+        $report->forceFill(['competitor_comparison' => $comparison, 'analysis_status' => 'completed_with_ai', 'expires_at' => now()->addDay()])->save();
+        app(ProspectReportPresentation::class)->forReport($report);
+        $stored = $report->fresh()->getAttributes();
+        $other = $search->replicate()->forceFill(['uuid' => (string) Str::uuid(), 'anonymous_session_hash' => hash('sha256', 'another visitor')]);
+        $other->save();
+        $copy = app(ProspectReportService::class)->queue($other, $selected['key'], dispatch: false);
+        $this->assertNotSame($report->getKey(), $copy->getKey());
+        $this->assertSame($distances->all(), collect($copy->competitor_comparison['competitors'])->pluck('distance_meters', 'name')->all());
+        $this->assertContains($shown['Nearby Dental'], array_column(app(ProspectReportPresentation::class)->forReport($copy)['competitors'], 'distance'));
+        $this->assertSame($stored, $report->fresh()->getAttributes());
     }
 
     public function test_strong_public_profile_does_not_get_an_invented_weakness(): void
