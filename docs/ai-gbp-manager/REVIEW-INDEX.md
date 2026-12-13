@@ -379,3 +379,10 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   Focused growth-intelligence, AiBrain, rendering and parity tests pass.
   No paid call and no Google write in this pass. Visual acceptance awaits
   independent review.
+
+## Competitor research summary (2026-12-14)
+
+- `COMPETITOR-RESEARCH-2026-12-14.md` adds Localo, BrightLocal, Local Falcon
+  and adjacent AI GBP managers to the existing Paige reference, with the
+  advertised-versus-verified distinction and Greplio lessons. Research only;
+  no provider call and no Google write.
