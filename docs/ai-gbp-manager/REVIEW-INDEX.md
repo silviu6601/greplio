@@ -331,3 +331,11 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   `silviu6601/dentalpostify-evidence` under `growth-audit-final-2026-12-13/`. Start with `README.md` and `KNOWN-LIMITATIONS.md`.
 - Full suite: 860 passed, 1 known MetricService baseline failure. No paid call, no Google write. Cache invalidation on prompt, model or
   score-method change is not done. Visual acceptance awaits independent review.
+
+## Growth audit live validation and cache correctness (2026-12-13)
+
+- `greplio-growth-audit-live-validation-2026-12-13.zip` (SHA-256 `ad835e535ebf64971630d488712b7d44f7c62f20f5637f8d905e55c2ae1d5e9f`); app commit `a1912646`; evidence commit `83cba90` in
+  `silviu6601/dentalpostify-evidence` under `growth-audit-live-validation-2026-12-13/`. Start with `START-HERE.md`.
+- Full suite: 867 passed, 1 known MetricService baseline failure. Paid validation about $0.29 of $0.50. No Google write.
+  Version-aware cache invalidation is now in place. Open: `prospect-intelligence:purge` has failed since 11 December
+  (pre-existing). Visual acceptance awaits independent review.
