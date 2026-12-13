@@ -996,7 +996,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         </section>
     @endif
 
-    @if (($presentation['recurring']['plan'] ?? null) !== null)
+    @if (data_get($presentation, 'recurring.plan') !== null)
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="recurring-heading" data-section="recurring">
             @include('prospects.partials.recurring-plan', ['plan' => $presentation['recurring']['plan'], 'pdf' => false])
         </section>
@@ -1018,7 +1018,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         </section>
     @endif
 
-    @if (($presentation['recurring']['measurement'] ?? null) !== null)
+    @if (data_get($presentation, 'recurring.measurement') !== null)
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="measurement-heading" data-section="measurement">
             @include('prospects.partials.progress-measurement', ['measurement' => $presentation['recurring']['measurement'], 'pdf' => false])
         </section>

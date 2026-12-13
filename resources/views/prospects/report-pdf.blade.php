@@ -671,7 +671,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         </div>
     @endif
 
-    @if (($presentation['recurring']['plan'] ?? null) !== null)
+    @if (data_get($presentation, 'recurring.plan') !== null)
         <div class="section" data-section="recurring">
             @include('prospects.partials.recurring-plan', ['plan' => $presentation['recurring']['plan'], 'pdf' => true])
         </div>
@@ -687,7 +687,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         </div>
     @endif
 
-    @if (($presentation['recurring']['measurement'] ?? null) !== null)
+    @if (data_get($presentation, 'recurring.measurement') !== null)
         <div class="section" data-section="measurement">
             @include('prospects.partials.progress-measurement', ['measurement' => $presentation['recurring']['measurement'], 'pdf' => true])
         </div>
