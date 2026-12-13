@@ -2,6 +2,13 @@
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## 2026-12-13 — Final audit validation and Feature 2 owner workflow
+
+Application `0ac9428d`; evidence `ad486b58` in `silviu6601/dentalpostify-evidence`,
+folder `final-validation-feature-02-2026-12-13`. ZIP:
+`greplio-final-validation-feature-02-2026-12-13.zip` (signed route `evidence.download`).
+Visual acceptance awaiting independent review; no live Google write.
+
 ## Start here
 
 - `COMMUNICATION-PRINCIPLES.md` — canonical first-person AI manager voice.
