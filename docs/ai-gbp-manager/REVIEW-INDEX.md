@@ -14,6 +14,25 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   paid audit or deployment was changed. Packages 01-10 are Pending; Package 01
   has not started.
 
+## Package 01A — Business Understanding Intelligence investigation (2026-12-14)
+
+- Investigation report: `PACKAGE-01A-BUSINESS-UNDERSTANDING-INVESTIGATION.md`.
+- Starting revision `446e3a6d850cdbb11f24ba8f9fee0e2a733ef8d2`; final revision is
+  recorded in Git history after this push.
+- Investigation only: no application functionality, production AI prompt,
+  provider configuration, migration, paid audit or deployment was changed.
+- La Umbreluțe retained report `9760257c-82e0-4a85-92d7-937d7f9146f1`
+  (database id 306) verified against retained evidence; all 13 historical
+  observations confirmed.
+- Confirmed root causes: three non-shared business-understanding
+  implementations; narrow `BusinessContextService` facts for the paid manager;
+  unused review/search/competitor evidence; missing customer-decision
+  dimension; dormant `business_growth` feature; gpt-5.2 pin on
+  `profile_optimization_audit` v2.
+- Recommended Package 01B approach: consolidate on the existing
+  `business_understanding` contract, enrich its input, add customer-decision
+  dimensions, and reuse it across public, connected and paid paths.
+
 ## 2026-12-13 — Final audit validation and Feature 2 owner workflow
 
 Application `0ac9428d`; evidence `ad486b58` in `silviu6601/dentalpostify-evidence`,
