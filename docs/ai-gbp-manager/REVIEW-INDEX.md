@@ -339,3 +339,11 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
 - Full suite: 867 passed, 1 known MetricService baseline failure. Paid validation about $0.29 of $0.50. No Google write.
   Version-aware cache invalidation is now in place. Open: `prospect-intelligence:purge` has failed since 11 December
   (pre-existing). Visual acceptance awaits independent review.
+
+## Growth audit methodology, intelligence and parity corrections (2026-12-13)
+
+- `greplio-growth-audit-methodology-2026-12-13.zip` (SHA-256 `e6bbc0b5d2f371c432c749cd7eeda87e7fdc8a6ae50bba3246c6742d0925674d`); app commit `2999cd72`; evidence commit `b3008e8` in
+  `silviu6601/dentalpostify-evidence` under `growth-audit-methodology-2026-12-13/`. Start with `START-HERE.md`.
+- Full suite: 880 passed, 1 known MetricService baseline failure. No paid call, no Google write.
+- Open: fresh replies and themes and a Maps zoom comparison need authorization; Feature 2 was not advanced in this pass.
+  Visual acceptance awaits independent review.
