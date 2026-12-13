@@ -578,8 +578,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
     </div>
 
     @if ($preparedCount > 0)
-        <div class="section" data-section="prepared" style="page-break-before: auto;">
-            <div style="height: 90px; margin-bottom: -90px; page-break-inside: avoid;"></div>
+        <div class="section" data-section="prepared" style="page-break-before: always;">
             <h2>{{ $t("Prepared improvements") }}</h2>
             <p class="muted">{{ $t("Draft material prepared from this audit. Nothing is published until approved.") }}</p>
             @if (filled(data_get($preparedWork, 'description.text')))

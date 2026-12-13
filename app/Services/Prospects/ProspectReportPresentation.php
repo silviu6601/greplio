@@ -430,6 +430,7 @@ class ProspectReportPresentation
     {
         $text = (string) preg_replace('/\s*\([^)]*\bprovider\b[^)]*\)/i', '', $text);
         $text = (string) preg_replace("/The provider's public observation returns an explicit(?:ly)? empty '([a-z ]+)' array/i", 'The public listing shows no $1', $text);
+        $text = (string) preg_replace('/\s*\(explicit(?:ly)? (?:empty|unset)[^)]*\)/i', '', $text);
         $sentences = preg_split('/(?<=[.!?])\s+/u', $text) ?: [];
 
         return trim(implode(' ', array_filter($sentences, fn (string $sentence): bool => preg_match("/\bprovider's\b|\barray\b|\bpayload\b|\bcapability\b|\b[a-z]+_[a-z_]+\b/", $sentence) !== 1)));

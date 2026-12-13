@@ -142,6 +142,7 @@ class ProspectReportParityTest extends TestCase
         $report->business_understanding = ['dimensions' => ['gaps' => [
             "The provider's public observation returns an explicit empty 'services' array, while the website lists a full range.",
             "No credential data was returned; the 'health_specialization' capability remains unverified.",
+            'No opening hours (explicit empty), so the pattern is unknown.',
         ]]];
 
         $text = implode(' ', app(ProspectReportPresentation::class)->forReport($report)['executive_summary']['uncertainties']);
@@ -149,6 +150,7 @@ class ProspectReportParityTest extends TestCase
         $this->assertStringContainsString('The public listing shows no services, while the website lists a full range.', $text);
         $this->assertStringNotContainsString('array', $text);
         $this->assertStringNotContainsString('health_specialization', $text);
+        $this->assertStringContainsString('No opening hours, so the pattern is unknown.', $text);
     }
 
     public function test_the_maps_request_carries_the_business_market_language(): void
@@ -178,7 +180,8 @@ class ProspectReportParityTest extends TestCase
         unlink($path);
 
         // Running page headers and footers would split sentences across pages.
-        return (string) preg_replace('/^.*(Page \d+ of \d+|Greplio Growth Audit ·).*$/m', '', $text);
+        // Only the running text is removed; a sentence can share its line.
+        return (string) preg_replace('/Page \d+ of \d+|Greplio Growth Audit · '.preg_quote((string) $report->business_name, '/').'/u', '', $text);
     }
 
     private function squash(string $text): string
