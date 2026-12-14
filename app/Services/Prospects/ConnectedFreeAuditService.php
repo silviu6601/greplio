@@ -31,6 +31,7 @@ class ConnectedFreeAuditService
         private readonly BusinessActionRegistry $actions,
         private readonly FreeAuditConnectionService $connections,
         private readonly ProspectReportService $prospectReports,
+        private readonly BusinessUnderstandingService $businessUnderstanding,
     ) {}
 
     public function build(FreeAuditConnection $connection): ProspectReport
@@ -241,9 +242,10 @@ class ConnectedFreeAuditService
         return [
             'opportunities' => $opportunities,
             'business_understanding' => $this->businessUnderstanding(
+                null,
                 $normalized,
                 $publicObservation,
-                (array) ($comprehensive['website_evidence'] ?? []),
+                $comprehensive,
             ),
             'summary' => $this->deterministicSummary($snapshot, $opportunities),
         ];
@@ -565,33 +567,68 @@ class ConnectedFreeAuditService
     }
 
     /**
-     * Deterministic, evidence-grounded business understanding for connected
-     * audits. This is intentionally conservative: it only claims what the
-     * authorized profile or collected website evidence actually supports.
+     * The shared business understanding for connected audits: AI on top of the
+     * deterministic fallback, enriched with the public research already
+     * computed. It only claims what the authorized profile, public observation
+     * or collected evidence actually supports.
      *
      * @param  array<string, mixed>  $normalized
      * @param  array<string, mixed>|null  $publicObservation
-     * @param  array<string, mixed>  $websiteEvidence
+     * @param  array<string, mixed>  $comprehensive
+     * @param  array<string, mixed>|null  $research
      * @return array<string, mixed>
      */
-    private function businessUnderstanding(array $normalized, ?array $publicObservation, array $websiteEvidence): array
+    private function businessUnderstanding(
+        ?ProspectReport $report,
+        array $normalized,
+        ?array $publicObservation,
+        array $comprehensive,
+        ?array $research = null,
+    ): array {
+        $listing = $this->connectedListing($normalized, $publicObservation);
+        $gaps = $this->connectedUnderstandingGaps($normalized, (array) data_get($comprehensive, 'website_evidence', []));
+        $fallback = $this->businessUnderstanding->deterministic(
+            $listing,
+            'connected',
+            $gaps,
+            $this->deterministicUnderstandingSummary(
+                (string) $listing['business_name'],
+                (string) $listing['category'],
+                (string) $listing['address'],
+                $listing['services'],
+                (string) ($listing['description'] ?? ''),
+                $gaps,
+            ),
+        );
+
+        if ($report === null) {
+            return $fallback;
+        }
+
+        $promptAudit = $this->comprehensiveAudit->promptPayload($comprehensive);
+
+        return $this->businessUnderstanding->analyze(
+            $report,
+            'connected',
+            $listing,
+            $promptAudit['website_evidence'] ?? [],
+            Arr::only($promptAudit, ['registry_version', 'coverage_summary', 'coverage_ledger', 'limitations']),
+            $this->connectedEnrichment($normalized, $research),
+            false,
+            $fallback,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @param  array<string, mixed>|null  $publicObservation
+     * @return array<string, mixed>
+     */
+    private function connectedListing(array $normalized, ?array $publicObservation): array
     {
-        $name = (string) data_get($normalized, 'business_name', 'this business');
-        $category = (string) data_get($normalized, 'primary_category.displayName', data_get($normalized, 'primary_category.name', ''));
-        $website = (string) data_get($normalized, 'website', '');
         $address = data_get($normalized, 'address');
-        $addressParts = is_array($address)
-            ? array_values(array_filter([
-                data_get($address, 'addressLines.0'),
-                data_get($address, 'locality'),
-                data_get($address, 'regionCode'),
-                data_get($address, 'postalCode'),
-            ], fn (mixed $value): bool => filled($value)))
-            : [];
-        $location = implode(', ', array_map('strval', $addressParts));
         $regionCode = is_array($address) ? (string) data_get($address, 'regionCode', '') : '';
         $languageCode = is_array($address) ? (string) data_get($address, 'languageCode', '') : '';
-        $description = trim((string) data_get($normalized, 'description', ''));
         $serviceItems = (array) data_get($normalized, 'service_items', []);
         $serviceTypes = (array) data_get($normalized, 'primary_category.serviceTypes', []);
         $serviceNames = array_values(array_filter(array_map(
@@ -606,9 +643,32 @@ class ConnectedFreeAuditService
             ), fn (string $service): bool => trim($service) !== ''));
         }
 
-        $serviceNames = array_values(array_unique($serviceNames));
-        $mediaCount = (int) data_get($normalized, 'media_count', 0);
+        return [
+            'business_name' => data_get($normalized, 'business_name', 'this business'),
+            'category' => data_get($normalized, 'primary_category.displayName', data_get($normalized, 'primary_category.name', '')) ?: ($publicObservation['category'] ?? null),
+            'address' => $this->displayAddress($normalized, ['id' => '', 'name' => (string) data_get($normalized, 'business_name', ''), 'address' => null]),
+            'services' => array_values(array_unique($serviceNames)),
+            'description' => trim((string) data_get($normalized, 'description', '')),
+            'website' => data_get($normalized, 'website'),
+            'phone' => data_get($normalized, 'primary_phone'),
+            'work_hours' => data_get($normalized, 'regular_hours'),
+            'language_country' => $this->languageCountry($regionCode, $languageCode),
+            'source' => 'authorized_google',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @param  array<string, mixed>  $websiteEvidence
+     * @return array<int, array{kind: string, detail: string}>
+     */
+    private function connectedUnderstandingGaps(array $normalized, array $websiteEvidence): array
+    {
         $gaps = [];
+        $description = trim((string) data_get($normalized, 'description', ''));
+        $website = (string) data_get($normalized, 'website', '');
+        $serviceNames = (array) data_get($this->connectedListing($normalized, null), 'services', []);
+        $mediaCount = (int) data_get($normalized, 'media_count', 0);
 
         if ($description === '') {
             $gaps[] = ['kind' => 'missing', 'detail' => 'The authorized Google profile does not currently have a business description.'];
@@ -634,70 +694,22 @@ class ConnectedFreeAuditService
             ];
         }
 
-        return [
-            'mode' => 'deterministic_connected',
-            'prompt_id' => null,
-            'prompt_version' => null,
-            'execution_id' => null,
-            'provider' => null,
-            'model' => null,
-            'input_tokens' => null,
-            'output_tokens' => null,
-            'estimated_ai_cost_usd' => null,
-            'dimensions' => [
-                'business_identity' => [
-                    'value' => $name,
-                    'status' => 'confirmed_fact',
-                    'note' => 'Business identity was supplied by the authorized Google Business Profile.',
-                ],
-                'services_products' => [
-                    'value' => $serviceNames,
-                    'status' => $serviceNames === [] ? 'unknown' : 'observed_evidence',
-                    'note' => $serviceNames === []
-                        ? 'No structured services are listed; the category service types may indicate possible offerings.'
-                        : 'Derived from the authorized profile service list and category service types.',
-                ],
-                'category' => [
-                    'value' => $category !== '' ? $category : null,
-                    'status' => $category !== '' ? 'observed_evidence' : 'unknown',
-                    'note' => 'Authorized primary category.',
-                ],
-                'target_customers' => [
-                    'value' => null,
-                    'status' => 'unknown',
-                    'note' => 'Not derived from the authorized profile without further evidence.',
-                ],
-                'business_model' => [
-                    'value' => null,
-                    'status' => 'unknown',
-                    'note' => 'Not derived from the authorized profile without further evidence.',
-                ],
-                'geographic_market' => [
-                    'value' => $location !== '' ? $location : null,
-                    'status' => $location !== '' ? 'observed_evidence' : 'unknown',
-                    'note' => 'Authorized profile address.',
-                ],
-                'language_country' => [
-                    'value' => $this->languageCountry($regionCode, $languageCode),
-                    'status' => ($regionCode !== '' || $languageCode !== '') ? 'observed_evidence' : 'unknown',
-                    'note' => 'Authorized profile country and language.',
-                ],
-                'differentiators' => [
-                    'value' => null,
-                    'status' => 'unknown',
-                    'note' => 'No differentiators could be verified from the available profile or website evidence.',
-                ],
-                'gaps' => $gaps,
-                'summary' => $this->deterministicUnderstandingSummary(
-                    $name,
-                    $category,
-                    $location,
-                    $serviceNames,
-                    $description,
-                    $gaps,
-                ),
-            ],
-        ];
+        return $gaps;
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @param  array<string, mixed>|null  $research
+     * @return array<string, mixed>
+     */
+    private function connectedEnrichment(array $normalized, ?array $research): array
+    {
+        return $this->businessUnderstanding->enrichment(
+            $normalized,
+            $research['comparison'] ?? null,
+            $research['visibility'] ?? null,
+            $research['search_demand'] ?? null,
+        );
     }
 
     private function languageCountry(string $regionCode, string $languageCode): ?string
@@ -939,9 +951,11 @@ class ConnectedFreeAuditService
             'opportunities' => $synthesis['opportunities'],
             'summary' => (string) $synthesis['summary'],
             'business_understanding' => $this->businessUnderstanding(
+                $report,
                 $normalized,
                 $publicObservation,
-                (array) ($comprehensive['website_evidence'] ?? []),
+                $comprehensive,
+                $research,
             ),
             'limitations' => array_values(array_unique([
                 ...(array) $synthesis['limitations'],

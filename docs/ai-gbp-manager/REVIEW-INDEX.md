@@ -33,6 +33,23 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   `business_understanding` contract, enrich its input, add customer-decision
   dimensions, and reuse it across public, connected and paid paths.
 
+## Package 01B — Business Understanding Intelligence implementation (2026-12-14)
+
+- Implementation report: `PACKAGE-01B-BUSINESS-UNDERSTANDING.md`.
+- Starting revision `c8295366c0faf1ffc048711b9ab4bdc6f8ba982a`; final revision is
+  recorded in Git history after this push.
+- Shared contract consolidated in `BusinessUnderstandingService`; public,
+  connected and paid paths now consume the same 12-dimension epistemic schema.
+- Enriched public/connected understanding input with review themes, customer
+  search terms, competitor comparison and sampled visibility.
+- Enriched `BusinessContextService` with the authorized profile; the paid
+  assessment now stores shared understanding dimensions on the growth plan.
+- Added `business_understanding` v4 and `business_assessment` v2 in the Admin
+  AI Brain via migration and seeder.
+- Full suite: 910 passed, 1 known unrelated `MetricServiceTest` ARPU baseline
+  failure. Live AI generation and the independent 90/100 evaluation are
+  deferred to Package 01C. No provider call and no Google write in this pass.
+
 ## 2026-12-13 — Final audit validation and Feature 2 owner workflow
 
 Application `0ac9428d`; evidence `ad486b58` in `silviu6601/dentalpostify-evidence`,

@@ -212,7 +212,7 @@ class ProspectReportPresentation
      * deterministically from the immutable report snapshot so HTML and PDF
      * always show the same narrative without a second AI call.
      *
-     * @return array{lead: string, strengths: array<int, string>, opportunities: array<int, array{title: string, detail: string}>, uncertainties: array<int, string>, next: string}
+     * @return array{lead: string, strengths: array<int, string>, opportunities: array<int, array{title: string, detail: string}>, customer_reading: array<int, array{label: string, text: string}>, uncertainties: array<int, string>, next: string}
      */
     public function executiveSummary(ProspectReport $report): array
     {
@@ -223,6 +223,7 @@ class ProspectReportPresentation
             'lead' => $this->executiveLead($report, $dimensions),
             'strengths' => $this->executiveStrengths($report),
             'opportunities' => $opportunities,
+            'customer_reading' => $this->customerReading($dimensions),
             'uncertainties' => $this->executiveUncertainties($report, $dimensions),
             'next' => $this->executiveNext($report, $opportunities),
         ];
@@ -441,6 +442,36 @@ class ProspectReportPresentation
         $parts[] = $this->preparedSentence($report);
 
         return implode(' ', $parts);
+    }
+
+    /**
+     * The customer-decision reading is surfaced verbatim from the shared
+     * understanding, and only when the model marked it as observed evidence or
+     * an inference. Unknown dimensions stay hidden rather than being invented.
+     *
+     * @param  array<string, mixed>  $dimensions
+     * @return array<int, array{label: string, text: string}>
+     */
+    private function customerReading(array $dimensions): array
+    {
+        $items = [];
+        $choose = data_get($dimensions, 'how_customers_choose');
+
+        if (is_array($choose) && filled($choose['value'] ?? null) && in_array($choose['status'] ?? null, ['observed_evidence', 'hypothesis'], true)) {
+            $items[] = ['label' => 'How customers choose', 'text' => (string) $choose['value']];
+        }
+
+        $needs = data_get($dimensions, 'customer_information_needs');
+
+        if (is_array($needs) && is_array($needs['value'] ?? null) && in_array($needs['status'] ?? null, ['observed_evidence', 'hypothesis'], true)) {
+            foreach ($needs['value'] as $need) {
+                if (is_string($need) && trim($need) !== '') {
+                    $items[] = ['label' => 'Customers need to know', 'text' => trim($need)];
+                }
+            }
+        }
+
+        return array_slice($items, 0, 4);
     }
 
     /**

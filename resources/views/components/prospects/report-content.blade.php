@@ -841,6 +841,15 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         <h2 id="report-summary-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}{{ $t("What I found") }}</h2>
         <p class="mt-4 text-base leading-7 text-slate-800">{{ $presentation['executive_summary']['lead'] }}</p>
 
+        @if ($presentation['executive_summary']['customer_reading'] !== [])
+            <h3 class="mt-5 text-lg font-semibold text-slate-950">{{ $t("What customers likely consider") }}</h3>
+            <ul class="mt-2 space-y-2 text-base leading-6 text-slate-800">
+                @foreach ($presentation['executive_summary']['customer_reading'] as $reading)
+                    <li class="flex gap-2"><span aria-hidden="true" class="font-semibold text-slate-500">{{ $t($reading['label']) }}:</span><span>{{ $t($reading['text']) }}</span></li>
+                @endforeach
+            </ul>
+        @endif
+
         @if ($presentation['executive_summary']['strengths'] !== [])
             <h3 class="mt-5 text-lg font-semibold text-slate-950">{{ $t("What's already working well") }}</h3>
             <ul class="mt-2 space-y-2 text-base leading-6 text-slate-800">

@@ -7,6 +7,7 @@ use App\Models\BusinessFact;
 use App\Models\BusinessManagerEvent;
 use App\Models\Location;
 use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
+use App\Services\ProfileOptimization\GoogleProfileReadService;
 use Illuminate\Support\Facades\DB;
 
 class BusinessContextService
@@ -21,7 +22,10 @@ class BusinessContextService
         'media',
     ];
 
-    public function __construct(private readonly GoogleBusinessConnectionService $googleBusiness) {}
+    public function __construct(
+        private readonly GoogleBusinessConnectionService $googleBusiness,
+        private readonly GoogleProfileReadService $profiles,
+    ) {}
 
     public function state(Location $location): BusinessAiState
     {
@@ -88,9 +92,89 @@ class BusinessContextService
             }
         });
 
+        $this->persistAuthorizedProfileFacts($location);
         $this->recordUnknownFacts($location);
 
         return $this->snapshot($location);
+    }
+
+    /**
+     * Enrich the durable business context with the authorized Google profile
+     * fields the connected provider actually returns. A profile read failure
+     * never discards the identity facts already collected and never invents a
+     * missing value; those facts simply remain unknown.
+     */
+    private function persistAuthorizedProfileFacts(Location $location): void
+    {
+        try {
+            $snapshot = $this->profiles->freshSnapshot($location);
+        } catch (\Throwable) {
+            return;
+        }
+
+        if ($snapshot->status === 'failed' || (array) ($snapshot->normalized ?? []) === []) {
+            return;
+        }
+
+        $normalized = (array) $snapshot->normalized;
+        $now = now();
+        $freshUntil = $now->copy()->addHours(12);
+
+        $category = data_get($normalized, 'primary_category.displayName', data_get($normalized, 'primary_category.name'));
+
+        if (filled($category)) {
+            $this->putFact($location, 'primary_category', ['name' => (string) $category], 'profile', BusinessFact::VERIFIED_PROVIDER, 'bundle.social:google_profile_read', 'Authorized Google Business Profile', $now, verifiedAt: $now, freshUntil: $freshUntil);
+        }
+
+        $services = $this->authorizedServices($normalized);
+
+        if ($services !== []) {
+            $this->putFact($location, 'services', ['items' => $services], 'profile', BusinessFact::VERIFIED_PROVIDER, 'bundle.social:google_profile_read', 'Authorized Google Business Profile', $now, verifiedAt: $now, freshUntil: $freshUntil);
+        }
+
+        if (filled(data_get($normalized, 'regular_hours'))) {
+            $this->putFact($location, 'opening_hours', ['regular_hours' => data_get($normalized, 'regular_hours')], 'profile', BusinessFact::VERIFIED_PROVIDER, 'bundle.social:google_profile_read', 'Authorized Google Business Profile', $now, verifiedAt: $now, freshUntil: $freshUntil);
+        }
+
+        if (filled(data_get($normalized, 'website'))) {
+            $this->putFact($location, 'website', ['url' => (string) data_get($normalized, 'website')], 'profile', BusinessFact::VERIFIED_PROVIDER, 'bundle.social:google_profile_read', 'Authorized Google Business Profile', $now, verifiedAt: $now, freshUntil: $freshUntil);
+        }
+
+        if (filled(data_get($normalized, 'description'))) {
+            $this->putFact($location, 'business_description', ['text' => (string) data_get($normalized, 'description')], 'profile', BusinessFact::VERIFIED_PROVIDER, 'bundle.social:google_profile_read', 'Authorized Google Business Profile', $now, verifiedAt: $now, freshUntil: $freshUntil);
+        }
+
+        if (is_numeric(data_get($normalized, 'media_count'))) {
+            $this->putFact($location, 'media', [
+                'avatar_url' => $this->currentAvatar($location),
+                'media_count' => (int) data_get($normalized, 'media_count'),
+            ], 'media', BusinessFact::VERIFIED_PROVIDER, 'bundle.social:google_profile_read', 'Authorized Google Business Profile', $now, verifiedAt: $now, freshUntil: $freshUntil);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<int, string>
+     */
+    private function authorizedServices(array $normalized): array
+    {
+        $items = collect((array) data_get($normalized, 'service_items', []))
+            ->map(fn (mixed $service): string => is_array($service) ? (string) ($service['name'] ?? $service['displayName'] ?? '') : (string) $service);
+        $types = collect((array) data_get($normalized, 'primary_category.serviceTypes', []))
+            ->map(fn (mixed $service): string => is_array($service) ? (string) ($service['displayName'] ?? $service['name'] ?? '') : (string) $service);
+
+        return $items->merge($types)->filter(fn (string $service): bool => trim($service) !== '')->unique()->values()->all();
+    }
+
+    private function currentAvatar(Location $location): ?string
+    {
+        $media = BusinessFact::query()
+            ->whereBelongsTo($location)
+            ->where('key', 'media')
+            ->current()
+            ->first();
+
+        return is_array($media?->value) ? (string) ($media->value['avatar_url'] ?? '') : null;
     }
 
     /**

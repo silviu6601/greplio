@@ -1305,6 +1305,7 @@ class EvaluationService
         $composed = $this->prompts->composeParts($prompt, [
             'business_name' => $fixture['business_name'],
             'business_facts' => $fixture['facts'],
+            'business_understanding' => $fixture['business_understanding'] ?? [],
             'objectives' => $fixture['objectives'],
             'operational_constraints' => $fixture['operational_constraints'],
             'action_registry' => $fixture['action_registry'],

@@ -13,7 +13,7 @@ acceptance, Remediation required, Accepted, Blocked.
 | Package | Delivery | Status | Notes |
 | --- | --- | --- | --- |
 | 00 | Development and acceptance contract | Accepted | Provisionally accepted on the submitted completion report; independent remote code inspection still outstanding |
-| 01 | Business Understanding Intelligence | Investigating | 01A investigation, root-cause analysis and design complete (`PACKAGE-01A-BUSINESS-UNDERSTANDING-INVESTIGATION.md`); 01B not started |
+| 01 | Business Understanding Intelligence | Awaiting independent acceptance | 01A investigation complete; 01B implemented the shared contract (`PACKAGE-01B-BUSINESS-UNDERSTANDING.md`); 01C independent acceptance not started |
 | 02 | Complete Profile Intelligence | Pending | Not started |
 | 03 | Local Search Intelligence | Pending | Not started |
 | 04 | Reputation and Review Intelligence | Pending | Not started |

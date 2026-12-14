@@ -567,6 +567,15 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         <h2>{{ $t("What I found") }}</h2>
         <p>{{ $presentation['executive_summary']['lead'] }}</p>
 
+        @if ($presentation['executive_summary']['customer_reading'] !== [])
+            <h3>{{ $t("What customers likely consider") }}</h3>
+            <ul>
+                @foreach ($presentation['executive_summary']['customer_reading'] as $reading)
+                    <li>{{ $t($reading['label']) }}: {{ $t($reading['text']) }}</li>
+                @endforeach
+            </ul>
+        @endif
+
         @if ($presentation['executive_summary']['strengths'] !== [])
             <h3>{{ $t("What's already working well") }}</h3>
             <ul>

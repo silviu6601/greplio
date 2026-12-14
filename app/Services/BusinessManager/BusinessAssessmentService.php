@@ -21,6 +21,7 @@ use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\ProfileGuard\ProfileGuardService;
 use App\Services\ProfileOptimization\ProfileOptimizationService;
+use App\Services\Prospects\BusinessUnderstandingService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -36,6 +37,7 @@ class BusinessAssessmentService
         private readonly PromptRegistryService $prompts,
         private readonly AiProviderRouter $router,
         private readonly BudgetGuard $budgets,
+        private readonly BusinessUnderstandingService $businessUnderstanding,
     ) {}
 
     public function request(Location $location, string $trigger = 'manual', bool $dispatch = true): BusinessAssessment
@@ -147,9 +149,11 @@ class BusinessAssessmentService
             $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
             $model = config('services.ai_brain.generation_model');
             $maxOutputTokens = (int) config('services.business_manager.assessment_max_output_tokens', 3000);
+            $understanding = $this->businessUnderstanding->deterministic($this->listingFromFacts($facts), 'paid');
             $parts = $this->prompts->composeParts($prompt, [
                 'business_name' => (string) $location->name,
                 'business_facts' => $facts,
+                'business_understanding' => data_get($understanding, 'dimensions', []),
                 'objectives' => $state->objectives ?? [],
                 'operational_constraints' => $state->operational_constraints ?? [],
                 'action_registry' => array_values($this->actions->all()),
@@ -185,7 +189,7 @@ class BusinessAssessmentService
 
             $this->budgets->settleSuccess($reservation, $result);
             $output = $this->validatedOutput((array) $result->structured, $location, $facts);
-            $this->persist($location, $assessment, $state, $feature, $prompt, $knowledge, $result, $reservation, $facts, $output);
+            $this->persist($location, $assessment, $state, $feature, $prompt, $knowledge, $result, $reservation, $facts, $output, $understanding);
             $this->budgets->recordResearch($feature, $result->estimatedCost);
             $this->recordExecution($location, $feature, $assessment, $prompt, $knowledge, $result, $reservation, 'success');
 
@@ -275,6 +279,37 @@ class BusinessAssessmentService
     }
 
     /**
+     * Map durable BusinessFact rows into the shared business-understanding
+     * listing shape. Only facts already verified or observed by the connected
+     * provider are used; unknown facts stay absent and therefore unknown.
+     *
+     * @param  array<int, array<string, mixed>>  $facts
+     * @return array<string, mixed>
+     */
+    private function listingFromFacts(array $facts): array
+    {
+        $byKey = collect($facts)->keyBy('key');
+        $services = collect((array) data_get($byKey->get('services'), 'value.items', []))
+            ->map(fn (mixed $service): string => is_array($service) ? (string) ($service['name'] ?? $service['displayName'] ?? '') : (string) $service)
+            ->filter(fn (string $service): bool => trim($service) !== '')
+            ->values()
+            ->all();
+
+        return [
+            'business_name' => data_get($byKey->get('business_name'), 'value.text'),
+            'category' => data_get($byKey->get('primary_category'), 'value.name'),
+            'address' => data_get($byKey->get('address'), 'value.text'),
+            'services' => $services,
+            'description' => data_get($byKey->get('business_description'), 'value.text'),
+            'website' => data_get($byKey->get('website'), 'value.url'),
+            'phone' => null,
+            'work_hours' => data_get($byKey->get('opening_hours'), 'value.regular_hours'),
+            'language_country' => null,
+            'source' => 'authorized_google',
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $output
      * @param  array<int, array<string, mixed>>  $facts
      */
@@ -289,8 +324,9 @@ class BusinessAssessmentService
         AiCostReservation $reservation,
         array $facts,
         array $output,
+        array $understanding,
     ): void {
-        DB::transaction(function () use ($location, $assessment, $state, $prompt, $knowledge, $result, $reservation, $facts, $output): void {
+        DB::transaction(function () use ($location, $assessment, $state, $prompt, $knowledge, $result, $reservation, $facts, $output, $understanding): void {
             $lockedLocation = Location::query()->whereKey($location->getKey())->lockForUpdate()->firstOrFail();
             $lockedState = BusinessAiState::query()
                 ->whereKey($state->getKey())
@@ -338,7 +374,10 @@ class BusinessAssessmentService
                 'version' => $version,
                 'status' => 'active',
                 'summary' => $output['summary'],
-                'business_understanding' => ['summary' => $output['business_understanding']],
+                'business_understanding' => [
+                    'summary' => $output['business_understanding'],
+                    'dimensions' => data_get($understanding, 'dimensions', []),
+                ],
                 'working_signals' => $output['working_signals'] ?? [],
                 'attention_items' => $output['attention_items'] ?? [],
                 'opportunities' => $output['opportunities'] ?? [],
