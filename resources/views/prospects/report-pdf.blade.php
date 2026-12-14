@@ -481,6 +481,19 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
             @endforeach
         @endif
 
+        @if (filled(data_get($preparedWork, 'description.text')) || filled(data_get($preparedWork, 'services')) || filled(data_get($preparedWork, 'categories.primary')))
+            <h3>{{ $t("Prepared profile changes") }}</h3>
+            @if (filled(data_get($preparedWork, 'categories.primary')))
+                <p><strong>{{ $t("Primary category") }}:</strong> {{ data_get($preparedWork, 'categories.primary') }}</p>
+            @endif
+            @if (filled(data_get($preparedWork, 'description.text')))
+                <p><strong>{{ $t("Business description") }}:</strong> {{ data_get($preparedWork, 'description.text') }}</p>
+            @endif
+            @if (filled(data_get($preparedWork, 'services')))
+                <p><strong>{{ $t("Services") }}:</strong> {{ collect(data_get($preparedWork, 'services'))->pluck('name')->filter()->implode(', ') }}</p>
+            @endif
+        @endif
+
         @if (($pdfServiceInventory['confirmed'] ?? []) !== [])
             <h3>{{ $t("Offerings I can already see") }}</h3>
             @foreach (array_slice($pdfServiceInventory['confirmed'], 0, 8) as $service)

@@ -676,6 +676,26 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
             </div>
         @endif
 
+        @if (filled(data_get($preparedWork, 'description.text')) || filled(data_get($preparedWork, 'services')) || filled(data_get($preparedWork, 'categories.primary')))
+            <div class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                <h3 class="text-lg font-semibold text-slate-950">{{ $t("Prepared profile changes") }}</h3>
+                <ul class="mt-3 space-y-2 text-base leading-6 text-slate-800">
+                    @if (filled(data_get($preparedWork, 'categories.primary')))
+                        <li><strong>{{ $t("Primary category") }}:</strong> {{ data_get($preparedWork, 'categories.primary') }}</li>
+                    @endif
+                    @if (filled(data_get($preparedWork, 'description.text')))
+                        <li><strong>{{ $t("Business description") }}:</strong> {{ data_get($preparedWork, 'description.text') }}</li>
+                    @endif
+                    @if (filled(data_get($preparedWork, 'services')))
+                        <li><strong>{{ $t("Services") }}:</strong> {{ collect(data_get($preparedWork, 'services'))->pluck('name')->filter()->implode(', ') }}</li>
+                    @endif
+                </ul>
+                @if (filled(data_get($preparedWork, 'confirmation_requests')))
+                    <p class="mt-3 text-sm font-medium text-slate-600">{{ $t("These prepared changes still need your approval before anything is published.") }}</p>
+                @endif
+            </div>
+        @endif
+
         @if ($confirmedServices !== [] || $candidateServices !== [])
             <div class="mt-5 grid gap-4 md:grid-cols-2">
                 @if ($confirmedServices !== [])

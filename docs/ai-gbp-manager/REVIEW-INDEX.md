@@ -157,6 +157,21 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   Package 03 work was performed. Package 02 remains awaiting independent
   acceptance.
 
+## Package 02C — End-to-End Profile Intelligence Integration (2026-12-14)
+
+- Implementation record: `PACKAGE-02C-END-TO-END-PROFILE.md`.
+- Ran one fresh public audit through the normal discovery/queue/build pipeline
+  for Roto-Rooter with `reuseExisting=false`; fresh evidence reached
+  normalization, service inventory, field matrix and HTML.
+- Complete Profile HTML now renders prepared primary category, description and
+  services directly with an approval notice. PDF parity preserved.
+- La Umbreluțe fresh end-to-end discovery was attempted but the provider
+  returned a temporary unavailable error; direct fresh evidence remains in the
+  Package 02B archive.
+- No Google write, provider configuration change, budget-cap change or
+  Package 03 work was performed. Package 02 remains awaiting independent
+  acceptance.
+
 ## 2026-12-13 — Final audit validation and Feature 2 owner workflow
 
 Application `0ac9428d`; evidence `ad486b58` in `silviu6601/dentalpostify-evidence`,

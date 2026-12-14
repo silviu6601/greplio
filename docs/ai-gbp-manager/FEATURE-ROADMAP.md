@@ -14,7 +14,7 @@ acceptance, Remediation required, Accepted, Blocked.
 | --- | --- | --- | --- |
 | 00 | Development and acceptance contract | Accepted | Provisionally accepted on the submitted completion report; independent remote code inspection still outstanding |
 | 01 | Business Understanding Intelligence | Awaiting independent acceptance | 01A investigation complete; 01B implemented the shared contract; 01C generated and independently evaluated live outputs and improved the Business Overview HTML; 01D refined owner questions; 01E resolved the prompt v5 regressions with prompt v6, deterministic epistemic normalization, review-freshness handling and a tightened Business Overview, then re-evaluated 14 businesses (`PACKAGE-01E-BUSINESS-UNDERSTANDING-QUALITY.md`) |
-| 02 | Complete Profile Intelligence | Awaiting independent acceptance | 02A established the reusable service inventory, field matrix and premium HTML. 02B fixed fresh DataForSEO Business Info location resolution, separated photo presence/coverage/quality in scoring v8, improved candidate separation, and re-evaluated 14 businesses at 90/100 with zero critical failures (`PACKAGE-02B-COMPLETE-PROFILE-EVIDENCE.md`) |
+| 02 | Complete Profile Intelligence | Awaiting independent acceptance | 02A established the reusable service inventory, field matrix and premium HTML. 02B fixed fresh DataForSEO Business Info location resolution and scoring v8. 02C ran a fresh end-to-end audit through the normal pipeline and rendered prepared profile changes directly in HTML (`PACKAGE-02C-END-TO-END-PROFILE.md`) |
 | 03 | Local Search Intelligence | Pending | Not started |
 | 04 | Reputation and Review Intelligence | Pending | Not started |
 | 05 | Content and Photography Intelligence | Pending | Not started |
