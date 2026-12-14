@@ -5,7 +5,7 @@ Date: 2026-12-14. Branch: `refactor/ai-gbp-manager`. Package 02 remains
 
 Starting revision: `fffe183d6f494a59d9e10c5593bf6e09988bbc55`.
 
-Final revision: recorded in Git history after the Package 02A push.
+Final revision: `7ff967d3e713a6a0f86504c72b36d050e9b8932c`.
 
 ## 1. What already existed
 
@@ -174,4 +174,50 @@ changed.
 
 ## REPORT AND EVIDENCE LINKS
 
-See the final completion report for the full verified HTTPS URL list.
+La Umbreluțe (new):
+https://dev.greplio.com/prospect/report/plpqpvLMedP1mI7eYVpiIjQ4c2wXgJ1W6vpFuO7SPRm601WkWkCfSACnNNKbx8vK
+
+Blue Bottle Coffee:
+https://dev.greplio.com/prospect/report/860QoS3BlNnVpZ7QTn36a01HK7W8jr2nvEpoky22VW9F42T7dBtd7CnmywFdLpwO
+
+Charles Ifergan Salon:
+https://dev.greplio.com/prospect/report/zkUq8z6o0YKo8yecREw0AlnZg3DMhRXJUi6lProc4YZrMXqBLivNKhl4Uk79av5M
+
+Cramer-Krasselt:
+https://dev.greplio.com/prospect/report/O1FbGTvkeoMZ3zFjaztl32d17WQnYmQUPUZZrxJdxzL0n1Pl6tjlYHrYk9phFy1d
+
+Deljo Heating, Cooling & Plumbing:
+https://dev.greplio.com/prospect/report/DPlU8UQOGLZsn5uvqtwZm8LjcgFYv2NpN7QWNYEl3Pc53uJjcMHnd3kHFvjE05I3
+
+Downtown Dental - Loop:
+https://dev.greplio.com/prospect/report/d4uMlLhlZGK1L5q5r7HapPQq0lT0EWrpY7qubpQTlFYpIEWVqx7Xw0NP7dmIdhBA
+
+Hotel Chicago Downtown, Autograph Collection:
+https://dev.greplio.com/prospect/report/Jd0H05qklJRNIM5UMb4p3Q7GuPXconfvlyRvaaYQmM4qoRtOH7EzaOEDFyomGSKV
+
+North Center Auto Service:
+https://dev.greplio.com/prospect/report/gRDxEwVE1UHooX9nCGC0QUqhtbQPMU8rq3Aoc4gw5AVru6YqoB1pAnkNoTjgsqxL
+
+Roto-Rooter Plumbing & Water Cleanup:
+https://dev.greplio.com/prospect/report/QGpXZE1DDC2NlFLfziF810t2qP6uNgGH0UGYB8DE7OmLyORbND3TaNk9bvReiLIk
+
+The Berghoff Restaurant:
+https://dev.greplio.com/prospect/report/dWRfG4HhLyUOSOtG90xEEjKIWhbKg0xdrO5YJarUNIAIsOkkxxmxQc2vA4nY0zNo
+
+Village West Veterinary:
+https://dev.greplio.com/prospect/report/4bEbBzjbs9SnUcR4mLUohJB2CiQBi0SdivGKZJoaCOTLNIIgdmjZGjBIEFkazTqe
+
+The Godfrey Hotel Chicago:
+https://dev.greplio.com/prospect/report/ssIImr413qMgGlKdWZ4xZJa8nlfICtzXtnVz1c4eYlikPVOA0f0jm22ONcJx2BCy
+
+Lou Malnati's Pizzeria:
+https://dev.greplio.com/prospect/report/zG1g2oaueInbM9H2iplrdEnRiiuMBEgFCmGhmelPCD9xkXtxKZUWv1oi8xgCJkOu
+
+My Chicago!:
+https://dev.greplio.com/prospect/report/xjsSxyPdc8ZV5q9Ph9xfObrDNV0IuxZTmbPzzbzZbW6dK3D5OBqEwvtQ7ZJRBvNT
+
+Evidence archive (signed, expires 2026-12-21 20:37 Europe/Bucharest):
+https://dev.greplio.com/evidence/download/greplio-package-02a-complete-profile.zip?expires=1797878228&signature=5a5ccc6ce8753e10ed95923982ec368b3ee301838e699a256dfc76b468e7072c
+
+GitHub commit:
+https://github.com/silviu6601/greplio/commit/7ff967d3e713a6a0f86504c72b36d050e9b8932c
