@@ -2004,8 +2004,8 @@ class ProspectReportPresentation
             $questions[] = ['topic' => 'Website or social page', 'question' => 'Is there a website, booking page or social media page customers should use?', 'unlocks' => 'I can prepare the link change for your approval and use the page to check facts.'];
         }
 
-        if (blank(array_filter((array) ($snapshot['service_items'] ?? $snapshot['services'] ?? [])))) {
-            $questions[] = ['topic' => 'What you offer', 'question' => 'Which products or services do you offer today, and which matter most to customers?', 'unlocks' => 'I can write an accurate description and service list instead of guessing.'];
+        if ($this->knownOfferings($report) === []) {
+            $questions[] = ['topic' => 'What you offer', 'question' => $this->offeringQuestion($report), 'unlocks' => 'I can write an accurate description and service list instead of guessing.'];
         }
 
         $bucket = function (string $text): ?string {
@@ -2022,10 +2022,17 @@ class ProspectReportPresentation
         };
         $covered = collect($questions)->map(fn (array $q): ?string => $bucket($q['topic'].' '.$q['question']))->filter()->all();
         $offerIndex = array_search('What you offer', array_column($questions, 'topic'), true);
+        $known = [
+            'hours' => $connected ? filled($snapshot['regular_hours'] ?? null) : filled($this->openingHours($snapshot)),
+            'phone' => filled($snapshot['primary_phone'] ?? $snapshot['phone'] ?? null),
+            'web' => filled($snapshot['website'] ?? null),
+        ];
 
         foreach ((array) data_get($report->prepared_work, 'confirmation_requests', []) as $request) {
             $topic = trim((string) ($request['topic'] ?? ''));
             $question = trim((string) ($request['question'] ?? ''));
+
+            $question = preg_replace('/\bYour profile shows\b/i', 'Your listing and customer feedback mention', $question) ?? $question;
 
             if ($topic === '' || $question === '' || ReviewPolicyGuard::violates($question)) {
                 continue;
@@ -2034,8 +2041,19 @@ class ProspectReportPresentation
             $kind = preg_match('/different|choose you|stand out|sets you apart/iu', $topic.' '.$question) === 1 ? 'difference' : $bucket($topic.' '.$question);
 
             if ($kind === 'difference' && $offerIndex !== false) {
-                $questions[$offerIndex]['question'] = 'Which products or services do you offer today, which matter most to customers, and what is one genuine reason they choose you?';
+                $questions[$offerIndex]['question'] = rtrim($questions[$offerIndex]['question'], ' .!?').'. What is one genuine reason they choose you?';
 
+                continue;
+            }
+
+            $repeatsKnownBasic = match ($kind) {
+                'hours' => $known['hours'],
+                'phone' => $known['phone'] && preg_match('/phone number should customers use|which phone number/iu', $question) === 1,
+                'web' => $known['web'] && preg_match('/website, booking page or social media page|which website/iu', $question) === 1,
+                default => false,
+            };
+
+            if ($repeatsKnownBasic) {
                 continue;
             }
 
@@ -2050,24 +2068,54 @@ class ProspectReportPresentation
             $questions[] = ['topic' => $topic, 'question' => $question, 'unlocks' => 'I can prepare the related improvement for your approval.'];
         }
 
-        $dated = collect((array) data_get($report->business_snapshot, 'reviews_activity.themes.themes', []))
-            ->filter(fn (mixed $theme): bool => ($theme['sentiment'] ?? '') === 'positive' && filled($theme['latest_date'] ?? null)
-                && Carbon::parse($theme['latest_date'])->diffInMonths($report->observed_at ?? now(), true) > 24)
-            ->sortByDesc('latest_date')
-            ->first();
+        return array_slice($questions, 0, 6);
+    }
 
-        if ($dated !== null) {
-            $check = 'A review from '.Carbon::parse($dated['latest_date'])->format('Y').' mentions “'.mb_strtolower((string) $dated['theme']).'”. Is that still the case?';
+    /**
+     * Offerings Greplio can already see from structured profile data or the
+     * shared business-understanding contract. Website-only claims are treated
+     * as observed evidence, not confirmed facts.
+     *
+     * @return array<int, string>
+     */
+    private function knownOfferings(ProspectReport $report): array
+    {
+        $connected = $report->audit_mode === 'connected';
+        $snapshot = (array) ($connected ? $report->profile_snapshot : $report->business_snapshot);
+        $items = collect();
 
-            if ($offerIndex !== false) {
-                $questions[$offerIndex]['question'] .= ' '.$check;
-            } else {
-                $questions = array_slice($questions, 0, 5);
-                $questions[] = ['topic' => 'Still true today?', 'question' => $check, 'unlocks' => 'If it is, I can use it in content for your approval.'];
+        foreach (array_filter((array) ($snapshot['services'] ?? $snapshot['service_items'] ?? [])) as $service) {
+            if (is_string($service)) {
+                $items->push($service);
+            } elseif (is_array($service)) {
+                $items->push($service['name'] ?? $service['title'] ?? $service['service'] ?? null);
             }
         }
 
-        return array_slice($questions, 0, 6);
+        $dimension = data_get($report->business_understanding, 'dimensions.services_products', []);
+
+        if (is_array($dimension)
+            && in_array($dimension['status'] ?? null, ['confirmed_fact', 'observed_evidence'], true)
+            && is_array($dimension['value'] ?? null)) {
+            $items->push(...array_map(fn (mixed $item): string => trim((string) $item), $dimension['value']));
+        }
+
+        return $items
+            ->map(fn (mixed $item): string => trim((string) $item))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private function offeringQuestion(ProspectReport $report): string
+    {
+        $name = trim((string) $report->business_name);
+        $subject = $name !== '' ? $name : 'this business';
+        $category = mb_strtolower(trim((string) $report->category));
+        $context = $category !== '' ? ' as '.(preg_match('/^[aeiou]/', $category) === 1 ? 'an ' : 'a ').$category : '';
+
+        return 'What do customers actually come to '.$subject.$context.' for, and which of those offerings should Google list first?';
     }
 
     public function profileFindings(ProspectReport $report): array

@@ -73,6 +73,25 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   `PACKAGE-01C-BUSINESS-UNDERSTANDING-ACCEPTANCE.md` and in `URLS.txt` inside
   `greplio-package-01c-business-understanding.zip`.
 
+## Package 01D — Business Understanding Refinement (2026-12-14)
+
+- Implementation record: `PACKAGE-01D-BUSINESS-UNDERSTANDING-REFINEMENT.md`.
+- Owner questions now reuse the shared `business_understanding` contract
+  instead of asking a generic offering question when the offerings are already
+  known; outdated-review questions were removed and repeated basic-fact
+  confirmation questions are suppressed.
+- `business_understanding` prompt v5 was registered in the Admin AI Brain,
+  requiring explicit observed signals for customer-decision readings and
+  forbidding category-only service inference.
+- Eleven retained fixtures were regenerated through the real replay pipeline
+  and independently evaluated with a separate model. Average 89.0/100, zero
+  critical failures; the remaining below-target scores are sparse-evidence
+  fixtures with no usable website or written reviews in retained evidence.
+- No application functionality outside the documented owner-question and
+  prompt-registration scope was modified. No Google write, provider
+  configuration change, budget-cap change or Package 02 work was performed.
+- Verified report and evidence URLs are listed in the Package 01D record.
+
 ## 2026-12-13 — Final audit validation and Feature 2 owner workflow
 
 Application `0ac9428d`; evidence `ad486b58` in `silviu6601/dentalpostify-evidence`,

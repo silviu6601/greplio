@@ -92,15 +92,66 @@ class PremiumAuditRegressionTest extends TestCase
                 ['topic' => 'Differentiator', 'question' => 'What makes you different?'],
             ]],
         ]);
-        $topics = array_column(app(ProspectReportPresentation::class)->ownerQuestions($report), 'topic');
+        $questions = app(ProspectReportPresentation::class)->ownerQuestions($report);
+        $topics = array_column($questions, 'topic');
 
         $this->assertSame(['Opening hours', 'Phone number', 'Website or social page', 'What you offer'], $topics);
+        $this->assertStringNotContainsString('Which products or services do you offer today', $questions[3]['question']);
 
         $known = new ProspectReport([
             'audit_mode' => 'public',
             'business_snapshot' => ['phone' => '+1 312 555 0100', 'website' => 'https://example.com', 'work_hours' => ['monday' => [['open' => ['hour' => 9, 'minute' => 0], 'close' => ['hour' => 17, 'minute' => 0]]]], 'services' => ['Cleaning']],
         ]);
         $this->assertSame([], array_column(app(ProspectReportPresentation::class)->ownerQuestions($known), 'topic'));
+    }
+
+    public function test_owner_questions_reuse_shared_understanding_instead_of_asking_for_known_services(): void
+    {
+        $report = new ProspectReport([
+            'audit_mode' => 'public',
+            'business_name' => 'Cramer-Krasselt',
+            'category' => 'Advertising agency',
+            'business_snapshot' => ['services' => [], 'phone' => '+1 312 555 0100', 'website' => 'https://c-k.com'],
+            'business_understanding' => ['dimensions' => [
+                'services_products' => ['status' => 'observed_evidence', 'value' => ['Creative services', 'Media planning']],
+            ]],
+            'prepared_work' => ['confirmation_requests' => [
+                ['topic' => 'Service list', 'question' => 'Which of these services should be shown on Google?'],
+            ]],
+        ]);
+
+        $questions = app(ProspectReportPresentation::class)->ownerQuestions($report);
+        $topics = array_column($questions, 'topic');
+
+        $this->assertNotContains('What you offer', $topics);
+        $this->assertContains('Service list', $topics);
+        $this->assertStringNotContainsString('Which products or services do you offer today', $questions[0]['question']);
+    }
+
+    public function test_owner_questions_do_not_ask_about_outdated_review_observations(): void
+    {
+        $report = new ProspectReport([
+            'audit_mode' => 'public',
+            'business_name' => 'La Umbreluțe',
+            'business_snapshot' => [
+                'phone' => '+4 123', 'website' => 'https://example.com',
+                'work_hours' => ['monday' => [['open' => ['hour' => 9, 'minute' => 0], 'close' => ['hour' => 17, 'minute' => 0]]]],
+                'services' => [],
+                'reviews_activity' => ['themes' => ['themes' => [
+                    ['theme' => 'Decent prices for cold beer', 'sentiment' => 'positive', 'latest_date' => '2021-06-11'],
+                ]]],
+            ],
+            'business_understanding' => ['dimensions' => [
+                'services_products' => ['status' => 'unknown', 'value' => null],
+            ]],
+            'prepared_work' => ['confirmation_requests' => []],
+        ]);
+
+        $questions = app(ProspectReportPresentation::class)->ownerQuestions($report);
+        $text = implode(' ', array_column($questions, 'question'));
+
+        $this->assertStringNotContainsStringIgnoringCase('2021', $text);
+        $this->assertStringNotContainsStringIgnoringCase('cold beer', $text);
     }
 
     public function test_review_policy_failure_never_reaches_growth_plan_or_customer_output(): void

@@ -270,3 +270,16 @@ through 10 were set to Pending. Package 01 has not started.
 - Existing accepted features and evidence remain accepted; see
   `REVIEW-INDEX.md`. The six-delivery text in `FEATURE-ROADMAP.md` is retained
   as the accepted baseline and is not reopened by this contract.
+
+## Permanent delivery rule
+
+Every completion report must:
+
+1. Place all report and evidence links together at the very end of the report.
+2. Print full literal HTTPS URLs, never hidden Markdown hyperlinks such as
+   "open report" or "download ZIP".
+3. Verify every URL before delivery.
+4. Include downloadable, self-contained HTML artifacts as a fallback for
+   independent review.
+5. Include signed-link expiration information where applicable.
+6. Do not place additional commentary after the links section.
