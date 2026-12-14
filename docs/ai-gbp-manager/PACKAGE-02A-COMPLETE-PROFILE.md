@@ -5,7 +5,8 @@ Date: 2026-12-14. Branch: `refactor/ai-gbp-manager`. Package 02 remains
 
 Starting revision: `fffe183d6f494a59d9e10c5593bf6e09988bbc55`.
 
-Final revision: `7ff967d3e713a6a0f86504c72b36d050e9b8932c`.
+Final implementation revision: `7ff967d3e713a6a0f86504c72b36d050e9b8932c`.
+Documentation/evidence-links amendment: `510fbe18`.
 
 ## 1. What already existed
 
