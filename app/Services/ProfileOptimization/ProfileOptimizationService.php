@@ -319,6 +319,8 @@ class ProfileOptimizationService
                 'capability_matrix' => $authorized->capability_matrix,
                 'registry_version' => $comprehensive['registry_version'] ?? null,
                 'coverage_summary' => $comprehensive['coverage_summary'] ?? null,
+                'service_inventory' => $comprehensive['service_inventory'] ?? null,
+                'profile_field_matrix' => $comprehensive['profile_field_matrix'] ?? null,
                 'coverage_ledger' => $comprehensive['coverage_ledger'] ?? null,
                 'section_analysis' => $comprehensive['section_analysis'] ?? null,
                 'semantic_opportunities' => collect($output['findings'])
@@ -842,6 +844,8 @@ class ProfileOptimizationService
             'coverage_exceptions' => $coverage,
             'deterministic_opportunities' => $comprehensive['opportunities'] ?? [],
             'service_opportunities' => $comprehensive['service_opportunities'] ?? [],
+            'service_inventory' => $comprehensive['service_inventory'] ?? [],
+            'field_capability_matrix' => $comprehensive['profile_field_matrix'] ?? [],
             'attribute_opportunities' => $comprehensive['attribute_opportunities'] ?? [],
             'evidence_graph' => $this->compactEvidenceGraph((array) ($comprehensive['evidence_graph'] ?? [])),
             'website_evidence' => $website,

@@ -32,6 +32,7 @@ class ServiceDiscoveryService
         'takeaway',
         'pickup',
         'curbside',
+        'appointment',
         'reservations',
         'appointments',
         'languages',
@@ -113,6 +114,8 @@ class ServiceDiscoveryService
         'our',
         'your',
         'we',
+        'client',
+        'testimonial',
         'best',
         'quality',
         'experience',
@@ -129,6 +132,38 @@ class ServiceDiscoveryService
         'great',
         'excellent',
         'modern',
+        'promotion',
+        'difference',
+        'expect',
+        'choose',
+        'comfort',
+        'control',
+        'state of the art',
+    ];
+
+    /**
+     * Website section labels that are not selectable services. Checked as
+     * substrings because real headings contain context around the label.
+     *
+     * @var array<int, string>
+     */
+    private const NON_SERVICE_PATTERNS = [
+        'testimonial',
+        'service area',
+        'service areas',
+        'suburbs',
+        'neighborhoods',
+        'promotion has been applied',
+        'why choose',
+        'what you can expect',
+        'experience the difference',
+        'comfort you can come home',
+        'full capabilities',
+        'client testimonials',
+        'why you should',
+        'products',
+        'our work',
+        'our story',
     ];
 
     /**
@@ -230,10 +265,15 @@ class ServiceDiscoveryService
     {
         return collect((array) data_get($profile, 'service_items', []))
             ->map(fn (mixed $service): array => [
-                'name' => trim((string) (is_array($service) ? ($service['name'] ?? '') : $service)),
+                'name' => trim((string) (is_array($service)
+                    ? ($service['name'] ?? $service['title'] ?? $service['displayName'] ?? $service['service'] ?? '')
+                    : $service)),
                 'description' => is_array($service) ? (string) ($service['description'] ?? '') : '',
             ])
-            ->filter(fn (array $service): bool => $service['name'] !== '')
+            ->filter(fn (array $service): bool => $service['name'] !== ''
+                && ! $this->attributeLike($service['name'])
+                && ! $this->navigationLike($service['name'])
+                && ! $this->nonServiceLike($service['name']))
             ->values()
             ->all();
     }
@@ -283,7 +323,13 @@ class ServiceDiscoveryService
             foreach ($headings as $heading) {
                 $heading = trim((string) $heading);
 
-                if ($heading === '' || $this->attributeLike($heading) || $this->nonServiceLike($heading) || mb_strlen($heading) > 80) {
+                if ($heading === ''
+                    || $this->attributeLike($heading)
+                    || $this->nonServiceLike($heading)
+                    || $this->promotionalLike($heading)
+                    || $this->genericHeadingLike($heading)
+                    || preg_match('/[.!?®™:]\s*$/u', $heading) === 1
+                    || mb_strlen($heading) > 80) {
                     continue;
                 }
 
@@ -301,7 +347,12 @@ class ServiceDiscoveryService
 
             foreach ([$text] as $chunk) {
                 foreach ($this->servicePhrases((string) $chunk) as $phrase) {
-                    if ($this->attributeLike($phrase) || $this->navigationLike($phrase) || $this->nonServiceLike($phrase)) {
+                    if ($this->attributeLike($phrase)
+                        || $this->navigationLike($phrase)
+                        || $this->nonServiceLike($phrase)
+                        || $this->promotionalLike($phrase)
+                        || $this->genericHeadingLike($phrase)
+                        || preg_match('/[.!?®™:]\s*$/u', $phrase) === 1) {
                         continue;
                     }
 
@@ -333,6 +384,10 @@ class ServiceDiscoveryService
             $line = trim((string) preg_replace('/\s+/u', ' ', $line));
 
             if ($line === '' || mb_strlen($line) > 90) {
+                continue;
+            }
+
+            if (preg_match('/[“"”]/u', $line) === 1) {
                 continue;
             }
 
@@ -411,11 +466,37 @@ class ServiceDiscoveryService
             || collect(self::ATTRIBUTE_LIKE)->contains(fn (string $term): bool => str_contains($value, $term));
     }
 
+    private function promotionalLike(string $value): bool
+    {
+        $value = mb_strtolower(trim((string) preg_replace('/[^a-z\s-]/i', ' ', $value)));
+
+        return collect(['promotion', 'promotions', 'coupon', 'coupons', 'discount', 'discounts', 'specials', 'sale'])
+            ->contains(fn (string $term): bool => str_contains($value, $term));
+    }
+
+    private function genericHeadingLike(string $value): bool
+    {
+        return in_array($this->normalize($value), [
+            'services',
+            'our services',
+            'work',
+            'our work',
+            'products',
+            'our products',
+        ], true);
+    }
+
     private function navigationLike(string $value): bool
     {
         $value = mb_strtolower(trim((string) preg_replace('/[^a-z\s-]/i', ' ', $value)));
 
-        return in_array($value, self::NAVIGATION_LIKE, true);
+        if (in_array($value, self::NAVIGATION_LIKE, true)) {
+            return true;
+        }
+
+        return collect(self::NON_SERVICE_PATTERNS)->contains(
+            fn (string $pattern): bool => str_contains($value, $pattern),
+        );
     }
 
     /**
@@ -434,6 +515,10 @@ class ServiceDiscoveryService
             if (str_contains($value, $term)) {
                 return true;
             }
+        }
+
+        if (preg_match('/^(we|our|your)\s+(build|create|make|deliver|provide|help|are|believe|understand|know)\b/i', $value) === 1) {
+            return true;
         }
 
         $hasServiceSignal = preg_match(

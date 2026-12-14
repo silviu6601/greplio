@@ -117,6 +117,8 @@ class ComprehensiveProfileAuditService
             'coverage_exceptions' => $coverage,
             'deterministic_opportunities' => $audit['opportunities'] ?? [],
             'service_opportunities' => $audit['service_opportunities'] ?? [],
+            'service_inventory' => $audit['service_inventory'] ?? [],
+            'field_capability_matrix' => $audit['profile_field_matrix'] ?? [],
             'attribute_opportunities' => $audit['attribute_opportunities'] ?? [],
             'evidence_graph' => $this->compactEvidenceGraph((array) ($audit['evidence_graph'] ?? [])),
             'website_evidence' => $website,
@@ -369,11 +371,41 @@ class ComprehensiveProfileAuditService
             }
         }
 
-        $serviceOpportunities = (array) data_get(
-            $this->services->discover($profile, $facts, $website, $this->keywordEvidence($profile), []),
-            'services',
+        $serviceDiscovery = $this->services->discover(
+            $profile,
+            $facts,
+            $website,
+            $this->keywordEvidence($profile),
             [],
         );
+        $serviceInventory = [
+            ...$serviceDiscovery,
+            'primary_category' => data_get($profile, 'primary_category.displayName', data_get($profile, 'category')),
+            'confirmed_offerings' => collect((array) ($serviceDiscovery['services'] ?? []))
+                ->whereIn('status', ['not_evaluated', 'existing_appropriate', 'missing'])
+                ->map(fn (array $service): array => [
+                    'name' => $service['name'],
+                    'description' => $service['description'] ?? null,
+                    'proposed_description' => $service['proposed_description'] ?? null,
+                    'status' => $service['status'],
+                    'evidence' => $service['evidence'] ?? [],
+                ])
+                ->values()
+                ->all(),
+            'candidate_offerings' => collect((array) ($serviceDiscovery['services'] ?? []))
+                ->whereIn('status', ['possible_confirmation', 'market_opportunity', 'needs_improvement'])
+                ->map(fn (array $service): array => [
+                    'name' => $service['name'],
+                    'description' => $service['description'] ?? null,
+                    'proposed_description' => $service['proposed_description'] ?? null,
+                    'status' => $service['status'],
+                    'evidence' => $service['evidence'] ?? [],
+                ])
+                ->values()
+                ->all(),
+        ];
+        $serviceOpportunities = (array) ($serviceDiscovery['services'] ?? []);
+        $fieldMatrix = $this->fieldMatrix($definitions, $coverage);
         $attributeOpportunities = $this->attributes->opportunities(
             (array) data_get($profile, 'available_attributes', []),
             (array) data_get($profile, 'current_attributes', []),
@@ -444,6 +476,8 @@ class ComprehensiveProfileAuditService
             'evidence_graph' => $evidence,
             'deterministic_findings' => $deterministicFindings,
             'website_evidence' => $website,
+            'service_inventory' => $serviceInventory,
+            'profile_field_matrix' => $fieldMatrix,
             'coverage_ledger' => array_values($coverage),
             'section_analysis' => $sectionAnalysis,
             'coverage_summary' => [
@@ -718,6 +752,86 @@ class ComprehensiveProfileAuditService
             'reason' => $this->coverageReason($state, $capabilityState, $definition),
             'evidence_keys' => $this->definitionEvidenceKeys($id, $definition, $profile, $state, $mode),
         ];
+    }
+
+    /**
+     * Reusable capability matrix for the audited profile. Each row separates
+     * applicability, public read, connected read, write support and the
+     * deterministic coverage state so downstream intelligence can consume the
+     * same field inventory instead of reconstructing it.
+     *
+     * @param  array<string, array<string, mixed>>  $definitions
+     * @param  array<int, array<string, mixed>>  $coverage
+     * @return array<int, array<string, mixed>>
+     */
+    private function fieldMatrix(array $definitions, array $coverage): array
+    {
+        $coverageById = collect($coverage)->keyBy('capability_id');
+
+        return collect($definitions)
+            ->map(fn (array $definition, string $id): array => [
+                'capability_id' => $id,
+                'section' => $definition['section'] ?? null,
+                'label' => $definition['label'] ?? str($id)->replace('_', ' ')->title()->toString(),
+                'google_identifier' => $definition['google_identifier'] ?? null,
+                'data_type' => $definition['data_type'] ?? null,
+                'applicability' => [
+                    'category_tokens' => $definition['category_applicability'] ?? [],
+                    'eligibility' => $definition['eligibility_requirements'] ?? null,
+                    'service_area' => $definition['id'] === 'service_area' ? 'conditional' : 'generic',
+                ],
+                'public_read' => blank($definition['public_path'] ?? null) ? 'not_available' : 'public_observed',
+                'connected_read' => $this->connectedRead($definition),
+                'write_support' => $this->writeSupport($definition),
+                'coverage' => $coverageById->get($id) === null
+                    ? null
+                    : [
+                        'observed_state' => $coverageById[$id]['observed_state'] ?? null,
+                        'capability_state' => $coverageById[$id]['capability_state'] ?? null,
+                        'evaluation' => $coverageById[$id]['evaluation'] ?? null,
+                        'requires_confirmation' => $coverageById[$id]['requires_confirmation'] ?? false,
+                    ],
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $definition
+     */
+    private function connectedRead(array $definition): string
+    {
+        if ($definition['read_capability'] === 'not_available') {
+            return 'not_available';
+        }
+
+        if (str_starts_with((string) ($definition['id'] ?? ''), 'attribute.')) {
+            return 'attribute_catalogue';
+        }
+
+        return blank($definition['authorized_path'] ?? null) && $definition['id'] !== 'website_evidence'
+            ? 'not_implemented'
+            : $definition['read_capability'];
+    }
+
+    /**
+     * @param  array<string, mixed>  $definition
+     */
+    private function writeSupport(array $definition): string
+    {
+        if (in_array($definition['implementation_status'] ?? null, ['retired', 'deferred', 'not_implemented', 'not_verified'], true)) {
+            return 'not_available';
+        }
+
+        if (in_array($definition['update_capability'] ?? null, ['supported', 'eligibility_dependent'], true)) {
+            return $definition['update_capability'];
+        }
+
+        if ($definition['update_capability'] === 'customer_upload') {
+            return 'customer_upload';
+        }
+
+        return 'not_available';
     }
 
     /**

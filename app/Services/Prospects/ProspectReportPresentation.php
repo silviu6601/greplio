@@ -2155,12 +2155,52 @@ class ProspectReportPresentation
                 array_map('strval', (array) ($snapshot['additional_categories'] ?? [])),
             )),
             'services' => $this->serviceRows((array) ($snapshot['services'] ?? [])),
+            'service_inventory' => $this->serviceInventory($report),
+            'profile_field_matrix' => (array) $report->profile_field_matrix,
             'attributes' => $available,
             'accessibility' => $this->accessibility($available, $unavailable),
             'total_photos' => is_numeric($snapshot['total_photos'] ?? null) ? (int) $snapshot['total_photos'] : null,
             'is_claimed' => $snapshot['is_claimed'] ?? null,
             'checklist' => $checklist = $this->profileChecklist($snapshot, $report->audit_mode === 'connected'),
             'checklist_legend' => app(ProfileChecklist::class)->legend($checklist),
+        ];
+    }
+
+    /**
+     * Customer-facing service inventory derived from the reusable audit
+     * inventory. Confirmed offerings and candidate offerings stay separate so
+     * presentation never promotes a keyword or website mention into a fact.
+     *
+     * @return array<string, mixed>
+     */
+    private function serviceInventory(ProspectReport $report): array
+    {
+        $inventory = (array) $report->service_inventory;
+        $services = collect((array) ($inventory['services'] ?? []));
+
+        return [
+            'primary_category' => $inventory['primary_category'] ?? $report->category,
+            'confirmed' => $services
+                ->whereIn('status', ['not_evaluated', 'existing_appropriate', 'missing'])
+                ->map(fn (array $service): array => [
+                    'name' => $service['name'],
+                    'description' => $service['description'] ?? null,
+                    'proposed_description' => $service['proposed_description'] ?? null,
+                    'status' => $service['status'],
+                ])
+                ->values()
+                ->all(),
+            'candidates' => $services
+                ->whereIn('status', ['possible_confirmation', 'market_opportunity', 'needs_improvement'])
+                ->map(fn (array $service): array => [
+                    'name' => $service['name'],
+                    'description' => $service['description'] ?? null,
+                    'proposed_description' => $service['proposed_description'] ?? null,
+                    'status' => $service['status'],
+                ])
+                ->values()
+                ->all(),
+            'existing_preserved' => array_values((array) ($inventory['existing_preserved'] ?? [])),
         ];
     }
 

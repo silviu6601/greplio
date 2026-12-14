@@ -654,6 +654,61 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="profile-findings-heading" data-section="profile-findings">
         <h2 id="profile-findings-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($pin) !!}{{ $t("Complete profile analysis") }}</h2>
         <p class="mt-2 text-base leading-6 text-slate-700">{{ $t("Every part of your Google profile: what I could see, and what I need from you. Nothing here is guessed.") }}</p>
+
+        @php
+            $serviceInventory = $profileFindings['service_inventory'] ?? [];
+            $confirmedServices = $serviceInventory['confirmed'] ?? [];
+            $candidateServices = $serviceInventory['candidates'] ?? [];
+            $profileOpportunities = $sortedOpportunities->filter(fn ($opportunity): bool => in_array($opportunity['field'] ?? '', ['business_description', 'primary_category', 'service_list', 'products', 'attributes', 'regular_hours', 'primary_phone', 'website', 'media'], true));
+        @endphp
+
+        @if ($profileOpportunities->isNotEmpty())
+            <div class="mt-5 rounded-xl border border-primary-100 bg-primary-50/50 p-4">
+                <h3 class="text-lg font-semibold text-slate-950">{{ $t("What I recommend for your profile") }}</h3>
+                <ul class="mt-3 space-y-3">
+                    @foreach ($profileOpportunities->take(4) as $opportunity)
+                        <li class="text-base leading-6 text-slate-800">
+                            <span class="font-semibold text-slate-950">{{ $opportunity['title'] ?? '' }}</span>
+                            <span class="text-slate-600">— {{ $opportunity['why_it_matters'] ?? '' }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        @if ($confirmedServices !== [] || $candidateServices !== [])
+            <div class="mt-5 grid gap-4 md:grid-cols-2">
+                @if ($confirmedServices !== [])
+                    <div class="rounded-xl border border-slate-200 bg-white p-4">
+                        <h3 class="text-lg font-semibold text-slate-950">{{ $t("Offerings I can already see") }}</h3>
+                        <p class="mt-1 text-sm text-slate-600">{{ $t("Visible in the profile or confirmed from evidence I trust.") }}</p>
+                        <ul class="mt-3 space-y-2">
+                            @foreach (array_slice($confirmedServices, 0, 8) as $service)
+                                <li class="flex items-start gap-2 text-base text-slate-800">
+                                    <span aria-hidden="true" class="mt-1 text-emerald-700">✓</span>
+                                    <span><strong>{{ $service['name'] }}</strong>@if (filled($service['description'] ?? null))<span class="block text-sm text-slate-600">{{ $service['description'] }}</span>@endif</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+                @if ($candidateServices !== [])
+                    <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+                        <h3 class="text-lg font-semibold text-slate-950">{{ $t("Offerings to confirm") }}</h3>
+                        <p class="mt-1 text-sm text-slate-600">{{ $t("Suggested by your website or search signals, not yet confirmed as something you offer.") }}</p>
+                        <ul class="mt-3 space-y-2">
+                            @foreach (array_slice($candidateServices, 0, 8) as $service)
+                                <li class="flex items-start gap-2 text-base text-slate-800">
+                                    <span aria-hidden="true" class="mt-1 text-amber-700">?</span>
+                                    <span><strong>{{ $service['name'] }}</strong>@if (filled($service['proposed_description'] ?? null))<span class="block text-sm text-slate-600">{{ $service['proposed_description'] }}</span>@endif</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </div>
+        @endif
+
         <dl class="mt-4 divide-y divide-slate-100">
             @foreach ($profileFindings['checklist'] as $row)
                 <div class="grid gap-1 py-3 sm:grid-cols-[14rem_1fr_11rem] sm:items-start sm:gap-4">

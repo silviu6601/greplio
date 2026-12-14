@@ -111,6 +111,33 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   unrelated report-section redesign was performed. Package 01 remains
   awaiting independent acceptance.
 
+## Package 02A — Complete Profile, Category and Service Intelligence (2026-12-14)
+
+- Implementation record: `PACKAGE-02A-COMPLETE-PROFILE.md`.
+- Added a reusable, evidence-grounded `service_inventory` and a normalized
+  `profile_field_matrix` to both public prospect reports and connected
+  profile audits. Confirmed offerings, candidate offerings and preserved
+  existing services stay separate, and each field row separates
+  applicability, public read, connected read, write support and coverage.
+- The shared audit prompt now receives the service inventory and field
+  capability matrix, so public and connected paths reason over the same
+  deterministic field inventory instead of reconstructing it.
+- Improved deterministic service-candidate hygiene: attribute-like existing
+  entries (for example "Appointment") no longer become confirmed offerings,
+  and website headings/phrases are filtered for testimonials, service areas,
+  promotions, slogans and generic labels before they become confirmation
+  candidates.
+- Complete Profile HTML and PDF now lead with profile recommendations and
+  confirmed-versus-candidate offerings, with the exhaustive checklist kept
+  as supporting detail.
+- Fourteen reports were regenerated through the real replay pipeline and
+  independently evaluated by `deepseek-v4-pro`: overall 70/100, zero critical
+  failures. Remaining low scores are sparse-evidence businesses with no
+  structured services, website pages or written reviews in retained evidence.
+- No Google write, provider configuration change, budget-cap change, Package
+  01 redesign or Package 03 work was performed. Package 02 remains awaiting
+  independent acceptance.
+
 ## 2026-12-13 — Final audit validation and Feature 2 owner workflow
 
 Application `0ac9428d`; evidence `ad486b58` in `silviu6601/dentalpostify-evidence`,

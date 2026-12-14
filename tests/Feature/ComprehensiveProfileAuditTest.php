@@ -116,6 +116,11 @@ class ComprehensiveProfileAuditTest extends FeatureTest
         $this->assertSame('not_triggered', $findings['service_price_currency_inconsistent']['result']);
         $this->assertSame('not_triggered', $findings['services_duplicate_titles']['result']);
         $this->assertSame('not_triggered', $findings['public_photo_count_zero']['result']);
+        $this->assertArrayHasKey('service_inventory', $result);
+        $this->assertArrayHasKey('profile_field_matrix', $result);
+        $this->assertSame('Citation Building', collect($result['service_inventory']['confirmed_offerings'])->firstWhere('name', 'Citation Building')['name'] ?? null);
+        $this->assertNotEmpty($result['profile_field_matrix']);
+        $this->assertSame('public_observed', collect($result['profile_field_matrix'])->firstWhere('capability_id', 'business_name')['public_read']);
     }
 
     public function test_coverage_distinguishes_explicit_false_from_unset_and_records_exhaustive_catalogue_count(): void

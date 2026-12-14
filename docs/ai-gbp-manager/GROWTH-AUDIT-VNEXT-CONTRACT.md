@@ -247,6 +247,29 @@ Preserve previously accepted work and existing feature statuses. The roadmap
 concerns the Growth Audit vNext improvements, not a reset of the entire
 Greplio project.
 
+## Service-specific Growth Manager strategy (Package 02A)
+
+Greplio's future service-specific Growth Manager reuses one reusable,
+evidence-grounded service inventory rather than a separate service table per
+feature. The inventory is produced deterministically by the shared profile
+audit, persisted on both public prospect reports and connected profile audits,
+and passed to the same Admin AI Brain prompts. It always separates:
+
+- `confirmed_offerings`: provider-observed or customer-confirmed services.
+- `candidate_offerings`: website, keyword or competitor hypotheses that must
+  never be rendered as confirmed facts.
+- `existing_preserved`: provider-observed services that were neither improved
+  nor removed.
+
+A normalized `profile_field_matrix` accompanies the inventory and records, for
+each applicable field, public-read, connected-read, write-support,
+applicability and deterministic coverage state. Downstream keyword grouping,
+service-specific competitors, geographic visibility, prioritization and
+content modules consume these two structures instead of reconstructing their
+own field or offering definitions. This contract does not authorize a second
+evidence store or a new autonomous agent framework; the existing shared audit
+infrastructure remains the single source of truth.
+
 ## Package 00 record
 
 Package 00 established this contract, the ten-package tracker and the

@@ -468,6 +468,33 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
     <div class="section" data-section="profile-findings">
         <h2>{{ $t("Complete profile analysis") }}</h2>
         <p class="muted">{{ $t("Every part of your Google profile: what I could see, and what I need from you. Nothing here is guessed.") }}</p>
+
+        @php
+            $pdfServiceInventory = $profileFindings['service_inventory'] ?? [];
+            $pdfProfileOpportunities = collect($presentation['opportunities'])->filter(fn ($opportunity): bool => in_array($opportunity['field'] ?? '', ['business_description', 'primary_category', 'service_list', 'products', 'attributes', 'regular_hours', 'primary_phone', 'website', 'media'], true));
+        @endphp
+
+        @if ($pdfProfileOpportunities->isNotEmpty())
+            <h3>{{ $t("What I recommend for your profile") }}</h3>
+            @foreach ($pdfProfileOpportunities->take(4) as $opportunity)
+                <p><strong>{{ $opportunity['title'] ?? '' }}</strong> — {{ $opportunity['why_it_matters'] ?? '' }}</p>
+            @endforeach
+        @endif
+
+        @if (($pdfServiceInventory['confirmed'] ?? []) !== [])
+            <h3>{{ $t("Offerings I can already see") }}</h3>
+            @foreach (array_slice($pdfServiceInventory['confirmed'], 0, 8) as $service)
+                <p><strong>{{ $service['name'] }}</strong>@if (filled($service['description'] ?? null)) — {{ $service['description'] }}@endif</p>
+            @endforeach
+        @endif
+
+        @if (($pdfServiceInventory['candidates'] ?? []) !== [])
+            <h3>{{ $t("Offerings to confirm") }}</h3>
+            @foreach (array_slice($pdfServiceInventory['candidates'], 0, 8) as $service)
+                <p><strong>{{ $service['name'] }}</strong>@if (filled($service['proposed_description'] ?? null)) — {{ $service['proposed_description'] }}@endif</p>
+            @endforeach
+        @endif
+
         <table class="info-table">
             <thead><tr><th style="width: 22%;">Profile field</th><th style="width: 52%;">What I found</th><th style="width: 26%;">Status</th></tr></thead>
             @foreach ($profileFindings['checklist'] as $row)

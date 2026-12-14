@@ -133,6 +133,26 @@ class ProspectReportPresentationTest extends TestCase
         $this->assertSame('needs_confirmation', $sanitized['description']['status']);
     }
 
+    public function test_profile_findings_separate_confirmed_and_candidate_offerings(): void
+    {
+        $service = app(ProspectReportPresentation::class);
+        $report = new ProspectReport([
+            'business_snapshot' => [],
+            'service_inventory' => [
+                'primary_category' => 'Plumber',
+                'services' => [
+                    ['name' => 'Drain cleaning', 'status' => 'existing_appropriate', 'evidence' => ['authorized_profile.service_items']],
+                    ['name' => 'Water heater installation', 'status' => 'possible_confirmation', 'evidence' => ['website.services']],
+                ],
+            ],
+        ]);
+
+        $findings = $service->profileFindings($report);
+
+        $this->assertSame('Drain cleaning', $findings['service_inventory']['confirmed'][0]['name']);
+        $this->assertSame('Water heater installation', $findings['service_inventory']['candidates'][0]['name']);
+    }
+
     public function test_opening_hours_are_formatted_as_compact_days(): void
     {
         $service = app(ProspectReportPresentation::class);
