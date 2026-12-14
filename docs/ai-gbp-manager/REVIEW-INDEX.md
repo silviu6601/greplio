@@ -573,3 +573,16 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   and adjacent AI GBP managers to the existing Paige reference, with the
   advertised-versus-verified distinction and Greplio lessons. Research only;
   no provider call and no Google write.
+
+## Package 03A — Customer Search and Service Keyword Intelligence (2026-12-15)
+
+- Implementation record: `PACKAGE-03A-CUSTOMER-SEARCH-INTELLIGENCE.md`.
+- Adds same-intent keyword collapsing, reusable service-keyword intelligence,
+  candidate-service filtering, Google related-keyword discovery, city-level
+  demand resolution and a premium Keyword Intelligence HTML section.
+- Fresh end-to-end audits with actual AI generation completed for La
+  Umbreluțe, Roto-Rooter, Deljo, Downtown Dental, The Godfrey Hotel,
+  Cramer-Krasselt, Blue Bottle Coffee, Charles Ifergan Salon and Chicago Music
+  Exchange.
+- Regression: 918 passed, 1 known unrelated `MetricServiceTest` ARPU baseline
+  failure. Visual and independent intelligence acceptance remains pending.

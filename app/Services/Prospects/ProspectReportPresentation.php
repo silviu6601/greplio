@@ -180,6 +180,7 @@ class ProspectReportPresentation
             'owner_questions' => $this->ownerQuestions($report),
             'calculator' => $this->calculatorProfile($report),
             'keyword_inventory' => $this->keywordInventory($report),
+            'keyword_highlights' => $this->keywordHighlights($report),
         ];
     }
 
@@ -1907,6 +1908,47 @@ class ProspectReportPresentation
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Premium customer-search summary: the meaningful searches that matter
+     * first, with the exhaustive research inventory kept in supporting
+     * details. Candidate offerings stay clearly unverified.
+     *
+     * @return array{acquisition: array<int, array<string, mixed>>, candidate_services: array<int, array<string, mixed>>}
+     */
+    public function keywordHighlights(ProspectReport $report): array
+    {
+        $format = function (array $row, bool $candidate) use ($report): array {
+            $keyword = (string) ($row['keyword'] ?? '');
+            $local = is_numeric($row['search_volume_local'] ?? null) ? (int) $row['search_volume_local'] : null;
+            $national = is_numeric($row['search_volume_national'] ?? null) ? (int) $row['search_volume_national'] : null;
+
+            return [
+                'keyword' => $keyword,
+                'meaning' => $this->customerNeed($keyword, $report, $candidate),
+                'intent' => strtolower((string) ($row['intent'] ?? '')),
+                'local_volume' => $local,
+                'national_volume' => $national,
+                'requires_confirmation' => $candidate || (bool) ($row['requires_confirmation'] ?? false),
+            ];
+        };
+
+        $acquisition = collect(data_get($report->search_demand, 'acquisition_keywords', data_get($report->search_demand, 'keywords', [])))
+            ->take(6)
+            ->map(fn (array $row): array => $format($row, false))
+            ->values()
+            ->all();
+        $candidates = collect(data_get($report->search_demand, 'candidate_services', []))
+            ->take(3)
+            ->map(fn (array $row): array => $format($row, true))
+            ->values()
+            ->all();
+
+        return [
+            'acquisition' => $acquisition,
+            'candidate_services' => $candidates,
+        ];
     }
 
     /**

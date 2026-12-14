@@ -15,6 +15,7 @@
     $postActivity = $presentation['post_activity'];
     $aiVisibility = $presentation['ai_search_visibility'];
     $growthPlan = $presentation['growth_plan'];
+    $keywordHighlights = $presentation['keyword_highlights'];
     $score = $readiness['score'];
     $scoreColor = $score === null ? 'text-slate-700' : ($score < 60 ? 'text-red-600' : ($score <= 90 ? 'text-amber-600' : 'text-emerald-600'));
     $scoreHex = $score === null ? '#64748b' : ($score < 60 ? '#b91c1c' : ($score <= 90 ? '#92400e' : '#15803d'));
@@ -297,55 +298,101 @@
     </section>
 
     @php
-        $acquisitionKeywords = collect(data_get($report->search_demand, 'acquisition_keywords', data_get($report->search_demand, 'keywords', [])));
         $informationalTopics = collect(data_get($report->search_demand, 'informational_topics', []));
-        $candidateServices = collect(data_get($report->search_demand, 'candidate_services', []));
     @endphp
 
-    @if ($presentation['keyword_inventory']['rows'] !== [])
+    @if (($keywordHighlights['acquisition'] ?? []) !== [] || ($keywordHighlights['candidate_services'] ?? []) !== [])
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="search-demand-heading" data-section="search-demand">
             <h2 id="search-demand-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($magnify) !!}{{ $t("How customers find your business") }}</h2>
-            <p class="mt-2 text-base text-slate-700">{{ $t("These are the searches I researched for your category and area. Search terms stay in the language customers use; I explain each one in English. Demand is shown only where a provider measured it. “Search demand not available” means unknown, not zero.") }}</p>
-            <div class="mt-4 overflow-x-auto">
-                <table class="min-w-full text-left text-base">
-                    <thead class="hidden sm:table-header-group">
-                        <tr class="border-b border-slate-200 text-sm text-slate-600">
-                            <th class="p-3 font-semibold">{{ $t("Search") }}</th>
-                            <th class="p-3 font-semibold">{{ $t("What the customer wants") }}</th>
-                            <th class="p-3 font-semibold">{{ $t("Monthly demand") }}</th>
-                            <th class="p-3 font-semibold">{{ $t("Status") }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($presentation['keyword_inventory']['rows'] as $row)
-                            <tr class="block border-b border-slate-100 py-2 align-top sm:table-row sm:py-0">
-                                <th class="block px-1 py-1 font-medium text-slate-950 sm:table-cell sm:p-3">{{ $row['keyword'] }}<span class="block text-sm font-normal text-slate-600">{{ $t($row['kind']) }}</span></th>
-                                <td class="block px-1 py-1 text-slate-800 sm:table-cell sm:p-3">{{ $row['meaning'] !== '' ? $row['meaning'] : $t('Relevant to your category and area.') }}</td>
-                                <td class="block px-1 py-1 text-slate-800 sm:table-cell sm:p-3">
-                                    <span class="text-sm text-slate-600 sm:hidden">{{ $t("Monthly demand") }}: </span>
-                                    @if ($row['local_volume'] !== null)<span class="sm:block">{{ number_format($row['local_volume']) }} {{ $t("in your city") }}</span>@endif
-                                    @if ($row['national_volume'] !== null)<span class="sm:block">{{ number_format($row['national_volume']) }} {{ $t("nationally") }}</span>@endif
-                                    @if ($row['demand_note'])<span class="text-slate-600">{{ $t($row['demand_note']) }}</span>@endif
-                                </td>
-                                <td class="block px-1 py-1 text-slate-800 sm:table-cell sm:p-3">
-                                    {{ $t($row['status']) }}
-                                    @if ($row['measured'])
-                                        <span class="block text-sm text-slate-600">{{ $t("Measured") }}: {{ $t("found at") }} {{ $row['measured']['found'] }}/{{ $row['measured']['valid'] }} · {{ $t("best position") }} {{ $row['measured']['best'] ?? '—' }}</span>
-                                    @endif
-                                </td>
-                            </tr>
+            <p class="mt-2 text-base text-slate-700">{{ $t("The searches that matter most for this business, based on what it actually offers and where customers are. Demand is shown only where a provider measured it. “Search demand not available” means unknown, not zero.") }}</p>
+
+            @if (($keywordHighlights['acquisition'] ?? []) !== [])
+                <div class="mt-5 grid gap-3 md:grid-cols-2">
+                    @foreach ($keywordHighlights['acquisition'] as $keyword)
+                        <div class="rounded-xl border border-slate-200 p-4">
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <span class="font-semibold text-slate-950">{{ $keyword['keyword'] }}</span>
+                                @if ($keyword['intent'] !== '' && $keyword['intent'] !== 'unknown')
+                                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ ucfirst($keyword['intent']) }}</span>
+                                @endif
+                            </div>
+                            <p class="mt-2 text-base leading-6 text-slate-700">{{ $keyword['meaning'] }}</p>
+                            <div class="mt-3 flex flex-wrap gap-2 text-sm">
+                                @if ($keyword['local_volume'] !== null)
+                                    <span class="rounded-full bg-emerald-50 px-2.5 py-1 font-medium text-emerald-800">{{ number_format($keyword['local_volume']) }} {{ $t("in your city") }}</span>
+                                @endif
+                                @if ($keyword['national_volume'] !== null)
+                                    <span class="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700">{{ number_format($keyword['national_volume']) }} {{ $t("nationally") }}</span>
+                                @endif
+                                @if ($keyword['local_volume'] === null && $keyword['national_volume'] === null)
+                                    <span class="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{{ $t("Demand not available") }}</span>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            @if (($keywordHighlights['candidate_services'] ?? []) !== [])
+                <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                    <h3 class="text-base font-semibold text-amber-900">{{ $t("Offerings and venue types worth checking") }}</h3>
+                    <p class="mt-1 text-sm text-amber-800">{{ $t("These are not confirmed offerings. I only act on them if the business confirms them.") }}</p>
+                    <div class="mt-3 space-y-2">
+                        @foreach ($keywordHighlights['candidate_services'] as $keyword)
+                            <div class="rounded-lg bg-white p-3">
+                                <span class="font-semibold text-slate-900">{{ $keyword['keyword'] }}</span>
+                                <p class="mt-1 text-sm leading-6 text-slate-700">{{ $keyword['meaning'] }}</p>
+                            </div>
                         @endforeach
-                    </tbody>
-                </table>
-            </div>
-            @if ($presentation['keyword_inventory']['note'])
-                <p class="mt-3 text-sm text-slate-600">{{ $presentation['keyword_inventory']['note'] }}</p>
+                    </div>
+                </div>
             @endif
-            @if ($presentation['keyword_inventory']['selection_note'])
-                <p class="mt-3 text-sm text-slate-600">{{ $presentation['keyword_inventory']['selection_note'] }}</p>
-            @endif
-            @if ($presentation['keyword_inventory']['scanned'] !== [])
-                <p class="mt-3 text-sm text-slate-600">{{ $t("Exact searches measured on Google Maps") }}: {{ collect($presentation['keyword_inventory']['scanned'])->pluck('keyword')->implode(' · ') }}.</p>
+
+            @if ($presentation['keyword_inventory']['rows'] !== [])
+                <details class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <summary class="cursor-pointer font-semibold text-slate-900">{{ $t("Full keyword research") }}<span class="ml-2 text-sm font-normal text-slate-600">{{ count($presentation['keyword_inventory']['rows']) }} {{ $t("searches") }}</span></summary>
+                    <div class="mt-4 overflow-x-auto rounded-lg bg-white">
+                        <table class="min-w-full text-left text-base">
+                            <thead class="hidden sm:table-header-group">
+                                <tr class="border-b border-slate-200 text-sm text-slate-600">
+                                    <th class="p-3 font-semibold">{{ $t("Search") }}</th>
+                                    <th class="p-3 font-semibold">{{ $t("What the customer wants") }}</th>
+                                    <th class="p-3 font-semibold">{{ $t("Monthly demand") }}</th>
+                                    <th class="p-3 font-semibold">{{ $t("Status") }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($presentation['keyword_inventory']['rows'] as $row)
+                                    <tr class="block border-b border-slate-100 py-2 align-top sm:table-row sm:py-0">
+                                        <th class="block px-1 py-1 font-medium text-slate-950 sm:table-cell sm:p-3">{{ $row['keyword'] }}<span class="block text-sm font-normal text-slate-600">{{ $t($row['kind']) }}</span></th>
+                                        <td class="block px-1 py-1 text-slate-800 sm:table-cell sm:p-3">{{ $row['meaning'] !== '' ? $row['meaning'] : $t('Relevant to your category and area.') }}</td>
+                                        <td class="block px-1 py-1 text-slate-800 sm:table-cell sm:p-3">
+                                            <span class="text-sm text-slate-600 sm:hidden">{{ $t("Monthly demand") }}: </span>
+                                            @if ($row['local_volume'] !== null)<span class="sm:block">{{ number_format($row['local_volume']) }} {{ $t("in your city") }}</span>@endif
+                                            @if ($row['national_volume'] !== null)<span class="sm:block">{{ number_format($row['national_volume']) }} {{ $t("nationally") }}</span>@endif
+                                            @if ($row['demand_note'])<span class="text-slate-600">{{ $t($row['demand_note']) }}</span>@endif
+                                        </td>
+                                        <td class="block px-1 py-1 text-slate-800 sm:table-cell sm:p-3">
+                                            {{ $t($row['status']) }}
+                                            @if ($row['measured'])
+                                                <span class="block text-sm text-slate-600">{{ $t("Measured") }}: {{ $t("found at") }} {{ $row['measured']['found'] }}/{{ $row['measured']['valid'] }} · {{ $t("best position") }} {{ $row['measured']['best'] ?? '—' }}</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    @if ($presentation['keyword_inventory']['note'])
+                        <p class="mt-3 text-sm text-slate-600">{{ $presentation['keyword_inventory']['note'] }}</p>
+                    @endif
+                    @if ($presentation['keyword_inventory']['selection_note'])
+                        <p class="mt-3 text-sm text-slate-600">{{ $presentation['keyword_inventory']['selection_note'] }}</p>
+                    @endif
+                    @if ($presentation['keyword_inventory']['scanned'] !== [])
+                        <p class="mt-3 text-sm text-slate-600">{{ $t("Exact searches measured on Google Maps") }}: {{ collect($presentation['keyword_inventory']['scanned'])->pluck('keyword')->implode(' · ') }}.</p>
+                    @endif
+                </details>
             @endif
         </section>
     @endif
@@ -384,24 +431,6 @@
                         @if (filled($topic['why_it_matters'] ?? null))
                             <p class="mt-1 text-base leading-6 text-slate-700">{{ $t($topic['why_it_matters']) }}</p>
                         @endif
-                    </div>
-                @endforeach
-            </div>
-        </section>
-    @endif
-
-    @if ($candidateServices->isNotEmpty())
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="candidate-services-heading" data-section="candidate-services">
-            <h2 id="candidate-services-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($check) !!}{{ $t("Offerings and venue types to confirm") }}</h2>
-            <p class="mt-2 text-base text-slate-700">{{ $t("Possible services that may be relevant but are not yet verified for this business.") }}</p>
-            <div class="mt-5 space-y-3">
-                @foreach ($candidateServices as $service)
-                    <div class="rounded-xl border border-slate-200 p-4">
-                        <span class="font-semibold text-slate-900">{{ $service['keyword'] }}</span>
-                        @if (filled($service['why_it_matters'] ?? null))
-                            <p class="mt-1 text-base leading-6 text-slate-700">{{ $t($service['why_it_matters']) }}</p>
-                        @endif
-                        <p class="mt-1 text-sm font-medium text-amber-700">{{ $t("Needs owner confirmation before use.") }}</p>
                     </div>
                 @endforeach
             </div>

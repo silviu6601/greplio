@@ -25,6 +25,7 @@ class KeywordIntelligenceServiceTest extends TestCase
 
         config()->set('services.prospect_intelligence.keyword_cache_enabled', false);
         config()->set('services.prospect_intelligence.keyword_local_candidates', false);
+        config()->set('services.prospect_intelligence.keyword_related_enabled', false);
     }
 
     public function test_portfolio_seeds_include_verified_additional_categories_and_category_in_locality(): void
@@ -535,6 +536,60 @@ class KeywordIntelligenceServiceTest extends TestCase
         $this->assertSame($first, $second);
 
         Cache::flush();
+    }
+
+    public function test_city_and_state_variants_collapse_into_one_acquisition_keyword(): void
+    {
+        $provider = [
+            ['keyword' => 'plumber chicago', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 2900]],
+            ['keyword' => 'plumber in chicago', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 2900]],
+            ['keyword' => 'plumber in chicago il', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 2900]],
+            ['keyword' => 'plumber near me', 'search_intent_info' => ['main_intent' => 'commercial'], 'keyword_info' => ['search_volume' => 5400]],
+            ['keyword' => 'emergency plumber chicago', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 480]],
+        ];
+
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['category', 'address']),
+            $this->record('k2', 'acquisition', 'relevant', ['category', 'address']),
+            $this->record('k3', 'acquisition', 'relevant', ['category', 'address']),
+            $this->record('k4', 'acquisition', 'relevant', ['category', 'address']),
+            $this->record('k5', 'acquisition', 'relevant', ['category', 'address']),
+        ], [
+            'business_name' => 'Downtown Plumbing',
+            'category' => 'Plumber',
+            'services' => [],
+        ]);
+
+        $this->assertSame(
+            ['plumber near me', 'plumber chicago', 'emergency plumber chicago'],
+            collect($result['acquisition_keywords'])->pluck('keyword')->all(),
+        );
+        $this->assertSame(
+            'duplicate_wording',
+            collect($result['rejected_candidates'])->firstWhere('keyword', 'plumber in chicago')['reason'],
+        );
+    }
+
+    public function test_service_keyword_intelligence_links_keywords_to_confirmed_offerings(): void
+    {
+        $provider = [
+            ['keyword' => 'dental implants', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 100]],
+            ['keyword' => 'teeth whitening cost', 'search_intent_info' => ['main_intent' => 'informational'], 'keyword_info' => ['search_volume' => 50]],
+        ];
+
+        $result = $this->runPortfolio($provider, [], [
+            $this->record('k1', 'acquisition', 'relevant', ['service:dental-implants']),
+            $this->record('k2', 'informational', 'relevant', ['service:teeth-whitening']),
+        ], [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [['name' => 'Dental implants'], ['name' => 'Teeth whitening']],
+        ]);
+
+        $links = data_get($result, 'service_keyword_intelligence.by_keyword');
+        $this->assertSame('dental-implants', $links['dental implants']['service_key'] ?? null);
+        $this->assertSame('confirmed_offering', $links['dental implants']['relation'] ?? null);
+        $this->assertSame('teeth-whitening', $links['teeth whitening cost']['service_key'] ?? null);
     }
 
     /**

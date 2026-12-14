@@ -28,6 +28,8 @@ class QueryTaxonomy
 
     private const FILLER_PATTERN = '/\b(in|din|la|de|the|a|an|cu|si|and|of|for|from|pe|best|top|cel mai bun|cea mai buna|bun|buna|cheap|ieftin|ieftine|open|now|deschis|non stop)\b/u';
 
+    private const ADMIN_AREA_PATTERN = '/\b(il|illinois|area|metro|county|state|district|region|city|zone|zona|judet|judetul|orase?|counties)\b/u';
+
     private const STREET_WORDS = '/\b(bulevardul|bd|blvd|strada|str|calea|soseaua|aleea|piata|street|st|avenue|ave|road|rd|boulevard|drive|bloc|sector|suite|unit)\b/u';
 
     /**
@@ -93,7 +95,7 @@ class QueryTaxonomy
     {
         $text = $this->normalize($query);
         $proximity = preg_match(self::PROXIMITY_PATTERN, $text) === 1;
-        $rest = (string) preg_replace([self::PROXIMITY_PATTERN, self::FILLER_PATTERN], ' ', $text);
+        $rest = (string) preg_replace([self::PROXIMITY_PATTERN, self::FILLER_PATTERN, self::ADMIN_AREA_PATTERN], ' ', $text);
         $residual = array_diff(
             preg_split('/\s+/', $rest, -1, PREG_SPLIT_NO_EMPTY) ?: [],
             $this->categoryWords($business),

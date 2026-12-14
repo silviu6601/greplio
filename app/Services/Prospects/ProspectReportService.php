@@ -279,6 +279,7 @@ class ProspectReportService
                     'report-demand:'.$report->uuid,
                     $this->internalValidation,
                     $discovery['intelligence']['candidates'] ?? [],
+                    $comprehensive,
                 )
                 : $this->unavailableSearchDemand('Keyword demand research is not enabled for public reports.');
             $visibility = $this->addGeographicVisibility(
@@ -1906,6 +1907,7 @@ class ProspectReportService
         string $reference,
         bool $internalValidation = false,
         array $aiGeneratedQueries = [],
+        array $comprehensive = [],
     ): array {
         $estimate = (float) config('services.prospect_intelligence.estimated_keywords_cost_usd', 0.05)
             + (float) config('services.prospect_intelligence.estimated_ads_volume_cost_usd', 0.09);
@@ -1919,8 +1921,14 @@ class ProspectReportService
         $portfolio = null;
 
         try {
+            $researchBusiness = $business;
+
+            if (filled($comprehensive['service_inventory'] ?? null)) {
+                $researchBusiness['service_inventory'] = $comprehensive['service_inventory'];
+            }
+
             return $portfolio = $this->keywordIntelligence->buildPortfolio(
-                $business,
+                $researchBusiness,
                 $locality,
                 $country,
                 $language,

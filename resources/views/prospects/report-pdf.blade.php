@@ -69,6 +69,7 @@
         ])->filter()->count();
         $hours = $presentation['opening_hours'];
         $trackingKeywords = $presentation['tracking_keywords'];
+        $keywordHighlights = $presentation['keyword_highlights'];
         $identity = $presentation['identity_verification'];
         $profileFindings = $presentation['profile_findings'];
         $reviewsActivity = $presentation['reviews_activity'];
@@ -234,15 +235,32 @@
     </div>
 
     @php
-        $acquisitionKeywords = collect(data_get($report->search_demand, 'acquisition_keywords', data_get($report->search_demand, 'keywords', [])));
         $informationalTopics = collect(data_get($report->search_demand, 'informational_topics', []));
-        $candidateServices = collect(data_get($report->search_demand, 'candidate_services', []));
     @endphp
 
     @if ($presentation['keyword_inventory']['rows'] !== [])
         <div class="section" data-section="search-demand">
             <h2>{{ $t("How customers find your business") }}</h2>
             <p class="muted">{{ $t("These are the searches I researched for your category and area. Search terms stay in the language customers use; I explain each one in English. Demand is shown only where a provider measured it. “Search demand not available” means unknown, not zero.") }}</p>
+            @if (($keywordHighlights['acquisition'] ?? []) !== [])
+                <h3>{{ $t("Key customer searches") }}</h3>
+                @foreach ($keywordHighlights['acquisition'] as $keyword)
+                    <p><strong>{{ $keyword['keyword'] }}</strong>
+                        @if ($keyword['local_volume'] !== null) · {{ number_format($keyword['local_volume']) }} {{ $t("in your city") }}@endif
+                        @if ($keyword['national_volume'] !== null) · {{ number_format($keyword['national_volume']) }} {{ $t("nationally") }}@endif
+                    </p>
+                    <p class="muted">{{ $keyword['meaning'] }}</p>
+                @endforeach
+            @endif
+            @if (($keywordHighlights['candidate_services'] ?? []) !== [])
+                <h3>{{ $t("Offerings and venue types worth checking") }}</h3>
+                <p class="muted">{{ $t("These are not confirmed offerings. I only act on them if the business confirms them.") }}</p>
+                @foreach ($keywordHighlights['candidate_services'] as $keyword)
+                    <p><strong>{{ $keyword['keyword'] }}</strong></p>
+                    <p class="muted">{{ $keyword['meaning'] }}</p>
+                @endforeach
+            @endif
+            <h3>{{ $t("Full keyword research") }}</h3>
             <table>
                 <thead><tr><th>{{ $t("Search") }}</th><th>{{ $t("What the customer wants") }}</th><th>{{ $t("Monthly demand") }}</th><th>{{ $t("Status") }}</th></tr></thead>
                 <tbody>
@@ -293,19 +311,6 @@
                 @if (filled($topic['why_it_matters'] ?? null))
                     <p class="muted">{{ $t($topic['why_it_matters']) }}</p>
                 @endif
-            @endforeach
-        </div>
-    @endif
-
-    @if ($candidateServices->isNotEmpty())
-        <div class="section" data-section="candidate-services">
-            <h2>{{ $t("Offerings and venue types to confirm") }}</h2>
-            @foreach ($candidateServices as $service)
-                <p><strong>{{ $service['keyword'] }}</strong></p>
-                @if (filled($service['why_it_matters'] ?? null))
-                    <p class="muted">{{ $t($service['why_it_matters']) }}</p>
-                @endif
-                <p class="muted">{{ $t("Needs owner confirmation before use.") }}</p>
             @endforeach
         </div>
     @endif

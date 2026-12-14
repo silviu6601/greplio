@@ -151,6 +151,7 @@ TXT;
         }
 
         $portfolios = $this->taxonomy->reassess($this->portfolios($assessed['candidates']), $business, $locality);
+        $portfolios = $this->filterCandidateServices($portfolios, $business);
         $withDemand = fn (array $rows): array => array_map(function (array $row) use ($stored): array {
             $known = $stored[$this->canonicalKeyword((string) $row['keyword'])] ?? [];
             $row['search_volume_local'] = $known['search_volume_local'] ?? null;
@@ -160,6 +161,14 @@ TXT;
             return $row;
         }, $rows);
         $acquisition = $this->prioritize($withDemand($portfolios['acquisition_keywords']));
+        [$acquisition, $duplicateRows] = $this->collapseAcquisition($acquisition, $business, $locality);
+        $portfolios['acquisition_keywords'] = $acquisition;
+
+        if ($duplicateRows !== []) {
+            $portfolios['rejected_candidates'] = [...(array) ($portfolios['rejected_candidates'] ?? []), ...$duplicateRows];
+        }
+
+        $portfolios['service_keyword_intelligence'] = $this->serviceKeywordIntelligence($portfolios, $business);
 
         return [
             ...$demand,
@@ -193,7 +202,7 @@ TXT;
         $this->research['local_candidates'] = array_column($local, 'query');
 
         $candidates = $this->mergeCandidates(
-            [...($providerFailed ? [] : $provider), ...$this->suggestionCandidates($business, $locality, $country, $language)],
+            [...($providerFailed ? [] : $provider), ...$this->suggestionCandidates($business, $locality, $country, $language), ...$this->relatedCandidates($business, $locality, $country, $language)],
             [...$this->normalizeGeneratedQueries($aiGeneratedQueries), ...$this->normalizeGeneratedQueries($local)],
         );
 
@@ -208,6 +217,7 @@ TXT;
 
         $assessed = $this->classify($candidates, $business, $locality, $country, $language);
         $portfolios = $this->taxonomy->reassess($this->portfolios($assessed['candidates']), $business, $locality);
+        $portfolios = $this->filterCandidateServices($portfolios, $business);
         // One volume request covers acquisition and brand terms alike.
         $measured = collect($this->attachLocalDemand(
             [...$portfolios['acquisition_keywords'], ...$portfolios['own_brand_keywords']],
@@ -219,6 +229,14 @@ TXT;
             $measured->take(count($portfolios['acquisition_keywords']))->values()->all(),
         );
         $portfolios['own_brand_keywords'] = $measured->slice(count($portfolios['acquisition_keywords']))->values()->all();
+        [$acquisition, $duplicateRows] = $this->collapseAcquisition($acquisition, $business, $locality);
+        $portfolios['acquisition_keywords'] = $acquisition;
+
+        if ($duplicateRows !== []) {
+            $portfolios['rejected_candidates'] = [...(array) ($portfolios['rejected_candidates'] ?? []), ...$duplicateRows];
+        }
+
+        $portfolios['service_keyword_intelligence'] = $this->serviceKeywordIntelligence($portfolios, $business);
         $hasIncomplete = collect($assessed['candidates'])
             ->contains(fn (array $candidate): bool => ($candidate['assessment_complete'] ?? false) !== true);
 
@@ -234,6 +252,7 @@ TXT;
             'own_brand_keywords' => $portfolios['own_brand_keywords'],
             'competitor_brand_keywords' => $portfolios['competitor_brand_keywords'],
             'rejected_candidates' => $portfolios['rejected_candidates'],
+            'service_keyword_intelligence' => $portfolios['service_keyword_intelligence'],
             'geo_tracking_candidates' => $this->selectGeoTracking($acquisition, $business, $locality),
             'intelligence' => $assessed['intelligence'],
             'research' => [...$this->research, 'observed_at' => now()->toIso8601String()],
@@ -370,6 +389,52 @@ TXT;
         }
 
         return $candidates;
+    }
+
+    /**
+     * "Searches related to" keywords for the top local seed. These are real
+     * Google SERP-related searches, still country-scoped Labs data, and are
+     * merged as provider evidence without overriding AI-generated discovery.
+     *
+     * @param  array<string, mixed>  $business
+     * @return array<int, array<string, mixed>>
+     */
+    private function relatedCandidates(array $business, string $locality, string $country, string $language): array
+    {
+        $city = $this->cityName($locality);
+        $terms = $this->localTerms($business, $language);
+        $seed = $terms === [] ? null : ($terms[0].($city !== '' ? ' '.Str::ascii($city) : ''));
+
+        if ($seed === null || ! (bool) config('services.prospect_intelligence.keyword_related_enabled', true)) {
+            return [];
+        }
+
+        try {
+            $response = $this->once('related_keywords', [$seed, $country, $language, 40], fn (): array => $this->client->relatedKeywordsLive($seed, $country, $language, 1, 40));
+        } catch (Throwable $exception) {
+            $this->recordRequest('dataforseo_labs/google/related_keywords', ['keyword' => $seed, 'error' => mb_substr($exception->getMessage(), 0, 160)], 0, null);
+
+            return [];
+        }
+
+        $items = $this->flattenProviderItems($response['items'] ?? []);
+        $normalized = collect($items)
+            ->map(fn (array $item): array => [
+                'keyword' => trim((string) data_get($item, 'keyword_data.keyword', $item['keyword'] ?? '')),
+                'intent' => (string) data_get($item, 'keyword_data.search_intent_info.main_intent', data_get($item, 'search_intent_info.main_intent', 'unknown')),
+                'is_another_language' => (bool) data_get($item, 'keyword_data.keyword_properties.is_another_language', data_get($item, 'keyword_properties.is_another_language', false)),
+                'detected_language' => (string) data_get($item, 'keyword_data.keyword_properties.detected_language', data_get($item, 'keyword_properties.detected_language', '')),
+                'search_volume_national' => is_numeric(data_get($item, 'keyword_data.keyword_info.search_volume', data_get($item, 'keyword_info.search_volume')))
+                    ? (int) data_get($item, 'keyword_data.keyword_info.search_volume', data_get($item, 'keyword_info.search_volume'))
+                    : null,
+                'provenance' => 'provider',
+                'discovery_evidence' => [],
+            ])
+            ->filter(fn (array $candidate): bool => $candidate['keyword'] !== '')
+            ->all();
+        $this->recordRequest('dataforseo_labs/google/related_keywords', ['keyword' => $seed, 'country' => $country, 'language' => $language, 'depth' => 1, 'limit' => 40], count($normalized), $response['cost_usd'] ?? null);
+
+        return array_values($this->withoutCityNoise($normalized, $business, $locality, [$seed]));
     }
 
     /**
@@ -821,7 +886,7 @@ TXT;
 
     private function looksLikeEmployment(string $keyword): bool
     {
-        return preg_match('/\b(job|jobs|career|careers|hiring|vacancy|vacancies|recruit(ing|ment)?|employment|apply now|openings)\b/i', $keyword) === 1;
+        return preg_match('/\b(job|jobs|career|careers|hiring|vacancy|vacancies|recruit(ing|ment)?|employment|apply now|openings|salary|salaries|wage|wages|pay rate)\b/i', $keyword) === 1;
     }
 
     private function looksLikeCommunity(string $keyword): bool
@@ -1103,6 +1168,83 @@ TXT;
     }
 
     /**
+     * Candidate offerings stay hypotheses. A candidate is presented only when
+     * it names a plausible offering that is not merely a generic venue-type
+     * modifier or a different business model, unless the business evidence
+     * already contains that candidate.
+     *
+     * @param  array<string, mixed>  $portfolios
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function filterCandidateServices(array $portfolios, array $business): array
+    {
+        $kept = [];
+        $rejected = [];
+
+        foreach ((array) ($portfolios['candidate_services'] ?? []) as $candidate) {
+            $keyword = trim((string) ($candidate['keyword'] ?? ''));
+
+            $reason = $this->candidateRejectionReason($candidate, $keyword, $business);
+
+            if ($reason !== null) {
+                $rejected[] = [
+                    'keyword' => $keyword,
+                    'classification' => 'candidate_service',
+                    'relevance' => 'candidate',
+                    'reason' => $reason,
+                ];
+
+                continue;
+            }
+
+            $kept[] = $candidate;
+        }
+
+        $portfolios['candidate_services'] = $kept;
+        $portfolios['rejected_candidates'] = [...(array) ($portfolios['rejected_candidates'] ?? []), ...$rejected];
+
+        return $portfolios;
+    }
+
+    /**
+     * @param  array<string, mixed>  $candidate
+     * @param  array<string, mixed>  $business
+     */
+    private function candidateRejectionReason(array $candidate, string $keyword, array $business): ?string
+    {
+        if ($keyword === '') {
+            return 'empty_keyword';
+        }
+
+        if (($candidate['intent'] ?? '') === 'informational') {
+            return 'informational_topic';
+        }
+
+        if ($this->looksLikeEmployment($keyword)) {
+            return 'employment';
+        }
+
+        return $this->rejectCandidateService($keyword, $business) ? 'generic_keyword_candidate' : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     */
+    private function rejectCandidateService(string $keyword, array $business): bool
+    {
+        if ($this->matchingOffering($keyword, $this->serviceTerms($business)) !== null) {
+            return false;
+        }
+
+        if ($this->taxonomy->namesAVenueType($keyword)) {
+            return true;
+        }
+
+        return preg_match('/\b(mobil|mobile|rental|inchirier|party|petrecere|nunta|wedding|catering|event|eveniment|food truck|camion)\b/u', mb_strtolower(trim(Str::ascii($keyword)))) === 1;
+    }
+
+    /**
      * @param  array<string, mixed>  $candidate
      * @return array<string, mixed>
      */
@@ -1141,7 +1283,7 @@ TXT;
                 $keywords = collect($accepted)->pluck('keyword')->all();
                 $response = $this->once('search_volume', [$keywords, $locality, $country, $language], fn (): array => $this->client->keywordSearchVolumeLive(
                     $keywords,
-                    $locality,
+                    $this->cityName($locality),
                     $country,
                     $language,
                 ));
@@ -1170,6 +1312,201 @@ TXT;
                 return $candidate;
             })
             ->all();
+    }
+
+    /**
+     * Overlapping city or state variants describe the same customer need and
+     * must not inflate the portfolio or tracking selection. The first accepted
+     * candidate keeps its measured demand; every later same-intent variant is
+     * recorded as duplicate wording instead of a separate opportunity.
+     *
+     * @param  array<int, array<string, mixed>>  $acquisition
+     * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>}
+     */
+    private function collapseAcquisition(array $acquisition, array $business, string $locality): array
+    {
+        $seen = [];
+        $kept = [];
+        $duplicates = [];
+
+        foreach ($acquisition as $candidate) {
+            $key = $this->intentKey((string) ($candidate['keyword'] ?? ''), $business, $locality);
+
+            if ($key === '' || ! isset($seen[$key])) {
+                $kept[] = $candidate;
+                $seen[$key] = true;
+
+                continue;
+            }
+
+            $duplicates[] = [
+                'keyword' => (string) ($candidate['keyword'] ?? ''),
+                'classification' => 'acquisition',
+                'relevance' => 'relevant',
+                'reason' => 'duplicate_wording',
+            ];
+        }
+
+        return [$kept, $duplicates];
+    }
+
+    /**
+     * A stable customer-intent key independent of word order and local
+     * administrative wording. Category words, place words and generic
+     * qualifiers are removed before folding plurals, so "plumber chicago",
+     * "plumber in chicago il" and "chicago area plumber" share one key while
+     * "emergency plumber chicago" and "plumber near me" stay distinct.
+     *
+     * @param  array<string, mixed>  $business
+     */
+    private function intentKey(string $keyword, array $business, string $locality): string
+    {
+        if (trim($keyword) === '') {
+            return '';
+        }
+
+        $scope = $this->taxonomy->scope($keyword, $business, $locality);
+        $text = mb_strtolower(trim(Str::ascii($keyword)));
+        $text = (string) preg_replace('/[^a-z0-9]+/', ' ', $text);
+        $words = array_values(array_filter(preg_split('/\s+/', $text) ?: [], fn (string $word): bool => $word !== ''));
+        $remove = collect([
+            ...$this->taxonomy->categoryWords($business),
+            ...$this->taxonomy->placeWords($business, $locality),
+        ])
+            ->map(fn (string $word): string => $this->singularToken(mb_strtolower(trim(Str::ascii($word)))))
+            ->filter()
+            ->all();
+        $stop = [
+            'in', 'the', 'a', 'an', 'for', 'near', 'me', 'best', 'top', 'local', 'area', 'metro',
+            'county', 'state', 'district', 'region', 'city', 'il', 'illinois', 'service', 'services',
+            'company', 'companies', 'firm', 'firms', 'provider', 'providers', 'agency', 'agencies',
+        ];
+        $tokens = [];
+
+        foreach ($words as $word) {
+            if (in_array($word, $stop, true)) {
+                continue;
+            }
+
+            $word = $this->singularToken($word);
+
+            if (mb_strlen($word) < 2 || in_array($word, $stop, true) || in_array($word, $remove, true)) {
+                continue;
+            }
+
+            $tokens[] = $word;
+        }
+
+        sort($tokens);
+
+        return $scope.':'.implode(' ', $tokens);
+    }
+
+    /**
+     * Reusable service-keyword intelligence for Packages 03B, 03C and 06. Each
+     * keyword is linked to a confirmed offering where one is established; other
+     * keywords stay labelled as category, informational or candidate rather
+     * than being promoted into a service the business may not offer.
+     *
+     * @param  array<string, mixed>  $portfolios
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function serviceKeywordIntelligence(array $portfolios, array $business): array
+    {
+        $services = $this->serviceTerms($business);
+        $byService = [];
+        $byKeyword = [];
+
+        foreach (['acquisition_keywords', 'informational_topics', 'candidate_services'] as $group) {
+            foreach ((array) ($portfolios[$group] ?? []) as $row) {
+                $keyword = trim((string) ($row['keyword'] ?? ''));
+
+                if ($keyword === '') {
+                    continue;
+                }
+
+                $relation = match ($group) {
+                    'informational_topics' => 'informational',
+                    'candidate_services' => 'candidate_offering',
+                    default => 'category',
+                };
+                $offering = $this->matchingOffering($keyword, $services);
+
+                if ($offering !== null) {
+                    $relation = $group === 'candidate_services' ? 'candidate_offering' : 'confirmed_offering';
+                } elseif ($group === 'candidate_services') {
+                    $offering = $this->candidateOfferingName($keyword, $business, $services);
+                }
+
+                $serviceKey = $offering === null ? null : $this->factSlug($offering);
+                $entry = [
+                    'keyword' => $keyword,
+                    'classification' => (string) ($row['classification'] ?? $group),
+                    'relation' => $relation,
+                    'offering' => $offering,
+                    'service_key' => $serviceKey,
+                ];
+                $byKeyword[$keyword] = $entry;
+
+                if ($serviceKey !== null) {
+                    $byService[$serviceKey] ??= ['offering' => $offering, 'keywords' => []];
+                    $byService[$serviceKey]['keywords'][] = $keyword;
+                }
+            }
+        }
+
+        return [
+            'by_service' => array_values($byService),
+            'by_keyword' => $byKeyword,
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $services
+     */
+    private function matchingOffering(string $keyword, array $services): ?string
+    {
+        $keywordText = mb_strtolower(trim(Str::ascii($keyword)));
+
+        foreach ($services as $service) {
+            $serviceText = mb_strtolower(trim(Str::ascii($service)));
+
+            if ($serviceText === '' || mb_strlen($serviceText) < 4) {
+                continue;
+            }
+
+            if (str_contains($keywordText, $serviceText) || str_contains($serviceText, $keywordText)) {
+                return $service;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A candidate-service name is the residual customer need after removing
+     * category and place words. It stays an unverified candidate.
+     *
+     * @param  array<string, mixed>  $business
+     * @param  array<int, string>  $services
+     */
+    private function candidateOfferingName(string $keyword, array $business, array $services): ?string
+    {
+        $words = preg_split('/\s+/', (string) preg_replace('/[^a-z0-9]+/', ' ', mb_strtolower(trim(Str::ascii($keyword))))) ?: [];
+        $remove = collect([...$this->taxonomy->categoryWords($business), ...$this->taxonomy->placeWords($business)])
+            ->map(fn (string $word): string => mb_strtolower(trim(Str::ascii($word))))
+            ->filter()
+            ->all();
+        $tokens = array_values(array_filter($words, fn (string $word): bool => ! in_array($word, $remove, true) && mb_strlen($word) >= 3));
+
+        if ($tokens === []) {
+            return null;
+        }
+
+        $candidate = trim(implode(' ', $tokens));
+
+        return $this->matchingOffering($candidate, $services) ?? $candidate;
     }
 
     /**
@@ -1363,12 +1700,33 @@ TXT;
      */
     private function serviceTerms(array $business): array
     {
-        return collect((array) ($business['services'] ?? $business['service_items'] ?? []))
+        $items = collect((array) ($business['services'] ?? $business['service_items'] ?? []))
             ->map(fn ($item): string => is_array($item)
                 ? trim((string) ($item['name'] ?? $item['title'] ?? $item['displayName'] ?? ''))
                 : trim((string) $item))
+            ->filter(fn (string $term): bool => $term !== '');
+
+        $inventory = (array) ($business['service_inventory'] ?? []);
+
+        foreach (['confirmed_offerings', 'candidate_offerings', 'services'] as $key) {
+            foreach ((array) ($inventory[$key] ?? []) as $service) {
+                if (! is_array($service)) {
+                    continue;
+                }
+
+                $name = trim((string) ($service['name'] ?? $service['title'] ?? $service['id'] ?? ''));
+
+                if ($name !== '') {
+                    $items->push($name);
+                }
+            }
+        }
+
+        return $items
+            ->map(fn (string $term): string => trim($term))
             ->filter(fn (string $term): bool => $term !== '')
-            ->take(8)
+            ->unique(fn (string $term): string => mb_strtolower($term))
+            ->take(20)
             ->values()
             ->all();
     }
@@ -1542,7 +1900,7 @@ TXT;
         }
 
         return 'prospect:keyword-portfolio:'.hash('sha256', json_encode([
-            'version' => 6,
+            'version' => 10,
             'rules' => self::RULES_VERSION,
             // Sampled activity changes between retrievals and never shapes research.
             'business' => array_diff_key($business, ['reviews_activity' => 1, 'post_activity' => 1]),

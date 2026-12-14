@@ -244,6 +244,7 @@ return [
         'keyword_ai_cost_limit_usd' => (float) env('PROSPECT_KEYWORD_AI_COST_LIMIT_USD', 0.02),
         'keyword_classification_total_cost_limit_usd' => (float) env('PROSPECT_KEYWORD_CLASSIFICATION_TOTAL_COST_LIMIT_USD', 0.05),
         'keyword_local_candidates' => (bool) env('PROSPECT_KEYWORD_LOCAL_CANDIDATES', true),
+        'keyword_related_enabled' => (bool) env('PROSPECT_KEYWORD_RELATED_ENABLED', true),
         'review_depth' => (int) env('PROSPECT_REVIEW_DEPTH', 50),
         'review_poll_attempts' => (int) env('PROSPECT_REVIEW_POLL_ATTEMPTS', 90),
         'review_theme_ai_cost_limit_usd' => (float) env('PROSPECT_REVIEW_THEME_AI_COST_LIMIT_USD', 0.05),

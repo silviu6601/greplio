@@ -362,6 +362,34 @@ class DataForSeoClient
     }
 
     /**
+     * Keywords Google shows under "searches related to" for a seed query.
+     * This is a country-scoped Labs dataset, not local Maps demand.
+     *
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
+     */
+    public function relatedKeywordsLive(
+        string $keyword,
+        string $countryName = 'United States',
+        string $languageCode = 'en',
+        int $depth = 1,
+        int $limit = 40,
+    ): array {
+        $locationCode = $this->resolveLabsLocationCode($countryName);
+
+        if ($locationCode === null) {
+            throw new ProfileOptimizationException('location_unresolved', 'A DataForSEO Labs country location could not be resolved.');
+        }
+
+        return $this->post('v3/dataforseo_labs/google/related_keywords/live', [[
+            'keyword' => mb_substr(trim($keyword), 0, 80),
+            'location_code' => $locationCode,
+            'language_code' => $languageCode,
+            'depth' => max(1, min(4, $depth)),
+            'limit' => max(1, min(100, $limit)),
+        ]]);
+    }
+
+    /**
      * City-level Google Ads keyword search volume. This is the only supported
      * local (city) demand measurement and must be labelled separately from the
      * country-level Labs dataset.
@@ -406,7 +434,7 @@ class DataForSeoClient
 
     public function resolveAdsLocationCode(string $cityName, string $countryName = 'United States'): ?int
     {
-        $normalizedCity = mb_strtolower(trim((string) Str::ascii($cityName)));
+        $normalizedCity = mb_strtolower(trim((string) Str::ascii(Str::before($cityName, ','))));
         $normalizedCountry = mb_strtolower(trim((string) Str::ascii($countryName)));
 
         if ($normalizedCity === '') {
@@ -426,7 +454,7 @@ class DataForSeoClient
 
                     return $type === 'city'
                         && $candidate !== ''
-                        && str_starts_with($candidate, $normalizedCity.',')
+                        && ($candidate === $normalizedCity || str_starts_with($candidate, $normalizedCity.','))
                         && ($normalizedCountry === '' || str_contains($candidate, $normalizedCountry));
                 })
                 ->sortBy(fn (array $location): int => mb_strlen((string) ($location['location_name'] ?? '')))
