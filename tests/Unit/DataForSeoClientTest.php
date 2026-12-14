@@ -67,4 +67,42 @@ class DataForSeoClientTest extends TestCase
         $this->assertSame([], $response['items']);
         $this->assertSame(0.0015, $response['cost_usd']);
     }
+
+    public function test_business_info_uses_a_resolved_business_location_name(): void
+    {
+        Http::fake([
+            '*/v3/business_data/google/locations' => Http::response([
+                'status_code' => 20000,
+                'status_message' => 'Ok.',
+                'tasks' => [[
+                    'status_code' => 20000,
+                    'result' => [
+                        ['location_code' => 200602, 'location_name' => 'Chicago, IL,United States'],
+                        ['location_code' => 1016367, 'location_name' => 'Chicago,Illinois,United States'],
+                    ],
+                ]],
+            ]),
+            '*/v3/business_data/google/my_business_info/live' => Http::response([
+                'status_code' => 20000,
+                'status_message' => 'Ok.',
+                'tasks' => [[
+                    'status_code' => 20000,
+                    'cost' => 0.0054,
+                    'result' => [[
+                        'keyword' => 'place_id:ChIJ',
+                        'location_code' => 1016367,
+                        'items' => [['title' => 'Demo Plumbing', 'place_id' => 'ChIJ']],
+                    ]],
+                ]],
+            ]),
+        ]);
+
+        $response = app(DataForSeoClient::class)->businessInfoByIdentityLive('Chicago, Illinois, United States', 'ChIJ', null, 'en');
+
+        $this->assertSame(200, $response['raw_status']);
+        $this->assertSame(0.0054, $response['cost_usd']);
+
+        Http::assertSent(fn (Request $request): bool => str_contains((string) $request->url(), 'my_business_info/live')
+            && str_contains((string) $request->body(), 'Chicago,Illinois,United States'));
+    }
 }

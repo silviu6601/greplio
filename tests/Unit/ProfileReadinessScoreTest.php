@@ -90,7 +90,7 @@ class ProfileReadinessScoreTest extends TestCase
             'description' => 'Family dentist in Chicago offering preventive care and fillings.',
         ]));
 
-        $this->assertSame(7, $result['methodology_version']);
+        $this->assertSame(8, $result['methodology_version']);
         $this->assertNull(collect($result['components'])->firstWhere('key', 'visibility'));
         $this->assertArrayNotHasKey('visibility_score', $result);
     }

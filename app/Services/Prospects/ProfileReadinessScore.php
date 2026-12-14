@@ -14,7 +14,7 @@ use App\Services\ProfileOptimization\DescriptionPreparationService;
  */
 class ProfileReadinessScore
 {
-    public const METHODOLOGY_VERSION = 7;
+    public const METHODOLOGY_VERSION = 8;
 
     /**
      * @return array<string, mixed>
@@ -30,7 +30,7 @@ class ProfileReadinessScore
             $this->component('offerings', 'Services and offerings', $this->offeringsScore($source, $nullMeansEmpty), 20, 'Specific services or products help customers understand what the business offers. Not scored when the listing does not expose them.'),
             $this->component('description', 'Description', $this->descriptionScore($source, $nullMeansEmpty), 12, 'A useful description explains the business and its value to prospective customers.'),
             $this->component('contact', $nullMeansEmpty ? 'Contact details' : 'Contact details customers can see', $this->contactScore($source, $nullMeansEmpty || filled(data_get($source, 'address'))), 12, 'Visible phone, website and accurate hours make it easy to get in touch.'),
-            $this->component('visuals', 'Photos', $this->visualScore($source), 12, 'Photos help customers know what to expect. Only the presence of photos is scored; their authenticity and quality are not assumed from a count, and posting activity is reported separately.'),
+            $this->component('visuals', 'Photos', $this->visualScore($source), 12, 'Photos help customers know what to expect. Presence and coverage are scored from the public count; photo authenticity and quality are not assumed from a count, and posting activity is reported separately.'),
             $this->component('reputation', 'Reviews and reputation', $this->reputationScore($report), 16, 'A healthy review presence builds trust with nearby customers.'),
         ];
 
@@ -72,7 +72,7 @@ class ProfileReadinessScore
             $basis = match ($component['key']) {
                 'visuals' => $component['score'] === null
                     ? 'Photo count was not available.'
-                    : 'Presence only: '.(int) $photos.' public photos '.((int) $photos > 0 ? 'scores 60 of 100' : 'scores 0').'. The score does not judge photo quality or quantity beyond presence.',
+                    : 'Coverage signal: '.(int) $photos.' public photos '.((int) $photos > 0 ? 'scores '.round((float) $component['score']).' of 100 for coverage, not photo quality.' : 'scores 0').'. Authenticity and quality are not judged from a count.',
                 'reputation' => $component['score'] === null
                     ? 'Rating and review count were not available.'
                     : 'Rating '.(is_numeric($rating) ? number_format((float) $rating, 1) : 'n/a').' of 5 counts for 60% and review count against the compared businesses’ median ('.(is_numeric($reviews) ? number_format((int) $reviews) : 'n/a').' vs '.(is_numeric($median) ? number_format((int) $median) : 'n/a').', capped at 100%) counts for 40%.',
@@ -319,7 +319,10 @@ class ProfileReadinessScore
 
         return match (true) {
             $count <= 0 => 0.0,
-            default => 60.0,
+            $count <= 5 => 40.0,
+            $count <= 15 => 65.0,
+            $count <= 50 => 85.0,
+            default => 100.0,
         };
     }
 

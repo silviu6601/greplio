@@ -138,6 +138,25 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   01 redesign or Package 03 work was performed. Package 02 remains awaiting
   independent acceptance.
 
+## Package 02B — Evidence Discovery and Actionable Profile Intelligence (2026-12-14)
+
+- Implementation record: `PACKAGE-02B-COMPLETE-PROFILE-EVIDENCE.md`.
+- Fixed `DataForSeoClient` Business Info location resolution so fresh
+  `my_business_info/live` calls send a valid business-data location name.
+  Demonstrated fresh evidence collection for Roto-Rooter and La Umbreluțe.
+- `ProfileReadinessScore` methodology advanced to v8: photo credit now
+  separates unknown, presence and coverage instead of scoring every positive
+  count as 60/100.
+- `ServiceDiscoveryService` further filters first-person marketing leads and
+  quote/article-title phrases from candidate services.
+- Fourteen frozen-evidence reports regenerated and independently evaluated by
+  `deepseek-v4-pro`: 90/100, zero critical failures. Full suite: 916 passed,
+  one known unrelated `MetricServiceTest` ARPU order-dependent failure that
+  passes in isolation.
+- No Google write, provider configuration change, budget-cap change or
+  Package 03 work was performed. Package 02 remains awaiting independent
+  acceptance.
+
 ## 2026-12-13 — Final audit validation and Feature 2 owner workflow
 
 Application `0ac9428d`; evidence `ad486b58` in `silviu6601/dentalpostify-evidence`,

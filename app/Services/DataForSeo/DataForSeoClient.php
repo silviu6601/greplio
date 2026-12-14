@@ -23,18 +23,9 @@ class DataForSeoClient
      */
     public function businessInfoLive(string $keyword, string $locationName, string $languageCode = 'en'): array
     {
-        $locationCode = $this->resolveLocationCode($locationName);
-
-        if ($locationCode === null) {
-            throw new ProfileOptimizationException(
-                'location_unresolved',
-                'A DataForSEO location code could not be resolved for the authorized address.',
-            );
-        }
-
         $payload = [[
             'keyword' => $keyword,
-            'location_code' => $locationCode,
+            'location_name' => $this->resolveBusinessLocationName($locationName) ?? $locationName,
             'language_code' => $languageCode,
         ]];
 
@@ -85,13 +76,9 @@ class DataForSeoClient
 
         $payload = [[
             'keyword' => filled($placeId) ? 'place_id:'.$placeId : 'cid:'.$cid,
+            'location_name' => $this->resolveBusinessLocationName($locationName) ?? $locationName,
             'language_code' => $languageCode,
         ]];
-        $locationCode = $this->resolveLocationCode($locationName);
-
-        if ($locationCode !== null) {
-            $payload[0]['location_code'] = $locationCode;
-        }
 
         return $this->post('v3/business_data/google/my_business_info/live', $payload);
     }
@@ -482,6 +469,39 @@ class DataForSeoClient
 
             return $matches->isEmpty() ? null : (int) $matches->first()['location_code'];
         });
+    }
+
+    public function resolveBusinessLocationName(string $locationName): ?string
+    {
+        $normalizedKey = $this->businessLocationKey($locationName);
+
+        if ($normalizedKey === '') {
+            return null;
+        }
+
+        return Cache::remember('dataforseo:business-location:'.hash('sha256', $normalizedKey), now()->addDays(30), function () use ($normalizedKey): ?string {
+            $response = $this->get('v3/business_data/google/locations');
+            $matches = collect((array) data_get($response, 'tasks.0.result', []))
+                ->filter(function (mixed $location) use ($normalizedKey): bool {
+                    if (! is_array($location) || blank($location['location_name'] ?? null)) {
+                        return false;
+                    }
+
+                    $candidate = $this->businessLocationKey((string) $location['location_name']);
+
+                    return $candidate === $normalizedKey
+                        || str_starts_with($candidate, $normalizedKey.',');
+                })
+                ->sortBy(fn (array $location): int => mb_strlen((string) ($location['location_name'] ?? '')))
+                ->values();
+
+            return $matches->isEmpty() ? null : (string) $matches->first()['location_name'];
+        });
+    }
+
+    private function businessLocationKey(string $locationName): string
+    {
+        return preg_replace('/,\s+/', ',', mb_strtolower((string) Str::ascii(trim($locationName)))) ?? '';
     }
 
     public function resolveLabsLocationCode(string $countryName): ?int
