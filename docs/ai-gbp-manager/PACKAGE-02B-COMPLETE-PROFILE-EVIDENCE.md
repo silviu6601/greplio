@@ -5,7 +5,7 @@ Date: 2026-12-14. Branch: `refactor/ai-gbp-manager`. Package 02 remains
 
 Starting revision: `734a2f6714287150d0a034743c23ff612029c6ab`.
 
-Final revision: recorded in Git history after the Package 02B push.
+Implementation revision: `a8ef410fa5e71874f05646d8fb2abcbec3a7517d`.
 
 ## 1. Root causes
 
@@ -86,4 +86,53 @@ calls at 0.0054 each). Measured independent evaluation: USD 0.009836
 
 ## REPORT AND EVIDENCE LINKS
 
-See the final completion report for the full verified HTTPS URL list.
+La Umbreluțe (new):
+https://dev.greplio.com/prospect/report/B1vZECrF0eSx9gsf0wiU2mQByjFTAUvI21BAa2tBp8toPrZ3WTwn0qyAMneD9au4
+
+Immediately previous La Umbreluțe report:
+https://dev.greplio.com/prospect/report/plpqpvLMedP1mI7eYVpiIjQ4c2wXgJ1W6vpFuO7SPRm601WkWkCfSACnNNKbx8vK
+
+Blue Bottle Coffee:
+https://dev.greplio.com/prospect/report/C7vgT11N1n9CKTIKgbCk9ZUiCOgOZlTqXTIX5SmnbQz8BfGLsa3qvb68pdeQb0bm
+
+Charles Ifergan Salon:
+https://dev.greplio.com/prospect/report/Q2kzCfip5pUIQdgf5plE2BTuhlqWw6TqBVXrM4QLFi4AFe4mCccl60schjA7arZ8
+
+Cramer-Krasselt:
+https://dev.greplio.com/prospect/report/QSzqjvQQ5veYq7aPhYsZfeqY9bqrMIjipp44Eybwgk0Xg7u5MGwyjvd6ybGQ092X
+
+Deljo Heating, Cooling & Plumbing:
+https://dev.greplio.com/prospect/report/NQsfkom3tOLzFcTEax0pLeGqROEUEgcOkV4zKX534Hdv56B2FOcbLZ1aQTRuODij
+
+Downtown Dental - Loop:
+https://dev.greplio.com/prospect/report/XZPKlLR1pVAlJIHbYDkAZgiMi9XZvAKkgHTle3RgooGnjy3A0XEpGdlKfApD8lKy
+
+Hotel Chicago Downtown, Autograph Collection:
+https://dev.greplio.com/prospect/report/PANfe84XoyC5K2PzoeA69lZqhCFx2Pv2zHEGx86blkG3wssuQs1Ks7T07ZJpmXiy
+
+North Center Auto Service:
+https://dev.greplio.com/prospect/report/Oz7ipxMNx8htly2fnnOficJiRNsC9xMoQ8Zoqj3A0aI5uAOvn94Nvc3vB7OsdsVY
+
+Roto-Rooter Plumbing & Water Cleanup:
+https://dev.greplio.com/prospect/report/m0EfUZRySgBq3jSl7T5uIv3KK5LlNER1daVDWy7OAsc8azposhtY173g8ysbm8vX
+
+The Berghoff Restaurant:
+https://dev.greplio.com/prospect/report/Mbn87wPPL0ao92jPIl05g75L5eqhwrQGywI29hDuBcAo0VH77Sf2vMOiFKe9TY9n
+
+Village West Veterinary:
+https://dev.greplio.com/prospect/report/EjMHo7RtEUY9JYGw2RLnF5uYULv1nmsrRZ7ZlQoua217KdUIPAQ8P4iy7ztzYhAA
+
+The Godfrey Hotel Chicago:
+https://dev.greplio.com/prospect/report/TKzPnsl029rrOkdq1lfaT8uoUu3S55WzD3M51r4LRFAmA5TkwR0HMviz5up1CzPp
+
+Lou Malnati's Pizzeria:
+https://dev.greplio.com/prospect/report/zuCWQeuM3hmXEufzf5WGIkXbTR0i4eUTSQ5bedFlJmqHkfb491mbOxoV5mU23B1J
+
+My Chicago!:
+https://dev.greplio.com/prospect/report/vxbKUA0sGTNcW1oDmkrdlcOvxdhUR6ZOWwi6svuNcUznGb7QHzmbFC8DsX9HPvix
+
+Evidence archive (signed, expires 2026-12-21 21:28 Europe/Bucharest):
+https://dev.greplio.com/evidence/download/greplio-package-02b-complete-profile.zip?expires=1797881292&signature=c545231755b23aff9f5608d6fb022498d4ca5f292132bcf89e79a081dee5ac0b
+
+GitHub commit:
+https://github.com/silviu6601/greplio/commit/a8ef410fa5e71874f05646d8fb2abcbec3a7517d
