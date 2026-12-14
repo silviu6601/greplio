@@ -5,7 +5,7 @@ Date: 2026-12-14. Branch: `refactor/ai-gbp-manager`. Package 02 remains
 
 Starting revision: `f84b7903b7819942677b33f1b21384ea890fbe33`.
 
-Implementation revision: recorded in Git history after the Package 02D push.
+Implementation revision: `a4b0ba19c11e9de40237773b022283ac60a0ef1f`.
 
 ## 1. Root causes
 
@@ -70,4 +70,17 @@ generated; visual acceptance remains with independent ChatGPT review.
 
 ## REPORT AND EVIDENCE LINKS
 
-See the final completion report for the full verified HTTPS URL list.
+Fresh Roto-Rooter Plumbing & Water Cleanup (actual AI, end-to-end):
+https://dev.greplio.com/prospect/report/7GBcn2FYJlQAur5KIVZGqB4DMEwJMUN60cn6URRwtK2pNdYIgI9MkoS2RPxdisoM
+
+Fresh La Umbreluțe (actual AI, end-to-end):
+https://dev.greplio.com/prospect/report/EenmI2kGdsP3pRs2Auh8kHLtTEtx5zecdwGd5YfT3PdU64Lq0JW2sfOnW9sncbWH
+
+Immediately previous La Umbreluțe report:
+https://dev.greplio.com/prospect/report/B1vZECrF0eSx9gsf0wiU2mQByjFTAUvI21BAa2tBp8toPrZ3WTwn0qyAMneD9au4
+
+Evidence archive (signed, expires 2026-12-21 22:30 Europe/Bucharest):
+https://dev.greplio.com/evidence/download/greplio-package-02d-prepared-work-integrity.zip?expires=1797885038&signature=30f4b871f9e82735e68362ea465507d57e5ac9e9e9d7a7893692610318fa6bb8
+
+GitHub commit:
+https://github.com/silviu6601/greplio/commit/a4b0ba19c11e9de40237773b022283ac60a0ef1f
