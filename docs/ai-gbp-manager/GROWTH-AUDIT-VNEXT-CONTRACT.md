@@ -104,6 +104,42 @@ approved, executed and verified work.
 
 ## 6. Implementation roadmap
 
+## HTML-first development rules (Package 01C onward)
+
+These requirements are permanent and apply to every subsequent implementation
+package.
+
+1. HTML is the primary Growth Audit customer experience.
+2. Develop and perfect the HTML report section by section.
+3. Defer detailed PDF redesign until the complete HTML report is accepted. The
+   final PDF must reproduce the accepted HTML content, hierarchy and visual
+   identity.
+4. Preserve existing PDF functionality and analytical consistency during
+   development.
+5. Generate a complete actual HTML report after every implementation or
+   remediation run affecting the report.
+6. Every section must be state of the art in intelligence, evidence,
+   presentation, actionability and commercial usefulness.
+7. Research relevant best practices and leading competitor implementations
+   before improving each section.
+8. Paid AI and provider calls required for development, research, testing,
+   experimentation and evaluation are explicitly authorized.
+9. Do not impose arbitrary development spending limits or stop useful
+   investigations because of API costs. No separate approval is required for
+   in-scope paid calls.
+10. Use actual AI generation and real provider calls whenever necessary to
+    establish quality.
+11. Report all costs transparently, including unsuccessful experiments.
+12. Separate experimental development costs from estimated normal production
+    costs.
+13. Preserve production customer budget controls. Development spending
+    authorization does not authorize unrelated expenditure.
+14. Commit, push, deploy to DEV and provide verified accessible HTTPS report
+    and evidence links after every completed functional implementation or
+    remediation package.
+15. Do not proceed to the next package without independent technical,
+    intelligence and HTML acceptance.
+
 Ten independently accepted packages:
 
 01. Business Understanding Intelligence — reusable, evidence-grounded

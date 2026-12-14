@@ -169,17 +169,47 @@
         @include('prospects.partials.prepared-inventory', ['inventory' => $presentation['prepared_inventory'], 'pdf' => true])
     </div>
 
+    @php
+        $businessOverview = $presentation['business_overview'] ?? app(\App\Services\Prospects\ProspectReportPresentation::class)->businessOverview($report);
+        $factStatus = fn (string $status): string => match ($status) {
+            'confirmed_fact' => $t('Confirmed'),
+            'observed_evidence' => $report->audit_mode === 'connected' ? $t('From your profile') : $t('From public listing'),
+            'hypothesis' => $t('Likely, needs confirmation'),
+            default => $t('Not confirmed'),
+        };
+    @endphp
     <div class="section keep-together" data-section="business-overview">
         <h2>{{ $t("Business overview") }}</h2>
-        <table class="info-table">
-            <tr><td>{{ $t("Address") }}</td><td>{{ $report->address ?: $t("Not available") }}</td></tr>
-            <tr><td>{{ $t("Category") }}</td><td>{{ $report->category ?: $t("Not available") }}</td></tr>
-            <tr><td>{{ $t("Website") }}</td><td>{{ data_get($report->business_snapshot, 'website') ?: $t("Not available") }}</td></tr>
-            <tr><td>{{ $t("Telephone") }}</td><td>{{ data_get($report->business_snapshot, 'phone') ?: $t("Not available") }}</td></tr>
-            <tr><td>{{ $t("Opening hours") }}</td><td>{{ $hours ?: $t("Not available") }}</td></tr>
-            <tr><td>{{ $t("Google rating") }}</td><td>{{ is_numeric(data_get($report->business_snapshot, 'rating')) ? number_format((float) data_get($report->business_snapshot, 'rating'), 1).' / 5' : $t("Not available") }}</td></tr>
-            <tr><td>{{ $t("Review count") }}</td><td>{{ is_numeric(data_get($report->business_snapshot, 'review_count')) ? number_format((int) data_get($report->business_snapshot, 'review_count')) : $t("Not available") }}</td></tr>
-        </table>
+        <p>{{ $businessOverview['lead'] }}</p>
+
+        @if ($businessOverview['facts'] !== [])
+            <table class="info-table">
+                @foreach ($businessOverview['facts'] as $fact)
+                    <tr>
+                        <td>{{ $t($fact['label']) }}</td>
+                        <td>{{ $fact['value'] }} <span class="badge neutral">{{ $factStatus($fact['status']) }}</span></td>
+                    </tr>
+                @endforeach
+            </table>
+        @endif
+
+        @if ($businessOverview['customer_reading'] !== [])
+            <h3>{{ $t("What customers likely consider") }}</h3>
+            <ul>
+                @foreach ($businessOverview['customer_reading'] as $reading)
+                    <li>{{ $t($reading['label']) }}: {{ $t($reading['text']) }}</li>
+                @endforeach
+            </ul>
+        @endif
+
+        @if ($businessOverview['uncertainties'] !== [])
+            <h3>{{ $t("What is still uncertain") }}</h3>
+            <ul>
+                @foreach ($businessOverview['uncertainties'] as $uncertainty)
+                    <li>{{ $t($uncertainty) }}</li>
+                @endforeach
+            </ul>
+        @endif
     </div>
 
     <div class="section keep-together" data-section="identity">
@@ -240,7 +270,7 @@
             <h2>{{ $t("Tracking keywords") }}</h2>
             <p class="muted">{{ count($trackingKeywords) === 1 ? $t("The search measured and tracked in this audit. It is one way customers look for a business like yours; the other wordings above are not measured yet.") : $t("Distinct customer-need terms chosen for ongoing visibility tracking.") }}</p>
             @foreach ($trackingKeywords as $trackingKeyword)
-                <p><strong>{{ $trackingKeyword['keyword'] }}</strong>@if (filled($trackingKeyword['intent'])) — {{ $trackingKeyword['intent'] }}@endif · {{ $t($trackingKeyword['status']) }}</p>
+                <p><strong>{{ $trackingKeyword['keyword'] }}</strong>@if (filled($trackingKeyword['intent'])) — {{ $trackingKeyword['intent'] }}@endif · {{ $t($trackingKeyword['status'] ?? 'Not measured') }}</p>
                 @if (filled($trackingKeyword['why']))
                     <p class="muted">{{ $trackingKeyword['why'] }}</p>
                 @endif
@@ -566,15 +596,6 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
     <div class="section" data-section="report-summary">
         <h2>{{ $t("What I found") }}</h2>
         <p>{{ $presentation['executive_summary']['lead'] }}</p>
-
-        @if ($presentation['executive_summary']['customer_reading'] !== [])
-            <h3>{{ $t("What customers likely consider") }}</h3>
-            <ul>
-                @foreach ($presentation['executive_summary']['customer_reading'] as $reading)
-                    <li>{{ $t($reading['label']) }}: {{ $t($reading['text']) }}</li>
-                @endforeach
-            </ul>
-        @endif
 
         @if ($presentation['executive_summary']['strengths'] !== [])
             <h3>{{ $t("What's already working well") }}</h3>

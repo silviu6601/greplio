@@ -202,27 +202,66 @@
         @include('prospects.partials.prepared-inventory', ['inventory' => $presentation['prepared_inventory'], 'pdf' => false])
     </section>
 
+    @php
+        $businessOverview = $presentation['business_overview'] ?? app(\App\Services\Prospects\ProspectReportPresentation::class)->businessOverview($report);
+        $factStatus = fn (string $status): array => match ($status) {
+            'confirmed_fact' => ['Confirmed', 'bg-emerald-50 text-emerald-700 ring-emerald-200'],
+            'observed_evidence' => [$report->audit_mode === 'connected' ? 'From your profile' : 'From public listing', 'bg-sky-50 text-sky-700 ring-sky-200'],
+            'hypothesis' => ['Likely, needs confirmation', 'bg-amber-50 text-amber-700 ring-amber-200'],
+            default => ['Not confirmed', 'bg-slate-50 text-slate-600 ring-slate-200'],
+        };
+        $factIcon = fn (string $label): string => match ($label) {
+            'Address', 'Category' => $pin,
+            'Services and products' => $doc,
+            'Business model' => $chart,
+            'Who they serve' => $users,
+            'What stands out' => $sparkle,
+            'Website' => $link,
+            'Telephone' => $phone,
+            'Opening hours' => $clock,
+            default => $info,
+        };
+    @endphp
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="business-overview-heading" data-section="business-overview">
-        <h2 id="business-overview-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($pin) !!}{{ $t("Business overview") }}</h2>
-        <dl class="mt-5 space-y-4 text-base">
-            @php
-                $rows = [
-                    ['Address', $report->address, $pin],
-                    ['Category', $report->category, $pin],
-                    ['Website', data_get($report->business_snapshot, 'website'), $link],
-                    ['Telephone', data_get($report->business_snapshot, 'phone'), $phone],
-                    ['Opening hours', $hours, $clock],
-                    ['Google rating', is_numeric(data_get($report->business_snapshot, 'rating')) ? number_format((float) data_get($report->business_snapshot, 'rating'), 1).' / 5' : null, $star],
-                    ['Review count', is_numeric(data_get($report->business_snapshot, 'review_count')) ? number_format((int) data_get($report->business_snapshot, 'review_count')) : null, $star],
-                ];
-            @endphp
-            @foreach ($rows as $row)
-                <div class="grid grid-cols-1 gap-1 sm:grid-cols-[12rem_1fr]">
-                    <dt class="flex items-start text-slate-600">{!! $icon($row[2], 'mr-2 inline h-5 w-5 shrink-0 align-[-3px] text-slate-400') !!}{{ $t($row[0]) }}</dt>
-                    <dd class="break-words font-medium text-slate-900">{{ filled($row[1]) ? $row[1] : $t("Not available") }}</dd>
-                </div>
-            @endforeach
-        </dl>
+        <h2 id="business-overview-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}{{ $t("Business overview") }}</h2>
+        <p class="mt-3 text-base leading-7 text-slate-800">{{ $businessOverview['lead'] }}</p>
+
+        @if ($businessOverview['facts'] !== [])
+            <dl class="mt-5 space-y-4 text-base">
+                @foreach ($businessOverview['facts'] as $fact)
+                    @php [$factLabel, $factClass] = $factStatus($fact['status']); @endphp
+                    <div class="grid grid-cols-1 gap-1 sm:grid-cols-[12rem_1fr]">
+                        <dt class="flex items-start text-slate-600">{!! $icon($factIcon($fact['label']), 'mr-2 inline h-5 w-5 shrink-0 align-[-3px] text-slate-400') !!}{{ $t($fact['label']) }}</dt>
+                        <dd class="break-words font-medium text-slate-900">
+                            <span class="break-all">{{ $fact['value'] }}</span>
+                            <span class="ml-2 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset {{ $factClass }}">{{ $t($factLabel) }}</span>
+                        </dd>
+                    </div>
+                @endforeach
+            </dl>
+        @endif
+
+        @if ($businessOverview['customer_reading'] !== [])
+            <div class="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <h3 class="text-lg font-semibold text-slate-950">{{ $t("What customers likely consider") }}</h3>
+                <ul class="mt-2 space-y-2 text-base leading-6 text-slate-800">
+                    @foreach ($businessOverview['customer_reading'] as $reading)
+                        <li class="flex gap-2"><span aria-hidden="true" class="font-semibold text-slate-500">{{ $t($reading['label']) }}:</span><span>{{ $t($reading['text']) }}</span></li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        @if ($businessOverview['uncertainties'] !== [])
+            <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <h3 class="text-lg font-semibold text-slate-950">{{ $t("What is still uncertain") }}</h3>
+                <ul class="mt-2 list-disc space-y-1 pl-5 text-base leading-6 text-slate-700">
+                    @foreach ($businessOverview['uncertainties'] as $uncertainty)
+                        <li>{{ $t($uncertainty) }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="identity-heading" data-section="identity">
@@ -317,7 +356,7 @@
                                 <span class="text-sm text-slate-600">{{ $trackingKeyword['intent'] }}</span>
                             @endif
                         </div>
-                        <p class="mt-1 text-sm font-medium text-slate-700">{{ $t($trackingKeyword['status']) }}</p>
+                        <p class="mt-1 text-sm font-medium text-slate-700">{{ $t($trackingKeyword['status'] ?? 'Not measured') }}</p>
                         @if (filled($trackingKeyword['why']))
                             <p class="mt-1 text-base leading-6 text-slate-700">{{ $trackingKeyword['why'] }}</p>
                         @endif
@@ -840,15 +879,6 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="report-summary-heading" data-section="report-summary">
         <h2 id="report-summary-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}{{ $t("What I found") }}</h2>
         <p class="mt-4 text-base leading-7 text-slate-800">{{ $presentation['executive_summary']['lead'] }}</p>
-
-        @if ($presentation['executive_summary']['customer_reading'] !== [])
-            <h3 class="mt-5 text-lg font-semibold text-slate-950">{{ $t("What customers likely consider") }}</h3>
-            <ul class="mt-2 space-y-2 text-base leading-6 text-slate-800">
-                @foreach ($presentation['executive_summary']['customer_reading'] as $reading)
-                    <li class="flex gap-2"><span aria-hidden="true" class="font-semibold text-slate-500">{{ $t($reading['label']) }}:</span><span>{{ $t($reading['text']) }}</span></li>
-                @endforeach
-            </ul>
-        @endif
 
         @if ($presentation['executive_summary']['strengths'] !== [])
             <h3 class="mt-5 text-lg font-semibold text-slate-950">{{ $t("What's already working well") }}</h3>

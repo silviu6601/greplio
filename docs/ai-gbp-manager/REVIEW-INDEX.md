@@ -50,6 +50,29 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   failure. Live AI generation and the independent 90/100 evaluation are
   deferred to Package 01C. No provider call and no Google write in this pass.
 
+## Package 01C — Business Understanding Intelligence evaluation and HTML acceptance (2026-12-14)
+
+- Acceptance record: `PACKAGE-01C-BUSINESS-UNDERSTANDING-ACCEPTANCE.md`.
+- Starting revision `4c6a3847e9654e1bbe001f022fb435aad6dc3496`; final revision is
+  recorded in Git history after this push.
+- Live generation was run through the real application pipeline for 11 retained
+  businesses (La Umbreluțe plus 10 US cross-industry fixtures), with no new
+  provider research calls; AI generation cost was measured and recorded.
+- Independent evaluation used a separate model (`deepseek-v4-pro`) from the
+  generator (`deepseek-flash`): overall average 91.8/100, zero critical
+  failures, including a retried Village West Veterinary run.
+- Business Overview HTML was improved in
+  `ProspectReportPresentation::businessOverview()` and the HTML/PDF report
+  templates, preserving analytical parity and using the shared understanding
+  contract.
+- Full regression: 910 passed, 1 known unrelated `MetricServiceTest` ARPU
+  failure (`10.0` expected vs `0.51` actual). No application functionality,
+  production AI prompt, provider configuration, budget cap, Google write or
+  unrelated section was changed beyond the documented Package 01 scope.
+- Verified public report and signed evidence-download URLs are listed in
+  `PACKAGE-01C-BUSINESS-UNDERSTANDING-ACCEPTANCE.md` and in `URLS.txt` inside
+  `greplio-package-01c-business-understanding.zip`.
+
 ## 2026-12-13 — Final audit validation and Feature 2 owner workflow
 
 Application `0ac9428d`; evidence `ad486b58` in `silviu6601/dentalpostify-evidence`,

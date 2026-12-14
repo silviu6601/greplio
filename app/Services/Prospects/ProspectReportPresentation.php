@@ -157,6 +157,7 @@ class ProspectReportPresentation
             'summary' => $this->customerSummary($report),
             'executive_summary' => $this->executiveSummary($report),
             'thirty_second_summary' => $this->thirtySecondSummary($report),
+            'business_overview' => $this->businessOverview($report),
             'ai_manager_features' => $this->aiManagerFeatures(),
             'ai_manager_groups' => $this->aiManagerGroups(),
             'ai_manager_price' => $this->aiManagerPricePerLocation(),
@@ -205,6 +206,114 @@ class ProspectReportPresentation
         }
 
         return app(PreparedWorkReadiness::class)->summary(trim($summary), (array) $report->prepared_work, $report->audit_mode === 'connected');
+    }
+
+    /**
+     * Plain-English Business Overview composed deterministically from the
+     * shared business-understanding contract and the immutable report
+     * snapshot. HTML and PDF render the same structure without a second AI
+     * call.
+     *
+     * @return array{lead: string, facts: array<int, array<string, mixed>>, customer_reading: array<int, array{label: string, text: string}>, uncertainties: array<int, string>}
+     */
+    public function businessOverview(ProspectReport $report): array
+    {
+        $dimensions = (array) data_get($report->business_understanding, 'dimensions', []);
+
+        return [
+            'lead' => $this->businessOverviewLead($report, $dimensions),
+            'facts' => $this->businessOverviewFacts($report, $dimensions),
+            'customer_reading' => $this->customerReading($dimensions),
+            'uncertainties' => $this->businessOverviewUncertainties($report, $dimensions),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $dimensions
+     */
+    private function businessOverviewLead(ProspectReport $report, array $dimensions): string
+    {
+        $summary = trim((string) data_get($dimensions, 'summary', ''));
+
+        if ($summary === '') {
+            return $this->composedBusinessOverviewLead($report);
+        }
+
+        $summary = app(PreparedWorkReadiness::class)->evidenceWording(
+            $this->withoutInternalWording($summary),
+            $report->audit_mode === 'connected',
+        );
+
+        if (mb_strlen($summary) <= 620) {
+            return $summary;
+        }
+
+        $short = mb_substr($summary, 0, 620);
+        $break = max(mb_strrpos($short, '.'), mb_strrpos($short, '!'), mb_strrpos($short, '?'));
+
+        return $break !== false && $break > 220 ? mb_substr($summary, 0, $break + 1) : rtrim($short, ' ,;').'…';
+    }
+
+    private function composedBusinessOverviewLead(ProspectReport $report): string
+    {
+        $name = trim((string) $report->business_name);
+        $name = $name !== '' ? $name : 'This business';
+        $category = mb_strtolower(trim((string) $report->category));
+        $address = trim((string) $report->address);
+        $parts = [$name.' is listed on Google'.($category !== '' ? ' as '.(preg_match('/^[aeiou]/', $category) === 1 ? 'an ' : 'a ').$category : '').($address !== '' ? ' at '.$address : '').'.'];
+        $services = collect((array) data_get($report->business_snapshot, 'services', []))
+            ->map(fn (mixed $service): string => trim((string) (is_array($service) ? ($service['name'] ?? '') : $service)))
+            ->filter()
+            ->values()
+            ->all();
+
+        if ($services !== []) {
+            $parts[] = 'The public listing names '.implode(', ', array_slice($services, 0, 4)).'.';
+        }
+
+        return implode(' ', $parts);
+    }
+
+    /**
+     * @param  array<string, mixed>  $dimensions
+     * @return array<int, array<string, mixed>>
+     */
+    private function businessOverviewFacts(ProspectReport $report, array $dimensions): array
+    {
+        $snapshot = (array) $report->business_snapshot;
+        $services = data_get($dimensions, 'services_products.value');
+        $servicesText = is_array($services)
+            ? implode(', ', array_filter(array_map(fn (mixed $service): string => trim((string) $service), $services)))
+            : (is_string($services) ? trim($services) : null);
+        $status = fn (string $key, string $fallback = 'unknown'): string => in_array(
+            (string) data_get($dimensions, $key.'.status', $fallback),
+            ['confirmed_fact', 'observed_evidence', 'hypothesis', 'unknown'],
+            true,
+        ) ? (string) data_get($dimensions, $key.'.status', $fallback) : $fallback;
+        $present = fn (mixed $value): bool => filled($value);
+
+        $facts = [
+            ['label' => 'Address', 'value' => $report->address, 'status' => $present($report->address) ? 'observed_evidence' : 'unknown'],
+            ['label' => 'Category', 'value' => $report->category, 'status' => $status('category', $present($report->category) ? 'observed_evidence' : 'unknown')],
+            ['label' => 'Services and products', 'value' => $servicesText, 'status' => $status('services_products')],
+            ['label' => 'Business model', 'value' => data_get($dimensions, 'business_model.value'), 'status' => $status('business_model')],
+            ['label' => 'Who they serve', 'value' => data_get($dimensions, 'target_customers.value'), 'status' => $status('target_customers')],
+            ['label' => 'What stands out', 'value' => data_get($dimensions, 'differentiators.value'), 'status' => $status('differentiators')],
+            ['label' => 'Website', 'value' => data_get($snapshot, 'website'), 'status' => $present(data_get($snapshot, 'website')) ? 'observed_evidence' : 'unknown'],
+            ['label' => 'Telephone', 'value' => data_get($snapshot, 'phone'), 'status' => $present(data_get($snapshot, 'phone')) ? 'observed_evidence' : 'unknown'],
+            ['label' => 'Opening hours', 'value' => $this->openingHours($snapshot), 'status' => $present($this->openingHours($snapshot)) ? 'observed_evidence' : 'unknown'],
+        ];
+
+        return array_values(array_filter($facts, fn (array $fact): bool => ! blank($fact['value'])));
+    }
+
+    /**
+     * @param  array<string, mixed>  $dimensions
+     * @return array<int, string>
+     */
+    private function businessOverviewUncertainties(ProspectReport $report, array $dimensions): array
+    {
+        return array_slice($this->executiveUncertainties($report, $dimensions), 0, 4);
     }
 
     /**
