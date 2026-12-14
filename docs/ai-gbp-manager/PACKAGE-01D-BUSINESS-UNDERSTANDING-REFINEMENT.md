@@ -3,6 +3,10 @@
 Date: 2026-12-14. Branch: `refactor/ai-gbp-manager`. Package 01 remains
 `Awaiting independent acceptance`.
 
+Starting revision: `e3b909a0df671df7b2f14eb5b5de4ec0dd02ba38`.
+
+Final revision: recorded in Git history after the Package 01D push.
+
 ## 1. Root causes fixed
 
 - `ProspectReportPresentation::ownerQuestions()` used only the raw snapshot
@@ -91,8 +95,8 @@ records are in
 ## 6. Regression
 
 - Targeted: 14 passed, 70 assertions.
-- Full suite is run and recorded in the package completion report; the known
-  unrelated `MetricServiceTest` ARPU baseline remains expected.
+- Full suite: 912 passed, 4,140 assertions, 1 known unrelated
+  `MetricServiceTest` ARPU baseline failure (expected `0.51`, actual `10.0`).
 
 ## 7. Limitations
 
