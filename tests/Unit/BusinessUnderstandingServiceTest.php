@@ -95,4 +95,39 @@ class BusinessUnderstandingServiceTest extends TestCase
 
         $this->assertArrayNotHasKey('observed_at', $input[0]);
     }
+
+    public function test_review_theme_enrichment_excludes_stale_observations(): void
+    {
+        $service = app(BusinessUnderstandingService::class);
+        $enrichment = $service->enrichment([
+            'reviews_activity' => ['themes' => ['themes' => [
+                ['theme' => 'current praise', 'sentiment' => 'positive', 'latest_date' => now()->subMonths(2)->toDateString()],
+                ['theme' => 'old beer price', 'sentiment' => 'positive', 'latest_date' => now()->subYears(5)->toDateString()],
+            ]]],
+        ], null, null, null);
+
+        $this->assertSame(['current praise'], array_column($enrichment['review_themes'], 'theme'));
+    }
+
+    public function test_output_normalization_keeps_customer_decision_readings_as_hypotheses(): void
+    {
+        $service = app(BusinessUnderstandingService::class);
+        $method = new \ReflectionMethod($service, 'normalize');
+        $method->setAccessible(true);
+
+        $output = $method->invoke($service, [
+            'services_products' => [
+                'status' => 'observed_evidence',
+                'value' => ['Cocktails', 'Review topics mention live music'],
+                'note' => 'From listing.',
+            ],
+            'how_customers_choose' => ['status' => 'observed_evidence', 'value' => 'People choose for atmosphere.'],
+            'customer_information_needs' => ['status' => 'observed_evidence', 'value' => ['Opening hours']],
+        ]);
+
+        $this->assertSame('hypothesis', $output['services_products']['status']);
+        $this->assertStringContainsString('not confirmed', $output['services_products']['note']);
+        $this->assertSame('hypothesis', $output['how_customers_choose']['status']);
+        $this->assertSame('hypothesis', $output['customer_information_needs']['status']);
+    }
 }

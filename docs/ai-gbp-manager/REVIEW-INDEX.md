@@ -92,6 +92,25 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   configuration change, budget-cap change or Package 02 work was performed.
 - Verified report and evidence URLs are listed in the Package 01D record.
 
+## Package 01E — Business Understanding Quality and Regression (2026-12-14)
+
+- Implementation record: `PACKAGE-01E-BUSINESS-UNDERSTANDING-QUALITY.md`.
+- Root-caused the 01D score decline to prompt v5 over-restricting some
+  fixtures while allowing topic-derived inferences to be marked as observed
+  evidence. A controlled v4/v5/v6 comparison is preserved.
+- Selected prompt v6 plus deterministic epistemic normalization and a
+  24-month review-freshness boundary for business understanding. Null opening
+  hours are no longer rendered as "closed".
+- The Business Overview presentation was tightened to customer-facing basics
+  plus a "What stands out" callout; internal schema fields are no longer
+  rendered as raw fact rows.
+- Fourteen reports (11 retained plus 3 previously unseen businesses) were
+  regenerated and independently evaluated: average 87.2/100, zero critical
+  failures. Remaining below-target scores are sparse-evidence fixtures.
+- No Google write, provider configuration change, budget-cap change or
+  unrelated report-section redesign was performed. Package 01 remains
+  awaiting independent acceptance.
+
 ## 2026-12-13 — Final audit validation and Feature 2 owner workflow
 
 Application `0ac9428d`; evidence `ad486b58` in `silviu6601/dentalpostify-evidence`,

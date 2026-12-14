@@ -223,6 +223,7 @@ class ProspectReportPresentation
         return [
             'lead' => $this->businessOverviewLead($report, $dimensions),
             'facts' => $this->businessOverviewFacts($report, $dimensions),
+            'standout' => $this->businessOverviewStandout($dimensions),
             'customer_reading' => $this->customerReading($dimensions),
             'uncertainties' => $this->businessOverviewUncertainties($report, $dimensions),
         ];
@@ -296,15 +297,26 @@ class ProspectReportPresentation
             ['label' => 'Address', 'value' => $report->address, 'status' => $present($report->address) ? 'observed_evidence' : 'unknown'],
             ['label' => 'Category', 'value' => $report->category, 'status' => $status('category', $present($report->category) ? 'observed_evidence' : 'unknown')],
             ['label' => 'Services and products', 'value' => $servicesText, 'status' => $status('services_products')],
-            ['label' => 'Business model', 'value' => data_get($dimensions, 'business_model.value'), 'status' => $status('business_model')],
-            ['label' => 'Who they serve', 'value' => data_get($dimensions, 'target_customers.value'), 'status' => $status('target_customers')],
-            ['label' => 'What stands out', 'value' => data_get($dimensions, 'differentiators.value'), 'status' => $status('differentiators')],
             ['label' => 'Website', 'value' => data_get($snapshot, 'website'), 'status' => $present(data_get($snapshot, 'website')) ? 'observed_evidence' : 'unknown'],
             ['label' => 'Telephone', 'value' => data_get($snapshot, 'phone'), 'status' => $present(data_get($snapshot, 'phone')) ? 'observed_evidence' : 'unknown'],
             ['label' => 'Opening hours', 'value' => $this->openingHours($snapshot), 'status' => $present($this->openingHours($snapshot)) ? 'observed_evidence' : 'unknown'],
         ];
 
         return array_values(array_filter($facts, fn (array $fact): bool => ! blank($fact['value'])));
+    }
+
+    /**
+     * @param  array<string, mixed>  $dimensions
+     */
+    private function businessOverviewStandout(array $dimensions): ?string
+    {
+        $value = trim((string) data_get($dimensions, 'differentiators.value', ''));
+
+        if ($value === '' || ! in_array(data_get($dimensions, 'differentiators.status'), ['observed_evidence', 'hypothesis'], true)) {
+            return null;
+        }
+
+        return app(PreparedWorkReadiness::class)->evidenceWording($this->withoutInternalWording($value), false);
     }
 
     /**
@@ -564,6 +576,12 @@ class ProspectReportPresentation
     private function customerReading(array $dimensions): array
     {
         $items = [];
+        $target = data_get($dimensions, 'target_customers');
+
+        if (is_array($target) && filled($target['value'] ?? null) && in_array($target['status'] ?? null, ['observed_evidence', 'hypothesis'], true)) {
+            $items[] = ['label' => 'Who they serve', 'text' => (string) $target['value']];
+        }
+
         $choose = data_get($dimensions, 'how_customers_choose');
 
         if (is_array($choose) && filled($choose['value'] ?? null) && in_array($choose['status'] ?? null, ['observed_evidence', 'hypothesis'], true)) {
@@ -760,7 +778,14 @@ class ProspectReportPresentation
                 continue;
             }
 
-            $intervals = (array) data_get($hours, $day);
+            $intervals = data_get($hours, $day);
+
+            if ($intervals === null) {
+                continue;
+            }
+
+            $intervals = (array) $intervals;
+
             if ($intervals === []) {
                 $parts[] = ucfirst($day).': closed';
 

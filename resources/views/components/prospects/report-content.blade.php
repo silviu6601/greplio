@@ -226,15 +226,22 @@
         <h2 id="business-overview-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}{{ $t("Business overview") }}</h2>
         <p class="mt-3 text-base leading-7 text-slate-800">{{ $businessOverview['lead'] }}</p>
 
+        @if (($businessOverview['standout'] ?? null) !== null)
+            <div class="mt-5 rounded-xl border border-primary-200 bg-primary-50 p-4">
+                <h3 class="flex items-center text-lg font-semibold text-primary-950">{!! $icon($sparkle, 'mr-2 inline h-5 w-5 text-primary-700') !!}{{ $t("What stands out") }}</h3>
+                <p class="mt-2 text-base leading-6 text-slate-800">{{ $businessOverview['standout'] }}</p>
+            </div>
+        @endif
+
         @if ($businessOverview['facts'] !== [])
-            <dl class="mt-5 space-y-4 text-base">
+            <dl class="mt-5 grid gap-3 sm:grid-cols-2">
                 @foreach ($businessOverview['facts'] as $fact)
                     @php [$factLabel, $factClass] = $factStatus($fact['status']); @endphp
-                    <div class="grid grid-cols-1 gap-1 sm:grid-cols-[12rem_1fr]">
-                        <dt class="flex items-start text-slate-600">{!! $icon($factIcon($fact['label']), 'mr-2 inline h-5 w-5 shrink-0 align-[-3px] text-slate-400') !!}{{ $t($fact['label']) }}</dt>
-                        <dd class="break-words font-medium text-slate-900">
-                            <span class="break-all">{{ $fact['value'] }}</span>
-                            <span class="ml-2 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset {{ $factClass }}">{{ $t($factLabel) }}</span>
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                        <dt class="flex items-center text-sm font-semibold text-slate-600">{!! $icon($factIcon($fact['label']), 'mr-2 inline h-5 w-5 shrink-0 text-slate-400') !!}{{ $t($fact['label']) }}</dt>
+                        <dd class="mt-2 break-words text-base font-medium text-slate-900">
+                            <span class="break-words">{{ $fact['value'] }}</span>
+                            <span class="mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset {{ $factClass }}">{{ $t($factLabel) }}</span>
                         </dd>
                     </div>
                 @endforeach

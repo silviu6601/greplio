@@ -182,6 +182,13 @@
         <h2>{{ $t("Business overview") }}</h2>
         <p>{{ $businessOverview['lead'] }}</p>
 
+        @if (($businessOverview['standout'] ?? null) !== null)
+            <div class="callout">
+                <h3>{{ $t("What stands out") }}</h3>
+                <p>{{ $businessOverview['standout'] }}</p>
+            </div>
+        @endif
+
         @if ($businessOverview['facts'] !== [])
             <table class="info-table">
                 @foreach ($businessOverview['facts'] as $fact)

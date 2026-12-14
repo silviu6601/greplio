@@ -11,6 +11,7 @@ use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -138,7 +139,7 @@ class BusinessUnderstandingService
                 $this->prospectBudgets->settle($reference, $result->estimatedCost, $report);
             }
 
-            $output = (array) $result->structured;
+            $output = $this->normalize((array) $result->structured);
             $valid = $this->validated($output);
             $execution = AiExecution::query()->create([
                 'ai_brain_feature_id' => $feature->getKey(),
@@ -316,6 +317,52 @@ class BusinessUnderstandingService
     }
 
     /**
+     * Keep the model's wording but enforce the evidence statuses the contract
+     * promises. Customer-decision readings are inferences by definition, and
+     * topic-derived offerings are candidates until the business confirms them.
+     *
+     * @param  array<string, mixed>  $output
+     * @return array<string, mixed>
+     */
+    private function normalize(array $output): array
+    {
+        foreach (['how_customers_choose', 'customer_information_needs'] as $key) {
+            $value = data_get($output, "{$key}.value");
+            $hasValue = is_string($value)
+                ? trim($value) !== ''
+                : (is_array($value) && $value !== []);
+
+            data_set($output, "{$key}.status", $hasValue ? 'hypothesis' : 'unknown');
+
+            if (! $hasValue) {
+                data_set($output, "{$key}.value", null);
+            }
+        }
+
+        $services = data_get($output, 'services_products.value');
+
+        if ($services === []) {
+            data_set($output, 'services_products.status', 'unknown');
+            data_set($output, 'services_products.value', null);
+        } elseif (is_array($services) && data_get($output, 'services_products.status') === 'observed_evidence') {
+            $topicItems = array_filter($services, fn (mixed $service): bool => is_string($service)
+                && preg_match('/review topic|place topic|topic mention/i', $service) === 1);
+
+            if ($topicItems !== []) {
+                data_set($output, 'services_products.status', 'hypothesis');
+                $note = trim((string) data_get($output, 'services_products.note', ''));
+                data_set(
+                    $output,
+                    'services_products.note',
+                    trim(($note !== '' ? $note.' ' : '').'Place/review-topic candidates are popularity signals, not confirmed offerings.'),
+                );
+            }
+        }
+
+        return $output;
+    }
+
+    /**
      * @param  array<string, mixed>  $reservation
      */
     private function runWithRetry(
@@ -370,6 +417,17 @@ class BusinessUnderstandingService
                 'quote' => $theme['excerpt_english'] ?? $theme['excerpt'] ?? null,
                 'note' => $theme['note'] ?? null,
             ])
+            ->filter(function (array $theme): bool {
+                if (blank($theme['latest_date'] ?? null)) {
+                    return true;
+                }
+
+                try {
+                    return Carbon::parse($theme['latest_date'])->diffInMonths(now(), true) <= 24;
+                } catch (Throwable) {
+                    return true;
+                }
+            })
             ->take(8)
             ->values()
             ->all();

@@ -145,7 +145,7 @@ class ProspectReportPresentationTest extends TestCase
         ]);
 
         $this->assertStringContainsString('Monday: 08:00–17:00', $hours);
-        $this->assertStringContainsString('Saturday: closed', $hours);
+        $this->assertStringNotContainsString('Saturday: closed', $hours);
     }
 
     public function test_opening_hours_support_google_business_profile_periods(): void
