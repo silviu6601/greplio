@@ -5,7 +5,7 @@ Date: 2026-12-14. Branch: `refactor/ai-gbp-manager`. Package 02 remains
 
 Starting revision: `b0c2c70ebbe48f982a10631a18486b0635ec6698`.
 
-Final revision: recorded in Git history after the Package 02C push.
+Implementation revision: `f1a30f2b59ec72357ee6233b63c58215d406e790`.
 
 ## 1. Fresh end-to-end audit
 
@@ -64,4 +64,14 @@ mode after provider failures; AI stages were not charged.
 
 ## REPORT AND EVIDENCE LINKS
 
-See the final completion report for the full verified HTTPS URL list.
+Fresh Roto-Rooter Plumbing & Water Cleanup (end-to-end):
+https://dev.greplio.com/prospect/report/sx2lwtpmLhAn5CEaIltzbfkirodOMoMVOzjO6pKnrJby9Z6bIuRm2pZsZV5oxAtZ
+
+Immediately previous La Umbreluțe report:
+https://dev.greplio.com/prospect/report/B1vZECrF0eSx9gsf0wiU2mQByjFTAUvI21BAa2tBp8toPrZ3WTwn0qyAMneD9au4
+
+Evidence archive (signed, expires 2026-12-21 21:47 Europe/Bucharest):
+https://dev.greplio.com/evidence/download/greplio-package-02c-end-to-end-profile.zip?expires=1797882445&signature=3a15c667531df1e11604e70dcce96c86ce095d15bc67cbe73a51ed86dcd9c3a2
+
+GitHub commit:
+https://github.com/silviu6601/greplio/commit/f1a30f2b59ec72357ee6233b63c58215d406e790
