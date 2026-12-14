@@ -472,6 +472,13 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         @php
             $pdfServiceInventory = $profileFindings['service_inventory'] ?? [];
             $pdfProfileOpportunities = collect($presentation['opportunities'])->filter(fn ($opportunity): bool => in_array($opportunity['field'] ?? '', ['business_description', 'primary_category', 'service_list', 'products', 'attributes', 'regular_hours', 'primary_phone', 'website', 'media'], true));
+            $pdfConfirmedNames = collect($pdfServiceInventory['confirmed'] ?? [])->map(fn ($service): string => mb_strtolower(trim((string) ($service['name'] ?? ''))))->filter()->all();
+            $pdfPreparedServices = collect(data_get($preparedWork, 'services'))->filter(fn ($service): bool => ! in_array(mb_strtolower(trim((string) ($service['name'] ?? ''))), $pdfConfirmedNames, true))->values();
+            $pdfPreparedDescription = trim((string) data_get($preparedWork, 'description.text'));
+            $pdfCurrentDescription = trim((string) data_get($report->business_snapshot, 'description'));
+            $pdfDescriptionDiffers = filled($pdfPreparedDescription) && mb_strtolower($pdfPreparedDescription) !== mb_strtolower($pdfCurrentDescription);
+            $pdfPreparedPrimary = trim((string) data_get($preparedWork, 'categories.primary'));
+            $pdfCategoryDiffers = filled($pdfPreparedPrimary) && mb_strtolower($pdfPreparedPrimary) !== mb_strtolower(trim((string) $report->category));
         @endphp
 
         @if ($pdfProfileOpportunities->isNotEmpty())
@@ -481,17 +488,19 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
             @endforeach
         @endif
 
-        @if (filled(data_get($preparedWork, 'description.text')) || filled(data_get($preparedWork, 'services')) || filled(data_get($preparedWork, 'categories.primary')))
+        @if ($pdfDescriptionDiffers || $pdfPreparedServices->isNotEmpty() || $pdfCategoryDiffers)
             <h3>{{ $t("Prepared profile changes") }}</h3>
-            @if (filled(data_get($preparedWork, 'categories.primary')))
-                <p><strong>{{ $t("Primary category") }}:</strong> {{ data_get($preparedWork, 'categories.primary') }}</p>
+            @if ($pdfCategoryDiffers)
+                <p><strong>{{ $t("Primary category") }}:</strong> {{ $pdfPreparedPrimary }}</p>
             @endif
-            @if (filled(data_get($preparedWork, 'description.text')))
-                <p><strong>{{ $t("Business description") }}:</strong> {{ data_get($preparedWork, 'description.text') }}</p>
+            @if ($pdfDescriptionDiffers)
+                <p><strong>{{ $t("Business description") }}:</strong> {{ $pdfPreparedDescription }}</p>
             @endif
-            @if (filled(data_get($preparedWork, 'services')))
-                <p><strong>{{ $t("Services") }}:</strong> {{ collect(data_get($preparedWork, 'services'))->pluck('name')->filter()->implode(', ') }}</p>
+            @if ($pdfPreparedServices->isNotEmpty())
+                <p><strong>{{ $t("Services") }}:</strong> {{ $pdfPreparedServices->pluck('name')->filter()->implode(', ') }}</p>
             @endif
+        @elseif (($pdfServiceInventory['confirmed'] ?? []) !== [] || ($pdfServiceInventory['candidates'] ?? []) !== [])
+            <p>{{ $t("No profile changes are ready yet: the visible profile information is already accounted for.") }}</p>
         @endif
 
         @if (($pdfServiceInventory['confirmed'] ?? []) !== [])

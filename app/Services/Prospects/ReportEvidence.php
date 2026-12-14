@@ -244,6 +244,7 @@ class ReportEvidence
         $romanian = $marketCode === 'RO';
         $city = app(QueryTaxonomy::class)->city((string) $report->address);
         $at = preg_match('/^\d/', $street) === 1 ? 'at' : 'on';
+        $serviceAreaBusiness = preg_match('/\b(plumb|heating|cooling|hvac|electric|roof|landscap|clean|pest|locksmith|garage door|septic|solar|mov|appliance|mechanic|auto repair)\b/iu', $category) === 1;
         $recent = collect($positiveThemes)->filter(fn (array $theme): bool => ($theme['age_months'] ?? 99) <= 12);
         $praised = array_values(array_filter([
             'atmosphere' => $recent->first(fn (array $theme): bool => preg_match('/atmosphere|cosy|cozy|quiet|relax/i', (string) $theme['theme']) === 1),
@@ -260,15 +261,18 @@ class ReportEvidence
         ];
         $phrase = fn (string $language): string => implode($language === 'ro' ? ' și ' : ' and ', array_map(fn (string $key): string => $offer[$language][$key], $keys));
 
+        $visitPhrase = $serviceAreaBusiness
+            ? 'Call or book online for service, and tell us what you need.'
+            : 'Drop in, and tell us what you enjoyed.';
         $english = $keys === []
-            ? 'Looking for '.(preg_match('/^[aeiou]/', $category) === 1 ? 'an' : 'a')." {$category} {$at} {$street}? {$name} is here, in {$city}. Drop in, and tell us what you enjoyed."
-            : ucfirst($phrase('en'))." {$at} {$street}. If you are nearby in {$city}, drop into {$name} and tell us what you enjoyed.";
+            ? 'Looking for '.(preg_match('/^[aeiou]/', $category) === 1 ? 'an' : 'a')." {$category} {$at} {$street}? {$name} serves {$city}. {$visitPhrase}"
+            : ucfirst($phrase('en'))." {$at} {$street}. If you are nearby in {$city}, ".($serviceAreaBusiness ? 'call or book online and tell us what you need.' : "drop into {$name} and tell us what you enjoyed.");
         $text = $english;
 
         if ($romanian) {
             $text = $keys === []
-                ? 'Căutați '.($noun === null ? 'un loc nou' : ($noun === 'cafenea' ? 'o cafenea' : 'un '.$noun)).' pe '.$street.'? '.$name.' vă așteaptă în '.$city.'. Treceți pe la noi și spuneți-ne ce v-a plăcut.'
-                : ucfirst($phrase('ro')).' pe '.$street.'. Dacă sunteți prin '.$city.', treceți pe la '.$name.' și spuneți-ne ce v-a plăcut.';
+                ? 'Căutați '.($noun === null ? 'un serviciu de '.$category : ($noun === 'cafenea' ? 'o cafenea' : 'un '.$noun)).' pe '.$street.'? '.$name.' deservește '.$city.'. '.( $serviceAreaBusiness ? 'Sunați sau programați online pentru service.' : 'Treceți pe la noi și spuneți-ne ce v-a plăcut.')
+                : ucfirst($phrase('ro')).' pe '.$street.'. Dacă sunteți prin '.$city.', '.( $serviceAreaBusiness ? 'sunați sau programați online și spuneți-ne ce aveți nevoie.' : 'treceți pe la '.$name.' și spuneți-ne ce v-a plăcut.');
         }
 
         $latest = collect($praised)->pluck('last_mentioned')->filter()->first();

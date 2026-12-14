@@ -660,6 +660,14 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
             $confirmedServices = $serviceInventory['confirmed'] ?? [];
             $candidateServices = $serviceInventory['candidates'] ?? [];
             $profileOpportunities = $sortedOpportunities->filter(fn ($opportunity): bool => in_array($opportunity['field'] ?? '', ['business_description', 'primary_category', 'service_list', 'products', 'attributes', 'regular_hours', 'primary_phone', 'website', 'media'], true));
+            $confirmedServiceNames = collect($confirmedServices)->map(fn ($service): string => mb_strtolower(trim((string) ($service['name'] ?? ''))))->filter()->all();
+            $preparedServices = collect(data_get($preparedWork, 'services'))->filter(fn ($service): bool => ! in_array(mb_strtolower(trim((string) ($service['name'] ?? ''))), $confirmedServiceNames, true))->values();
+            $preparedDescription = trim((string) data_get($preparedWork, 'description.text'));
+            $currentDescription = trim((string) data_get($report->business_snapshot, 'description'));
+            $descriptionDiffers = filled($preparedDescription) && mb_strtolower($preparedDescription) !== mb_strtolower($currentDescription);
+            $preparedPrimaryCategory = trim((string) data_get($preparedWork, 'categories.primary'));
+            $categoryDiffers = filled($preparedPrimaryCategory) && mb_strtolower($preparedPrimaryCategory) !== mb_strtolower(trim((string) $report->category));
+            $hasPreparedChanges = $descriptionDiffers || $preparedServices->isNotEmpty() || $categoryDiffers;
         @endphp
 
         @if ($profileOpportunities->isNotEmpty())
@@ -676,24 +684,26 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
             </div>
         @endif
 
-        @if (filled(data_get($preparedWork, 'description.text')) || filled(data_get($preparedWork, 'services')) || filled(data_get($preparedWork, 'categories.primary')))
+        @if ($hasPreparedChanges)
             <div class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
                 <h3 class="text-lg font-semibold text-slate-950">{{ $t("Prepared profile changes") }}</h3>
                 <ul class="mt-3 space-y-2 text-base leading-6 text-slate-800">
-                    @if (filled(data_get($preparedWork, 'categories.primary')))
-                        <li><strong>{{ $t("Primary category") }}:</strong> {{ data_get($preparedWork, 'categories.primary') }}</li>
+                    @if ($categoryDiffers)
+                        <li><strong>{{ $t("Primary category") }}:</strong> {{ $preparedPrimaryCategory }}</li>
                     @endif
-                    @if (filled(data_get($preparedWork, 'description.text')))
-                        <li><strong>{{ $t("Business description") }}:</strong> {{ data_get($preparedWork, 'description.text') }}</li>
+                    @if ($descriptionDiffers)
+                        <li><strong>{{ $t("Business description") }}:</strong> {{ $preparedDescription }}</li>
                     @endif
-                    @if (filled(data_get($preparedWork, 'services')))
-                        <li><strong>{{ $t("Services") }}:</strong> {{ collect(data_get($preparedWork, 'services'))->pluck('name')->filter()->implode(', ') }}</li>
+                    @if ($preparedServices->isNotEmpty())
+                        <li><strong>{{ $t("Services") }}:</strong> {{ $preparedServices->pluck('name')->filter()->implode(', ') }}</li>
                     @endif
                 </ul>
                 @if (filled(data_get($preparedWork, 'confirmation_requests')))
                     <p class="mt-3 text-sm font-medium text-slate-600">{{ $t("These prepared changes still need your approval before anything is published.") }}</p>
                 @endif
             </div>
+        @elseif ($confirmedServices !== [] || $candidateServices !== [])
+            <p class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-base text-slate-800">{{ $t("No profile changes are ready yet: the visible profile information is already accounted for.") }}</p>
         @endif
 
         @if ($confirmedServices !== [] || $candidateServices !== [])

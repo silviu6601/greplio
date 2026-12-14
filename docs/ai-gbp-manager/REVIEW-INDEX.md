@@ -172,6 +172,23 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
   Package 03 work was performed. Package 02 remains awaiting independent
   acceptance.
 
+## Package 02D — Prepared Work Integrity and Fallback Safety (2026-12-14)
+
+- Implementation record: `PACKAGE-02D-PREPARED-WORK-INTEGRITY.md`.
+- Prepared changes now compare current and proposed values; unchanged services
+  and descriptions are not rendered as new work.
+- Public post drafts use contact/booking language for service-area businesses
+  instead of storefront "drop in" language.
+- Permanent contract updated with shared fallback and prepared-action
+  integrity rules, including the v8 photo heuristic label.
+- Two fresh public audits completed with actual AI generation: Roto-Rooter and
+  La Umbreluțe.
+- Full suite: 916 passed, one known unrelated `MetricServiceTest` ARPU
+  order-dependent failure that passes in isolation.
+- No Google write, provider configuration change, budget-cap change or
+  Package 03 work was performed. Package 02 remains awaiting independent
+  acceptance.
+
 ## 2026-12-13 — Final audit validation and Feature 2 owner workflow
 
 Application `0ac9428d`; evidence `ad486b58` in `silviu6601/dentalpostify-evidence`,

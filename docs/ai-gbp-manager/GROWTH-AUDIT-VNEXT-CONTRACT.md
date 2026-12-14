@@ -270,6 +270,30 @@ own field or offering definitions. This contract does not authorize a second
 evidence store or a new autonomous agent framework; the existing shared audit
 infrastructure remains the single source of truth.
 
+## Shared fallback and prepared-action integrity rules (Package 02D)
+
+Prepared work must never manufacture activity for a profile that is already
+accounted for:
+
+- A proposed profile value that is semantically identical to the current
+  observed value must not become a change, an approval request or a
+  completed-work claim.
+- A complete existing service inventory must never be replaced by a shorter
+  display subset in the customer-facing report.
+- Personalized content, photography shot lists and optimization proposals are
+  prepared only when enough applicable business evidence exists; otherwise
+  they are deferred and the report says no change is ready.
+- Storefront language such as "drop in" is used only for business types where
+  visiting the premises is a normal part of the customer journey. Service-area
+  businesses receive contact or booking language instead.
+- Deterministic fallback preserves verified findings and honest limitations;
+  it never invents facts, promises rankings or requests unnecessary owner
+  input.
+
+Scoring methodology v8 treats public photo count as a quantity-based coverage
+heuristic, not verified visual quality or subject coverage. Visual quality
+assessment is deferred to Package 05 and must never be inferred from a count.
+
 ## Package 00 record
 
 Package 00 established this contract, the ten-package tracker and the
