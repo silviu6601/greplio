@@ -30,6 +30,8 @@ class QueryTaxonomy
 
     private const ADMIN_AREA_PATTERN = '/\b(il|illinois|area|metro|county|state|district|region|city|zone|zona|judet|judetul|orase?|counties)\b/u';
 
+    private const AREA_QUALIFIER_PATTERN = '/\b(downtown|midtown|uptown|loop|north side|south side|west side|east side|[a-z]+ (park|village|square|district|loop|side|point|town|city))\b/u';
+
     private const STREET_WORDS = '/\b(bulevardul|bd|blvd|strada|str|calea|soseaua|aleea|piata|street|st|avenue|ave|road|rd|boulevard|drive|bloc|sector|suite|unit)\b/u';
 
     /**
@@ -95,7 +97,7 @@ class QueryTaxonomy
     {
         $text = $this->normalize($query);
         $proximity = preg_match(self::PROXIMITY_PATTERN, $text) === 1;
-        $rest = (string) preg_replace([self::PROXIMITY_PATTERN, self::FILLER_PATTERN, self::ADMIN_AREA_PATTERN], ' ', $text);
+        $rest = (string) preg_replace([self::PROXIMITY_PATTERN, self::FILLER_PATTERN, self::ADMIN_AREA_PATTERN, self::AREA_QUALIFIER_PATTERN], ' ', $text);
         $residual = array_diff(
             preg_split('/\s+/', $rest, -1, PREG_SPLIT_NO_EMPTY) ?: [],
             $this->categoryWords($business),
@@ -319,6 +321,10 @@ class QueryTaxonomy
 
         if (preg_match(self::PROXIMITY_PATTERN, $text) === 1) {
             return self::PROXIMITY;
+        }
+
+        if (preg_match(self::AREA_QUALIFIER_PATTERN, $text) === 1) {
+            return 'neighbourhood';
         }
 
         $city = preg_split('/\s+/', $this->normalize(Str::before($locality, ',')), -1, PREG_SPLIT_NO_EMPTY) ?: [];

@@ -586,3 +586,23 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   Exchange.
 - Regression: 918 passed, 1 known unrelated `MetricServiceTest` ARPU baseline
   failure. Visual and independent intelligence acceptance remains pending.
+
+## Package 03A.1 — Search Intent and Service Opportunity Refinement (2026-12-16)
+
+- Implementation record: `PACKAGE-03A.1-SEARCH-INTENT-REFINEMENT.md`.
+- Distinct searches now use their own AI explanations instead of shared
+  category scope copy; provider navigational/informational labels no longer
+  override local-discovery intent.
+- Crowded classification now guarantees generated and local "near me" terms a
+  slot, classification batches were reduced from 40 to 20 records, and a safe
+  deterministic fallback accepts only category-plus-place searches when AI is
+  unavailable.
+- Generic neighbourhood qualifiers are no longer treated as offerings, and
+  candidate offerings are never seeded as confirmed services.
+- Twelve fresh end-to-end reports were generated and evaluated, including
+  North Center Auto Service, Lou Malnati's Pizzeria and Village West Veterinary
+  as unseen industries.
+- Targeted tests: 62 passed, 478 assertions. Full suite: 922 passed, one known
+  unrelated `MetricServiceTest` ARPU baseline failure. Costs and evidence are
+  recorded in the Package 03A.1 implementation record. Independent visual and
+  intelligence acceptance remains pending.

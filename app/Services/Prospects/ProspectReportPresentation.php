@@ -1551,7 +1551,6 @@ class ProspectReportPresentation
                 $local = is_numeric($item['search_volume_local'] ?? null) ? (int) $item['search_volume_local'] : null;
                 $national = is_numeric($item['search_volume_national'] ?? null) ? (int) $item['search_volume_national'] : null;
                 $brand = $key === 'own_brand_keywords';
-                $intent = strtolower((string) ($item['intent'] ?? ''));
                 $scope = $taxonomy->scope($keyword, $business, $locality);
                 $rows[] = [
                     'kind' => match (true) {
@@ -1567,9 +1566,9 @@ class ProspectReportPresentation
                     'meaning' => $brand
                         ? 'People searching for your business by name. They already know you, so this is not new-customer discovery.'
                         : ($key === 'informational_topics'
-                            ? 'Someone looking for information, such as opening times or prices, before choosing where to go.'
-                            : $this->customerNeed($keyword, $report, $key === 'candidate_services')),
-                    'intent' => $brand ? 'Branded search' : (in_array($intent, ['commercial', 'transactional', 'informational'], true) ? ucfirst($intent) : null),
+                            ? ($this->preferredWhyItMatters((array) $item, $keyword, $report) ?? 'Someone looking for information, such as opening times or prices, before choosing where to go.')
+                            : $this->customerNeed($keyword, $report, (array) $item, $key === 'candidate_services')),
+                    'intent' => $this->presentedIntent((array) $item, $report, $key),
                     'local_volume' => $local,
                     'national_volume' => $national,
                     'demand_note' => $local === null && $national === null ? 'Search demand not available' : null,
@@ -1901,10 +1900,8 @@ class ProspectReportPresentation
                 // A selected acquisition term is category discovery, whatever
                 // the provider's generic intent label says.
                 'status' => in_array(mb_strtolower((string) $candidate['keyword']), $measured, true) ? 'Measured on Google Maps' : 'Selected, not measured yet',
-                'intent' => preg_match('/naviga|informa/iu', (string) ($candidate['intent'] ?? '')) === 1 || ($candidate['intent'] ?? 'unknown') === 'unknown'
-                    ? 'Local discovery'
-                    : $this->englishIntent((string) $candidate['intent']),
-                'why' => $this->customerNeed((string) $candidate['keyword'], $report),
+                'intent' => $this->presentedIntent($candidate, $report, 'acquisition_keywords'),
+                'why' => $this->customerNeed((string) $candidate['keyword'], $report, $candidate),
             ])
             ->values()
             ->all();
@@ -1926,8 +1923,8 @@ class ProspectReportPresentation
 
             return [
                 'keyword' => $keyword,
-                'meaning' => $this->customerNeed($keyword, $report, $candidate),
-                'intent' => strtolower((string) ($row['intent'] ?? '')),
+                'meaning' => $this->customerNeed($keyword, $report, $row, $candidate),
+                'intent' => $this->presentedIntent($row, $report, $candidate ? 'candidate_services' : 'acquisition_keywords'),
                 'local_volume' => $local,
                 'national_volume' => $national,
                 'requires_confirmation' => $candidate || (bool) ($row['requires_confirmation'] ?? false),
@@ -1952,11 +1949,14 @@ class ProspectReportPresentation
     }
 
     /**
-     * What the person typing this search wants, judged from what the wording
-     * adds to the business category: a city, a neighbourhood, "near me" or
-     * something specific.
+     * What the person typing this search wants. The AI classifier's
+     * per-keyword explanation is used whenever one exists, so two searches in
+     * the same geographic scope do not collapse into the same generic sentence.
+     * The deterministic location reading remains the fallback.
+     *
+     * @param  array<string, mixed>|null  $row
      */
-    private function customerNeed(string $keyword, ProspectReport $report, bool $toConfirm = false): string
+    private function customerNeed(string $keyword, ProspectReport $report, ?array $row = null, bool $toConfirm = false): string
     {
         $taxonomy = app(QueryTaxonomy::class);
         $business = (array) $report->business_snapshot;
@@ -1964,9 +1964,16 @@ class ProspectReportPresentation
         $city = $taxonomy->city($address);
         $category = mb_strtolower(trim((string) $report->category)) ?: 'business like yours';
         $one = (preg_match('/^[aeiou]/', $category) === 1 ? 'an ' : 'a ').$category;
+        $explained = $this->preferredWhyItMatters($row, $keyword, $report);
 
         if ($toConfirm) {
-            return 'Someone looking for something more specific than '.$one.'. I only use it if you confirm that you offer it.';
+            $base = $explained ?? 'Someone looking for something more specific than '.$one.'.';
+
+            return rtrim($base, '. ').'. I only use this if you confirm that you offer it.';
+        }
+
+        if ($explained !== null) {
+            return $explained;
         }
 
         $area = preg_match('/(?:Bulevardul|Bd\.?|Strada|Str\.?|Calea|Șoseaua|Soseaua|Aleea)\s+([^,\d]+)/iu', $address, $matches) === 1 ? trim($matches[1]) : null;
@@ -1976,6 +1983,57 @@ class ProspectReportPresentation
             'city' => 'Someone choosing '.$one.' anywhere in '.($city ?: 'the city').' and comparing the options.',
             QueryTaxonomy::PROXIMITY => 'Someone who wants '.$one.' close to where they are right now.',
             default => 'Someone looking for '.$one.' without naming a place; Google decides which are close enough.',
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $row
+     */
+    private function preferredWhyItMatters(?array $row, string $keyword = '', ?ProspectReport $report = null): ?string
+    {
+        $text = trim((string) ($row['why_it_matters'] ?? ''));
+
+        if ($text === '' || mb_strlen($text) > 320 || preg_match('/\{\{|why_it_matters\s*:/i', $text) === 1) {
+            return null;
+        }
+
+        return $report === null ? $text : ($this->englishExplanation($text, $keyword, $report) ?? $text);
+    }
+
+    /**
+     * The customer-facing intent is derived from what the search adds to the
+     * verified business, not from a provider's generic navigational or
+     * informational label. Unbranded local discovery is local discovery.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function presentedIntent(array $row, ProspectReport $report, string $group): ?string
+    {
+        if ($group === 'own_brand_keywords') {
+            return 'Branded search';
+        }
+
+        if ($group === 'informational_topics') {
+            return 'Information search';
+        }
+
+        if ($group === 'candidate_services') {
+            return 'Unverified opportunity';
+        }
+
+        $keyword = (string) ($row['keyword'] ?? '');
+        $business = (array) $report->business_snapshot;
+        $locality = app(QueryTaxonomy::class)->city((string) $report->address);
+
+        if (app(QueryTaxonomy::class)->type($keyword, $business, $locality) === QueryTaxonomy::OFFERING) {
+            return 'Service search';
+        }
+
+        return match (app(QueryTaxonomy::class)->scope($keyword, $business, $locality)) {
+            QueryTaxonomy::PROXIMITY => 'Near-me search',
+            'neighbourhood' => 'Neighbourhood search',
+            'city' => 'Local discovery',
+            default => 'Local discovery',
         };
     }
 

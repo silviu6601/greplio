@@ -123,7 +123,7 @@ class FinalAuditCorrectionsTest extends TestCase
         $row = app(ProspectReportPresentation::class)->trackingKeywords($report)[0];
 
         $this->assertSame('baruri în Iași', $row['keyword']);
-        $this->assertSame('Discovery / Comparison', $row['intent']);
+        $this->assertSame('Local discovery', $row['intent']);
         $this->assertStringNotContainsString('utilizatorul', (string) $row['why']);
     }
 

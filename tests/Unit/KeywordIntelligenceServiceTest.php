@@ -13,6 +13,7 @@ use Database\Seeders\AiBrainSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Mockery\MockInterface;
+use ReflectionMethod;
 use Tests\TestCase;
 
 class KeywordIntelligenceServiceTest extends TestCase
@@ -54,7 +55,7 @@ class KeywordIntelligenceServiceTest extends TestCase
         );
     }
 
-    public function test_deterministic_fallback_never_promotes_any_candidate_to_acquisition(): void
+    public function test_deterministic_fallback_accepts_only_category_plus_place_searches(): void
     {
         $provider = [
             ['keyword' => 'dental implants', 'search_intent_info' => ['main_intent' => 'transactional'], 'keyword_info' => ['search_volume' => 165000]],
@@ -69,10 +70,12 @@ class KeywordIntelligenceServiceTest extends TestCase
             'services' => [['name' => 'Dental implants']],
         ], aiEnabled: false);
 
-        $this->assertSame([], $result['acquisition_keywords']);
-        $this->assertSame([], $result['keywords']);
-        $this->assertSame('temporarily_unavailable', $result['status']);
-        $this->assertContains('dentist near me', collect($result['rejected_candidates'])->pluck('keyword')->all());
+        $this->assertSame(['dentist near me'], collect($result['acquisition_keywords'])->pluck('keyword')->all());
+        $this->assertSame(['dentist near me'], collect($result['keywords'])->pluck('keyword')->all());
+        $this->assertSame('partially_assessed', $result['status']);
+        $this->assertNotContains('dental implants', collect($result['acquisition_keywords'])->pluck('keyword')->all());
+        $this->assertNotContains('delta dental login', collect($result['acquisition_keywords'])->pluck('keyword')->all());
+        $this->assertNotContains('dentist jobs', collect($result['acquisition_keywords'])->pluck('keyword')->all());
     }
 
     public function test_confirmation_required_acquisition_moves_to_candidate_services_and_not_geo_tracking(): void
@@ -561,12 +564,53 @@ class KeywordIntelligenceServiceTest extends TestCase
         ]);
 
         $this->assertSame(
-            ['plumber near me', 'plumber chicago', 'emergency plumber chicago'],
+            ['emergency plumber chicago', 'plumber near me', 'plumber chicago'],
             collect($result['acquisition_keywords'])->pluck('keyword')->all(),
         );
         $this->assertSame(
             'duplicate_wording',
             collect($result['rejected_candidates'])->firstWhere('keyword', 'plumber in chicago')['reason'],
+        );
+    }
+
+    public function test_crowded_classification_set_keeps_generated_local_candidates_first(): void
+    {
+        $provider = collect(range(1, 45))
+            ->map(fn (int $i): array => [
+                'keyword' => "provider term {$i} chicago",
+                'search_intent_info' => ['main_intent' => 'informational'],
+                'keyword_info' => ['search_volume' => 100 + $i],
+            ])
+            ->all();
+        $classifications = [
+            $this->record('k1', 'acquisition', 'relevant', ['category'], false, 'local dentist'),
+            $this->record('k2', 'acquisition', 'relevant', ['category'], false, 'emergency dentist'),
+        ];
+
+        foreach (range(3, 40) as $i) {
+            $classifications[] = $this->record('k'.$i, 'unrelated', 'irrelevant');
+        }
+
+        $result = $this->runPortfolio($provider, [], $classifications, [
+            'business_name' => 'Downtown Dental',
+            'category' => 'Dental clinic',
+            'services' => [],
+        ], [
+            ['query' => 'dentist near me', 'intent' => 'unknown', 'supported_by' => ['category']],
+            ['query' => 'emergency dentist near me', 'intent' => 'unknown', 'supported_by' => ['category']],
+        ]);
+
+        $keywords = collect($result['acquisition_keywords'])->pluck('keyword')->all();
+
+        $this->assertContains('dentist near me', $keywords);
+        $this->assertContains('emergency dentist near me', $keywords);
+        $this->assertNotNull(collect($result['research_candidates'])->firstWhere('keyword', 'dentist near me'));
+        $this->assertSame(
+            [],
+            collect($result['rejected_candidates'])
+                ->whereIn('keyword', ['dentist near me', 'emergency dentist near me'])
+                ->where('reason', 'classification_set_limit')
+                ->all(),
         );
     }
 
@@ -590,6 +634,32 @@ class KeywordIntelligenceServiceTest extends TestCase
         $this->assertSame('dental-implants', $links['dental implants']['service_key'] ?? null);
         $this->assertSame('confirmed_offering', $links['dental implants']['relation'] ?? null);
         $this->assertSame('teeth-whitening', $links['teeth whitening cost']['service_key'] ?? null);
+        $this->assertNotEmpty($result['research_candidates']);
+    }
+
+    public function test_candidate_service_inventory_is_not_seeded_as_a_confirmed_offering(): void
+    {
+        $method = new ReflectionMethod(KeywordIntelligenceService::class, 'serviceTerms');
+        $terms = $method->invoke(app(KeywordIntelligenceService::class), [
+            'business_name' => 'Example Bar',
+            'category' => 'Bar',
+            'services' => [],
+            'service_inventory' => [
+                'confirmed_offerings' => [
+                    ['name' => 'Draft beer', 'status' => 'existing_appropriate'],
+                ],
+                'candidate_offerings' => [
+                    ['name' => 'Mobile bar', 'status' => 'possible_confirmation'],
+                ],
+                'services' => [
+                    ['name' => 'Draft beer', 'status' => 'existing_appropriate'],
+                    ['name' => 'Mobile bar', 'status' => 'possible_confirmation'],
+                ],
+            ],
+        ]);
+
+        $this->assertContains('Draft beer', $terms);
+        $this->assertNotContains('Mobile bar', $terms);
     }
 
     /**

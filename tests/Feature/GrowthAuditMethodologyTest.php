@@ -99,6 +99,8 @@ class GrowthAuditMethodologyTest extends TestCase
         $this->assertSame(QueryTaxonomy::PROXIMITY, $taxonomy->type('bar în apropiere', ['category' => 'Bar'], 'Iași'));
         $this->assertSame(QueryTaxonomy::PROXIMITY, $taxonomy->type('dentist near me', ['category' => 'Dental clinic'], 'Chicago'));
         $this->assertSame(QueryTaxonomy::OFFERING, $taxonomy->type('emergency dentist near me', ['category' => 'Dental clinic'], 'Chicago'));
+        $this->assertSame(QueryTaxonomy::GEOGRAPHIC, $taxonomy->type('coffee shop chicago downtown', ['category' => 'Coffee shop'], 'Chicago'));
+        $this->assertSame('neighbourhood', $taxonomy->scope('coffee shop chicago downtown', ['category' => 'Coffee shop'], 'Chicago'));
         $this->assertSame('Portland', $taxonomy->city('120 Main St, Portland, ME 04101'));
         $this->assertSame('Iași', $taxonomy->city('Bloc SD1, Bulevardul Dacia, Iași'));
     }

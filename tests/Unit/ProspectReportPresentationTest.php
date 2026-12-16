@@ -186,6 +186,74 @@ class ProspectReportPresentationTest extends TestCase
         $this->assertStringContainsString('Sunday: 09:00–17:00', $hours);
     }
 
+    public function test_keyword_highlights_use_distinct_ai_explanations_instead_of_generic_scope_copy(): void
+    {
+        $service = app(ProspectReportPresentation::class);
+        $report = new ProspectReport([
+            'business_name' => 'Acme Dental',
+            'category' => 'Dental clinic',
+            'address' => '123 Main Street, Chicago, IL 60601',
+            'business_snapshot' => [
+                'business_name' => 'Acme Dental',
+                'category' => 'Dental clinic',
+                'address' => '123 Main Street, Chicago, IL 60601',
+            ],
+            'search_demand' => [
+                'acquisition_keywords' => [
+                    [
+                        'keyword' => 'dentist Chicago',
+                        'intent' => 'navigational',
+                        'why_it_matters' => 'People comparing dental clinics across Chicago before booking an appointment.',
+                    ],
+                    [
+                        'keyword' => 'emergency dentist Chicago',
+                        'intent' => 'informational',
+                        'why_it_matters' => 'People in pain who need an appointment today in Chicago.',
+                    ],
+                ],
+                'candidate_services' => [],
+            ],
+        ]);
+
+        $highlights = $service->keywordHighlights($report)['acquisition'];
+
+        $this->assertSame('People comparing dental clinics across Chicago before booking an appointment.', $highlights[0]['meaning']);
+        $this->assertSame('People in pain who need an appointment today in Chicago.', $highlights[1]['meaning']);
+        $this->assertSame('Local discovery', $highlights[0]['intent']);
+        $this->assertSame('Service search', $highlights[1]['intent']);
+    }
+
+    public function test_candidate_keyword_meaning_keeps_the_unverified_caveat(): void
+    {
+        $service = app(ProspectReportPresentation::class);
+        $report = new ProspectReport([
+            'business_name' => 'Acme Dental',
+            'category' => 'Dental clinic',
+            'address' => '123 Main Street, Chicago, IL 60601',
+            'business_snapshot' => [
+                'business_name' => 'Acme Dental',
+                'category' => 'Dental clinic',
+                'address' => '123 Main Street, Chicago, IL 60601',
+            ],
+            'search_demand' => [
+                'acquisition_keywords' => [],
+                'candidate_services' => [
+                    [
+                        'keyword' => 'cosmetic dentistry Chicago',
+                        'intent' => 'commercial',
+                        'why_it_matters' => 'People exploring smile and appearance treatments.',
+                    ],
+                ],
+            ],
+        ]);
+
+        $candidate = $service->keywordHighlights($report)['candidate_services'][0];
+
+        $this->assertStringContainsString('People exploring smile and appearance treatments.', $candidate['meaning']);
+        $this->assertStringContainsString('I only use this if you confirm that you offer it.', $candidate['meaning']);
+        $this->assertSame('Unverified opportunity', $candidate['intent']);
+    }
+
     public function test_thirty_second_summary_is_plain_english_and_appropriately_sized(): void
     {
         $service = app(ProspectReportPresentation::class);

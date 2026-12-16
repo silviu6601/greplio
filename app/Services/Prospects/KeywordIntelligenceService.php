@@ -9,6 +9,7 @@ use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\DataForSeo\DataForSeoClient;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Throwable;
@@ -39,15 +40,15 @@ class KeywordIntelligenceService
     public const GEO_TRACKING_LIMIT = 3;
 
     /**
-     * Candidates classified per AI call. The live comparison showed the
-     * DeepSeek structured route intermittently returns an empty response when
-     * handed the full 40-candidate set, so classification is bounded into
-     * smaller batches that reliably return one record per candidate id.
+     * Candidates classified per AI call. Twenty records per call keeps the
+     * structured response comfortably inside the output-token budget, so a
+     * crowded 40-candidate classification set cannot produce a truncated or
+     * invalid response.
      */
-    public const CLASSIFICATION_BATCH_SIZE = 40;
+    public const CLASSIFICATION_BATCH_SIZE = 20;
 
     /** Bumped when the classification rules below change. */
-    public const RULES_VERSION = 2;
+    public const RULES_VERSION = 3;
 
     private const RULES = <<<'TXT'
 
@@ -160,7 +161,7 @@ TXT;
 
             return $row;
         }, $rows);
-        $acquisition = $this->prioritize($withDemand($portfolios['acquisition_keywords']));
+        $acquisition = $this->prioritize($withDemand($portfolios['acquisition_keywords']), $business, $locality);
         [$acquisition, $duplicateRows] = $this->collapseAcquisition($acquisition, $business, $locality);
         $portfolios['acquisition_keywords'] = $acquisition;
 
@@ -169,10 +170,14 @@ TXT;
         }
 
         $portfolios['service_keyword_intelligence'] = $this->serviceKeywordIntelligence($portfolios, $business);
+        $hasIncomplete = collect($assessed['candidates'])
+            ->contains(fn (array $candidate): bool => ($candidate['assessment_complete'] ?? false) !== true);
+        $providerFailed = ($demand['status'] ?? '') === 'provider_failure';
 
         return [
             ...$demand,
             ...$portfolios,
+            'status' => $this->portfolioStatus($assessed['intelligence'], $acquisition, $providerFailed, $hasIncomplete),
             'own_brand_keywords' => $withDemand($portfolios['own_brand_keywords']),
             'keywords' => $acquisition,
             'acquisition_keywords' => $acquisition,
@@ -227,6 +232,8 @@ TXT;
         ));
         $acquisition = $this->prioritize(
             $measured->take(count($portfolios['acquisition_keywords']))->values()->all(),
+            $business,
+            $locality,
         );
         $portfolios['own_brand_keywords'] = $measured->slice(count($portfolios['acquisition_keywords']))->values()->all();
         [$acquisition, $duplicateRows] = $this->collapseAcquisition($acquisition, $business, $locality);
@@ -237,6 +244,10 @@ TXT;
         }
 
         $portfolios['service_keyword_intelligence'] = $this->serviceKeywordIntelligence($portfolios, $business);
+        $portfolios['research_candidates'] = array_map(
+            fn (array $candidate): array => $this->cleanKeyword($candidate),
+            $assessed['candidates'],
+        );
         $hasIncomplete = collect($assessed['candidates'])
             ->contains(fn (array $candidate): bool => ($candidate['assessment_complete'] ?? false) !== true);
 
@@ -253,6 +264,7 @@ TXT;
             'competitor_brand_keywords' => $portfolios['competitor_brand_keywords'],
             'rejected_candidates' => $portfolios['rejected_candidates'],
             'service_keyword_intelligence' => $portfolios['service_keyword_intelligence'],
+            'research_candidates' => $portfolios['research_candidates'],
             'geo_tracking_candidates' => $this->selectGeoTracking($acquisition, $business, $locality),
             'intelligence' => $assessed['intelligence'],
             'research' => [...$this->research, 'observed_at' => now()->toIso8601String()],
@@ -682,15 +694,25 @@ TXT;
         // Searches that name what the business is come before broad city noise,
         // so the bounded classification set is not spent on unrelated terms.
         $crowded = count($semantic) > self::CLASSIFICATION_SET_LIMIT;
-        $ordered = collect($semantic)
-            ->sortByDesc(fn (array $candidate): array => [
-                $candidate['provenance'] === 'ai_generated' ? 1 : 0,
-                $crowded && $this->taxonomy->mentionsBusiness((string) $candidate['keyword'], $business) ? 1 : 0,
-                $city !== '' && str_contains(mb_strtolower(Str::ascii((string) $candidate['keyword'])), $city) ? 1 : 0,
-                (int) ($candidate['search_volume_national'] ?? 0),
-            ])
-            ->values()
-            ->all();
+        $rank = fn (array $candidate): int => (
+            ($candidate['provenance'] === 'ai_generated' ? 1_000_000_000 : 0)
+            + ($crowded && $this->taxonomy->mentionsBusiness((string) $candidate['keyword'], $business) ? 100_000_000 : 0)
+            + ($city !== '' && str_contains(mb_strtolower(Str::ascii((string) $candidate['keyword'])), $city) ? 10_000_000 : 0)
+            + min((int) ($candidate['search_volume_national'] ?? 0), 9_999_999)
+        );
+        // Generated business-specific and local candidates are guaranteed a
+        // classification slot before broad provider suggestions when the set is
+        // crowded. This keeps "near me" and neighbourhood terms from being
+        // silently dropped from the bounded classification call.
+        $generatedSemantic = collect($semantic)
+            ->where('provenance', 'ai_generated')
+            ->sortByDesc($rank)
+            ->values();
+        $providerSemantic = collect($semantic)
+            ->where('provenance', '!=', 'ai_generated')
+            ->sortByDesc($rank)
+            ->values();
+        $ordered = $generatedSemantic->concat($providerSemantic)->values()->all();
         $classifiedSet = array_slice($ordered, 0, self::CLASSIFICATION_SET_LIMIT);
         $classifiedKeys = collect($classifiedSet)->mapWithKeys(fn (array $candidate): array => [
             $this->canonicalKeyword((string) $candidate['keyword']) => true,
@@ -744,6 +766,19 @@ TXT;
                 continue;
             }
 
+            // When semantic classification is unavailable, only a search that
+            // is exactly the verified category plus a place or "near me" is
+            // safe to accept. Everything more specific remains unverified.
+            if (($ai['mode'] ?? '') !== 'adaptive') {
+                $fallback = $this->deterministicFallbackClassification($candidate, $business, $locality);
+
+                if ($fallback !== null) {
+                    $assessed[] = $this->applyClassification($candidate, $fallback, 'deterministic', true);
+
+                    continue;
+                }
+            }
+
             if (isset($duplicateKeys[$key])) {
                 $assessed[] = $this->unclassified($candidate, 'duplicate_classification_id');
 
@@ -778,6 +813,50 @@ TXT;
         }
 
         return ['candidates' => $assessed, 'intelligence' => $ai];
+    }
+
+    /**
+     * Safe, evidence-only fallback used only when AI classification did not
+     * run. The taxonomy must reduce the search to the verified category plus a
+     * place or proximity wording; anything that names an offering stays
+     * unverified and is not promoted.
+     *
+     * @param  array<string, mixed>  $candidate
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>|null
+     */
+    private function deterministicFallbackClassification(array $candidate, array $business, string $locality): ?array
+    {
+        $keyword = trim((string) ($candidate['keyword'] ?? ''));
+
+        if ($keyword === '' || ! $this->taxonomy->mentionsBusiness($keyword, $business)) {
+            return null;
+        }
+
+        $type = $this->taxonomy->type($keyword, $business, $locality);
+
+        if (! in_array($type, [QueryTaxonomy::CATEGORY, QueryTaxonomy::GEOGRAPHIC, QueryTaxonomy::PROXIMITY], true)) {
+            return null;
+        }
+
+        $supportedBy = ['category'];
+
+        if (trim((string) ($business['address'] ?? '')) !== '') {
+            $supportedBy[] = 'address';
+        }
+
+        return [
+            'classification' => 'acquisition',
+            'relevance' => 'relevant',
+            'why_it_matters' => match ($type) {
+                QueryTaxonomy::PROXIMITY => 'A customer looking for your kind of business close to where they are right now.',
+                QueryTaxonomy::GEOGRAPHIC => 'A customer looking for your kind of business in a particular part of town.',
+                default => 'A customer looking for your kind of business.',
+            },
+            'supported_by' => $supportedBy,
+            'requires_confirmation' => false,
+            'customer_need' => '',
+        ];
     }
 
     /**
@@ -1513,12 +1592,12 @@ TXT;
      * @param  array<int, array<string, mixed>>  $accepted
      * @return array<int, array<string, mixed>>
      */
-    private function prioritize(array $accepted): array
+    private function prioritize(array $accepted, array $business, string $locality): array
     {
         $limit = max(3, (int) config('services.prospect_intelligence.keyword_portfolio_limit', 16));
 
         return collect($accepted)
-            ->sortByDesc(fn (array $candidate): int => $this->priorityScore($candidate))
+            ->sortByDesc(fn (array $candidate): int => $this->priorityScore($candidate, $business, $locality))
             ->take($limit)
             ->values()
             ->map(function (array $candidate, int $index): array {
@@ -1529,13 +1608,15 @@ TXT;
             ->all();
     }
 
-    private function priorityScore(array $candidate): int
+    private function priorityScore(array $candidate, array $business, string $locality): int
     {
         $grounded = ($candidate['supported_by'] ?? []) !== [] ? 100_000_000 : 0;
-        $local = is_numeric($candidate['search_volume_local'] ?? null) ? 1_000_000 + min((int) $candidate['search_volume_local'], 999_999) : 0;
+        $local = is_numeric($candidate['search_volume_local'] ?? null) ? 1_000_000_000 + min((int) $candidate['search_volume_local'], 999_999) : 0;
         $national = is_numeric($candidate['search_volume_national'] ?? null) ? min((int) $candidate['search_volume_national'], 999_999) : 0;
+        $geographicWording = $this->taxonomy->scope((string) ($candidate['keyword'] ?? ''), $business, $locality) !== QueryTaxonomy::CATEGORY ? 10_000_000 : 0;
+        $specificOffering = $this->taxonomy->type((string) ($candidate['keyword'] ?? ''), $business, $locality) === QueryTaxonomy::OFFERING ? 1_000_000 : 0;
 
-        return $grounded + $local + $national;
+        return $grounded + $local + $geographicWording + $specificOffering + $national;
     }
 
     private function demandScope(array $candidate): string
@@ -1708,18 +1789,23 @@ TXT;
 
         $inventory = (array) ($business['service_inventory'] ?? []);
 
-        foreach (['confirmed_offerings', 'candidate_offerings', 'services'] as $key) {
-            foreach ((array) ($inventory[$key] ?? []) as $service) {
-                if (! is_array($service)) {
-                    continue;
-                }
+        foreach ((array) ($inventory['confirmed_offerings'] ?? []) as $service) {
+            $this->pushServiceName($items, $service);
+        }
 
-                $name = trim((string) ($service['name'] ?? $service['title'] ?? $service['id'] ?? ''));
-
-                if ($name !== '') {
-                    $items->push($name);
-                }
+        // Older raw service inventories carry their own status. Candidate and
+        // market-opportunity rows are discovery hypotheses, not verified facts,
+        // so they must never be seeded as though the business offers them.
+        foreach ((array) ($inventory['services'] ?? []) as $service) {
+            if (! is_array($service) || in_array($service['status'] ?? null, [
+                'possible_confirmation',
+                'market_opportunity',
+                'needs_improvement',
+            ], true)) {
+                continue;
             }
+
+            $this->pushServiceName($items, $service);
         }
 
         return $items
@@ -1729,6 +1815,21 @@ TXT;
             ->take(20)
             ->values()
             ->all();
+    }
+
+    /**
+     * @param  Collection<int, string>  $items
+     * @param  array<string, mixed>|string  $service
+     */
+    private function pushServiceName($items, mixed $service): void
+    {
+        $name = is_array($service)
+            ? trim((string) ($service['name'] ?? $service['title'] ?? $service['displayName'] ?? $service['id'] ?? ''))
+            : trim((string) $service);
+
+        if ($name !== '') {
+            $items->push($name);
+        }
     }
 
     private function canonicalKeyword(string $keyword): string

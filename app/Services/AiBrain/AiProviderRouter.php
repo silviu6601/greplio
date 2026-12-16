@@ -484,7 +484,9 @@ class AiProviderRouter
         }
 
         if (is_array($schema['enum'] ?? null) && ! in_array($value, $schema['enum'], true)) {
-            return "{$path} is not an allowed value";
+            $shown = is_scalar($value) ? (string) $value : json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+            return "{$path} is not an allowed value".(is_string($shown) ? " (got '{$shown}')" : '');
         }
 
         return null;
