@@ -110,9 +110,6 @@ https://dev.greplio.com/prospect/report/n1bD2o1CBUK9OVOiFTQuZXg6e5uXGW78MTyn5t9f
 Immediately previous La Umbreluțe report:
 https://dev.greplio.com/prospect/report/ss4ILnhbcUpJSaK970WyfyCieVmirKKLEkLvWrbBRYcQJaFAbq4mAu5nHUxz8Wq4
 
-Original baseline La Umbreluțe report:
-https://dev.greplio.com/prospect/report/B1vZECrF0eSx9gsf0wiU2mQByjFTAUvI21BAa2tBp8toPrZ3WTwn0qyAMneD9au4
-
 Cross-industry and unseen reports:
 
 Roto-Rooter Plumbing & Water Cleanup:
