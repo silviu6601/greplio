@@ -15,7 +15,7 @@
     $postActivity = $presentation['post_activity'];
     $aiVisibility = $presentation['ai_search_visibility'];
     $growthPlan = $presentation['growth_plan'];
-    $keywordHighlights = $presentation['keyword_highlights'];
+    $keywordHighlights = $presentation['keyword_highlights'] ?? [];
     $score = $readiness['score'];
     $scoreColor = $score === null ? 'text-slate-700' : ($score < 60 ? 'text-red-600' : ($score <= 90 ? 'text-amber-600' : 'text-emerald-600'));
     $scoreHex = $score === null ? '#64748b' : ($score < 60 ? '#b91c1c' : ($score <= 90 ? '#92400e' : '#15803d'));
@@ -483,6 +483,62 @@
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="ranking-heading" data-section="ranking">
         <h2 id="ranking-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($map) !!}{{ $t("Geographic rankings") }}</h2>
+        @php
+            $rankingNarrative = $presentation['ranking_narrative'] ?? ['summary' => null, 'investigations' => [], 'opportunities' => []];
+            $perKeyword = $presentation['ranking_intelligence']['per_keyword'] ?? [];
+            $offeringVisibility = $presentation['ranking_intelligence']['offering_visibility'] ?? ['offerings' => []];
+            $scanProfile = $presentation['ranking_intelligence']['scan_profile'] ?? null;
+        @endphp
+        @if (filled($rankingNarrative['summary'] ?? null))
+            <p class="mt-3 rounded-xl bg-slate-50 px-4 py-3 text-base leading-7 text-slate-800">{{ $rankingNarrative['summary'] }}</p>
+            @if ($scanProfile)
+                <p class="mt-2 text-sm text-slate-600">{{ $t("Scan design") }}: {{ $scanProfile['reason'] }} {{ $t("Search surface") }}: {{ $scanProfile['surface'] }}.</p>
+            @endif
+        @endif
+        @if (($rankingNarrative['investigations'] ?? []) !== [])
+            <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <h3 class="text-base font-semibold text-amber-900">{{ $t("Worth investigating") }}</h3>
+                <ul class="mt-2 space-y-1 text-sm text-amber-900">
+                    @foreach ($rankingNarrative['investigations'] as $investigation)
+                        <li>{{ $investigation['question'] }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+        @if (($perKeyword ?? []) !== [])
+            <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Visibility by customer search") }}</h3>
+            <div class="mt-3 overflow-x-auto">
+                <table class="min-w-full text-left text-base">
+                    <thead><tr class="border-b border-slate-200 text-sm text-slate-600"><th class="p-3 font-semibold">{{ $t("Search") }}</th><th class="p-3 font-semibold">{{ $t("Found") }}</th><th class="p-3 font-semibold">{{ $t("Top 3") }}</th><th class="p-3 font-semibold">{{ $t("Top 10") }}</th><th class="p-3 font-semibold">{{ $t("Best") }}</th><th class="p-3 font-semibold">{{ $t("Reading") }}</th></tr></thead>
+                    <tbody>
+                        @foreach ($perKeyword as $row)
+                            <tr class="border-b border-slate-100">
+                                <td class="p-3 font-medium">{{ $row['keyword'] }}</td>
+                                <td class="p-3">{{ $row['found'] }}/{{ $row['valid_points'] }}@if ($row['found_share'] !== null) ({{ $row['found_share'] }}%)@endif</td>
+                                <td class="p-3">{{ $row['top_three'] }}/{{ $row['valid_points'] }}@if ($row['top_three_share'] !== null) ({{ $row['top_three_share'] }}%)@endif</td>
+                                <td class="p-3">{{ $row['top_ten'] }}/{{ $row['valid_points'] }}@if ($row['top_ten_share'] !== null) ({{ $row['top_ten_share'] }}%)@endif</td>
+                                <td class="p-3">{{ $row['best_position'] ?? '—' }}</td>
+                                <td class="p-3 text-sm">{{ $row['strength'] }}@if ($row['gap']) · {{ $row['gap'] }}@endif</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+        @if (($offeringVisibility['offerings'] ?? []) !== [])
+            <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Visibility by verified offering") }}</h3>
+            <div class="mt-3 grid gap-3 md:grid-cols-2">
+                @foreach ($offeringVisibility['offerings'] as $offering)
+                    <div class="rounded-xl border border-slate-200 p-4">
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="font-semibold text-slate-950">{{ $offering['offering'] }}</span>
+                            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ $offering['status'] }}</span>
+                        </div>
+                        <p class="mt-2 text-sm text-slate-700">{{ $t("Found") }} {{ $offering['found'] }}/{{ $offering['valid_points'] }} · {{ $t("top 3") }} {{ $offering['top_three'] }}/{{ $offering['valid_points'] }} · {{ $t("top 10") }} {{ $offering['top_ten'] }}/{{ $offering['valid_points'] }}</p>
+                    </div>
+                @endforeach
+            </div>
+        @endif
         @php
             $heatmaps = collect(data_get($report->search_visibility, 'geographic', []))
                 ->filter(fn ($scan) => filled(data_get($scan, 'points')))

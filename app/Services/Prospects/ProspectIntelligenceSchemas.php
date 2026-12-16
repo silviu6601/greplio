@@ -206,6 +206,50 @@ class ProspectIntelligenceSchemas
     }
 
     /**
+     * Structured interpretation of deterministic local ranking measurements.
+     * The AI can recommend investigations but never change measured positions.
+     *
+     * @return array<string, mixed>
+     */
+    public static function rankingInterpretation(): array
+    {
+        return [
+            'type' => 'object',
+            'required' => ['summary', 'investigations', 'opportunities'],
+            'properties' => [
+                'summary' => ['type' => 'string'],
+                'investigations' => [
+                    'type' => 'array',
+                    'maxItems' => 6,
+                    'items' => [
+                        'type' => 'object',
+                        'required' => ['keyword', 'question'],
+                        'properties' => [
+                            'keyword' => ['type' => 'string'],
+                            'question' => ['type' => 'string'],
+                        ],
+                        'additionalProperties' => false,
+                    ],
+                ],
+                'opportunities' => [
+                    'type' => 'array',
+                    'maxItems' => 8,
+                    'items' => [
+                        'type' => 'object',
+                        'required' => ['offering', 'reason'],
+                        'properties' => [
+                            'offering' => ['type' => 'string'],
+                            'reason' => ['type' => 'string'],
+                        ],
+                        'additionalProperties' => false,
+                    ],
+                ],
+            ],
+            'additionalProperties' => false,
+        ];
+    }
+
+    /**
      * Business-specific keyword classification schema. The AI returns a
      * relevance verdict and a stable classification for every candidate term,
      * which the deterministic layer then validates before anything reaches a

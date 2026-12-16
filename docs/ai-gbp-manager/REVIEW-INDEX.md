@@ -606,3 +606,17 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   unrelated `MetricServiceTest` ARPU baseline failure. Costs and evidence are
   recorded in the Package 03A.1 implementation record. Independent visual and
   intelligence acceptance remains pending.
+
+## Package 03B — Geographic Ranking Intelligence (2026-12-16)
+
+- Implementation record: `PACKAGE-03B-GEOGRAPHIC-RANKING-INTELLIGENCE.md`.
+- Added adaptive scan profiles for storefront, lodging and service-area
+  businesses, plus per-keyword and per-offering ranking intelligence.
+- Registered the `local_ranking` Admin AI Brain module with a structured
+  `ranking_interpretation` prompt; deterministic code owns measurements and the
+  AI adds investigations only.
+- Fixed the historical report 500 by versioning cached presentation snapshots
+  and guarding newer template keys.
+- Twelve fresh provider+AI reports and replays were generated and evaluated.
+  Full suite: 922 passed plus the known unrelated `MetricServiceTest` ARPU
+  failure. Independent visual and intelligence acceptance remains pending.

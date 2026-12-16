@@ -150,6 +150,8 @@ class ProspectReportPresentation
      */
     private function buildPresentation(ProspectReport $report): array
     {
+        $visibilityService = app(LocalVisibilityService::class);
+
         return [
             'market' => $this->market($report),
             'area_leaders' => $this->areaLeaders($report),
@@ -163,7 +165,16 @@ class ProspectReportPresentation
             'ai_manager_price' => $this->aiManagerPricePerLocation(),
             'ai_manager_trust_statement' => $this->aiManagerTrustStatement(),
             'prepared_work' => $this->sanitizedPreparedWork((array) $report->prepared_work),
-            'local_visibility' => app(LocalVisibilityService::class)->computeForReport($report),
+            'local_visibility' => $visibilityService->computeForReport($report),
+            'ranking_intelligence' => [
+                'scan_profile' => $visibilityService->scanProfile((array) $report->business_snapshot),
+                'per_keyword' => $visibilityService->perKeywordRankings((array) $report->search_visibility),
+                'offering_visibility' => $visibilityService->offeringRanking($report),
+            ],
+            'ranking_narrative' => $this->rankingNarrative(
+                $visibilityService->perKeywordRankings((array) $report->search_visibility),
+                $visibilityService->offeringRanking($report),
+            ),
             'profile_readiness' => app(ProfileReadinessScore::class)->compute($report),
             'competitors' => $this->competitorRows($report),
             'competitor_stats' => $this->competitorStats($report),
@@ -1905,6 +1916,54 @@ class ProspectReportPresentation
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Deterministic first-pass ranking narrative. It states only measured
+     * facts and leaves causal claims out. The Admin AI Brain module can refine
+     * these into specific investigations when generation is available.
+     *
+     * @param  array<int, array<string, mixed>>  $perKeyword
+     * @param  array<string, mixed>  $offeringVisibility
+     * @return array<string, mixed>
+     */
+    public function rankingNarrative(array $perKeyword, array $offeringVisibility): array
+    {
+        $measured = collect($perKeyword)->filter(fn (array $row): bool => ($row['valid_points'] ?? 0) > 0)->values();
+        $strong = $measured->filter(fn (array $row): bool => ($row['top_three_share'] ?? 0) >= 50 && ($row['found_share'] ?? 0) >= 60);
+        $weak = $measured->filter(fn (array $row): bool => ($row['found_share'] ?? 0) < 50);
+
+        $summary = $measured->isEmpty()
+            ? 'No sampled geographic ranking measurements are available yet.'
+            : ($weak->count() > 0
+                ? 'Sampled Maps visibility is uneven: '.$weak->count().' measured search'.($weak->count() === 1 ? '' : 'es').' found this business in fewer than half of sampled points.'
+                : ($strong->count() > 0
+                    ? 'Sampled Maps visibility is strongest for '.$strong->pluck('keyword')->implode(', ').'.'
+                    : 'Sampled Maps visibility is present but not consistently in the top three.'));
+
+        $investigations = $weak
+            ->take(3)
+            ->map(fn (array $row): array => [
+                'keyword' => $row['keyword'],
+                'question' => 'Why does this business not appear in more sampled points for “'.$row['keyword'].'”?',
+            ])
+            ->values()
+            ->all();
+
+        $offeringRows = collect($offeringVisibility['offerings'] ?? []);
+        $opportunities = $offeringRows
+            ->filter(fn (array $row): bool => in_array($row['status'] ?? null, ['weak', 'potential'], true))
+            ->take(3)
+            ->map(fn (array $row): array => [
+                'offering' => $row['offering'],
+                'reason' => $row['status'] === 'weak'
+                    ? 'This offering is measured in sampled searches but rarely found.'
+                    : 'This offering appears but could improve its top-three presence.',
+            ])
+            ->values()
+            ->all();
+
+        return compact('summary', 'investigations', 'opportunities');
     }
 
     /**

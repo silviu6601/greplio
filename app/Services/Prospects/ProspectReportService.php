@@ -52,6 +52,7 @@ class ProspectReportService
         private readonly ReviewThemeService $reviewThemes,
         private readonly ReviewReplyDraftService $replyDrafts,
         private readonly BusinessUnderstandingService $businessUnderstanding,
+        private readonly RankingInterpretationService $rankingInterpretation,
     ) {}
 
     public function queue(
@@ -292,6 +293,7 @@ class ProspectReportService
                 $providerCost,
                 $context['country'],
             );
+            $visibility['ranking_interpretation'] = $this->rankingInterpretation->interpret($business, $visibility, $searchDemand);
             $searchDemand = $this->portfolio->freeze($searchDemand, $visibility);
             $deterministic = $this->opportunities($business, $competitors, $comprehensive);
             $comparison = $this->comparison($business, $competitors);
@@ -518,6 +520,7 @@ class ProspectReportService
             }
 
             [$coverageSummary, $sectionAnalysis] = $this->markQualityEvaluated((array) $comprehensive['coverage_summary'], (array) $comprehensive['section_analysis'], (array) $analysis['opportunities']);
+            $visibility['ranking_interpretation'] = $this->rankingInterpretation->interpret($business, $visibility, $searchDemand);
 
             $report->forceFill([
                 'status' => $source->status,
@@ -828,6 +831,7 @@ class ProspectReportService
             ? ['geographic' => [$paidScan]]
             : $this->addGeographicVisibility($business, [], [$keyword], (string) $context['language'], $reference.':geo', true, $cost['geo_scan'], (string) $context['country']);
         $durations['geo_scan'] = round(microtime(true) - $mark, 1);
+        $scanned['ranking_interpretation'] = $this->rankingInterpretation->interpret($business, $scanned, $research);
 
         $visibility['historical_geographic'] = (array) ($visibility['geographic'] ?? []);
         $visibility['geographic'] = (array) ($scanned['geographic'] ?? []);
@@ -1852,21 +1856,33 @@ class ProspectReportService
 
         $locationName = $this->locationNameFromAddress((string) ($business['address'] ?? ''));
         $scans = [];
-        $gridSize = (int) config('services.prospect_intelligence.geo_scan_grid_size', 7);
+        $profile = app(LocalVisibilityService::class)->scanProfile($business);
+        $historical = collect((array) ($visibility['geographic'] ?? []));
 
         foreach (array_slice($queries, 0, 3) as $query) {
+            $prior = $historical->firstWhere('keyword', $query);
+            $radiusMeters = is_numeric(data_get($prior, 'radius_meters'))
+                ? (int) data_get($prior, 'radius_meters')
+                : (int) $profile['radius_meters'];
+            $gridColumns = is_numeric(data_get($prior, 'grid.columns'))
+                ? (int) data_get($prior, 'grid.columns')
+                : (int) $profile['grid_columns'];
+            $gridRows = is_numeric(data_get($prior, 'grid.rows'))
+                ? (int) data_get($prior, 'grid.rows')
+                : (int) $profile['grid_rows'];
+
             $scans[] = $this->geographicScan->scan(
                 $query,
                 $locationName !== '' ? $locationName : $query,
                 $coordinates,
                 $business,
                 $language,
-                radiusMeters: (int) config('services.prospect_intelligence.geo_scan_radius_meters', 1000),
+                radiusMeters: $radiusMeters,
                 depth: (int) config('services.prospect_intelligence.geo_scan_max_depth', 20),
                 internalValidation: $internalValidation,
                 reference: $reference.':'.hash('sha256', $query),
-                gridColumns: $gridSize,
-                gridRows: $gridSize,
+                gridColumns: $gridColumns,
+                gridRows: $gridRows,
                 country: $country,
             );
         }

@@ -69,7 +69,7 @@
         ])->filter()->count();
         $hours = $presentation['opening_hours'];
         $trackingKeywords = $presentation['tracking_keywords'];
-        $keywordHighlights = $presentation['keyword_highlights'];
+        $keywordHighlights = $presentation['keyword_highlights'] ?? [];
         $identity = $presentation['identity_verification'];
         $profileFindings = $presentation['profile_findings'];
         $reviewsActivity = $presentation['reviews_activity'];
@@ -347,8 +347,29 @@
                 $pdfHeatmaps = filled(data_get($legacy, 'points')) ? collect([$legacy]) : collect();
             }
         @endphp
+        <h2>{{ $t("Geographic rankings") }}</h2>
+        @php
+            $rankingNarrative = $presentation['ranking_narrative'] ?? ['summary' => null, 'investigations' => [], 'opportunities' => []];
+            $perKeyword = $presentation['ranking_intelligence']['per_keyword'] ?? [];
+            $offeringVisibility = $presentation['ranking_intelligence']['offering_visibility'] ?? ['offerings' => []];
+        @endphp
+        @if (filled($rankingNarrative['summary'] ?? null))
+            <p>{{ $rankingNarrative['summary'] }}</p>
+            @if (($rankingNarrative['investigations'] ?? []) !== [])
+                <p><strong>{{ $t("Worth investigating") }}:</strong> {{ collect($rankingNarrative['investigations'])->pluck('question')->implode(' ') }}</p>
+            @endif
+        @endif
+        @if (($perKeyword ?? []) !== [])
+            <table>
+                <thead><tr><th>{{ $t("Search") }}</th><th>{{ $t("Found") }}</th><th>{{ $t("Top 3") }}</th><th>{{ $t("Top 10") }}</th><th>{{ $t("Best") }}</th></tr></thead>
+                <tbody>
+                    @foreach ($perKeyword as $row)
+                        <tr><td><strong>{{ $row['keyword'] }}</strong></td><td>{{ $row['found'] }}/{{ $row['valid_points'] }}</td><td>{{ $row['top_three'] }}/{{ $row['valid_points'] }}</td><td>{{ $row['top_ten'] }}/{{ $row['valid_points'] }}</td><td>{{ $row['best_position'] ?? '—' }}</td></tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
         @if ($pdfHeatmaps->isEmpty())
-            <h2>{{ $t("Geographic rankings") }}</h2>
         @endif
         @foreach ($pdfHeatmaps as $pdfHeatmap)
             @php

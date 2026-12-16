@@ -3,6 +3,8 @@
 namespace App\Services\Prospects;
 
 use App\Models\ProspectReport;
+use App\Services\DataForSeo\DataForSeoClient;
+use Illuminate\Support\Collection;
 
 /**
  * Deterministic local visibility measurement.
@@ -23,6 +25,10 @@ class LocalVisibilityService
         'observed',
         'not_observed_within_sampled_depth',
     ];
+
+    private const SERVICE_AREA_PATTERN = '/\b(plumb|hvac|heating|cooling|air conditioning|electric|roof|contractor|repair|cleaning|landscap|pest|locksmith|moving|painter|towing|delivery|mobile|service area|travels to)\b/iu';
+
+    private const LODGING_PATTERN = '/\b(hotel|inn|hostel|motel|resort|lodging|guest house)\b/iu';
 
     /**
      * @param  array<string, mixed>  $searchVisibility
@@ -156,6 +162,131 @@ class LocalVisibilityService
     }
 
     /**
+     * Adaptive, evidence-based scan profile. A fixed radius is not applied to
+     * every business: service-area businesses sample a wider catchment than a
+     * single storefront, while hotels and guest houses use a medium area.
+     *
+     * @param  array<string, mixed>  $business
+     * @return array{radius_meters: int, grid_columns: int, grid_rows: int, surface: string, zoom: int, reason: string}
+     */
+    public function scanProfile(array $business): array
+    {
+        $category = mb_strtolower(trim((string) (
+            $business['category']
+            ?? data_get($business, 'primary_category.displayName', '')
+        )));
+        $model = mb_strtolower(trim((string) ($business['business_model'] ?? '')));
+        $serviceArea = filled($business['service_area'] ?? null)
+            || filled(data_get($business, 'service_area'))
+            || is_array($business['service_area'] ?? null);
+        $text = trim($category.' '.$model);
+        $isServiceArea = $serviceArea || preg_match(self::SERVICE_AREA_PATTERN, $text) === 1;
+        $isLodging = preg_match(self::LODGING_PATTERN, $text) === 1;
+
+        [$radiusMeters, $reason] = match (true) {
+            $isServiceArea => [5000, 'Service-area business: the scan samples a wider local catchment.'],
+            $isLodging => [3000, 'Lodging business: the scan samples the surrounding visitor catchment.'],
+            default => [1000, 'Storefront or visit-based business: the scan samples the immediate trade area.'],
+        };
+
+        return [
+            'radius_meters' => $radiusMeters,
+            'grid_columns' => 7,
+            'grid_rows' => 7,
+            'surface' => 'google_maps',
+            'zoom' => DataForSeoClient::mapZoom(),
+            'reason' => $reason,
+        ];
+    }
+
+    /**
+     * Per-keyword ranking intelligence over the sampled coordinate grid.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function perKeywordRankings(array $searchVisibility): array
+    {
+        return collect((array) data_get($searchVisibility, 'geographic', []))
+            ->map(function (array $scan): array {
+                $points = collect((array) ($scan['points'] ?? []));
+                $valid = $points->filter(fn (array $point): bool => ($point['status'] ?? null) !== 'provider_failure');
+                $positions = $valid->pluck('position')->filter(fn (mixed $position): bool => is_numeric($position))->map(fn (mixed $position): int => (int) $position);
+                $validCount = $valid->count();
+                $found = $positions->count();
+                $topThree = $positions->filter(fn (int $position): bool => $position <= 3)->count();
+                $topTen = $positions->filter(fn (int $position): bool => $position <= 10)->count();
+                $notFound = $validCount - $found;
+                $foundShare = $validCount > 0 ? $found / $validCount : null;
+                $topThreeShare = $validCount > 0 ? $topThree / $validCount : null;
+                $topTenShare = $validCount > 0 ? $topTen / $validCount : null;
+
+                return [
+                    'keyword' => (string) ($scan['keyword'] ?? ''),
+                    'valid_points' => $validCount,
+                    'provider_failures' => $points->where('status', 'provider_failure')->count(),
+                    'found' => $found,
+                    'not_found' => $notFound,
+                    'top_three' => $topThree,
+                    'top_ten' => $topTen,
+                    'top_three_share' => $topThreeShare === null ? null : round(100 * $topThreeShare, 1),
+                    'top_ten_share' => $topTenShare === null ? null : round(100 * $topTenShare, 1),
+                    'found_share' => $foundShare === null ? null : round(100 * $foundShare, 1),
+                    'best_position' => $positions->isEmpty() ? null : $positions->min(),
+                    'average_observed_rank' => $positions->isEmpty() ? null : round($positions->avg(), 2),
+                    'strength' => $this->rankingStrength($validCount, $found, $topThree, $topTen),
+                    'weakness' => $this->rankingWeakness($validCount, $found, $topThree, $topTen),
+                    'gap' => $this->rankingGap($validCount, $found, $topThree, $topTen),
+                    'configuration' => $scan['configuration'] ?? $scan['request'] ?? null,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Links verified offerings to their measured search visibility.
+     *
+     * @return array<string, mixed>
+     */
+    public function offeringRanking(ProspectReport $report): array
+    {
+        $rankings = collect($this->perKeywordRankings((array) $report->search_visibility))->keyBy('keyword');
+        $services = collect((array) data_get($report->search_demand, 'service_keyword_intelligence.by_service', []));
+
+        if ($services->isEmpty()) {
+            return [
+                'offerings' => [],
+                'category' => $this->categoryVisibility($rankings),
+            ];
+        }
+
+        $offerings = $services->map(function (array $service) use ($rankings): array {
+            $keywords = array_values(array_filter((array) ($service['keywords'] ?? [])));
+            $measured = $rankings->only(array_map('strval', $keywords))->filter(fn (array $row): bool => ($row['valid_points'] ?? 0) > 0);
+
+            return [
+                'offering' => (string) ($service['offering'] ?? ''),
+                'keywords' => $keywords,
+                'measured_keywords' => $measured->pluck('keyword')->values()->all(),
+                'valid_points' => $measured->sum('valid_points'),
+                'found' => $measured->sum('found'),
+                'top_three' => $measured->sum('top_three'),
+                'top_ten' => $measured->sum('top_ten'),
+                'found_share' => $measured->sum('valid_points') > 0 ? round(100 * $measured->sum('found') / $measured->sum('valid_points'), 1) : null,
+                'top_three_share' => $measured->sum('valid_points') > 0 ? round(100 * $measured->sum('top_three') / $measured->sum('valid_points'), 1) : null,
+                'top_ten_share' => $measured->sum('valid_points') > 0 ? round(100 * $measured->sum('top_ten') / $measured->sum('valid_points'), 1) : null,
+                'best_position' => $measured->pluck('best_position')->filter()->min(),
+                'status' => $measured->isEmpty() ? 'unmeasured' : $this->offeringStatus($measured->sum('valid_points'), $measured->sum('found'), $measured->sum('top_three'), $measured->sum('top_ten')),
+            ];
+        })->values()->all();
+
+        return [
+            'offerings' => $offerings,
+            'category' => $this->categoryVisibility($rankings),
+        ];
+    }
+
+    /**
      * Small shares keep one decimal so 1 of 147 reads 0.7%, not 1%.
      */
     private function percent(int $part, int $whole): int|float
@@ -163,5 +294,90 @@ class LocalVisibilityService
         $percent = ($part / $whole) * 100;
 
         return $percent > 0 && $percent < 10 && round($percent, 1) !== round($percent) ? round($percent, 1) : (int) round($percent);
+    }
+
+    private function rankingStrength(int $valid, int $found, int $topThree, int $topTen): string
+    {
+        if ($valid === 0) {
+            return 'No valid sampled measurements';
+        }
+
+        if ($topThree >= 0.5 * $valid && $found >= 0.75 * $valid) {
+            return 'Strong local presence';
+        }
+
+        if ($topTen >= 0.5 * $valid && $found >= 0.5 * $valid) {
+            return 'Consistent visibility';
+        }
+
+        return $found > 0 ? 'Occasional visibility' : 'Not observed in sampled results';
+    }
+
+    private function rankingWeakness(int $valid, int $found, int $topThree, int $topTen): ?string
+    {
+        if ($valid === 0) {
+            return 'There are no valid sampled measurements for this search.';
+        }
+
+        if ($found < 0.5 * $valid) {
+            return 'The business was not found in the majority of sampled points.';
+        }
+
+        if ($found >= 0.75 * $valid && $topThree < 0.34 * $valid) {
+            return 'The business appears often but rarely reaches the top three.';
+        }
+
+        return null;
+    }
+
+    private function rankingGap(int $valid, int $found, int $topThree, int $topTen): ?string
+    {
+        if ($valid === 0 || $found < 0.5 * $valid) {
+            return 'A meaningful visibility gap exists across the sampled area.';
+        }
+
+        if ($topThree < 0.34 * $valid && $topTen >= 0.5 * $valid) {
+            return 'Opportunity: improve top-three presence while maintaining top-ten coverage.';
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $rankings
+     */
+    private function categoryVisibility(Collection $rankings): array
+    {
+        $valid = $rankings->sum('valid_points');
+        $found = $rankings->sum('found');
+        $topThree = $rankings->sum('top_three');
+        $topTen = $rankings->sum('top_ten');
+
+        return [
+            'valid_points' => $valid,
+            'found' => $found,
+            'top_three' => $topThree,
+            'top_ten' => $topTen,
+            'found_share' => $valid > 0 ? round(100 * $found / $valid, 1) : null,
+            'top_three_share' => $valid > 0 ? round(100 * $topThree / $valid, 1) : null,
+            'top_ten_share' => $valid > 0 ? round(100 * $topTen / $valid, 1) : null,
+        ];
+    }
+
+    private function offeringStatus(int $valid, int $found, int $topThree, int $topTen): string
+    {
+        if ($valid === 0) {
+            return 'unmeasured';
+        }
+
+        if ($topThree >= 0.5 * $valid && $found >= 0.6 * $valid) {
+            return 'strong';
+        }
+
+        if ($found < 0.5 * $valid) {
+            return 'weak';
+        }
+
+        return 'potential';
     }
 }

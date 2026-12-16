@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use App\Services\Prospects\LocalVisibilityService;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class LocalVisibilityServiceTest extends TestCase
 {
@@ -68,5 +68,45 @@ class LocalVisibilityServiceTest extends TestCase
         ]);
 
         $this->assertSame(11.5, $result['average_total_rank_penalized']);
+    }
+
+    public function test_scan_profile_adapts_to_service_area_businesses(): void
+    {
+        $service = new LocalVisibilityService;
+
+        $storefront = $service->scanProfile(['category' => 'Coffee shop']);
+        $serviceArea = $service->scanProfile(['category' => 'Heating contractor', 'business_model' => 'Service-area business']);
+
+        $this->assertSame(1000, $storefront['radius_meters']);
+        $this->assertSame(5000, $serviceArea['radius_meters']);
+        $this->assertSame(7, $serviceArea['grid_columns']);
+        $this->assertSame(7, $serviceArea['grid_rows']);
+        $this->assertSame('google_maps', $serviceArea['surface']);
+    }
+
+    public function test_per_keyword_rankings_separate_measurement_and_failure(): void
+    {
+        $result = (new LocalVisibilityService)->perKeywordRankings([
+            'geographic' => [[
+                'keyword' => 'dentist near me',
+                'points' => [
+                    ['position' => 1, 'status' => 'observed'],
+                    ['position' => 4, 'status' => 'observed'],
+                    ['position' => null, 'status' => 'observed'],
+                    ['position' => null, 'status' => 'provider_failure'],
+                ],
+                'configuration' => ['fingerprint' => 'abc'],
+            ]],
+        ]);
+
+        $this->assertCount(1, $result);
+        $this->assertSame('dentist near me', $result[0]['keyword']);
+        $this->assertSame(3, $result[0]['valid_points']);
+        $this->assertSame(1, $result[0]['provider_failures']);
+        $this->assertSame(2, $result[0]['found']);
+        $this->assertSame(1, $result[0]['top_three']);
+        $this->assertSame(2, $result[0]['top_ten']);
+        $this->assertSame(1, $result[0]['best_position']);
+        $this->assertSame('abc', $result[0]['configuration']['fingerprint']);
     }
 }

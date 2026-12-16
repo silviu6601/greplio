@@ -14,6 +14,13 @@ class ReportSnapshot
 {
     public const METADATA_KEY = 'presentation_snapshot';
 
+    /**
+     * Bump whenever the composed presentation adds, removes or renames a key.
+     * Older cached snapshots are then recomposed instead of being served with
+     * missing keys that newer report templates expect.
+     */
+    public const PRESENTATION_VERSION = 2;
+
     private const ANALYTICAL_FIELDS = [
         'business_name', 'address', 'category', 'audit_mode', 'business_snapshot', 'profile_snapshot', 'competitor_comparison', 'search_visibility',
         'search_demand', 'search_intelligence', 'business_understanding', 'prepared_work', 'management_plan', 'strengths', 'opportunities',
@@ -31,10 +38,13 @@ class ReportSnapshot
             return $compose();
         }
 
-        $data = app(IntelligenceVersions::class)->fingerprint(array_combine(
-            self::ANALYTICAL_FIELDS,
-            array_map(fn (string $field): mixed => $report->getAttribute($field), self::ANALYTICAL_FIELDS),
-        ));
+        $data = app(IntelligenceVersions::class)->fingerprint([
+            ...array_combine(
+                self::ANALYTICAL_FIELDS,
+                array_map(fn (string $field): mixed => $report->getAttribute($field), self::ANALYTICAL_FIELDS),
+            ),
+            'presentation_version' => self::PRESENTATION_VERSION,
+        ]);
         $stored = (array) data_get($report->source_metadata, self::METADATA_KEY, []);
 
         if (($stored['data_fingerprint'] ?? null) !== $data) {
