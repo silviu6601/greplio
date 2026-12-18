@@ -1,0 +1,74 @@
+[
+    {
+        "business": "La Umbreluțe",
+        "report_id": 632,
+        "slug": "la-umbrelute",
+        "standalone_html": "/package-04-evidence/la-umbrelute.html",
+        "desktop_screenshot": "/package-04-evidence/la-umbrelute-desktop.png",
+        "mobile_screenshot": "/package-04-evidence/la-umbrelute-mobile.png",
+        "growth_opportunities_screenshot": "/package-04-evidence/la-umbrelute-growth-opportunities.png"
+    },
+    {
+        "business": "Roto-Rooter Plumbing & Water Cleanup",
+        "report_id": 633,
+        "slug": "roto-rooter-plumbing-water-cleanup",
+        "standalone_html": "/package-04-evidence/roto-rooter-plumbing-water-cleanup.html",
+        "desktop_screenshot": "/package-04-evidence/roto-rooter-plumbing-water-cleanup-desktop.png",
+        "mobile_screenshot": "/package-04-evidence/roto-rooter-plumbing-water-cleanup-mobile.png",
+        "growth_opportunities_screenshot": "/package-04-evidence/roto-rooter-plumbing-water-cleanup-growth-opportunities.png"
+    },
+    {
+        "business": "Deljo Heating, Cooling & Plumbing",
+        "report_id": 634,
+        "slug": "deljo-heating-cooling-plumbing",
+        "standalone_html": "/package-04-evidence/deljo-heating-cooling-plumbing.html",
+        "desktop_screenshot": "/package-04-evidence/deljo-heating-cooling-plumbing-desktop.png",
+        "mobile_screenshot": "/package-04-evidence/deljo-heating-cooling-plumbing-mobile.png",
+        "growth_opportunities_screenshot": "/package-04-evidence/deljo-heating-cooling-plumbing-growth-opportunities.png"
+    },
+    {
+        "business": "Downtown Dental - Loop",
+        "report_id": 635,
+        "slug": "downtown-dental-loop",
+        "standalone_html": "/package-04-evidence/downtown-dental-loop.html",
+        "desktop_screenshot": "/package-04-evidence/downtown-dental-loop-desktop.png",
+        "mobile_screenshot": "/package-04-evidence/downtown-dental-loop-mobile.png",
+        "growth_opportunities_screenshot": "/package-04-evidence/downtown-dental-loop-growth-opportunities.png"
+    },
+    {
+        "business": "Blue Bottle Coffee",
+        "report_id": 636,
+        "slug": "blue-bottle-coffee",
+        "standalone_html": "/package-04-evidence/blue-bottle-coffee.html",
+        "desktop_screenshot": "/package-04-evidence/blue-bottle-coffee-desktop.png",
+        "mobile_screenshot": "/package-04-evidence/blue-bottle-coffee-mobile.png",
+        "growth_opportunities_screenshot": "/package-04-evidence/blue-bottle-coffee-growth-opportunities.png"
+    },
+    {
+        "business": "The Godfrey Hotel Chicago",
+        "report_id": 638,
+        "slug": "the-godfrey-hotel-chicago",
+        "standalone_html": "/package-04-evidence/the-godfrey-hotel-chicago.html",
+        "desktop_screenshot": "/package-04-evidence/the-godfrey-hotel-chicago-desktop.png",
+        "mobile_screenshot": "/package-04-evidence/the-godfrey-hotel-chicago-mobile.png",
+        "growth_opportunities_screenshot": "/package-04-evidence/the-godfrey-hotel-chicago-growth-opportunities.png"
+    },
+    {
+        "business": "Rush University Medical Center",
+        "report_id": 646,
+        "slug": "rush-university-medical-center",
+        "standalone_html": "/package-04-evidence/rush-university-medical-center.html",
+        "desktop_screenshot": "/package-04-evidence/rush-university-medical-center-desktop.png",
+        "mobile_screenshot": "/package-04-evidence/rush-university-medical-center-mobile.png",
+        "growth_opportunities_screenshot": "/package-04-evidence/rush-university-medical-center-growth-opportunities.png"
+    },
+    {
+        "business": "Chicago Athletic Association - The Unbound Collection by Hyatt",
+        "report_id": 647,
+        "slug": "chicago-athletic-association-the-unbound-collection-by-hyatt",
+        "standalone_html": "/package-04-evidence/chicago-athletic-association-the-unbound-collection-by-hyatt.html",
+        "desktop_screenshot": "/package-04-evidence/chicago-athletic-association-the-unbound-collection-by-hyatt-desktop.png",
+        "mobile_screenshot": "/package-04-evidence/chicago-athletic-association-the-unbound-collection-by-hyatt-mobile.png",
+        "growth_opportunities_screenshot": "/package-04-evidence/chicago-athletic-association-the-unbound-collection-by-hyatt-growth-opportunities.png"
+    }
+]

@@ -1,0 +1,1351 @@
+[
+    {
+        "business": "La Umbreluțe",
+        "category": "Bar",
+        "summary": {
+            "total": 4,
+            "high": 4,
+            "medium": 0,
+            "low": 0,
+            "decisions": 0
+        },
+        "conclusion": {
+            "headline": "I found 3 opportunities worth acting on first for La Umbreluțe.",
+            "top": [
+                "Add a clear business description",
+                "Show accurate regular opening hours",
+                "Strengthen genuine review momentum"
+            ],
+            "question_count": 0,
+            "working_count": 0
+        },
+        "top": [
+            {
+                "type": "profile_improvement",
+                "title": "Add a clear business description",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Show accurate regular opening hours",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Strengthen genuine review momentum",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Address limited broad city search visibility",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            }
+        ]
+    },
+    {
+        "business": "Roto-Rooter Plumbing & Water Cleanup",
+        "category": "Plumber",
+        "summary": {
+            "total": 23,
+            "high": 4,
+            "medium": 19,
+            "low": 0,
+            "decisions": 0
+        },
+        "conclusion": {
+            "headline": "I found 3 opportunities worth acting on first for Roto-Rooter Plumbing & Water Cleanup.",
+            "top": [
+                "Improve visibility for Water Heater Repair",
+                "Improve water-heater search visibility",
+                "Strengthen emergency plumber near-top visibility"
+            ],
+            "question_count": 0,
+            "working_count": 0
+        },
+        "top": [
+            {
+                "type": "competitor_gap",
+                "title": "Improve visibility for Water Heater Repair",
+                "score": 86.4,
+                "priority": "high",
+                "confidence": 90,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 100,
+                        "local_demand": 72,
+                        "commercial_intent": 90,
+                        "job_value": 70,
+                        "visibility_gap": 100,
+                        "feasibility": 85
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 86.4,
+                    "applicable_weight": 1,
+                    "missing_factors": [],
+                    "raw_score": 86.4,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": "Water Heater Repair"
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Improve water-heater search visibility",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Strengthen emergency plumber near-top visibility",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Publish a consolidated service list with customer-facing descriptions",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "competitor_gap",
+                "title": "Improve visibility for Sewer Repair",
+                "score": 79.7,
+                "priority": "medium",
+                "confidence": 90,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 100,
+                        "local_demand": 56,
+                        "commercial_intent": 90,
+                        "job_value": 70,
+                        "visibility_gap": 65,
+                        "feasibility": 85
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 79.7,
+                    "applicable_weight": 1,
+                    "missing_factors": [],
+                    "raw_score": 79.7,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": "Sewer Repair"
+            },
+            {
+                "type": "measurement_needed",
+                "title": "Measure visibility for Water Heater Installation",
+                "score": 76.8,
+                "priority": "medium",
+                "confidence": 75,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 100,
+                        "local_demand": null,
+                        "commercial_intent": 50,
+                        "job_value": 85,
+                        "visibility_gap": null,
+                        "feasibility": 60
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 53.8,
+                    "applicable_weight": 0.7,
+                    "missing_factors": [
+                        "local_demand",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 76.8,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": "Water Heater Installation"
+            }
+        ]
+    },
+    {
+        "business": "Deljo Heating, Cooling & Plumbing",
+        "category": "Heating contractor",
+        "summary": {
+            "total": 4,
+            "high": 4,
+            "medium": 0,
+            "low": 0,
+            "decisions": 0
+        },
+        "conclusion": {
+            "headline": "I found 3 opportunities worth acting on first for Deljo Heating, Cooling & Plumbing.",
+            "top": [
+                "Publish a fuller customer-facing description",
+                "Add a consolidated service list",
+                "Expand category coverage for cooling and plumbing"
+            ],
+            "question_count": 0,
+            "working_count": 0
+        },
+        "top": [
+            {
+                "type": "profile_improvement",
+                "title": "Publish a fuller customer-facing description",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Add a consolidated service list",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Expand category coverage for cooling and plumbing",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Address limited top-three sampled visibility",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            }
+        ]
+    },
+    {
+        "business": "Downtown Dental - Loop",
+        "category": "Dental clinic",
+        "summary": {
+            "total": 1,
+            "high": 1,
+            "medium": 0,
+            "low": 0,
+            "decisions": 0
+        },
+        "conclusion": {
+            "headline": "I found 1 opportunity worth acting on first for Downtown Dental - Loop.",
+            "top": [
+                "Add a structured service list"
+            ],
+            "question_count": 0,
+            "working_count": 0
+        },
+        "top": [
+            {
+                "type": "profile_improvement",
+                "title": "Add a structured service list",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            }
+        ]
+    },
+    {
+        "business": "Blue Bottle Coffee",
+        "category": "Coffee shop",
+        "summary": {
+            "total": 4,
+            "high": 4,
+            "medium": 0,
+            "low": 0,
+            "decisions": 0
+        },
+        "conclusion": {
+            "headline": "I found 3 opportunities worth acting on first for Blue Bottle Coffee.",
+            "top": [
+                "Sharpen the business description for this Chicago coffee shop",
+                "Publish a clear product list for coffee drinks, pastries, beans and brewing equipment",
+                "Invite reviews from every customer with a neutral request"
+            ],
+            "question_count": 0,
+            "working_count": 0
+        },
+        "top": [
+            {
+                "type": "profile_improvement",
+                "title": "Sharpen the business description for this Chicago coffee shop",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Publish a clear product list for coffee drinks, pastries, beans and brewing equipment",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Invite reviews from every customer with a neutral request",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Strengthen top-three presence in sampled Chicago coffee searches",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            }
+        ]
+    },
+    {
+        "business": "The Godfrey Hotel Chicago",
+        "category": "Hotel",
+        "summary": {
+            "total": 4,
+            "high": 4,
+            "medium": 0,
+            "low": 0,
+            "decisions": 0
+        },
+        "conclusion": {
+            "headline": "I found 3 opportunities worth acting on first for The Godfrey Hotel Chicago.",
+            "top": [
+                "Publish a consolidated public service list",
+                "Confirm regular opening hours",
+                "Strengthen the business description"
+            ],
+            "question_count": 0,
+            "working_count": 0
+        },
+        "top": [
+            {
+                "type": "profile_improvement",
+                "title": "Publish a consolidated public service list",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Confirm regular opening hours",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Strengthen the business description",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Improve sampled local search visibility",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            }
+        ]
+    },
+    {
+        "business": "Rush University Medical Center",
+        "category": "University hospital",
+        "summary": {
+            "total": 26,
+            "high": 2,
+            "medium": 24,
+            "low": 0,
+            "decisions": 0
+        },
+        "conclusion": {
+            "headline": "I found 3 opportunities worth acting on first for Rush University Medical Center.",
+            "top": [
+                "Publish patient-facing descriptions for every genuine service",
+                "Improve discovery for cartilage restoration services",
+                "Improve visibility for Cartilage Restoration Services"
+            ],
+            "question_count": 0,
+            "working_count": 0
+        },
+        "top": [
+            {
+                "type": "profile_improvement",
+                "title": "Publish patient-facing descriptions for every genuine service",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Improve discovery for cartilage restoration services",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "competitor_gap",
+                "title": "Improve visibility for Cartilage Restoration Services",
+                "score": 76.3,
+                "priority": "medium",
+                "confidence": 75,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 100,
+                        "local_demand": null,
+                        "commercial_intent": 50,
+                        "job_value": 50,
+                        "visibility_gap": 100,
+                        "feasibility": 85
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 61,
+                    "applicable_weight": 0.8,
+                    "missing_factors": [
+                        "local_demand"
+                    ],
+                    "raw_score": 76.3,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": "Cartilage Restoration Services"
+            },
+            {
+                "type": "website_gap",
+                "title": "Add Bone Cancer (Sarcoma) Care to your website",
+                "score": 70.7,
+                "priority": "medium",
+                "confidence": 75,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 100,
+                        "local_demand": null,
+                        "commercial_intent": 60,
+                        "job_value": 50,
+                        "visibility_gap": null,
+                        "feasibility": 50
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 49.5,
+                    "applicable_weight": 0.7,
+                    "missing_factors": [
+                        "local_demand",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 70.7,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": "Bone Cancer (Sarcoma) Care"
+            },
+            {
+                "type": "website_gap",
+                "title": "Add Cartilage Restoration Services to your website",
+                "score": 70.7,
+                "priority": "medium",
+                "confidence": 75,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 100,
+                        "local_demand": null,
+                        "commercial_intent": 60,
+                        "job_value": 50,
+                        "visibility_gap": null,
+                        "feasibility": 50
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 49.5,
+                    "applicable_weight": 0.7,
+                    "missing_factors": [
+                        "local_demand",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 70.7,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": "Cartilage Restoration Services"
+            },
+            {
+                "type": "website_gap",
+                "title": "Add Concussion Care to your website",
+                "score": 70.7,
+                "priority": "medium",
+                "confidence": 75,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 100,
+                        "local_demand": null,
+                        "commercial_intent": 60,
+                        "job_value": 50,
+                        "visibility_gap": null,
+                        "feasibility": 50
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 49.5,
+                    "applicable_weight": 0.7,
+                    "missing_factors": [
+                        "local_demand",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 70.7,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": "Concussion Care"
+            }
+        ]
+    },
+    {
+        "business": "Chicago Athletic Association - The Unbound Collection by Hyatt",
+        "category": "Resort hotel",
+        "summary": {
+            "total": 4,
+            "high": 4,
+            "medium": 0,
+            "low": 0,
+            "decisions": 0
+        },
+        "conclusion": {
+            "headline": "I found 3 opportunities worth acting on first for Chicago Athletic Association - The Unbound Collection by Hyatt.",
+            "top": [
+                "Confirm regular opening hours",
+                "Add a structured service list",
+                "Expand the business description"
+            ],
+            "question_count": 0,
+            "working_count": 0
+        },
+        "top": [
+            {
+                "type": "profile_improvement",
+                "title": "Confirm regular opening hours",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Add a structured service list",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Expand the business description",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            },
+            {
+                "type": "profile_improvement",
+                "title": "Improve broad Chicago hotel query visibility",
+                "score": 82.9,
+                "priority": "high",
+                "confidence": 55,
+                "score_breakdown": {
+                    "factors": {
+                        "business_relevance": 90,
+                        "local_demand": null,
+                        "commercial_intent": null,
+                        "job_value": null,
+                        "visibility_gap": null,
+                        "feasibility": 65
+                    },
+                    "weights": {
+                        "business_relevance": 0.25,
+                        "local_demand": 0.2,
+                        "commercial_intent": 0.2,
+                        "job_value": 0.15,
+                        "visibility_gap": 0.1,
+                        "feasibility": 0.1
+                    },
+                    "weighted_total": 29,
+                    "applicable_weight": 0.35,
+                    "missing_factors": [
+                        "local_demand",
+                        "commercial_intent",
+                        "job_value",
+                        "visibility_gap"
+                    ],
+                    "raw_score": 82.9,
+                    "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence."
+                },
+                "offering": null
+            }
+        ]
+    }
+]

@@ -1,0 +1,82 @@
+{
+    "business": "Roto-Rooter Plumbing & Water Cleanup",
+    "scope": "team:9000001",
+    "steps": [
+        {
+            "subject": "Emergency Plumbing",
+            "before": false,
+            "decision": "yes_247",
+            "availability": "24/7",
+            "recorded": {
+                "subject_type": "service",
+                "subject_key": "emergency plumbing",
+                "decision": "yes_247",
+                "availability": "24/7",
+                "decided_at": "2026-12-18T22:42:43+00:00",
+                "follow_up_after": null
+            },
+            "persisted": {
+                "decision": "yes_247",
+                "availability": "24/7",
+                "follow_up_after": null
+            }
+        },
+        {
+            "subject": "Sewer Camera Inspection",
+            "before": false,
+            "decision": "no",
+            "availability": null,
+            "recorded": {
+                "subject_type": "service",
+                "subject_key": "sewer camera inspection",
+                "decision": "no",
+                "availability": null,
+                "decided_at": "2026-12-18T22:42:43+00:00",
+                "follow_up_after": null
+            },
+            "persisted": {
+                "decision": "no",
+                "availability": null,
+                "follow_up_after": null
+            }
+        },
+        {
+            "subject": "Hydro Jetting",
+            "before": false,
+            "decision": "unsure",
+            "availability": null,
+            "recorded": {
+                "subject_type": "service",
+                "subject_key": "hydro jetting",
+                "decision": "unsure",
+                "availability": null,
+                "decided_at": "2026-12-18T22:42:43+00:00",
+                "follow_up_after": null
+            },
+            "persisted": {
+                "decision": "unsure",
+                "availability": null,
+                "follow_up_after": null
+            }
+        },
+        {
+            "subject": "Trenchless Pipe Lining",
+            "before": false,
+            "decision": "ask_later",
+            "availability": null,
+            "recorded": {
+                "subject_type": "service",
+                "subject_key": "trenchless pipe lining",
+                "decision": "ask_later",
+                "availability": null,
+                "decided_at": "2026-12-18T22:42:43+00:00",
+                "follow_up_after": "2027-01-17T22:42:43+00:00"
+            },
+            "persisted": {
+                "decision": "ask_later",
+                "availability": null,
+                "follow_up_after": "2027-01-17T22:42:43+00:00"
+            }
+        }
+    ]
+}
