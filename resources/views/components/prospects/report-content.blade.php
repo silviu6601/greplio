@@ -1034,7 +1034,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
             @php
                 $nextSteps = [];
                 if ($unmeasuredOfferings) {
-                    $nextSteps[] = $t('Confirm which of these offerings you provide so Greplio can measure them against competitors') . ': ' . implode(', ', array_column($unmeasuredOfferings, 'offering')) . '.';
+                    $nextSteps[] = $t('Measure visibility for these already-confirmed offerings before comparing them with competitors') . ': ' . implode(', ', array_column($unmeasuredOfferings, 'offering')) . '.';
                 }
                 if ($serviceGaps) {
                     $firstGap = $serviceGaps[0];

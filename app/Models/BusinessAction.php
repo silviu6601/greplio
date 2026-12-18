@@ -18,6 +18,9 @@ class BusinessAction extends Model
         'tenant_id',
         'location_id',
         'business_growth_plan_id',
+        'growth_opportunity_id',
+        'source_opportunity_version',
+        'source_evidence_fingerprint',
         'registry_key',
         'field_key',
         'proposal_version',
@@ -82,6 +85,11 @@ class BusinessAction extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(BusinessGrowthPlan::class, 'business_growth_plan_id');
+    }
+
+    public function growthOpportunity(): BelongsTo
+    {
+        return $this->belongsTo(GrowthOpportunity::class);
     }
 
     public function requests(): HasMany

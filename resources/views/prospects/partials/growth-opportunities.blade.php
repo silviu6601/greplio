@@ -13,6 +13,15 @@
         'medium' => ['Medium priority', 'bg-amber-100 text-amber-800'],
         default => ['Lower priority', 'bg-slate-100 text-slate-700'],
     };
+    $categoryLabel = fn (string $category): string => match ($category) {
+        'market' => 'Market opportunity',
+        'confirmation' => 'Needs your answer',
+        'measurement' => 'Needs measurement',
+        'profile_completeness' => 'Profile completeness',
+        'monitoring' => 'Monitoring',
+        'integrity' => 'Data integrity',
+        default => 'Opportunity',
+    };
     $formatVolume = fn ($value): string => is_numeric($value) ? number_format((int) $value).' searches a month' : 'Demand not measured';
 @endphp
 
@@ -39,6 +48,17 @@
                             <span class="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold {{ $badge[1] }}">
                                 {{ $badge[0] }} · {{ is_numeric($opportunity['score'] ?? null) ? (int) round($opportunity['score']) : '—' }}/100
                             </span>
+                        </div>
+
+                        <div class="mt-2 flex flex-wrap gap-2 text-xs">
+                            <span class="inline-flex items-center rounded-full bg-slate-50 px-2 py-1 text-slate-600">
+                                {{ $categoryLabel((string) ($opportunity['opportunity_category'] ?? '')) }}
+                            </span>
+                            @if (is_numeric($opportunity['evidence_coverage'] ?? null))
+                                <span class="inline-flex items-center rounded-full bg-slate-50 px-2 py-1 text-slate-600">
+                                    {{ (int) round($opportunity['evidence_coverage'] * 100) }}% evidence
+                                </span>
+                            @endif
                         </div>
 
                         @if (filled($opportunity['why_it_matters'] ?? null))

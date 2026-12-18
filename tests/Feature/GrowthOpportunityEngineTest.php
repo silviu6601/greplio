@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\GrowthOpportunity;
+use App\Models\Location;
 use App\Models\ProspectReport;
+use App\Models\Tenant;
 use App\Services\Prospects\GrowthOpportunityEngine;
 use App\Services\Prospects\ProspectReportPresentation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -129,6 +131,61 @@ class GrowthOpportunityEngineTest extends TestCase
 
         $this->assertArrayHasKey('growth_opportunities', $presentation);
         $this->assertArrayHasKey('priorities', $presentation['growth_opportunities']);
+    }
+
+    public function test_installation_does_not_borrow_repair_demand(): void
+    {
+        $report = $this->plumbingReport();
+        $report->competitor_intelligence = [
+            'gap_opportunities' => [],
+            'unmeasured_offerings' => [
+                ['offering' => 'Water Heater Installation', 'offering_id' => 'water-heater-installation', 'measurement' => 'lacking_keyword_evidence'],
+            ],
+            'strengths' => [],
+        ];
+        $report->search_demand = [
+            'acquisition_keywords' => [
+                ['keyword' => 'water heater repair Chicago', 'intent' => 'commercial', 'search_volume_local' => 320, 'requires_confirmation' => false],
+            ],
+            'service_keyword_intelligence' => [
+                'by_service' => [
+                    ['offering' => 'Water Heater Installation', 'keywords' => ['water heater repair Chicago']],
+                ],
+                'by_keyword' => [
+                    'water heater repair Chicago' => ['offering' => 'Water Heater Repair', 'relation' => 'confirmed_offering'],
+                ],
+            ],
+        ];
+
+        $output = app(GrowthOpportunityEngine::class)->generate($report, persist: false);
+        $measurement = collect($output['opportunities'])->firstWhere('offering', 'Water Heater Installation');
+
+        $this->assertNotNull($measurement);
+        $this->assertNull($measurement['factors']['local_demand']);
+        $this->assertSame([], $measurement['keyword_cluster']['keywords']);
+    }
+
+    public function test_persisted_opportunities_are_isolated_per_tenant(): void
+    {
+        $report = $this->plumbingReport();
+        $report->save();
+        $first = Tenant::factory()->create();
+        $second = Tenant::factory()->create();
+        $firstLocation = Location::factory()->create(['tenant_id' => $first->getKey()]);
+        $secondLocation = Location::factory()->create(['tenant_id' => $second->getKey()]);
+
+        app(GrowthOpportunityEngine::class)->generate($report, $first->getKey(), $firstLocation->getKey(), null, true);
+        app(GrowthOpportunityEngine::class)->generate($report, $second->getKey(), $secondLocation->getKey(), null, true);
+
+        $firstCount = GrowthOpportunity::query()->where('location_id', $firstLocation->getKey())->count();
+        $secondCount = GrowthOpportunity::query()->where('location_id', $secondLocation->getKey())->count();
+
+        $this->assertGreaterThan(0, $firstCount);
+        $this->assertSame($firstCount, $secondCount);
+        $this->assertSame(0, GrowthOpportunity::query()
+            ->where('location_id', $firstLocation->getKey())
+            ->where('scope_key', 'location:'.$secondLocation->getKey())
+            ->count());
     }
 
     private function plumbingReport(?int $candidateDemandVolume = 90): ProspectReport

@@ -4,11 +4,13 @@ namespace App\Filament\Dashboard\Pages;
 
 use App\Models\BusinessAction;
 use App\Models\BusinessGrowthPlan;
+use App\Models\GrowthOpportunity;
 use App\Models\Location;
 use App\Models\ProfileAudit;
 use App\Models\ProfileGuardScan;
 use App\Services\LocationAccessService;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
+use App\Services\ProfileOptimization\GrowthActionBridge;
 use App\Services\ProfileOptimization\ProfileChangeExecutionService;
 use App\Services\ProfileOptimization\ProfileDescriptionDrafter;
 use App\Services\ProfileOptimization\ProfileOpportunityService;
@@ -190,6 +192,56 @@ class ProfileOptimization extends Page
     public function cards(): Collection
     {
         return app(ProfileOpportunityService::class)->cards($this->location());
+    }
+
+    /**
+     * Qualified growth opportunities that can become a concrete profile action.
+     *
+     * @return Collection<int, GrowthOpportunity>
+     */
+    public function actionOpportunities(): Collection
+    {
+        return app(GrowthActionBridge::class)->actionable($this->location());
+    }
+
+    public function prepareService(int $opportunityId): void
+    {
+        $location = $this->location();
+        abort_unless($this->canManageLocation($location), 403);
+        $opportunity = $this->actionOpportunities()->firstWhere('id', $opportunityId);
+
+        if (! $opportunity instanceof GrowthOpportunity) {
+            Notification::make()->title(__('That opportunity is no longer available.'))->danger()->send();
+
+            return;
+        }
+
+        try {
+            app(GrowthActionBridge::class)->prepareService($location, auth()->user(), $opportunity);
+        } catch (\Throwable $exception) {
+            Notification::make()
+                ->title(__("I couldn't prepare that improvement."))
+                ->body(mb_substr($exception->getMessage(), 0, 300))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        Notification::make()->title(__('I prepared the exact service change. Please review and approve it below.'))->success()->send();
+    }
+
+    public function opportunityCategoryLabel(string $category): string
+    {
+        return match ($category) {
+            'market' => __('Market opportunity'),
+            'confirmation' => __('Needs your answer'),
+            'measurement' => __('Needs measurement'),
+            'profile_completeness' => __('Profile completeness'),
+            'monitoring' => __('Monitoring'),
+            'integrity' => __('Data integrity'),
+            default => __('Opportunity'),
+        };
     }
 
     /**

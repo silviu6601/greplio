@@ -34,6 +34,17 @@ class QueryTaxonomy
 
     private const STREET_WORDS = '/\b(bulevardul|bd|blvd|strada|str|calea|soseaua|aleea|piata|street|st|avenue|ave|road|rd|boulevard|drive|bloc|sector|suite|unit)\b/u';
 
+    private const ACTION_PATTERNS = [
+        'installation' => '~\b(install|installation|installs|installing|replacement|replacements|replace|replacing|new system|new unit)\b~iu',
+        'repair' => '~\b(repair|repairs|repairing|fix|fixing|fixes|repaire?)\b~iu',
+        'maintenance' => '~\b(maintenance|maintain|maintaining|tune[- ]up|tuneups|servicing)\b~iu',
+        'inspection' => '~\b(inspection|inspections|inspect|inspecting|diagnostic|diagnostics|diagnose|check[- ]up|checkup)\b~iu',
+        'cleaning' => '~\b(clean|cleaning|cleaned|cleans|unclog|unclogging|drain cleaning)\b~iu',
+        'emergency' => '~\b(emergency|emergencies|24[ /-]?hour|24[ /-]?7|urgent|after[- ]hours)\b~iu',
+        'commercial' => '~\b(commercial|business|industrial)\b~iu',
+        'residential' => '~\b(residential|home|house|household)\b~iu',
+    ];
+
     /**
      * Generic words for the business category, in the search language and the
      * category's own words.
@@ -115,6 +126,40 @@ class QueryTaxonomy
         }
 
         return preg_match(self::FACILITY_PATTERN, implode(' ', $residual)) === 1 ? self::FACILITY : self::OFFERING;
+    }
+
+    /**
+     * The commercial action a service or search names, for example repair,
+     * installation or maintenance. Returns null when no action word is present.
+     */
+    public function action(string $phrase): ?string
+    {
+        $text = $this->normalize($phrase);
+
+        if ($text === '') {
+            return null;
+        }
+
+        foreach (self::ACTION_PATTERNS as $action => $pattern) {
+            if (preg_match($pattern, $text) === 1) {
+                return $action;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Two phrases are commercially compatible when they do not name two
+     * different actions. A phrase without an action stays compatible with any
+     * action-specific phrase so generic service names still match.
+     */
+    public function actionsCompatible(string $left, string $right): bool
+    {
+        $leftAction = $this->action($left);
+        $rightAction = $this->action($right);
+
+        return $leftAction === null || $rightAction === null || $leftAction === $rightAction;
     }
 
     /**

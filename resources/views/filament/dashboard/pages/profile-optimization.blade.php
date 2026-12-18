@@ -7,6 +7,7 @@
         $completed = $this->completedActions();
         $monitoring = $this->monitoringScan();
         $openHistory = $this->openHistory();
+        $actionOpportunities = $this->actionOpportunities();
     @endphp
 
     <div class="greplio-focused-flow">
@@ -37,6 +38,46 @@
                 <h2 id="manager-overview" class="greplio-section-title">{{ __('Your profile at a glance') }}</h2>
                 <p class="text-gray-700 dark:text-gray-300">{{ $audit->summary }}</p>
             </section>
+
+            @if ($actionOpportunities->isNotEmpty())
+                <section class="space-y-3" aria-labelledby="action-center">
+                    <h2 id="action-center" class="greplio-section-title">{{ __('Recommended improvements') }}</h2>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">
+                        {{ __('These are the qualified growth opportunities Greplio found. I only prepare changes for services the business actually provides.') }}
+                    </p>
+                    <div class="grid gap-3">
+                        @foreach ($actionOpportunities as $opportunity)
+                            <article wire:key="action-opportunity-{{ $opportunity->id }}" class="rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-gray-900">
+                                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                    <div class="min-w-0">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <x-filament::badge color="{{ $opportunity->priority === 'high' ? 'success' : ($opportunity->priority === 'medium' ? 'warning' : 'gray') }}">
+                                                {{ $this->opportunityCategoryLabel($opportunity->opportunity_category) }}
+                                            </x-filament::badge>
+                                            <span class="text-xs text-gray-500">{{ round((float) $opportunity->score) }}/100 · {{ (int) round((float) $opportunity->evidence_coverage * 100) }}% evidence</span>
+                                        </div>
+                                        <p class="mt-2 font-semibold text-gray-950 dark:text-white">{{ $opportunity->title }}</p>
+                                        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ $opportunity->summary }}</p>
+                                        @if ($opportunity->offering)
+                                            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                                                <span class="font-medium">{{ __('Service') }}:</span> {{ $opportunity->offering }}
+                                            </p>
+                                        @endif
+                                    </div>
+
+                                    @if ($this->canManageLocation($location) && $opportunity->offering && in_array($opportunity->type, ['competitor_gap', 'measurement_needed', 'unconfirmed_service', 'profile_improvement'], true))
+                                        <div class="shrink-0">
+                                            <x-filament::button wire:click="prepareService({{ $opportunity->id }})" color="primary" size="sm" class="min-h-11">
+                                                {{ __('Prepare improvement') }}
+                                            </x-filament::button>
+                                        </div>
+                                    @endif
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
 
             @include('filament.dashboard.pages.partials.profile-cards')
 

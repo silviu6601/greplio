@@ -1,0 +1,766 @@
+{
+    "business": {
+        "key": "strand-brothers",
+        "name": "Strand Brothers Service Experts",
+        "category": "HVAC contractor",
+        "city": "Austin",
+        "state": "TX",
+        "address": "1900 E Anderson Ln, Austin, TX 78752",
+        "website": "https://www.strandbrothers.com",
+        "seeds": [
+            "AC repair Austin",
+            "furnace repair Austin",
+            "HVAC maintenance Austin"
+        ],
+        "suggestion_seed": "HVAC contractor Austin"
+    },
+    "operation": "keyword_search_volume_and_suggestions",
+    "request": {
+        "keywords_data.google_ads.search_volume.live": {
+            "keywords": [
+                "AC repair Austin",
+                "furnace repair Austin",
+                "HVAC maintenance Austin"
+            ],
+            "city": "Austin",
+            "country": "United States",
+            "language": "en"
+        },
+        "dataforseo_labs.google.keyword_suggestions.live": {
+            "keyword": "HVAC contractor Austin",
+            "country": "United States",
+            "language": "en",
+            "limit": 10
+        }
+    },
+    "response": {
+        "search_volume": {
+            "items": [
+                {
+                    "keyword": "AC repair Austin",
+                    "spell": "ac repair austin",
+                    "location_code": 1026201,
+                    "language_code": "en",
+                    "search_partners": false,
+                    "competition": "MEDIUM",
+                    "competition_index": 47,
+                    "search_volume": 1000,
+                    "low_top_of_page_bid": 54,
+                    "high_top_of_page_bid": 163.86,
+                    "cpc": 70.02,
+                    "monthly_searches": [
+                        {
+                            "year": 2026,
+                            "month": 11,
+                            "search_volume": 720
+                        },
+                        {
+                            "year": 2026,
+                            "month": 10,
+                            "search_volume": 880
+                        },
+                        {
+                            "year": 2026,
+                            "month": 9,
+                            "search_volume": 1300
+                        },
+                        {
+                            "year": 2026,
+                            "month": 8,
+                            "search_volume": 1300
+                        },
+                        {
+                            "year": 2026,
+                            "month": 7,
+                            "search_volume": 1300
+                        },
+                        {
+                            "year": 2026,
+                            "month": 6,
+                            "search_volume": 1300
+                        },
+                        {
+                            "year": 2026,
+                            "month": 5,
+                            "search_volume": 720
+                        },
+                        {
+                            "year": 2026,
+                            "month": 4,
+                            "search_volume": 880
+                        },
+                        {
+                            "year": 2026,
+                            "month": 3,
+                            "search_volume": 880
+                        },
+                        {
+                            "year": 2026,
+                            "month": 2,
+                            "search_volume": 590
+                        },
+                        {
+                            "year": 2026,
+                            "month": 1,
+                            "search_volume": 880
+                        },
+                        {
+                            "year": 2025,
+                            "month": 12,
+                            "search_volume": 1300
+                        }
+                    ]
+                },
+                {
+                    "keyword": "furnace repair Austin",
+                    "spell": "furnace repair austin",
+                    "location_code": 1026201,
+                    "language_code": "en",
+                    "search_partners": false,
+                    "competition": "LOW",
+                    "competition_index": 17,
+                    "search_volume": 90,
+                    "low_top_of_page_bid": null,
+                    "high_top_of_page_bid": null,
+                    "cpc": 10.72,
+                    "monthly_searches": [
+                        {
+                            "year": 2026,
+                            "month": 11,
+                            "search_volume": 70
+                        },
+                        {
+                            "year": 2026,
+                            "month": 10,
+                            "search_volume": 70
+                        },
+                        {
+                            "year": 2026,
+                            "month": 9,
+                            "search_volume": 30
+                        },
+                        {
+                            "year": 2026,
+                            "month": 8,
+                            "search_volume": 30
+                        },
+                        {
+                            "year": 2026,
+                            "month": 7,
+                            "search_volume": 20
+                        },
+                        {
+                            "year": 2026,
+                            "month": 6,
+                            "search_volume": 20
+                        },
+                        {
+                            "year": 2026,
+                            "month": 5,
+                            "search_volume": 20
+                        },
+                        {
+                            "year": 2026,
+                            "month": 4,
+                            "search_volume": 30
+                        },
+                        {
+                            "year": 2026,
+                            "month": 3,
+                            "search_volume": 70
+                        },
+                        {
+                            "year": 2026,
+                            "month": 2,
+                            "search_volume": 110
+                        },
+                        {
+                            "year": 2026,
+                            "month": 1,
+                            "search_volume": 260
+                        },
+                        {
+                            "year": 2025,
+                            "month": 12,
+                            "search_volume": 480
+                        }
+                    ]
+                },
+                {
+                    "keyword": "HVAC maintenance Austin",
+                    "spell": "hvac maintenance austin",
+                    "location_code": 1026201,
+                    "language_code": "en",
+                    "search_partners": false,
+                    "competition": "LOW",
+                    "competition_index": 19,
+                    "search_volume": 50,
+                    "low_top_of_page_bid": null,
+                    "high_top_of_page_bid": null,
+                    "cpc": 90.41,
+                    "monthly_searches": [
+                        {
+                            "year": 2026,
+                            "month": 11,
+                            "search_volume": 50
+                        },
+                        {
+                            "year": 2026,
+                            "month": 10,
+                            "search_volume": 40
+                        },
+                        {
+                            "year": 2026,
+                            "month": 9,
+                            "search_volume": 30
+                        },
+                        {
+                            "year": 2026,
+                            "month": 8,
+                            "search_volume": 20
+                        },
+                        {
+                            "year": 2026,
+                            "month": 7,
+                            "search_volume": 30
+                        },
+                        {
+                            "year": 2026,
+                            "month": 6,
+                            "search_volume": 10
+                        },
+                        {
+                            "year": 2026,
+                            "month": 5,
+                            "search_volume": 10
+                        },
+                        {
+                            "year": 2026,
+                            "month": 4,
+                            "search_volume": 30
+                        },
+                        {
+                            "year": 2026,
+                            "month": 3,
+                            "search_volume": 40
+                        },
+                        {
+                            "year": 2026,
+                            "month": 2,
+                            "search_volume": 30
+                        },
+                        {
+                            "year": 2026,
+                            "month": 1,
+                            "search_volume": 140
+                        },
+                        {
+                            "year": 2025,
+                            "month": 12,
+                            "search_volume": 110
+                        }
+                    ]
+                }
+            ],
+            "cost_usd": 0.09,
+            "raw_status": 200
+        },
+        "suggestions": {
+            "items": [
+                {
+                    "se_type": "google",
+                    "seed_keyword": "hvac contractor austin",
+                    "seed_keyword_data": null,
+                    "location_code": 2840,
+                    "language_code": "en",
+                    "total_count": 4,
+                    "items_count": 4,
+                    "offset": 0,
+                    "offset_token": "eyJDdXJyZW50T2Zmc2V0Ijo0LCJSZXF1ZXN0RGF0YSI6eyJrZXl3b3JkIjoiaHZhYyBjb250cmFjdG9yIGF1c3RpbiIsImluY2x1ZGVfc2VlZF9rZXl3b3JkIjpmYWxzZSwiZnVsbF9tYXRjaCI6ZmFsc2UsImxvYWRfc2VycF9pbmZvIjpmYWxzZSwic2VhcmNoX2FmdGVyX3Rva2VuIjpudWxsLCJpZ25vcmVfc3lub255bXMiOmZhbHNlLCJsYW5ndWFnZSI6ImVuIiwic2VhcmNoX2VuZ2luZSI6Imdvb2dsZSIsImxvY2F0aW9uIjoyODQwLCJ1c2VfbmV3X2NhdGVnb3JpZXMiOnRydWUsIm9yZGVyX2J5Ijp7Im9yZGVyX2ZpZWxkIjoia2V5d29yZF9pbmZvLnNlYXJjaF92b2x1bWUiLCJvcmRlcl90eXBlIjoiRGVzYyIsIm5leHQiOm51bGx9LCJsaW1pdCI6MTAsIm9mZnNldCI6MCwiYWlkIjoxMTIxODQsInVzZV9jYWNoZSI6dHJ1ZSwidGFza19pZCI6IjEyMTgyMzM2LTExMjEtMDM5OS0wMDAwLWY5ZDJlOWY3MzY3NiIsImZsYWdzIjpudWxsfSwiUmF3UXVlcnkiOm51bGwsIklkIjoiZTdlMGZhMDAtMzUxMi00ZjM3LWJkZjEtNjFlZTY4MmExOTBhIiwiU2VhcmNoQWZ0ZXJEYXRhIjpbMTAwMCwiZmEyYzEzYTItZjAzMS02MzEyLTU0NTUtMjBjNzE2OGVmZWIzIl0sIkV4ZWN1dG9yIjotOTE4NDQwNTk0MDQ0NDUxNzYzM30=",
+                    "items": [
+                        {
+                            "se_type": "google",
+                            "keyword": "hvac contractor austin",
+                            "location_code": 2840,
+                            "language_code": "en",
+                            "keyword_info": {
+                                "se_type": "google",
+                                "last_updated_time": "2026-12-12 18:29:14 +00:00",
+                                "competition": 0.33,
+                                "competition_level": "MEDIUM",
+                                "cpc": 10.51,
+                                "search_volume": 1000,
+                                "low_top_of_page_bid": 16.44,
+                                "high_top_of_page_bid": 82.53,
+                                "categories": [
+                                    10004,
+                                    10282,
+                                    11147,
+                                    11284
+                                ],
+                                "monthly_searches": [
+                                    {
+                                        "year": 2026,
+                                        "month": 11,
+                                        "search_volume": 1300
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 10,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 9,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 8,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 7,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 6,
+                                        "search_volume": 880
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 5,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 4,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 3,
+                                        "search_volume": 1300
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 2,
+                                        "search_volume": 720
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 1,
+                                        "search_volume": 1300
+                                    },
+                                    {
+                                        "year": 2025,
+                                        "month": 12,
+                                        "search_volume": 1000
+                                    }
+                                ],
+                                "search_volume_trend": {
+                                    "monthly": 30,
+                                    "quarterly": 30,
+                                    "yearly": 48
+                                }
+                            },
+                            "keyword_info_normalized_with_bing": null,
+                            "keyword_info_normalized_with_clickstream": null,
+                            "clickstream_keyword_info": null,
+                            "keyword_properties": {
+                                "se_type": "google",
+                                "core_keyword": null,
+                                "synonym_clustering_algorithm": null,
+                                "keyword_difficulty": 42,
+                                "detected_language": "en",
+                                "is_another_language": false,
+                                "words_count": 3
+                            },
+                            "serp_info": null,
+                            "avg_backlinks_info": {
+                                "se_type": "google",
+                                "backlinks": 169.4,
+                                "dofollow": 85.3,
+                                "referring_pages": 141.5,
+                                "referring_domains": 80.9,
+                                "referring_main_domains": 78.9,
+                                "rank": 147.2,
+                                "main_domain_rank": 227.7,
+                                "last_updated_time": "2026-03-16 00:10:23 +00:00"
+                            },
+                            "search_intent_info": {
+                                "se_type": "google",
+                                "main_intent": "commercial",
+                                "foreign_intent": null,
+                                "last_updated_time": "2026-04-28 17:37:44 +00:00"
+                            }
+                        },
+                        {
+                            "se_type": "google",
+                            "keyword": "austin hvac contractor",
+                            "location_code": 2840,
+                            "language_code": "en",
+                            "keyword_info": {
+                                "se_type": "google",
+                                "last_updated_time": "2026-12-11 07:21:50 +00:00",
+                                "competition": 0.33,
+                                "competition_level": "MEDIUM",
+                                "cpc": 10.51,
+                                "search_volume": 1000,
+                                "low_top_of_page_bid": 16.44,
+                                "high_top_of_page_bid": 82.53,
+                                "categories": [
+                                    10004,
+                                    10282,
+                                    11147,
+                                    11284
+                                ],
+                                "monthly_searches": [
+                                    {
+                                        "year": 2026,
+                                        "month": 11,
+                                        "search_volume": 1300
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 10,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 9,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 8,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 7,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 6,
+                                        "search_volume": 880
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 5,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 4,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 3,
+                                        "search_volume": 1300
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 2,
+                                        "search_volume": 720
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 1,
+                                        "search_volume": 1300
+                                    },
+                                    {
+                                        "year": 2025,
+                                        "month": 12,
+                                        "search_volume": 1000
+                                    }
+                                ],
+                                "search_volume_trend": {
+                                    "monthly": 30,
+                                    "quarterly": 30,
+                                    "yearly": 48
+                                }
+                            },
+                            "keyword_info_normalized_with_bing": null,
+                            "keyword_info_normalized_with_clickstream": null,
+                            "clickstream_keyword_info": null,
+                            "keyword_properties": {
+                                "se_type": "google",
+                                "core_keyword": null,
+                                "synonym_clustering_algorithm": null,
+                                "keyword_difficulty": 37,
+                                "detected_language": "en",
+                                "is_another_language": false,
+                                "words_count": 3
+                            },
+                            "serp_info": null,
+                            "avg_backlinks_info": {
+                                "se_type": "google",
+                                "backlinks": 291.8,
+                                "dofollow": 207.5,
+                                "referring_pages": 255.6,
+                                "referring_domains": 69.9,
+                                "referring_main_domains": 66.4,
+                                "rank": 138.8,
+                                "main_domain_rank": 431.5,
+                                "last_updated_time": "2026-11-15 12:53:45 +00:00"
+                            },
+                            "search_intent_info": {
+                                "se_type": "google",
+                                "main_intent": "navigational",
+                                "foreign_intent": [
+                                    "commercial"
+                                ],
+                                "last_updated_time": "2026-11-05 17:42:32 +00:00"
+                            }
+                        },
+                        {
+                            "se_type": "google",
+                            "keyword": "hvac contractor austin texas",
+                            "location_code": 2840,
+                            "language_code": "en",
+                            "keyword_info": {
+                                "se_type": "google",
+                                "last_updated_time": "2026-12-16 21:08:24 +00:00",
+                                "competition": 0.33,
+                                "competition_level": "MEDIUM",
+                                "cpc": 10.51,
+                                "search_volume": 1000,
+                                "low_top_of_page_bid": 16.44,
+                                "high_top_of_page_bid": 82.53,
+                                "categories": [
+                                    10004,
+                                    10282,
+                                    11147,
+                                    11284
+                                ],
+                                "monthly_searches": [
+                                    {
+                                        "year": 2026,
+                                        "month": 11,
+                                        "search_volume": 1300
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 10,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 9,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 8,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 7,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 6,
+                                        "search_volume": 880
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 5,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 4,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 3,
+                                        "search_volume": 1300
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 2,
+                                        "search_volume": 720
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 1,
+                                        "search_volume": 1300
+                                    },
+                                    {
+                                        "year": 2025,
+                                        "month": 12,
+                                        "search_volume": 1000
+                                    }
+                                ],
+                                "search_volume_trend": {
+                                    "monthly": 30,
+                                    "quarterly": 30,
+                                    "yearly": 48
+                                }
+                            },
+                            "keyword_info_normalized_with_bing": null,
+                            "keyword_info_normalized_with_clickstream": null,
+                            "clickstream_keyword_info": null,
+                            "keyword_properties": {
+                                "se_type": "google",
+                                "core_keyword": null,
+                                "synonym_clustering_algorithm": null,
+                                "keyword_difficulty": 37,
+                                "detected_language": "en",
+                                "is_another_language": false,
+                                "words_count": 4
+                            },
+                            "serp_info": null,
+                            "avg_backlinks_info": {
+                                "se_type": "google",
+                                "backlinks": 297.1,
+                                "dofollow": 209.7,
+                                "referring_pages": 259.9,
+                                "referring_domains": 73.1,
+                                "referring_main_domains": 69.5,
+                                "rank": 155.9,
+                                "main_domain_rank": 398.5,
+                                "last_updated_time": "2026-11-14 16:04:42 +00:00"
+                            },
+                            "search_intent_info": {
+                                "se_type": "google",
+                                "main_intent": "commercial",
+                                "foreign_intent": null,
+                                "last_updated_time": "2026-04-27 22:42:21 +00:00"
+                            }
+                        },
+                        {
+                            "se_type": "google",
+                            "keyword": "hvac contractor austin tx",
+                            "location_code": 2840,
+                            "language_code": "en",
+                            "keyword_info": {
+                                "se_type": "google",
+                                "last_updated_time": "2026-12-14 00:21:32 +00:00",
+                                "competition": 0.33,
+                                "competition_level": "MEDIUM",
+                                "cpc": 10.51,
+                                "search_volume": 1000,
+                                "low_top_of_page_bid": 16.44,
+                                "high_top_of_page_bid": 82.53,
+                                "categories": [
+                                    10004,
+                                    10282,
+                                    11147,
+                                    11284
+                                ],
+                                "monthly_searches": [
+                                    {
+                                        "year": 2026,
+                                        "month": 11,
+                                        "search_volume": 1300
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 10,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 9,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 8,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 7,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 6,
+                                        "search_volume": 880
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 5,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 4,
+                                        "search_volume": 1000
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 3,
+                                        "search_volume": 1300
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 2,
+                                        "search_volume": 720
+                                    },
+                                    {
+                                        "year": 2026,
+                                        "month": 1,
+                                        "search_volume": 1300
+                                    },
+                                    {
+                                        "year": 2025,
+                                        "month": 12,
+                                        "search_volume": 1000
+                                    }
+                                ],
+                                "search_volume_trend": {
+                                    "monthly": 30,
+                                    "quarterly": 30,
+                                    "yearly": 48
+                                }
+                            },
+                            "keyword_info_normalized_with_bing": null,
+                            "keyword_info_normalized_with_clickstream": null,
+                            "clickstream_keyword_info": null,
+                            "keyword_properties": {
+                                "se_type": "google",
+                                "core_keyword": null,
+                                "synonym_clustering_algorithm": null,
+                                "keyword_difficulty": 37,
+                                "detected_language": "en",
+                                "is_another_language": false,
+                                "words_count": 4
+                            },
+                            "serp_info": null,
+                            "avg_backlinks_info": {
+                                "se_type": "google",
+                                "backlinks": 310.8,
+                                "dofollow": 225.6,
+                                "referring_pages": 276.3,
+                                "referring_domains": 83.8,
+                                "referring_main_domains": 79.9,
+                                "rank": 184.8,
+                                "main_domain_rank": 347.1,
+                                "last_updated_time": "2026-11-26 08:57:27 +00:00"
+                            },
+                            "search_intent_info": {
+                                "se_type": "google",
+                                "main_intent": "commercial",
+                                "foreign_intent": null,
+                                "last_updated_time": "2026-04-27 22:24:56 +00:00"
+                            }
+                        }
+                    ]
+                }
+            ],
+            "cost_usd": 0.01248,
+            "raw_status": 200
+        }
+    }
+}

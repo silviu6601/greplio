@@ -118,6 +118,7 @@ class ExportAuditEvidence extends Command
         ]);
         $this->json("{$folder}/search-demand.json", $this->fieldSanitize((array) ($report->search_demand ?? [])));
         $this->json("{$folder}/search-intelligence.json", $this->fieldSanitize((array) ($report->search_intelligence ?? [])));
+        $this->json("{$folder}/growth-opportunities.json", $this->fieldSanitize((array) ($report->growth_opportunities ?? [])));
         $this->json("{$folder}/management-plan.json", $this->fieldSanitize((array) ($report->management_plan ?? [])));
         $this->json("{$folder}/suggested-changes.json", $this->fieldSanitize((array) $report->opportunities));
         $this->json("{$folder}/proposed-profile.json", $this->fieldSanitize($proposed));

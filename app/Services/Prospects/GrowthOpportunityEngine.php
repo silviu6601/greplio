@@ -59,6 +59,15 @@ class GrowthOpportunityEngine
         'feasibility' => 0.10,
     ];
 
+    private const CATEGORY_ORDER = [
+        'market' => 0,
+        'confirmation' => 1,
+        'measurement' => 2,
+        'profile_completeness' => 3,
+        'monitoring' => 4,
+        'integrity' => 5,
+    ];
+
     public function __construct(
         private readonly QueryTaxonomy $taxonomy,
     ) {}
@@ -84,8 +93,61 @@ class GrowthOpportunityEngine
             'rules_version' => self::RULES_VERSION,
             'business_key' => $businessKey,
             'opportunities' => $opportunities,
+            'snapshot' => [
+                'id' => $this->snapshotId($report, $opportunities),
+                'report_id' => $report->getKey(),
+                'report_uuid' => (string) $report->uuid,
+                'rules_version' => self::RULES_VERSION,
+                'generated_at' => now()->toIso8601String(),
+                'evidence_fingerprint' => $this->evidenceFingerprint($report),
+                'opportunity_count' => count($opportunities),
+            ],
             ...$presentation,
         ];
+    }
+
+    /**
+     * A stable identifier for one complete opportunity snapshot. Every report
+     * generation stores this exact snapshot, so HTML, JSON, persistence and
+     * future actions all reference the same version.
+     *
+     * @param  array<int, array<string, mixed>>  $opportunities
+     */
+    private function snapshotId(ProspectReport $report, array $opportunities): string
+    {
+        $payload = [
+            'report_uuid' => (string) $report->uuid,
+            'rules_version' => self::RULES_VERSION,
+            'evidence_fingerprint' => $this->evidenceFingerprint($report),
+            'opportunities' => collect($opportunities)
+                ->map(fn (array $row): array => [
+                    'opportunity_key' => $row['opportunity_key'] ?? null,
+                    'type' => $row['type'] ?? null,
+                    'offering_key' => $row['offering_key'] ?? null,
+                    'score' => $row['score'] ?? null,
+                    'priority' => $row['priority'] ?? null,
+                    'lifecycle_state' => $row['lifecycle_state'] ?? null,
+                ])
+                ->values()
+                ->all(),
+        ];
+
+        return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
+    }
+
+    private function evidenceFingerprint(ProspectReport $report): string
+    {
+        $fields = [
+            'search_demand' => $report->search_demand,
+            'service_inventory' => $report->service_inventory,
+            'competitor_intelligence' => $report->competitor_intelligence,
+            'opportunities' => $report->opportunities,
+            'source_comparison' => $report->source_comparison,
+            'website_evidence' => $report->website_evidence,
+            'category' => $report->category,
+        ];
+
+        return hash('sha256', json_encode($fields, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
     /**
@@ -124,17 +186,22 @@ class GrowthOpportunityEngine
             $candidate['priority'] = $this->priority($candidate['score']);
             $candidate['confidence'] = $this->confidence($candidate);
             $candidate['lifecycle_state'] = $this->lifecycleState($candidate, $decisions);
+            $candidate['opportunity_category'] = $this->opportunityCategory($candidate['type']);
+            $candidate['evidence_coverage'] = round((float) ($candidate['score_breakdown']['applicable_weight'] ?? 0), 2);
             $candidate['detected_at'] = now()->toIso8601String();
             $candidate['evidence_freshness'] = $this->evidenceFreshness($candidate, $report);
             $opportunities[] = $candidate;
         }
 
         $opportunities = collect($opportunities)
-            ->sortByDesc('score')
+            ->sortBy(fn (array $row): array => [
+                self::CATEGORY_ORDER[$row['opportunity_category']] ?? 99,
+                -($row['score'] ?? 0),
+            ])
             ->values()
             ->all();
         if ($persist) {
-            $this->persist($opportunities, $businessKey, $tenantId, $locationId, $report);
+            $this->persist($opportunities, $businessKey, $tenantId, $locationId, $teamId, $report);
         }
 
         return $opportunities;
@@ -148,19 +215,30 @@ class GrowthOpportunityEngine
         string $businessKey,
         ?int $tenantId,
         ?int $locationId,
+        ?string $teamId,
         ProspectReport $report,
     ): void {
+        $snapshotId = $this->snapshotId($report, $opportunities);
+        $evidenceFingerprint = $this->evidenceFingerprint($report);
+
         foreach ($opportunities as $opportunity) {
             $row = GrowthOpportunity::query()->firstOrNew([
                 'business_key' => $businessKey,
                 'opportunity_key' => $opportunity['opportunity_key'],
+                'scope_key' => $this->persistenceScopeKey($businessKey, $tenantId, $locationId, $teamId, $report),
             ]);
             $row->fill([
                 'uuid' => $row->exists ? $row->uuid : (string) Str::uuid(),
                 'tenant_id' => $tenantId,
                 'location_id' => $locationId,
+                'scope_key' => $this->persistenceScopeKey($businessKey, $tenantId, $locationId, $teamId, $report),
                 'prospect_report_id' => $report->getKey(),
+                'snapshot_id' => $snapshotId,
+                'rules_version' => self::RULES_VERSION,
+                'generated_at' => now(),
+                'evidence_fingerprint' => $evidenceFingerprint,
                 'type' => $opportunity['type'],
+                'opportunity_category' => $opportunity['opportunity_category'] ?? null,
                 'offering' => $opportunity['offering'] ?? null,
                 'keyword_cluster' => $opportunity['keyword_cluster'] ?? null,
                 'title' => $opportunity['title'],
@@ -171,6 +249,7 @@ class GrowthOpportunityEngine
                 'score_breakdown' => $opportunity['score_breakdown'],
                 'confidence' => $opportunity['confidence'],
                 'priority' => $opportunity['priority'],
+                'evidence_coverage' => $opportunity['evidence_coverage'] ?? null,
                 'recommended_improvement' => $opportunity['recommended_improvement'] ?? null,
                 'owner_involvement' => $opportunity['owner_involvement'] ?? null,
                 'future_action' => $opportunity['future_action'] ?? null,
@@ -420,9 +499,10 @@ class GrowthOpportunityEngine
                 'offering_key' => 'profile:'.((string) ($row['field'] ?? $this->offeringKey((string) ($row['title'] ?? '')))),
                 'keyword_cluster' => null,
                 'title' => (string) ($row['title'] ?? $row['field']),
-                'summary' => trim((string) ($row['comparison'] ?? $row['why_it_matters'] ?? '')),
+                'summary' => trim((string) ($row['observed'] ?? $row['comparison'] ?? $row['why_it_matters'] ?? '')),
                 'why_it_matters' => (string) ($row['why_it_matters'] ?? ''),
                 'evidence' => [
+                    'field' => $row['field'] ?? null,
                     'observed' => $row['observed'] ?? null,
                     'proposed' => $row['improvement'] ?? null,
                     'source' => $row['source'] ?? 'public_google',
@@ -919,6 +999,34 @@ class GrowthOpportunityEngine
         return hash('sha256', $scope);
     }
 
+    private function opportunityCategory(string $type): string
+    {
+        return match ($type) {
+            self::TYPE_COMPETITOR_GAP, self::TYPE_SEASONAL, self::TYPE_CONTENT => 'market',
+            self::TYPE_UNCONFIRMED_SERVICE => 'confirmation',
+            self::TYPE_UNMEASURED_OFFERING => 'measurement',
+            self::TYPE_PROFILE_IMPROVEMENT, self::TYPE_WEBSITE_GAP, self::TYPE_CATEGORY, self::TYPE_ATTRIBUTE => 'profile_completeness',
+            self::TYPE_STRONG_PERFORMER => 'monitoring',
+            self::TYPE_INCONSISTENCY => 'integrity',
+            default => 'profile_completeness',
+        };
+    }
+
+    private function persistenceScopeKey(
+        string $businessKey,
+        ?int $tenantId,
+        ?int $locationId,
+        ?string $teamId,
+        ProspectReport $report,
+    ): string {
+        return match (true) {
+            $locationId !== null => 'location:'.$locationId,
+            $tenantId !== null => 'tenant:'.$tenantId,
+            $teamId !== null => 'team:'.$teamId,
+            default => 'report:'.$report->getKey().':'.$businessKey,
+        };
+    }
+
     /**
      * @return Collection<int, array<string, mixed>>
      */
@@ -941,7 +1049,7 @@ class GrowthOpportunityEngine
             ->filter(fn (array $row): bool => $this->offeringKey((string) ($row['offering'] ?? '')) === $offeringKey)
             ->flatMap(fn (array $row): array => array_values((array) ($row['keywords'] ?? [])))
             ->map(fn (string $keyword): string => mb_strtolower(trim($keyword)))
-            ->filter()
+            ->filter(fn (string $keyword): bool => $keyword !== '' && $this->taxonomy->actionsCompatible($offering, $keyword))
             ->unique()
             ->values();
 
@@ -952,7 +1060,8 @@ class GrowthOpportunityEngine
         if ($keywords->isEmpty()) {
             $needle = $this->offeringTokens($offering);
             $keywords = $demand
-                ->filter(fn (array $row): bool => $this->keywordMentions((string) $row['keyword'], $needle))
+                ->filter(fn (array $row): bool => $this->taxonomy->actionsCompatible($offering, (string) $row['keyword'])
+                    && $this->keywordMentions((string) $row['keyword'], $needle))
                 ->keys()
                 ->values();
         }

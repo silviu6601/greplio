@@ -1,0 +1,98 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BusinessAssessment;
+use App\Models\BusinessGrowthPlan;
+use App\Models\GrowthOpportunity;
+use App\Models\Location;
+use App\Models\ProfileSnapshot;
+use App\Services\LocationAccessService;
+use App\Services\ProfileOptimization\GrowthActionBridge;
+use App\Services\ProfileOptimization\ServiceDescriptionDrafter;
+use Illuminate\Support\Str;
+use Mockery\MockInterface;
+
+class GrowthActionBridgeTest extends FeatureTest
+{
+    public function test_confirmed_service_opportunity_prepares_a_reviewable_service_action(): void
+    {
+        $tenant = $this->createTenant();
+        $manager = $this->createUser($tenant);
+        $this->giveTenantRole($tenant, $manager, 'admin');
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->getKey(),
+            'name' => 'Test Plumbing',
+            'bundle_team_id' => 'team-'.Str::uuid(),
+            'google_account_id' => 'account-1',
+            'google_location_id' => 'accounts/1/locations/2',
+            'google_connection_status' => 'connected',
+            'google_connected_at' => now(),
+        ]);
+        app(LocationAccessService::class)->assign($manager, $location);
+
+        $assessment = BusinessAssessment::factory()->create([
+            'tenant_id' => $tenant->getKey(),
+            'location_id' => $location->getKey(),
+            'status' => 'completed',
+        ]);
+        BusinessGrowthPlan::factory()->create([
+            'business_assessment_id' => $assessment->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'location_id' => $location->getKey(),
+            'status' => 'active',
+            'version' => 1,
+        ]);
+        ProfileSnapshot::factory()->create([
+            'tenant_id' => $tenant->getKey(),
+            'location_id' => $location->getKey(),
+            'provider' => 'bundle_social',
+            'status' => 'completed',
+            'normalized' => [
+                'business_name' => 'Test Plumbing',
+                'primary_category' => ['name' => 'categories/gcid:plumber', 'displayName' => 'Plumber'],
+                'address' => ['regionCode' => 'US'],
+                'service_items' => [],
+            ],
+            'capability_matrix' => ['service_list_editable' => 'available'],
+            'expires_at' => now()->addDay(),
+        ]);
+        $opportunity = GrowthOpportunity::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'tenant_id' => $tenant->getKey(),
+            'location_id' => $location->getKey(),
+            'scope_key' => 'location:'.$location->getKey(),
+            'business_key' => 'business-1',
+            'opportunity_key' => 'opportunity-1',
+            'snapshot_id' => 'snapshot-1',
+            'rules_version' => 1,
+            'generated_at' => now(),
+            'evidence_fingerprint' => 'fingerprint-1',
+            'type' => 'unconfirmed_service',
+            'opportunity_category' => 'confirmation',
+            'offering' => 'Water Heater Installation',
+            'title' => 'Add Water Heater Installation',
+            'summary' => 'Confirmed service missing from the profile.',
+            'why_it_matters' => 'Customers searching for installation cannot see it.',
+            'evidence' => ['offering' => 'Water Heater Installation'],
+            'score' => 82,
+            'score_breakdown' => ['factors' => [], 'weights' => [], 'weighted_total' => 0, 'applicable_weight' => 0.5, 'missing_factors' => [], 'raw_score' => 82],
+            'confidence' => 75,
+            'priority' => 'high',
+            'lifecycle_state' => 'confirmed',
+            'detected_at' => now(),
+        ]);
+
+        $this->mock(ServiceDescriptionDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draft')->once()->andReturn('Professional water heater installation and replacement.'));
+
+        $action = app(GrowthActionBridge::class)->prepareService($location, $manager, $opportunity);
+
+        $this->assertSame('awaiting_approval', $action->status);
+        $this->assertSame('update_service_list', $action->registry_key);
+        $this->assertSame($opportunity->getKey(), $action->growth_opportunity_id);
+        $services = data_get($action->proposed_value, 'serviceItems', []);
+        $this->assertCount(1, $services);
+        $this->assertSame('Water Heater Installation', data_get($services[0], 'freeFormServiceItem.label.displayName'));
+    }
+}

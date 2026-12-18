@@ -16,6 +16,23 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - Opportunity job-value normalization is currently a coarse category/offering
   heuristic; replace with owner-provided or verified estimates where available
   without inventing values.
+- The GrowthActionBridge currently prepares service-list improvements only.
+  Category, description, attribute, phone, website and hours opportunities
+  still rely on the existing owner-edited Profile growth plan flow; bridge the
+  remaining safe profile fields after primary-category and identity-change
+  controls are independently reviewed.
+- Live Google Business Profile mutation remains unverified in development.
+  Execution, provider read-back and Google pending-review behaviour are
+  implemented but must be validated against an explicitly authorized test
+  location.
+- Package 05 demonstrated fresh DataForSEO keyword discovery and city demand
+  for two unseen businesses, but not the complete unseen-business report
+  pipeline (ranking, competitor and full HTML report) because that requires a
+  controlled, larger provider spend. Schedule one complete end-to-end unseen
+  business run when budget authorization is available.
+- Repeated-execution and retry-idempotency integration for bridge-created
+  service actions should be exercised against the queue and provider simulator
+  once a dedicated authorized test location is connected.
 - Recurring intelligence activation (scheduled keyword, ranking, competitor,
   website and profile checks) remains disabled by default pending Package 05/06;
   the opportunity lifecycle already deduplicates repeated runs.

@@ -1546,21 +1546,76 @@ TXT;
      */
     private function matchingOffering(string $keyword, array $services): ?string
     {
-        $keywordText = mb_strtolower(trim(Str::ascii($keyword)));
+        $keywordTokens = $this->matchTokens($keyword);
+
+        if ($keywordTokens === []) {
+            return null;
+        }
+
+        $matches = [];
 
         foreach ($services as $service) {
-            $serviceText = mb_strtolower(trim(Str::ascii($service)));
+            $serviceText = trim((string) $service);
+            $serviceTokens = $this->matchTokens($serviceText);
 
-            if ($serviceText === '' || mb_strlen($serviceText) < 4) {
+            if ($serviceTokens === [] || mb_strlen($serviceText) < 4) {
                 continue;
             }
 
-            if (str_contains($keywordText, $serviceText) || str_contains($serviceText, $keywordText)) {
-                return $service;
+            $keywordCoversService = array_diff($serviceTokens, $keywordTokens) === [];
+            $serviceCoversKeyword = array_diff($keywordTokens, $serviceTokens) === [];
+
+            if (! $keywordCoversService && ! $serviceCoversKeyword) {
+                continue;
             }
+
+            if (! $this->taxonomy->actionsCompatible($serviceText, $keyword)) {
+                continue;
+            }
+
+            // Prefer the most specific service: one that explains more of the
+            // keyword, then the one with the most overlapping tokens.
+            $overlap = count(array_intersect($serviceTokens, $keywordTokens));
+            $matches[] = [
+                'service' => $serviceText,
+                'overlap' => $overlap,
+                'service_token_count' => count($serviceTokens),
+                'keyword_token_count' => count($keywordTokens),
+            ];
         }
 
-        return null;
+        if ($matches === []) {
+            return null;
+        }
+
+        usort($matches, function (array $a, array $b): int {
+            return [$b['overlap'], $b['service_token_count'], $b['keyword_token_count']]
+                <=> [$a['overlap'], $a['service_token_count'], $a['keyword_token_count']];
+        });
+
+        return $matches[0]['service'];
+    }
+
+    /**
+     * Normalized content tokens shared by keyword-to-service matching and the
+     * growth opportunity engine. Numbers, stop words and short fragments are
+     * excluded so "repair" and "installation" remain the meaningful terms.
+     *
+     * @return array<int, string>
+     */
+    private function matchTokens(string $phrase): array
+    {
+        $normalized = mb_strtolower(trim(Str::ascii($phrase)));
+        $normalized = (string) preg_replace('/[^a-z0-9\s]/u', ' ', $normalized);
+        $stop = [
+            'the', 'a', 'an', 'and', 'for', 'of', 'with', 'in', 'on', 'at', 'near', 'by',
+            'best', 'top', 'local', 'service', 'services', 'company', 'companies', 'repair',
+        ];
+
+        return array_values(array_filter(array_map(
+            fn (string $token): string => trim($token),
+            preg_split('/\s+/', $normalized, -1, PREG_SPLIT_NO_EMPTY) ?: [],
+        ), fn (string $token): bool => mb_strlen($token) >= 2 && ! in_array($token, $stop, true)));
     }
 
     /**
