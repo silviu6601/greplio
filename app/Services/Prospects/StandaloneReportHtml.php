@@ -18,6 +18,7 @@ class StandaloneReportHtml
         $html = (string) view('prospects.report', ['report' => $report, 'token' => null])->render();
         $css = $this->inlineCss($html);
         $html = $this->removeExternalAssets($html);
+        $html = $this->removeExternalScripts($html);
         $html = $this->injectCss($html, $css);
         $html = $this->neutraliseExternalActions($html);
 
@@ -54,6 +55,11 @@ class StandaloneReportHtml
         $html = (string) preg_replace('/<link[^>]+rel="preload"[^>]*>/i', '', $html);
 
         return $html;
+    }
+
+    private function removeExternalScripts(string $html): string
+    {
+        return (string) preg_replace('/<script\b[^>]*\bsrc=("[^"]*"|\'[^\']*\')[^>]*>\s*<\/script>/iu', '', $html);
     }
 
     private function injectCss(string $html, string $css): string

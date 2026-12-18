@@ -1,0 +1,200 @@
+[
+    {
+        "id": 632,
+        "business": "La Umbreluțe",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 9,
+        "service_specific": 3,
+        "search_result": 26
+    },
+    {
+        "id": 633,
+        "business": "Roto-Rooter Plumbing & Water Cleanup",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 8,
+        "service_specific": 1,
+        "search_result": 28
+    },
+    {
+        "id": 634,
+        "business": "Deljo Heating, Cooling & Plumbing",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 12,
+        "service_specific": 0,
+        "search_result": 23
+    },
+    {
+        "id": 635,
+        "business": "Downtown Dental - Loop",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 4,
+        "service_specific": 0,
+        "search_result": 39
+    },
+    {
+        "id": 636,
+        "business": "Blue Bottle Coffee",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 12,
+        "service_specific": 0,
+        "search_result": 19
+    },
+    {
+        "id": 637,
+        "business": "Chicago Music Exchange",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 4,
+        "service_specific": 0,
+        "search_result": 28
+    },
+    {
+        "id": 638,
+        "business": "The Godfrey Hotel Chicago",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 11,
+        "service_specific": 1,
+        "search_result": 21
+    },
+    {
+        "id": 639,
+        "business": "National Underground Group",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 4,
+        "service_specific": 0,
+        "search_result": 48
+    },
+    {
+        "id": 640,
+        "business": "Cramer-Krasselt",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 12,
+        "service_specific": 0,
+        "search_result": 23
+    },
+    {
+        "id": 641,
+        "business": "The Berghoff Restaurant",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 5,
+        "service_specific": 2,
+        "search_result": 13
+    },
+    {
+        "id": 642,
+        "business": "Village West Veterinary",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 8,
+        "service_specific": 2,
+        "search_result": 18
+    },
+    {
+        "id": 643,
+        "business": "Lincoln Park Zoo",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 2,
+        "service_specific": 0,
+        "search_result": 6
+    },
+    {
+        "id": 644,
+        "business": "Manny's Cafeteria & Delicatessen",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 0,
+        "service_specific": 3,
+        "search_result": 46
+    },
+    {
+        "id": 645,
+        "business": "The Chicago Theatre",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 7,
+        "service_specific": 2,
+        "search_result": 23
+    },
+    {
+        "id": 646,
+        "business": "Rush University Medical Center",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 5,
+        "service_specific": 3,
+        "search_result": 20
+    },
+    {
+        "id": 647,
+        "business": "Chicago Athletic Association - The Unbound Collection by Hyatt",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 10,
+        "service_specific": 0,
+        "search_result": 36
+    },
+    {
+        "id": 648,
+        "business": "The Art Institute of Chicago",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 3,
+        "service_specific": 8,
+        "search_result": 19
+    },
+    {
+        "id": 548,
+        "business": "North Center Auto Service",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 4,
+        "service_specific": 0,
+        "search_result": 42
+    },
+    {
+        "id": 546,
+        "business": "Charles Ifergan Salon",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 12,
+        "service_specific": 0,
+        "search_result": 27
+    },
+    {
+        "id": 549,
+        "business": "Lou Malnati's Pizzeria",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 10,
+        "service_specific": 0,
+        "search_result": 15
+    },
+    {
+        "id": 551,
+        "business": "Hotel Chicago Downtown, Autograph Collection",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 10,
+        "service_specific": 2,
+        "search_result": 30
+    },
+    {
+        "id": 458,
+        "business": "My Chicago!",
+        "mode": "adaptive",
+        "prompt_version": 6,
+        "direct": 8,
+        "service_specific": 0,
+        "search_result": 1
+    }
+]

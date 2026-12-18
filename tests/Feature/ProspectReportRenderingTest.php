@@ -206,4 +206,51 @@ class ProspectReportRenderingTest extends TestCase
         $this->assertSame(17, $leaders[1]['top_ten_share']);
         $this->assertSame([], app(ProspectReportPresentation::class)->areaLeaders($this->reportWithSelectiveReviewStep()));
     }
+
+    public function test_full_comparison_renders_the_audited_sampled_rankings_not_zero(): void
+    {
+        $report = $this->reportWithSelectiveReviewStep();
+        $report->search_visibility = [
+            'geographic' => [
+                [
+                    'keyword' => 'dentist chicago',
+                    'grid' => ['columns' => 2, 'rows' => 2],
+                    'radius_meters' => 1000,
+                    'points' => [
+                        ['lat' => 41.8781, 'lng' => -87.6298, 'status' => 'observed', 'position' => 2],
+                        ['lat' => 41.8791, 'lng' => -87.6288, 'status' => 'observed', 'position' => 5],
+                        ['lat' => 41.8801, 'lng' => -87.6278, 'status' => 'observed', 'position' => null],
+                        ['lat' => 41.8811, 'lng' => -87.6268, 'status' => 'provider_failure', 'position' => null],
+                    ],
+                    'competitors' => [
+                        ['name' => 'Rival Dental', 'place_id' => 'r1', 'relationship' => 'direct', 'relevance' => 'direct', 'top_three_cells' => 1, 'top_ten_cells' => 3, 'category' => 'Dental clinic'],
+                    ],
+                ],
+            ],
+        ];
+        $report->competitor_intelligence = [
+            'competitors' => [
+                ['name' => 'Rival Dental', 'place_id' => 'r1', 'relationship' => 'direct', 'relevance' => 'direct', 'top_three_cells' => 1, 'top_ten_cells' => 3, 'category' => 'Dental clinic', 'rating' => 4.8, 'review_count' => 90, 'address' => '10 Main St'],
+            ],
+        ];
+
+        $html = Blade::render('<x-prospects.report-content :report="$report" :token="null" :inline="false" :pdf-url="null" />', [
+            'report' => $report,
+        ]);
+
+        $dom = new \DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($dom);
+        $rows = $xpath->query("//*[@data-section='competitors']//details[contains(., 'Full business comparison')]//tbody/tr");
+
+        $this->assertSame(2, $rows->length);
+        $cells = fn (\DOMNode $row): array => array_map(
+            static fn (\DOMElement $cell): string => trim($cell->textContent),
+            iterator_to_array($row->getElementsByTagName('td')),
+        );
+        $subject = $cells($rows->item(0));
+
+        $this->assertSame('1', $subject[2]);
+        $this->assertSame('2', $subject[3]);
+    }
 }

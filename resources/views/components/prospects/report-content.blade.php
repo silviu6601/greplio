@@ -757,6 +757,8 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
             @php
                 $directCompetitors = $competitorIntelligence['direct'] ?? [];
                 $serviceCompetitors = $competitorIntelligence['service_specific'] ?? [];
+                $offeringSpecificCompetitors = array_values(array_filter($serviceCompetitors, fn ($row) => ($row['relevance'] ?? null) === 'offering_specific'));
+                $broaderAlternatives = array_values(array_filter($serviceCompetitors, fn ($row) => ($row['relevance'] ?? null) === 'indirect'));
                 $searchCompetitors = $competitorIntelligence['search_result'] ?? [];
                 $branchCompetitors = $competitorIntelligence['branches'] ?? [];
                 $internalListings = $competitorIntelligence['internal'] ?? [];
@@ -773,7 +775,9 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                         ? $t('Part of').' '.($belongsTo ?: $t('a listed competitor'))
                         : ($ownership === 'internal_self' ? $t('Part of this business') : $t('Internal listing')),
                     'direct' => $t('Direct competitor'),
-                    'service_specific' => $t('Service-specific competitor'),
+                    'service_specific' => (($competitor['relevance'] ?? '') === 'indirect')
+                        ? $t('Indirect competitor')
+                        : $t('Offering-specific competitor'),
                     'branch' => $t('Another location of this business'),
                     'co_located' => $t('Same address · relationship unconfirmed'),
                     default => $t('Search-result appearance · not a confirmed competitor'),
@@ -782,7 +786,10 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
 
             <div class="mt-4 flex flex-wrap gap-2">
                 <span class="rounded-full bg-primary-50 px-3 py-1 text-sm font-medium text-primary-800">{{ $t("Direct competitors") }}: {{ count($directCompetitors) }}</span>
-                <span class="rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-800">{{ $t("Offering-specific competitors") }}: {{ count($serviceCompetitors) }}</span>
+                <span class="rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-800">{{ $t("Offering-specific competitors") }}: {{ count($offeringSpecificCompetitors) }}</span>
+                @if ($broaderAlternatives)
+                    <span class="rounded-full bg-orange-50 px-3 py-1 text-sm font-medium text-orange-800">{{ $t("Broader alternatives") }}: {{ count($broaderAlternatives) }}</span>
+                @endif
                 <span class="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700">{{ $t("Not confirmed as competitors") }}: {{ count($searchCompetitors) }}</span>
                 @if ($branchCompetitors)
                     <span class="rounded-full bg-sky-50 px-3 py-1 text-sm font-medium text-sky-800">{{ $t("Other locations of this business") }}: {{ count($branchCompetitors) }}</span>
@@ -966,6 +973,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 <details class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
                     <summary class="cursor-pointer text-sm font-semibold text-slate-700">{{ $t("Search-result appearances not confirmed as competitors") }} ({{ count($searchCompetitors) }})</summary>
                     <p class="mt-2 text-sm text-slate-600">{{ $t("These listings appeared in the sampled Google Maps results, but I do not have enough evidence to call them competitors of your business.") }}</p>
+                    <p class="mt-1 text-sm text-slate-600">{{ $t("Greplio keeps reviewing these automatically. You do not need to classify them, but you can correct any listing from your dashboard.") }}</p>
                     <div class="mt-3 grid gap-3 md:grid-cols-2">
                         @foreach ($searchCompetitors as $listing)
                             <div class="rounded-xl border border-slate-200 bg-white p-4">
@@ -1019,9 +1027,6 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 }
                 if ($profileComparisons) {
                     $nextSteps[] = $t('Add the profile fields competitors already show that are missing from yours, starting with description, website, phone and hours.');
-                }
-                if ($searchCompetitors) {
-                    $nextSteps[] = $t('Mark which of the') . ' ' . count($searchCompetitors) . ' ' . $t('unconfirmed search-result listings are genuine competitors so future reports can compare them precisely.');
                 }
             @endphp
             @if ($nextSteps)

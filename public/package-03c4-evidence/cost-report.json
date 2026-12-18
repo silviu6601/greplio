@@ -1,0 +1,21 @@
+{
+    "generated_at": "2026-12-18T21:36:37+00:00",
+    "scope": "Package 03C.4 stabilization",
+    "provider_new_spend_usd": 0,
+    "provider_calls": 0,
+    "ai_interpretation": {
+        "attempts": 89,
+        "settled": 89,
+        "failed": 0,
+        "reserved": 0,
+        "settled_estimated_usd": 0.09374,
+        "settled_reserved_usd": 0.59808,
+        "provider_confirmed_usd": 0
+    },
+    "previous_03c3_discrepancy": {
+        "documented_usd": 0.067917,
+        "explanation": "The aggregate reported development total counted reserved/failed AI reservations and historical report AI estimates, while the detailed settled evidence summed only settled estimated costs. No provider_confirmed_cost_usd was recorded, so this is an aggregation-definition difference, not evidence of actual overbilling.",
+        "budget_or_billing_defect": false,
+        "backlog": "Complete cost reconciliation is backlogged as P2."
+    }
+}

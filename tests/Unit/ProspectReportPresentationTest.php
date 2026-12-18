@@ -100,6 +100,47 @@ class ProspectReportPresentationTest extends TestCase
         $this->assertSame(9, $rows[1]['top_ten_cells']);
     }
 
+    public function test_competitor_rows_subject_uses_sampled_keyword_rankings(): void
+    {
+        $service = app(ProspectReportPresentation::class);
+        $report = new ProspectReport([
+            'business_name' => 'Acme Coffee',
+            'business_snapshot' => ['rating' => 4.5, 'review_count' => 120],
+            'search_visibility' => [
+                'geographic' => [
+                    [
+                        'keyword' => 'coffee near me',
+                        'points' => [
+                            ['status' => 'observed', 'position' => 2],
+                            ['status' => 'observed', 'position' => 5],
+                            ['status' => 'observed', 'position' => null],
+                            ['status' => 'provider_failure', 'position' => null],
+                        ],
+                    ],
+                    [
+                        'keyword' => 'best coffee chicago',
+                        'points' => [
+                            ['status' => 'observed', 'position' => 1],
+                            ['status' => 'observed', 'position' => 12],
+                        ],
+                    ],
+                ],
+            ],
+            'competitor_intelligence' => [
+                'competitors' => [
+                    ['name' => 'Brew Co', 'relationship' => 'direct', 'relevance' => 'direct', 'top_three_cells' => 1, 'top_ten_cells' => 3, 'category' => 'Coffee shop'],
+                ],
+            ],
+        ]);
+
+        $rows = $service->competitorRows($report);
+
+        $this->assertSame(2, $rows[0]['top_three_cells']);
+        $this->assertSame(3, $rows[0]['top_ten_cells']);
+        $this->assertSame(1, $rows[1]['top_three_cells']);
+        $this->assertSame(3, $rows[1]['top_ten_cells']);
+    }
+
     public function test_prepared_work_filters_romanian_sentiment_selective_review_steps(): void
     {
         $service = app(ProspectReportPresentation::class);

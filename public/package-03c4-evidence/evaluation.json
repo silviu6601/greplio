@@ -1,0 +1,705 @@
+{
+    "generated_at": "2026-12-18T21:35:42+00:00",
+    "evaluator": "codex_stabilization_evaluation",
+    "layers": {
+        "structural": "executed",
+        "reference": "executed",
+        "independent_ai_quality": "not_run_in_stabilization_package_backlogged_for_growth_opportunity_engine"
+    },
+    "missing_reports": 0,
+    "untested_businesses": [],
+    "failed_reference_businesses": [],
+    "results": [
+        {
+            "business": "La Umbreluțe",
+            "report_id": 632,
+            "status": "evaluated",
+            "reference": {
+                "defined": 2,
+                "executed": 2,
+                "passed": 2,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "Goo Goo"
+                        },
+                        "result": "pass"
+                    },
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "La Umbreluțe"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "Roto-Rooter Plumbing & Water Cleanup",
+            "report_id": 633,
+            "status": "evaluated",
+            "reference": {
+                "defined": 2,
+                "executed": 2,
+                "passed": 2,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "Roto-Rooter Plumbing & Water Cleanup"
+                        },
+                        "result": "pass"
+                    },
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "24 HR Emergency Plumber Chicago INC"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "Deljo Heating, Cooling & Plumbing",
+            "report_id": 634,
+            "status": "evaluated",
+            "reference": {
+                "defined": 1,
+                "executed": 1,
+                "passed": 1,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "Deljo Heating, Cooling & Plumbing"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "Downtown Dental - Loop",
+            "report_id": 635,
+            "status": "evaluated",
+            "reference": {
+                "defined": 1,
+                "executed": 1,
+                "passed": 1,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "Downtown Dental - Loop"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "Blue Bottle Coffee",
+            "report_id": 636,
+            "status": "evaluated",
+            "reference": {
+                "defined": 1,
+                "executed": 1,
+                "passed": 1,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "Blue Bottle Coffee"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "Chicago Music Exchange",
+            "report_id": 637,
+            "status": "evaluated",
+            "reference": {
+                "defined": 1,
+                "executed": 1,
+                "passed": 1,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "Chicago Music Exchange"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "The Godfrey Hotel Chicago",
+            "report_id": 638,
+            "status": "evaluated",
+            "reference": {
+                "defined": 1,
+                "executed": 1,
+                "passed": 1,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "The Godfrey Hotel Chicago"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "National Underground Group",
+            "report_id": 639,
+            "status": "evaluated",
+            "reference": {
+                "defined": 2,
+                "executed": 2,
+                "passed": 2,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "no_measured_unmeasured_conflict"
+                        },
+                        "result": "pass"
+                    },
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "National Underground Group"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "Cramer-Krasselt",
+            "report_id": 640,
+            "status": "evaluated",
+            "reference": {
+                "defined": 1,
+                "executed": 1,
+                "passed": 1,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "Leo Burnett Building"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "The Berghoff Restaurant",
+            "report_id": 641,
+            "status": "evaluated",
+            "reference": {
+                "defined": 1,
+                "executed": 1,
+                "passed": 1,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "The Berghoff Restaurant"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "Village West Veterinary",
+            "report_id": 642,
+            "status": "evaluated",
+            "reference": {
+                "defined": 1,
+                "executed": 1,
+                "passed": 1,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "Village West Veterinary"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "Lincoln Park Zoo",
+            "report_id": 643,
+            "status": "evaluated",
+            "reference": {
+                "defined": 2,
+                "executed": 2,
+                "passed": 2,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "Hamill Family Play Zoo"
+                        },
+                        "result": "pass"
+                    },
+                    {
+                        "rule": {
+                            "type": "ownership",
+                            "bucket": "internal",
+                            "name": "Hamill Family Play Zoo",
+                            "ownership": "internal_competitor",
+                            "belongs_to_name": "Brookfield Zoo Chicago"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "Manny's Cafeteria & Delicatessen",
+            "report_id": 644,
+            "status": "evaluated",
+            "reference": {
+                "defined": 5,
+                "executed": 5,
+                "passed": 5,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "service_specific"
+                            ],
+                            "name": "Cafe L’Appetito"
+                        },
+                        "result": "pass"
+                    },
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "service_specific"
+                            ],
+                            "name": "Ceres Cafe"
+                        },
+                        "result": "pass"
+                    },
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "service_specific"
+                            ],
+                            "name": "Ground Up Coffee & Bites"
+                        },
+                        "result": "pass"
+                    },
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "service_specific"
+                            ],
+                            "name": "Two Shades Cafe"
+                        },
+                        "result": "pass"
+                    },
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "service_specific"
+                            ],
+                            "name": "Pittsfield Cafe"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "The Chicago Theatre",
+            "report_id": 645,
+            "status": "evaluated",
+            "reference": {
+                "defined": 2,
+                "executed": 2,
+                "passed": 2,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "The Chicago Theatre"
+                        },
+                        "result": "pass"
+                    },
+                    {
+                        "rule": {
+                            "type": "measurement",
+                            "field": "top_three",
+                            "value": 38
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "Rush University Medical Center",
+            "report_id": 646,
+            "status": "evaluated",
+            "reference": {
+                "defined": 2,
+                "executed": 2,
+                "passed": 2,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct"
+                            ],
+                            "name": "University of Illinois at Chicago Medical Center Parking"
+                        },
+                        "result": "pass"
+                    },
+                    {
+                        "rule": {
+                            "type": "ownership",
+                            "bucket": "internal",
+                            "name": "Rush University Medical Center Emergency Department",
+                            "ownership": "internal_self"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "Chicago Athletic Association - The Unbound Collection by Hyatt",
+            "report_id": 647,
+            "status": "evaluated",
+            "reference": {
+                "defined": 2,
+                "executed": 2,
+                "passed": 2,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct"
+                            ],
+                            "name": "Eaglewood Resort & Spa"
+                        },
+                        "result": "pass"
+                    },
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct"
+                            ],
+                            "name": "Mills lake resort"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        },
+        {
+            "business": "The Art Institute of Chicago",
+            "report_id": 648,
+            "status": "evaluated",
+            "reference": {
+                "defined": 2,
+                "executed": 2,
+                "passed": 2,
+                "failed": 0,
+                "untested": 0,
+                "score": 100,
+                "checks": [
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "The Museum Campus"
+                        },
+                        "result": "pass"
+                    },
+                    {
+                        "rule": {
+                            "type": "not_in",
+                            "bucket": [
+                                "direct",
+                                "service_specific"
+                            ],
+                            "name": "Wabash Arts Corridor"
+                        },
+                        "result": "pass"
+                    }
+                ]
+            },
+            "structural": {
+                "measurement_reconciles": true,
+                "rendered_reconciles": true,
+                "frozen_reconciles": true,
+                "no_classification_conflicts": true,
+                "owner_classification_burden_removed": true
+            },
+            "structural_score": 100
+        }
+    ]
+}

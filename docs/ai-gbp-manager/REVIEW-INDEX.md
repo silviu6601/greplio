@@ -745,3 +745,23 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   deterministic 100/100, reference classifications 100/100, independent AI
   quality average 81.0/100 (range 74.4-83.8). The 90/100 intelligence gate is
   not yet met and Package 03C.3 is not self-accepted.
+
+## Package 03C.4 — Competitor Intelligence Stabilization (2026-12-18)
+
+- Implementation record:
+  `PACKAGE-03C.4-COMPETITOR-STABILIZATION.md`.
+- Fixed the release-blocking audited-business zero measurements by bumping the
+  presentation snapshot version, so the Full Business Comparison subject row
+  is recomposed from `perKeywordRankings`; all 17 frozen fixtures reconcile
+  exactly with the rendered HTML.
+- Added deterministic `CompetitorIntelligenceService` reconciliation for
+  contradicted, abstained and unverified offering-specific classifications,
+  and versioned `competitor_interpretation` to v6 with audited business
+  context.
+- Removed the default owner classification workload; unconfirmed listings stay
+  available in an optional expandable disclosure.
+- Corrected terminology and evaluation handling: empty reference checks are
+  `UNTESTED`, and the independent AI quality gate remains a future acceptance
+  requirement rather than a falsely self-accepted result.
+- Prepared `BACKLOG.md` and `GROWTH-OPPORTUNITY-ENGINE-PLAN.md`; the next
+  substantial package is 04C — Growth Opportunity Engine.

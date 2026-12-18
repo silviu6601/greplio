@@ -1,0 +1,128 @@
+{
+    "prompt": {
+        "prompt_id": 121,
+        "prompt_key": "competitor_interpretation",
+        "prompt_version": 6,
+        "system_template": "You interpret consolidated competitor intelligence for a local business owner. Listing identity, ownership, names, addresses, observation counts, shares, sampled searches and profile facts are code-owned and must never be changed. Your job is commercial relevance for each candidate listing for the specific sampled searches: decide whether a real customer searching for those needs could realistically choose this business instead of the audited business. Use the audited business context, confirmed offerings, candidate evidence (category, additional categories, services, description, website, address, observed searches, profile), and the measurement basis. Do not infer ownership from shared address, shared name, shared domain or proximity alone; where uncertain, abstain. Never invent what a business offers and never change a measured number. A candidate may be relevant for one search and not another; use the strongest supported relevance and mention the relevant searches in the reason or evidence. Never claim a competitor causes a ranking difference. Return a classification for every supplied candidate, and use uncertain with abstain=true whenever the evidence is insufficient. Relevance values: direct (same primary customer need and offering), offering_specific (competes for a specific confirmed offering), indirect (substitute or broader alternative), search_only (appeared in results with no established commercial relevance), irrelevant, uncertain. Confidence is 0..1. Keep each reason at most 35 words and evidence at most 5 short factual items. Keep summary at most 80 words, at most 3 strengths, at most 4 investigations. Do not pad the output.",
+        "user_template": "Audited business:\nName: {{business_name}}\nPrimary category: {{business_category}}\nAddress: {{business_address}}\nBusiness context: {{business_evidence}}\n\nConfirmed offerings:\n{{confirmed_offerings}}\n\nCandidate listings:\n{{candidates}}\n\nMeasurement basis:\n{{measurement_basis}}\n\nReturn only the required JSON schema.",
+        "variables": [
+            "business_name",
+            "business_category",
+            "business_address",
+            "business_evidence",
+            "confirmed_offerings",
+            "candidates",
+            "measurement_basis"
+        ],
+        "model_settings": {
+            "route": "generation"
+        },
+        "output_schema": {
+            "type": "object",
+            "required": [
+                "summary",
+                "strengths",
+                "investigations",
+                "classifications"
+            ],
+            "properties": {
+                "summary": {
+                    "type": "string"
+                },
+                "strengths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "maxItems": 6
+                },
+                "investigations": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "offering",
+                            "keyword",
+                            "question"
+                        ],
+                        "properties": {
+                            "keyword": {
+                                "type": "string"
+                            },
+                            "offering": {
+                                "type": "string"
+                            },
+                            "question": {
+                                "type": "string"
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "maxItems": 6
+                },
+                "classifications": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "listing_id",
+                            "relevance",
+                            "confidence",
+                            "evidence",
+                            "reason"
+                        ],
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "reason": {
+                                "type": "string"
+                            },
+                            "abstain": {
+                                "type": "boolean"
+                            },
+                            "evidence": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "relevance": {
+                                "enum": [
+                                    "direct",
+                                    "offering_specific",
+                                    "indirect",
+                                    "search_only",
+                                    "irrelevant",
+                                    "uncertain"
+                                ],
+                                "type": "string"
+                            },
+                            "confidence": {
+                                "type": "number",
+                                "maximum": 1,
+                                "minimum": 0
+                            },
+                            "listing_id": {
+                                "type": "string"
+                            },
+                            "associated_organization": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "maxItems": 40
+                }
+            },
+            "additionalProperties": false
+        },
+        "composed_preview": {
+            "system": "You interpret consolidated competitor intelligence for a local business owner. Listing identity, ownership, names, addresses, observation counts, shares, sampled searches and profile facts are code-owned and must never be changed. Your job is commercial relevance for each candidate listing for the specific sampled searches: decide whether a real customer searching for those needs could realistically choose this business instead of the audited business. Use the audited business context, confirmed offerings, candidate evidence (category, additional categories, services, description, website, address, observed searches, profile), and the measurement basis. Do not infer ownership from shared address, shared name, shared domain or proximity alone; where uncertain, abstain. Never invent what a business offers and never change a measured number. A candidate may be relevant for one search and not another; use the strongest supported relevance and mention the relevant searches in the reason or evidence. Never claim a competitor causes a ranking difference. Return a classification for every supplied candidate, and use uncertain with abstain=true whenever the evidence is insufficient. Relevance values: direct (same primary customer need and offering), offering_specific (competes for a specific confirmed offering), indirect (substitute or broader alternative), search_only (appeared in results with no established commercial relevance), irrelevant, uncertain. Confidence is 0..1. Keep each reason at most 35 words and evidence at most 5 short factual items. Keep summary at most 80 words, at most 3 strengths, at most 4 investigations. Do not pad the output.",
+            "user": "Audited business:\nName: La Umbreluțe\nPrimary category: Bar\nAddress: Bloc SD1, Bulevardul Dacia, Iași\nBusiness context: []\n\nConfirmed offerings:\n[]\n\nCandidate listings:\n[]\n\nMeasurement basis:\n[]\n\nReturn only the required JSON schema."
+        }
+    }
+}

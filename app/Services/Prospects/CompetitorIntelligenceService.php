@@ -849,6 +849,7 @@ class CompetitorIntelligenceService
             'business_name' => (string) ($business['business_name'] ?? ''),
             'business_category' => (string) ($business['category'] ?? ''),
             'business_address' => (string) ($business['address'] ?? ''),
+            'business_evidence' => json_encode($this->businessEvidence($business), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'confirmed_offerings' => json_encode($this->offeringSummary($offeringRanking), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'candidates' => json_encode($this->sanitizeCandidates($candidates), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'measurement_basis' => json_encode($this->measurementBasis($searchVisibility), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
@@ -916,7 +917,11 @@ class CompetitorIntelligenceService
                 'prompt_version' => $prompt->version,
                 'provider' => $result->provider,
                 'model' => $result->model,
-                'classifications' => $this->validateClassifications((array) ($result->structured['classifications'] ?? []), $candidates),
+                'classifications' => $this->validateClassifications(
+                    (array) ($result->structured['classifications'] ?? []),
+                    $candidates,
+                    collect((array) ($offeringRanking['offerings'] ?? []))->pluck('offering')->all(),
+                ),
                 'summary' => (string) ($result->structured['summary'] ?? ''),
                 'strengths' => (array) ($result->structured['strengths'] ?? []),
                 'investigations' => (array) ($result->structured['investigations'] ?? []),
@@ -936,29 +941,229 @@ class CompetitorIntelligenceService
     }
 
     /**
+     * Non-measured context the AI may use for commercial understanding. Facts
+     * stay code-owned; this only adds the audited business context that is
+     * already part of the public listing.
+     *
+     * @param  array<string, mixed>  $business
+     * @return array<string, mixed>
+     */
+    private function businessEvidence(array $business): array
+    {
+        return [
+            'description' => trim((string) data_get($business, 'description', '')),
+            'website' => trim((string) data_get($business, 'website', '')),
+            'services' => collect((array) data_get($business, 'services', []))
+                ->map(fn (mixed $service): string => is_array($service)
+                    ? (string) ($service['name'] ?? $service['title'] ?? '')
+                    : (string) $service)
+                ->map(fn (string $service): string => trim($service))
+                ->filter()
+                ->unique()
+                ->values()
+                ->all(),
+            'business_model' => data_get($business, 'business_model'),
+            'service_area' => data_get($business, 'service_area'),
+            'rating' => is_numeric(data_get($business, 'rating')) ? (float) data_get($business, 'rating') : null,
+            'review_count' => is_numeric(data_get($business, 'review_count')) ? (int) data_get($business, 'review_count') : null,
+            'total_photos' => is_numeric(data_get($business, 'total_photos')) ? (int) data_get($business, 'total_photos') : null,
+        ];
+    }
+
+    /**
      * @param  array<int, array<string, mixed>>  $classifications
      * @param  array<int, array<string, mixed>>  $candidates
+     * @param  array<int, mixed>  $confirmedOfferings
      * @return array<int, array<string, mixed>>
      */
-    private function validateClassifications(array $classifications, array $candidates): array
+    private function validateClassifications(array $classifications, array $candidates, array $confirmedOfferings = []): array
     {
         $allowed = array_fill_keys(self::RELEVANCES, true);
         $candidateIds = array_fill_keys(array_map(fn (array $row): string => (string) $row['listing_id'], $candidates), true);
+        $offeringNames = collect($confirmedOfferings)
+            ->map(fn (mixed $offering): string => $this->normalize((string) $offering))
+            ->filter()
+            ->values()
+            ->all();
 
         return collect($classifications)
             ->filter(fn (array $classification): bool => isset($candidateIds[(string) ($classification['listing_id'] ?? '')]))
-            ->map(fn (array $classification): array => [
-                'listing_id' => (string) $classification['listing_id'],
-                'name' => (string) ($classification['name'] ?? ''),
-                'relevance' => isset($allowed[$classification['relevance'] ?? null]) ? (string) $classification['relevance'] : 'uncertain',
-                'confidence' => is_numeric($classification['confidence'] ?? null) ? max(0.0, min(1.0, (float) $classification['confidence'])) : null,
-                'evidence' => (array) ($classification['evidence'] ?? []),
-                'reason' => (string) ($classification['reason'] ?? ''),
-                'abstain' => (bool) ($classification['abstain'] ?? false),
-                'associated_organization' => $classification['associated_organization'] ?? null,
-            ])
+            ->map(function (array $classification) use ($allowed, $offeringNames): array {
+                $normalized = $this->normalizeClassification($classification, $allowed);
+
+                if ($normalized['relevance'] === 'offering_specific' && ! $this->referencesConfirmedOffering($normalized, $offeringNames)) {
+                    $normalized['relevance'] = 'search_only';
+                    $normalized['abstain'] = true;
+                }
+
+                return $normalized;
+            })
             ->values()
             ->all();
+    }
+
+    /**
+     * The AI must never pair a confirmed competitor label with an explanation
+     * that says the overlap is unconfirmed, or with an abstention. When that
+     * happens, the authoritative result is downgraded to an honest
+     * search-result appearance rather than presented as a verified competitor.
+     *
+     * @param  array<string, mixed>  $classification
+     * @param  array<string, true>  $allowed
+     * @return array<string, mixed>
+     */
+    private function normalizeClassification(array $classification, array $allowed): array
+    {
+        $relevance = isset($allowed[$classification['relevance'] ?? null])
+            ? (string) $classification['relevance']
+            : 'uncertain';
+        $abstain = (bool) ($classification['abstain'] ?? false);
+        $reason = mb_strtolower(trim((string) ($classification['reason'] ?? '')));
+        $contradictions = [
+            'no confirmed', 'not confirmed', 'unconfirmed', 'cannot confirm', 'can not confirm',
+            'not established', 'insufficient evidence', 'does not provide', 'does not offer',
+            'no confirmed overlap', 'destination area', 'area grouping', 'geographic district',
+            'shopping district', 'entertainment district', 'office tower', 'parking facility',
+            'parking garage', 'not a single', 'landmark building', 'destination listing',
+            'not a confirmed', 'lacks confirmed', 'not clearly a', 'not a full',
+            'destination rather', 'rather than a single', 'museum-campus destination',
+        ];
+
+        if (in_array($relevance, ['direct', 'offering_specific', 'indirect'], true)
+            && ($abstain
+                || collect($contradictions)->contains(fn (string $phrase): bool => str_contains($reason, $phrase))
+                || preg_match('/\bno\b[^.]{0,60}\bis (confirmed|established|evidenced)\b/iu', $reason) === 1
+                || preg_match('/\bno\b[^.]{0,80}\b(offering|service|deli|cafeteria)\b[^.]{0,40}\b(confirmed|evidenced|established)\b/iu', $reason) === 1)) {
+            $relevance = 'search_only';
+            $abstain = true;
+        }
+
+        return [
+            'listing_id' => (string) $classification['listing_id'],
+            'name' => (string) ($classification['name'] ?? ''),
+            'relevance' => $relevance,
+            'confidence' => is_numeric($classification['confidence'] ?? null) ? max(0.0, min(1.0, (float) $classification['confidence'])) : null,
+            'evidence' => (array) ($classification['evidence'] ?? []),
+            'reason' => (string) ($classification['reason'] ?? ''),
+            'abstain' => $abstain,
+            'associated_organization' => $classification['associated_organization'] ?? null,
+        ];
+    }
+
+    /**
+     * An offering-specific competitor must reference one of the audited
+     * business's verified offerings. Coffee-shop, SEO or other category words
+     * that are not part of the verified offering inventory do not qualify.
+     *
+     * @param  array<string, mixed>  $classification
+     * @param  array<int, string>  $offeringNames
+     */
+    private function referencesConfirmedOffering(array $classification, array $offeringNames): bool
+    {
+        if ($offeringNames === []) {
+            return false;
+        }
+
+        $text = mb_strtolower((string) ($classification['reason'] ?? '').' '.implode(' ', (array) ($classification['evidence'] ?? [])));
+
+        return collect($offeringNames)->contains(function (string $offering) use ($text): bool {
+            if ($offering === '') {
+                return false;
+            }
+
+            if (str_contains($text, $offering)) {
+                return true;
+            }
+
+            $base = trim((string) preg_replace('/\b(service|services|repair|installation|install|and)\b/iu', ' ', $offering));
+            $base = trim((string) preg_replace('/\s+/u', ' ', $base));
+
+            return $base !== '' && str_contains($text, $base);
+        });
+    }
+
+    /**
+     * Re-apply the deterministic relevance rules to an already stored
+     * intelligence payload. This keeps historical snapshots honest when the
+     * rules are tightened, without another AI call.
+     *
+     * @param  array<string, mixed>  $intelligence
+     * @param  array<int, mixed>  $confirmedOfferings
+     * @return array<string, mixed>
+     */
+    public function reconcileIntelligence(array $intelligence, array $confirmedOfferings = [], ?string $businessName = null): array
+    {
+        $allowed = array_fill_keys(self::RELEVANCES, true);
+        $offeringNames = collect($confirmedOfferings)
+            ->map(fn (mixed $offering): string => $this->normalize((string) $offering))
+            ->filter()
+            ->values()
+            ->all();
+
+        $bucketPayload = Arr::only($intelligence, self::RELATIONSHIPS);
+
+        if (collect($bucketPayload)->flatten(1)->isEmpty() && filled($intelligence['competitors'] ?? null)) {
+            $bucketPayload = array_fill_keys(self::RELATIONSHIPS, []);
+
+            foreach ((array) $intelligence['competitors'] as $row) {
+                $relationship = in_array($row['relationship'] ?? null, self::RELATIONSHIPS, true)
+                    ? (string) $row['relationship']
+                    : 'search_result';
+                $bucketPayload[$relationship][] = $row;
+            }
+        }
+
+        $rows = $this->flatRows($bucketPayload);
+
+        $rows = array_map(function (array $row) use ($allowed, $offeringNames): array {
+            $classification = $this->normalizeClassification([
+                'listing_id' => CompetitorIdentity::key($row),
+                'name' => (string) ($row['name'] ?? ''),
+                'relevance' => (string) ($row['relevance'] ?? 'uncertain'),
+                'confidence' => $row['relevance_confidence'] ?? null,
+                'evidence' => (array) ($row['relevance_evidence'] ?? []),
+                'reason' => (string) ($row['relevance_reason'] ?? ''),
+                'abstain' => (bool) ($row['abstained'] ?? false),
+                'associated_organization' => $row['associated_organization'] ?? null,
+            ], $allowed);
+
+            if ($classification['relevance'] === 'offering_specific' && ! $this->referencesConfirmedOffering($classification, $offeringNames)) {
+                $classification['relevance'] = 'search_only';
+                $classification['abstain'] = true;
+            }
+
+            $row['relevance'] = $classification['relevance'];
+            $row['relevance_confidence'] = $classification['confidence'];
+            $row['relevance_reason'] = $classification['reason'];
+            $row['relevance_evidence'] = $classification['evidence'];
+            $row['abstained'] = $classification['abstain'];
+            $row['associated_organization'] = $classification['associated_organization'];
+            $row['relationship'] = $this->bucketFor((string) ($row['ownership'] ?? 'independent'), $classification['relevance']);
+
+            return $row;
+        }, $rows);
+
+        $reconciled = $this->bucketize($rows);
+
+        return [
+            ...$intelligence,
+            'summary' => $businessName === null
+                ? ($intelligence['summary'] ?? '')
+                : $this->deterministicSummary(
+                    ['business_name' => $businessName],
+                    $reconciled,
+                    (array) ($intelligence['gaps'] ?? []),
+                    (array) ($intelligence['keyword_comparisons'] ?? []),
+                    (array) ($intelligence['profile_comparisons'] ?? []),
+                ),
+            'direct' => $this->publicRows($reconciled['direct']),
+            'service_specific' => $this->publicRows($reconciled['service_specific']),
+            'search_result' => $this->publicRows($reconciled['search_result']),
+            'branches' => $this->publicRows($reconciled['branches']),
+            'internal' => $this->publicRows($reconciled['internal']),
+            'co_located' => $this->publicRows($reconciled['co_located']),
+            'competitors' => $this->authoritativeRows($reconciled),
+        ];
     }
 
     /**
@@ -1371,22 +1576,28 @@ class CompetitorIntelligenceService
     ): string {
         $businessName = (string) ($business['business_name'] ?? 'this business');
         $directCount = count($discovered['direct']);
-        $serviceCount = count($discovered['service_specific']);
+        $serviceRows = (array) ($discovered['service_specific'] ?? []);
+        $offeringSpecificCount = count(array_filter($serviceRows, fn (array $row): bool => ($row['relevance'] ?? null) === 'offering_specific'));
+        $indirectCount = count(array_filter($serviceRows, fn (array $row): bool => ($row['relevance'] ?? null) === 'indirect'));
         $searchOnlyCount = count($discovered['search_result']);
         $internalCount = count($discovered['internal'] ?? []);
         $branchCount = count($discovered['branches'] ?? []);
         $validPoints = collect($keywordComparisons)->sum(fn (array $row): int => (int) ($row['valid_points'] ?? 0));
         $sentences = [];
 
-        if ($directCount > 0 || $serviceCount > 0) {
+        if ($directCount > 0 || $offeringSpecificCount > 0 || $indirectCount > 0) {
             $parts = [];
 
             if ($directCount > 0) {
                 $parts[] = $directCount.' direct competitor'.($directCount === 1 ? '' : 's');
             }
 
-            if ($serviceCount > 0) {
-                $parts[] = $serviceCount.' offering-specific competitor'.($serviceCount === 1 ? '' : 's');
+            if ($offeringSpecificCount > 0) {
+                $parts[] = $offeringSpecificCount.' offering-specific competitor'.($offeringSpecificCount === 1 ? '' : 's');
+            }
+
+            if ($indirectCount > 0) {
+                $parts[] = $indirectCount.' broader alternative'.($indirectCount === 1 ? '' : 's');
             }
 
             $sentences[] = 'In the sampled Google Maps searches I identified '.implode(' and ', $parts).' for '.$businessName.'.';

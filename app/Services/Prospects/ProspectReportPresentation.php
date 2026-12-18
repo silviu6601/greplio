@@ -211,7 +211,7 @@ class ProspectReportPresentation
      */
     public function competitorIntelligence(ProspectReport $report): array
     {
-        $intelligence = (array) ($report->competitor_intelligence ?? []);
+        $intelligence = $this->authoritativeIntelligence($report);
 
         return [
             'summary' => (string) ($intelligence['summary'] ?? ''),
@@ -1473,7 +1473,7 @@ class ProspectReportPresentation
             'is_subject' => true,
         ]];
 
-        $intelligence = (array) ($report->competitor_intelligence ?? []);
+        $intelligence = $this->authoritativeIntelligence($report);
         $authoritative = (array) ($intelligence['competitors'] ?? []);
 
         if ($authoritative === []) {
@@ -1506,6 +1506,27 @@ class ProspectReportPresentation
         }
 
         return $rows;
+    }
+
+    /**
+     * Re-apply the deterministic commercial-relevance rules when composing a
+     * report. Stored intelligence is the source of truth, but a tightened rule
+     * must never leave an old snapshot presenting a contradicted competitor.
+     *
+     * @return array<string, mixed>
+     */
+    private function authoritativeIntelligence(ProspectReport $report): array
+    {
+        $intelligence = (array) ($report->competitor_intelligence ?? []);
+        $confirmedOfferings = collect((array) app(LocalVisibilityService::class)->offeringRanking($report)['offerings'] ?? [])
+            ->pluck('offering')
+            ->all();
+
+        return app(CompetitorIntelligenceService::class)->reconcileIntelligence(
+            $intelligence,
+            $confirmedOfferings,
+            (string) $report->business_name,
+        );
     }
 
     private function relationshipLabel(string $relationship, string $relevance = ''): string

@@ -234,6 +234,81 @@ class GrowthAuditValidationTest extends TestCase
         $this->assertStringContainsString('Smile Studio', $gaps[0]['reading']);
     }
 
+    public function test_reconcile_downgrades_offering_specific_without_a_confirmed_offering(): void
+    {
+        $intelligence = [
+            'summary' => 'old summary',
+            'direct' => [],
+            'service_specific' => [
+                [
+                    'name' => 'Coffee Shop',
+                    'place_id' => 'coffee',
+                    'ownership' => 'independent',
+                    'relevance' => 'offering_specific',
+                    'relevance_reason' => 'Competes for coffee-shop searches.',
+                    'relevance_confidence' => 0.7,
+                    'abstained' => false,
+                ],
+            ],
+            'search_result' => [],
+            'branches' => [],
+            'internal' => [],
+            'co_located' => [],
+            'competitors' => [],
+            'gaps' => [],
+            'keyword_comparisons' => [],
+            'profile_comparisons' => [],
+        ];
+
+        $reconciled = app(CompetitorIntelligenceService::class)->reconcileIntelligence(
+            $intelligence,
+            ['Dental cleaning'],
+            'Target Dental',
+        );
+
+        $this->assertSame([], $reconciled['service_specific']);
+        $this->assertSame('Coffee Shop', $reconciled['search_result'][0]['name']);
+        $this->assertSame('search_only', $reconciled['search_result'][0]['relevance']);
+        $this->assertStringContainsString('did not surface a competitor', $reconciled['summary']);
+    }
+
+    public function test_reconcile_downgrades_a_contradicted_indirect_competitor(): void
+    {
+        $intelligence = [
+            'summary' => 'old summary',
+            'direct' => [],
+            'service_specific' => [
+                [
+                    'name' => 'Lobby Cafe',
+                    'place_id' => 'lobby',
+                    'ownership' => 'independent',
+                    'relevance' => 'indirect',
+                    'relevance_reason' => 'Broad lunch alternative but no cafeteria offering confirmed.',
+                    'relevance_confidence' => 0.5,
+                    'abstained' => false,
+                ],
+            ],
+            'search_result' => [],
+            'branches' => [],
+            'internal' => [],
+            'co_located' => [],
+            'competitors' => [],
+            'gaps' => [],
+            'keyword_comparisons' => [],
+            'profile_comparisons' => [],
+        ];
+
+        $reconciled = app(CompetitorIntelligenceService::class)->reconcileIntelligence(
+            $intelligence,
+            [],
+            'Manny Cafeteria',
+        );
+
+        $this->assertSame([], $reconciled['service_specific']);
+        $this->assertSame('Lobby Cafe', $reconciled['search_result'][0]['name']);
+        $this->assertTrue($reconciled['search_result'][0]['abstained']);
+    }
+
     public function test_competitor_identity_uses_stable_cid_and_separates_other_branches(): void
     {
         $business = [

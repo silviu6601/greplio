@@ -294,6 +294,22 @@ Scoring methodology v8 treats public photo count as a quantity-based coverage
 heuristic, not verified visual quality or subject coverage. Visual quality
 assessment is deferred to Package 05 and must never be inferred from a count.
 
+## Package 03C.4 stabilization record
+
+Package 03C.4 is a focused stabilization iteration. It corrected the
+release-blocking audited-business zero measurements by invalidating stale
+presentation snapshots, added deterministic classifier reconciliation so
+confirmed competitor labels cannot contradict their explanations, removed the
+default owner classification workload, corrected terminology between
+direct/offering-specific/broader alternatives, removed remote scripts from
+standalone HTML, and introduced a minimal corrected evaluation layer where
+empty reference checks are `UNTESTED`. It also recorded the remaining
+competitor and evaluation improvements in `BACKLOG.md` and prepared
+`GROWTH-OPPORTUNITY-ENGINE-PLAN.md`.
+
+The strategic next package is 04C — Growth Opportunity Engine, fed by the
+minimum 04A/04B keyword-demand and service-mapping integration required.
+
 ## Package 00 record
 
 Package 00 established this contract, the ten-package tracker and the

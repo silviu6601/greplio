@@ -1,0 +1,68 @@
+{
+  "frozen_for": "package-03c4",
+  "rules": {
+    "La Umbreluțe": [
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "Goo Goo"},
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "La Umbreluțe"}
+    ],
+    "Roto-Rooter Plumbing & Water Cleanup": [
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "Roto-Rooter Plumbing & Water Cleanup"},
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "24 HR Emergency Plumber Chicago INC"}
+    ],
+    "Deljo Heating, Cooling & Plumbing": [
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "Deljo Heating, Cooling & Plumbing"}
+    ],
+    "Downtown Dental - Loop": [
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "Downtown Dental - Loop"}
+    ],
+    "Blue Bottle Coffee": [
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "Blue Bottle Coffee"}
+    ],
+    "Chicago Music Exchange": [
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "Chicago Music Exchange"}
+    ],
+    "The Godfrey Hotel Chicago": [
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "The Godfrey Hotel Chicago"}
+    ],
+    "National Underground Group": [
+      {"type": "no_measured_unmeasured_conflict"},
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "National Underground Group"}
+    ],
+    "Cramer-Krasselt": [
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "Leo Burnett Building"}
+    ],
+    "The Berghoff Restaurant": [
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "The Berghoff Restaurant"}
+    ],
+    "Village West Veterinary": [
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "Village West Veterinary"}
+    ],
+    "Lincoln Park Zoo": [
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "Hamill Family Play Zoo"},
+      {"type": "ownership", "bucket": "internal", "name": "Hamill Family Play Zoo", "ownership": "internal_competitor", "belongs_to_name": "Brookfield Zoo Chicago"}
+    ],
+    "Manny's Cafeteria & Delicatessen": [
+      {"type": "not_in", "bucket": ["service_specific"], "name": "Cafe L’Appetito"},
+      {"type": "not_in", "bucket": ["service_specific"], "name": "Ceres Cafe"},
+      {"type": "not_in", "bucket": ["service_specific"], "name": "Ground Up Coffee & Bites"},
+      {"type": "not_in", "bucket": ["service_specific"], "name": "Two Shades Cafe"},
+      {"type": "not_in", "bucket": ["service_specific"], "name": "Pittsfield Cafe"}
+    ],
+    "The Chicago Theatre": [
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "The Chicago Theatre"},
+      {"type": "measurement", "field": "top_three", "value": 38}
+    ],
+    "Rush University Medical Center": [
+      {"type": "not_in", "bucket": ["direct"], "name": "University of Illinois at Chicago Medical Center Parking"},
+      {"type": "ownership", "bucket": "internal", "name": "Rush University Medical Center Emergency Department", "ownership": "internal_self"}
+    ],
+    "Chicago Athletic Association - The Unbound Collection by Hyatt": [
+      {"type": "not_in", "bucket": ["direct"], "name": "Eaglewood Resort & Spa"},
+      {"type": "not_in", "bucket": ["direct"], "name": "Mills lake resort"}
+    ],
+    "The Art Institute of Chicago": [
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "The Museum Campus"},
+      {"type": "not_in", "bucket": ["direct", "service_specific"], "name": "Wabash Arts Corridor"}
+    ]
+  }
+}

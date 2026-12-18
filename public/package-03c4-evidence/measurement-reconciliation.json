@@ -1,0 +1,328 @@
+{
+    "generated_at": "2026-12-18T21:31:40+00:00",
+    "results": [
+        {
+            "business": "La Umbreluțe",
+            "report_id": 632,
+            "valid_observations": 147,
+            "expected_top_three": 54,
+            "displayed_top_three": 54,
+            "rendered_top_three": 54,
+            "expected_top_ten": 75,
+            "displayed_top_ten": 75,
+            "rendered_top_ten": 75,
+            "frozen_expected": [
+                147,
+                54,
+                75
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "Roto-Rooter Plumbing & Water Cleanup",
+            "report_id": 633,
+            "valid_observations": 147,
+            "expected_top_three": 22,
+            "displayed_top_three": 22,
+            "rendered_top_three": 22,
+            "expected_top_ten": 93,
+            "displayed_top_ten": 93,
+            "rendered_top_ten": 93,
+            "frozen_expected": [
+                147,
+                22,
+                93
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "Deljo Heating, Cooling & Plumbing",
+            "report_id": 634,
+            "valid_observations": 147,
+            "expected_top_three": 10,
+            "displayed_top_three": 10,
+            "rendered_top_three": 10,
+            "expected_top_ten": 41,
+            "displayed_top_ten": 41,
+            "rendered_top_ten": 41,
+            "frozen_expected": [
+                147,
+                10,
+                41
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "Downtown Dental - Loop",
+            "report_id": 635,
+            "valid_observations": 147,
+            "expected_top_three": 0,
+            "displayed_top_three": 0,
+            "rendered_top_three": 0,
+            "expected_top_ten": 26,
+            "displayed_top_ten": 26,
+            "rendered_top_ten": 26,
+            "frozen_expected": [
+                147,
+                0,
+                26
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "Blue Bottle Coffee",
+            "report_id": 636,
+            "valid_observations": 147,
+            "expected_top_three": 10,
+            "displayed_top_three": 10,
+            "rendered_top_three": 10,
+            "expected_top_ten": 31,
+            "displayed_top_ten": 31,
+            "rendered_top_ten": 31,
+            "frozen_expected": [
+                147,
+                10,
+                31
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "Chicago Music Exchange",
+            "report_id": 637,
+            "valid_observations": 147,
+            "expected_top_three": 98,
+            "displayed_top_three": 98,
+            "rendered_top_three": 98,
+            "expected_top_ten": 98,
+            "displayed_top_ten": 98,
+            "rendered_top_ten": 98,
+            "frozen_expected": [
+                147,
+                98,
+                98
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "The Godfrey Hotel Chicago",
+            "report_id": 638,
+            "valid_observations": 98,
+            "expected_top_three": 1,
+            "displayed_top_three": 1,
+            "rendered_top_three": 1,
+            "expected_top_ten": 2,
+            "displayed_top_ten": 2,
+            "rendered_top_ten": 2,
+            "frozen_expected": [
+                98,
+                1,
+                2
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "National Underground Group",
+            "report_id": 639,
+            "valid_observations": 147,
+            "expected_top_three": 87,
+            "displayed_top_three": 87,
+            "rendered_top_three": 87,
+            "expected_top_ten": 134,
+            "displayed_top_ten": 134,
+            "rendered_top_ten": 134,
+            "frozen_expected": [
+                147,
+                87,
+                134
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "Cramer-Krasselt",
+            "report_id": 640,
+            "valid_observations": 147,
+            "expected_top_three": 0,
+            "displayed_top_three": 0,
+            "rendered_top_three": 0,
+            "expected_top_ten": 4,
+            "displayed_top_ten": 4,
+            "rendered_top_ten": 4,
+            "frozen_expected": [
+                147,
+                0,
+                4
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "The Berghoff Restaurant",
+            "report_id": 641,
+            "valid_observations": 147,
+            "expected_top_three": 147,
+            "displayed_top_three": 147,
+            "rendered_top_three": 147,
+            "expected_top_ten": 147,
+            "displayed_top_ten": 147,
+            "rendered_top_ten": 147,
+            "frozen_expected": [
+                147,
+                147,
+                147
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "Village West Veterinary",
+            "report_id": 642,
+            "valid_observations": 147,
+            "expected_top_three": 78,
+            "displayed_top_three": 78,
+            "rendered_top_three": 78,
+            "expected_top_ten": 146,
+            "displayed_top_ten": 146,
+            "rendered_top_ten": 146,
+            "frozen_expected": [
+                147,
+                78,
+                146
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "Lincoln Park Zoo",
+            "report_id": 643,
+            "valid_observations": 147,
+            "expected_top_three": 147,
+            "displayed_top_three": 147,
+            "rendered_top_three": 147,
+            "expected_top_ten": 147,
+            "displayed_top_ten": 147,
+            "rendered_top_ten": 147,
+            "frozen_expected": [
+                147,
+                147,
+                147
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "Manny's Cafeteria & Delicatessen",
+            "report_id": 644,
+            "valid_observations": 147,
+            "expected_top_three": 12,
+            "displayed_top_three": 12,
+            "rendered_top_three": 12,
+            "expected_top_ten": 27,
+            "displayed_top_ten": 27,
+            "rendered_top_ten": 27,
+            "frozen_expected": [
+                147,
+                12,
+                27
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "The Chicago Theatre",
+            "report_id": 645,
+            "valid_observations": 98,
+            "expected_top_three": 38,
+            "displayed_top_three": 38,
+            "rendered_top_three": 38,
+            "expected_top_ten": 98,
+            "displayed_top_ten": 98,
+            "rendered_top_ten": 98,
+            "frozen_expected": [
+                98,
+                38,
+                98
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "Rush University Medical Center",
+            "report_id": 646,
+            "valid_observations": 147,
+            "expected_top_three": 98,
+            "displayed_top_three": 98,
+            "rendered_top_three": 98,
+            "expected_top_ten": 98,
+            "displayed_top_ten": 98,
+            "rendered_top_ten": 98,
+            "frozen_expected": [
+                147,
+                98,
+                98
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "Chicago Athletic Association - The Unbound Collection by Hyatt",
+            "report_id": 647,
+            "valid_observations": 147,
+            "expected_top_three": 13,
+            "displayed_top_three": 13,
+            "rendered_top_three": 13,
+            "expected_top_ten": 70,
+            "displayed_top_ten": 70,
+            "rendered_top_ten": 70,
+            "frozen_expected": [
+                147,
+                13,
+                70
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        },
+        {
+            "business": "The Art Institute of Chicago",
+            "report_id": 648,
+            "valid_observations": 147,
+            "expected_top_three": 119,
+            "displayed_top_three": 119,
+            "rendered_top_three": 119,
+            "expected_top_ten": 147,
+            "displayed_top_ten": 147,
+            "rendered_top_ten": 147,
+            "frozen_expected": [
+                147,
+                119,
+                147
+            ],
+            "frozen_reconciles": true,
+            "measurement_reconciles": true,
+            "rendered_reconciles": true
+        }
+    ]
+}
