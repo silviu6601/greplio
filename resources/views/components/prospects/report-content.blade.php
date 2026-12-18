@@ -16,6 +16,9 @@
     $postActivity = $presentation['post_activity'];
     $aiVisibility = $presentation['ai_search_visibility'];
     $growthPlan = $presentation['growth_plan'];
+    $growthOpportunities = $presentation['growth_opportunities'] ?? null;
+    $connectedAudit = $report->audit_mode === 'connected';
+    $connectionUuid = $connectedAudit ? ($report->connection?->uuid ?? null) : null;
     $keywordHighlights = $presentation['keyword_highlights'] ?? [];
     $score = $readiness['score'];
     $scoreColor = $score === null ? 'text-slate-700' : ($score < 60 ? 'text-red-600' : ($score <= 90 ? 'text-amber-600' : 'text-emerald-600'));
@@ -98,7 +101,7 @@
     $sortedOpportunities = collect($presentation['opportunities']);
 @endphp
 
-<article class="mx-auto max-w-6xl space-y-8">
+<article class="mx-auto max-w-6xl space-y-8 overflow-x-hidden">
     <header class="border-b border-slate-200 pb-6">
         <p class="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">{{ $t("Greplio growth audit") }}</p>
         <h1 class="mt-1 text-4xl font-bold leading-tight tracking-tight text-slate-950 sm:text-5xl">{{ $report->business_name }}</h1>
@@ -127,6 +130,16 @@
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="thirty-second-heading" data-section="thirty-second">
             <h2 id="thirty-second-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($clock) !!}{{ $t("Your audit in 30 seconds") }}</h2>
             <p class="mt-3 text-base leading-7 text-slate-800">{{ $thirtySecond }}</p>
+        </section>
+    @endif
+
+    @if ($growthOpportunities)
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="growth-opportunities-heading" data-section="growth-opportunities">
+            <h2 id="growth-opportunities-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($sparkle) !!}{{ $t("Growth opportunities") }}</h2>
+            <p class="mt-1 text-sm text-slate-600">{{ $t("What Greplio discovered, what it means for your business, and what should happen next.") }}</p>
+            <div class="mt-4">
+                @include('prospects.partials.growth-opportunities', ['growth' => $growthOpportunities, 'report' => $report, 'token' => $token, 'connected' => $connectedAudit, 'connectionUuid' => $connectionUuid])
+            </div>
         </section>
     @endif
 
@@ -236,10 +249,10 @@
         @endif
 
         @if ($businessOverview['facts'] !== [])
-            <dl class="mt-5 grid gap-3 sm:grid-cols-2">
+            <dl class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 @foreach ($businessOverview['facts'] as $fact)
                     @php [$factLabel, $factClass] = $factStatus($fact['status']); @endphp
-                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                    <div class="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                         <dt class="flex items-center text-sm font-semibold text-slate-600">{!! $icon($factIcon($fact['label']), 'mr-2 inline h-5 w-5 shrink-0 text-slate-400') !!}{{ $t($fact['label']) }}</dt>
                         <dd class="mt-2 break-words text-base font-medium text-slate-900">
                             <span class="break-words">{{ $fact['value'] }}</span>
@@ -635,7 +648,8 @@
 $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatmapMatrix((array) $heatmap, $presentation['market']['code'] === 'RO');
 @endphp
                         @if ($matrix)
-                            <div class="mt-3 grid gap-4 sm:grid-cols-2 sm:items-start">
+                            <div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-start">
+                                <div class="overflow-x-auto">
                                 <table class="mx-auto border-separate border-spacing-1" role="img" aria-label="Geographic visibility grid for {{ data_get($heatmap, 'keyword') }}">
                                     <tbody>
                                         @foreach ($matrix['rows'] as $matrixRow)
@@ -647,6 +661,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                                         @endforeach
                                     </tbody>
                                 </table>
+                                </div>
                                 <dl class="space-y-1 text-base text-slate-800">
                                     <div class="flex justify-between gap-3"><dt>{{ $t("Valid measurements") }}</dt><dd class="font-semibold">{{ $matrix['valid'] }}/{{ $matrix['total'] }}</dd></div>
                                     @if ($matrix['valid'] > 0)
@@ -801,7 +816,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
 
             @if ($gapOpportunities)
                 <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Highest-priority opportunities") }}</h3>
-                <div class="mt-3 grid gap-3 md:grid-cols-2">
+                <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
                     @foreach (array_slice($gapOpportunities, 0, 4) as $opportunity)
                         <div class="rounded-xl border border-primary-100 bg-primary-50/50 p-4">
                             <div class="flex items-start justify-between gap-3">
@@ -833,7 +848,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
 
             @if ($profileComparisons)
                 <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Strongest competitive differences") }}</h3>
-                <div class="mt-3 grid gap-3 md:grid-cols-2">
+                <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
                     @foreach ($profileComparisons as $comparison)
                         <div class="rounded-xl border border-slate-200 p-4">
                             <div class="flex items-start justify-between gap-2">

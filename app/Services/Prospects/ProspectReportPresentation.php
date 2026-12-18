@@ -199,6 +199,7 @@ class ProspectReportPresentation
             'post_activity' => $this->postActivity($report),
             'ai_search_visibility' => $this->aiSearchVisibility($report),
             'growth_plan' => $this->growthPlan($report),
+            'growth_opportunities' => $this->growthOpportunities($report),
             'owner_questions' => $this->ownerQuestions($report),
             'calculator' => $this->calculatorProfile($report),
             'keyword_inventory' => $this->keywordInventory($report),
@@ -2700,6 +2701,40 @@ class ProspectReportPresentation
             ),
             fn (array $week): bool => $week !== [] && filled($week['title']),
         ));
+    }
+
+    /**
+     * Customer-facing Growth Opportunities section. The stored snapshot is
+     * preferred; otherwise it is composed deterministically without writes.
+     *
+     * @return array<string, mixed>
+     */
+    public function growthOpportunities(ProspectReport $report): array
+    {
+        $stored = (array) $report->growth_opportunities;
+
+        if ($stored === []) {
+            return app(GrowthOpportunityEngine::class)->generate($report, null, null, null, false);
+        }
+
+        return $stored;
+    }
+
+    /**
+     * Plain-language factor labels for the opportunity scoring breakdown.
+     *
+     * @return array<string, string>
+     */
+    public function growthFactorLabels(): array
+    {
+        return [
+            'business_relevance' => 'Business relevance',
+            'local_demand' => 'Local search demand',
+            'commercial_intent' => 'Commercial intent',
+            'job_value' => 'Potential job value',
+            'visibility_gap' => 'Visibility gap',
+            'feasibility' => 'Action feasibility',
+        ];
     }
 
     /**

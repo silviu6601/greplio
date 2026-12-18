@@ -196,6 +196,12 @@ class ConnectedFreeAuditService
                 'readiness_score' => $readiness['score'],
                 'readiness_score_methodology' => $readiness['methodology_version'],
             ])->save();
+            $built = $this->prospectReports->refreshGrowthOpportunities(
+                $built,
+                null,
+                null,
+                (string) $connection->team_id,
+            );
 
             return $built->refresh();
         } catch (Throwable $exception) {

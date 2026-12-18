@@ -86,7 +86,8 @@ class ProspectReportRenderingTest extends TestCase
         $headings = array_map(fn (string $heading): string => trim(strip_tags($heading)), $matches[1]);
 
         $this->assertSame('What matters for your business', $headings[0]);
-        $this->assertSame('Your Google Business health', $headings[1]);
+        $this->assertSame('Growth opportunities', $headings[1]);
+        $this->assertSame('Your Google Business health', $headings[2]);
         $this->assertSame('Audit methodology', $headings[array_search('Audit methodology', $headings)]);
         $this->assertSame('Greplio AI Manager', $headings[array_key_last($headings)]);
 
@@ -95,6 +96,7 @@ class ProspectReportRenderingTest extends TestCase
         $this->assertSame($calculatorIndex + 1, $aiManagerIndex);
 
         $this->assertStringContainsString('data-section="growth-summary"', $html);
+        $this->assertStringContainsString('data-section="growth-opportunities"', $html);
         $this->assertStringContainsString('What could more customers mean for your business?', $html);
         $this->assertMatchesRegularExpression('/Average (revenue per new (customer|patient)|spend per visit|booking value|appointment value|completed job value|purchase value)/', $html);
         $this->assertStringContainsString('data-default-value=', $html);

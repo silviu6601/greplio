@@ -406,6 +406,7 @@ class ProspectReportService
                 )],
             ])->save();
             $this->addGrowthIntelligence($report->refresh());
+            $this->refreshGrowthOpportunities($report->refresh());
 
             return $report->refresh();
         } catch (Throwable $exception) {
@@ -627,6 +628,7 @@ class ProspectReportService
         try {
             $copy = $this->copyForNewRevision($source);
             $this->addGrowthIntelligence($copy);
+            $this->refreshGrowthOpportunities($copy);
 
             return $copy->refresh();
         } finally {
@@ -657,6 +659,22 @@ class ProspectReportService
         $report->save();
 
         return $reused ? ['growth_intelligence'] : [];
+    }
+
+    /**
+     * Compose and persist the deterministic growth opportunities for one report
+     * from its retained evidence. No provider or AI call is made.
+     */
+    public function refreshGrowthOpportunities(
+        ProspectReport $report,
+        ?int $tenantId = null,
+        ?int $locationId = null,
+        ?int $teamId = null,
+    ): ProspectReport {
+        $output = app(GrowthOpportunityEngine::class)->generate($report, $tenantId, $locationId, $teamId);
+        $report->forceFill(['growth_opportunities' => $output])->save();
+
+        return $report->refresh();
     }
 
     /**
