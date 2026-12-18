@@ -48,7 +48,7 @@ class QueryTaxonomy
         $synonyms = [
             'bar' => ['bar', 'bars', 'baruri', 'barul', 'barurile'],
             'restaurant' => ['restaurant', 'restaurants', 'restaurante', 'restaurantul'],
-            'coffee shop' => ['coffee', 'cafe', 'cafenea', 'cafenele'],
+            'coffee shop' => ['coffee', 'cafe', 'cafenea', 'cafenele', 'shop', 'shops'],
             'dentist' => ['dentist', 'dentists', 'dental', 'office', 'clinic'],
             'dental clinic' => ['dentist', 'dentists', 'dental', 'office', 'clinic'],
         ][$category] ?? [];

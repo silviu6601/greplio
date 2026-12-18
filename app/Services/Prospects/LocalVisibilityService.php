@@ -5,6 +5,7 @@ namespace App\Services\Prospects;
 use App\Models\ProspectReport;
 use App\Services\DataForSeo\DataForSeoClient;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Deterministic local visibility measurement.
@@ -26,7 +27,7 @@ class LocalVisibilityService
         'not_observed_within_sampled_depth',
     ];
 
-    private const SERVICE_AREA_PATTERN = '/\b(plumb|hvac|heating|cooling|air conditioning|electric|roof|contractor|repair|cleaning|landscap|pest|locksmith|moving|painter|towing|delivery|mobile|service area|travels to)\b/iu';
+    private const SERVICE_AREA_PATTERN = '/\b(plumb(?:er|ing)?|hvac|heating|cooling|air conditioning|electric|roof|contractor|repair|cleaning|landscap\w*|pest\s?control|locksmith|moving|painter|towing|delivery|mobile|appliance|garage door|handyman|lawn care|tree service|septic|drain cleaning|snow removal|fencing|paving|concrete|water damage|restoration|service area|travels to)\b/iu';
 
     private const LODGING_PATTERN = '/\b(hotel|inn|hostel|motel|resort|lodging|guest house)\b/iu';
 
@@ -244,6 +245,132 @@ class LocalVisibilityService
     }
 
     /**
+     * Deterministic near/far comparison for each sampled scan. This identifies
+     * directional visibility patterns without changing a single measured
+     * position; the AI can explain them but never reorder or reinterpret the
+     * numbers as a ranking change.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function geographicPatterns(array $searchVisibility): array
+    {
+        return collect((array) data_get($searchVisibility, 'geographic', []))
+            ->map(function (array $scan): array {
+                $keyword = (string) ($scan['keyword'] ?? '');
+                $points = collect((array) ($scan['points'] ?? []))
+                    ->filter(fn (array $point): bool => ($point['status'] ?? null) !== 'provider_failure')
+                    ->values();
+                $center = $this->scanCenter($scan, $points);
+
+                if ($points->count() < 6 || $center === null) {
+                    return [
+                        'keyword' => $keyword,
+                        'pattern' => 'insufficient_evidence',
+                        'reading' => 'Not enough valid sampled points to compare visibility near and farther from the business.',
+                        'near' => null,
+                        'far' => null,
+                    ];
+                }
+
+                $withDistance = $points->map(fn (array $point): array => [
+                    'point' => $point,
+                    'distance' => $this->approximateDistance($center, (float) $point['lat'], (float) $point['lng']),
+                ])->sortBy('distance')->values();
+                $middle = (int) floor($withDistance->count() / 2);
+                $near = $withDistance->slice(0, $middle);
+                $far = $withDistance->slice($middle);
+                $nearStats = $this->distanceBand($near);
+                $farStats = $this->distanceBand($far);
+                $foundGap = $nearStats['found_share'] === null || $farStats['found_share'] === null
+                    ? null
+                    : round($farStats['found_share'] - $nearStats['found_share'], 1);
+                $topThreeGap = $nearStats['top_three_share'] === null || $farStats['top_three_share'] === null
+                    ? null
+                    : round($farStats['top_three_share'] - $nearStats['top_three_share'], 1);
+
+                $pattern = match (true) {
+                    $foundGap === null || $topThreeGap === null => 'insufficient_evidence',
+                    abs($foundGap) < 15 && abs($topThreeGap) < 15 => 'similar_near_and_far',
+                    $foundGap >= 15 || $topThreeGap >= 15 => 'stronger_with_distance',
+                    $foundGap <= -15 || $topThreeGap <= -15 => 'stronger_near_the_business',
+                    default => 'similar_near_and_far',
+                };
+                $readings = [
+                    'stronger_with_distance' => 'The business was observed more often in the outer half of the sampled area than close to the listed location.',
+                    'stronger_near_the_business' => 'The business was observed more often in the inner half of the sampled area than farther away.',
+                    'similar_near_and_far' => 'Visibility was similar across the inner and outer halves of the sampled area.',
+                    'insufficient_evidence' => 'Not enough valid sampled points to compare visibility near and farther from the business.',
+                ];
+
+                return [
+                    'keyword' => $keyword,
+                    'pattern' => $pattern,
+                    'reading' => $readings[$pattern],
+                    'found_share_gap_pp' => $foundGap,
+                    'top_three_share_gap_pp' => $topThreeGap,
+                    'near' => $nearStats,
+                    'far' => $farStats,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $points
+     * @return array<string, mixed>
+     */
+    private function distanceBand(Collection $points): array
+    {
+        $valid = $points->pluck('point')->values();
+        $validCount = $valid->count();
+        $positions = $valid->pluck('position')->filter(fn ($position): bool => is_numeric($position))->map(fn ($position): int => (int) $position);
+        $found = $positions->count();
+        $topThree = $positions->filter(fn (int $position): bool => $position <= 3)->count();
+        $topTen = $positions->filter(fn (int $position): bool => $position <= 10)->count();
+
+        return [
+            'valid_points' => $validCount,
+            'found' => $found,
+            'top_three' => $topThree,
+            'top_ten' => $topTen,
+            'found_share' => $validCount > 0 ? round(100 * $found / $validCount, 1) : null,
+            'top_three_share' => $validCount > 0 ? round(100 * $topThree / $validCount, 1) : null,
+            'top_ten_share' => $validCount > 0 ? round(100 * $topTen / $validCount, 1) : null,
+        ];
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $points
+     * @return array{0: float, 1: float}|null
+     */
+    private function scanCenter(array $scan, Collection $points): ?array
+    {
+        $center = data_get($scan, 'request.centre', data_get($scan, 'configuration.centre'));
+
+        if (is_array($center) && is_numeric($center['lat'] ?? null) && is_numeric($center['lng'] ?? null)) {
+            return [(float) $center['lat'], (float) $center['lng']];
+        }
+
+        $lats = $points->pluck('lat')->filter(fn ($lat): bool => is_numeric($lat));
+        $lngs = $points->pluck('lng')->filter(fn ($lng): bool => is_numeric($lng));
+
+        if ($lats->isEmpty() || $lngs->isEmpty()) {
+            return null;
+        }
+
+        return [(float) $lats->avg(), (float) $lngs->avg()];
+    }
+
+    private function approximateDistance(array $center, float $lat, float $lng): float
+    {
+        $latDelta = ($lat - $center[0]) * 111320;
+        $lngDelta = ($lng - $center[1]) * (111320 * max(0.001, cos(deg2rad($center[0]))));
+
+        return sqrt($latDelta * $latDelta + $lngDelta * $lngDelta);
+    }
+
+    /**
      * Links verified offerings to their measured search visibility.
      *
      * @return array<string, mixed>
@@ -251,39 +378,164 @@ class LocalVisibilityService
     public function offeringRanking(ProspectReport $report): array
     {
         $rankings = collect($this->perKeywordRankings((array) $report->search_visibility))->keyBy('keyword');
-        $services = collect((array) data_get($report->search_demand, 'service_keyword_intelligence.by_service', []));
+        $inventory = $this->offeringInventory($report);
+        $byKeyword = collect((array) data_get($report->search_demand, 'service_keyword_intelligence.by_keyword', []));
 
-        if ($services->isEmpty()) {
+        $offerings = collect($inventory['verified'])->map(function (array $service) use ($rankings, $byKeyword): array {
+            $name = (string) ($service['name'] ?? '');
+            $id = (string) ($service['id'] ?? $this->canonicalOfferingId($name));
+            $keywords = $this->keywordsForOffering($id, $name, $byKeyword, $rankings);
+            $measured = $rankings->filter(fn (array $row): bool => in_array(mb_strtolower((string) $row['keyword']), $keywords, true))
+                ->filter(fn (array $row): bool => ($row['valid_points'] ?? 0) > 0);
+            $measuredKeywords = $measured->pluck('keyword')->values()->all();
+            $validPoints = (int) $measured->sum('valid_points');
+
+            if ($measured->isEmpty()) {
+                $measurement = $keywords === [] ? 'lacking_keyword_evidence' : 'not_measured';
+
+                return [
+                    'offering_id' => $id,
+                    'offering' => $name,
+                    'evidence_status' => (string) ($service['status'] ?? 'not_evaluated'),
+                    'evidence' => (array) ($service['evidence'] ?? []),
+                    'keywords' => $keywords,
+                    'measured_keywords' => [],
+                    'measurement' => $measurement,
+                    'status' => 'unmeasured',
+                    'valid_points' => null,
+                    'found' => null,
+                    'top_three' => null,
+                    'top_ten' => null,
+                    'found_share' => null,
+                    'top_three_share' => null,
+                    'top_ten_share' => null,
+                    'best_position' => null,
+                ];
+            }
+
             return [
-                'offerings' => [],
-                'category' => $this->categoryVisibility($rankings),
-            ];
-        }
-
-        $offerings = $services->map(function (array $service) use ($rankings): array {
-            $keywords = array_values(array_filter((array) ($service['keywords'] ?? [])));
-            $measured = $rankings->only(array_map('strval', $keywords))->filter(fn (array $row): bool => ($row['valid_points'] ?? 0) > 0);
-
-            return [
-                'offering' => (string) ($service['offering'] ?? ''),
+                'offering_id' => $id,
+                'offering' => $name,
+                'evidence_status' => (string) ($service['status'] ?? 'not_evaluated'),
+                'evidence' => (array) ($service['evidence'] ?? []),
                 'keywords' => $keywords,
-                'measured_keywords' => $measured->pluck('keyword')->values()->all(),
-                'valid_points' => $measured->sum('valid_points'),
-                'found' => $measured->sum('found'),
-                'top_three' => $measured->sum('top_three'),
-                'top_ten' => $measured->sum('top_ten'),
-                'found_share' => $measured->sum('valid_points') > 0 ? round(100 * $measured->sum('found') / $measured->sum('valid_points'), 1) : null,
-                'top_three_share' => $measured->sum('valid_points') > 0 ? round(100 * $measured->sum('top_three') / $measured->sum('valid_points'), 1) : null,
-                'top_ten_share' => $measured->sum('valid_points') > 0 ? round(100 * $measured->sum('top_ten') / $measured->sum('valid_points'), 1) : null,
+                'measured_keywords' => $measuredKeywords,
+                'measurement' => 'measured',
+                'valid_points' => $validPoints,
+                'found' => (int) $measured->sum('found'),
+                'top_three' => (int) $measured->sum('top_three'),
+                'top_ten' => (int) $measured->sum('top_ten'),
+                'found_share' => round(100 * (int) $measured->sum('found') / $validPoints, 1),
+                'top_three_share' => round(100 * (int) $measured->sum('top_three') / $validPoints, 1),
+                'top_ten_share' => round(100 * (int) $measured->sum('top_ten') / $validPoints, 1),
                 'best_position' => $measured->pluck('best_position')->filter()->min(),
-                'status' => $measured->isEmpty() ? 'unmeasured' : $this->offeringStatus($measured->sum('valid_points'), $measured->sum('found'), $measured->sum('top_three'), $measured->sum('top_ten')),
+                'status' => $this->offeringStatus(
+                    $validPoints,
+                    (int) $measured->sum('found'),
+                    (int) $measured->sum('top_three'),
+                    (int) $measured->sum('top_ten'),
+                ),
             ];
         })->values()->all();
 
+        $candidateOfferings = collect($inventory['candidates'])->map(fn (array $service): array => [
+            'offering_id' => (string) ($service['id'] ?? $this->canonicalOfferingId((string) ($service['name'] ?? ''))),
+            'offering' => (string) ($service['name'] ?? ''),
+            'evidence_status' => (string) ($service['status'] ?? 'possible_confirmation'),
+            'evidence' => (array) ($service['evidence'] ?? []),
+            'measurement' => 'unconfirmed',
+            'status' => 'unconfirmed',
+        ])->values()->all();
+
         return [
             'offerings' => $offerings,
+            'candidate_offerings' => $candidateOfferings,
             'category' => $this->categoryVisibility($rankings),
         ];
+    }
+
+    /**
+     * Candidate offerings are hypotheses; they must never appear in the
+     * verified-offering visibility section.
+     *
+     * @return array{verified: array<int, array<string, mixed>>, candidates: array<int, array<string, mixed>>}
+     */
+    private function offeringInventory(ProspectReport $report): array
+    {
+        $inventory = (array) $report->service_inventory;
+        $verifiedStatuses = ['not_evaluated', 'existing_appropriate', 'missing', 'needs_improvement'];
+        $candidateStatuses = ['possible_confirmation', 'market_opportunity'];
+
+        $verified = collect((array) ($inventory['confirmed_offerings'] ?? []));
+
+        if ($verified->isEmpty()) {
+            $verified = collect((array) ($inventory['services'] ?? []))
+                ->whereIn('status', $verifiedStatuses);
+        }
+
+        $candidates = collect((array) ($inventory['candidate_offerings'] ?? []));
+
+        if ($candidates->isEmpty()) {
+            $candidates = collect((array) ($inventory['services'] ?? []))
+                ->whereIn('status', $candidateStatuses);
+        }
+
+        $unique = fn (Collection $rows): array => $rows
+            ->filter(fn (array $service): bool => filled($service['name'] ?? null))
+            ->unique(fn (array $service): string => (string) ($service['id'] ?? $this->canonicalOfferingId((string) $service['name'])))
+            ->values()
+            ->all();
+
+        return [
+            'verified' => $unique($verified),
+            'candidates' => $unique($candidates),
+        ];
+    }
+
+    /**
+     * Confirmed-offering keywords come from the already-computed service
+     * keyword links. A direct full-name match is the only fallback for older
+     * retained research; keyword fragments are never promoted into offerings.
+     *
+     * @param  Collection<int, array<string, mixed>>  $byKeyword
+     * @param  Collection<int, array<string, mixed>>  $rankings
+     * @return array<int, string>
+     */
+    private function keywordsForOffering(string $id, string $name, Collection $byKeyword, Collection $rankings): array
+    {
+        $slug = $this->canonicalOfferingId($name);
+        $linked = $byKeyword
+            ->filter(fn (array $entry): bool => ($entry['relation'] ?? null) === 'confirmed_offering'
+                && in_array((string) ($entry['service_key'] ?? ''), [$id, $slug], true))
+            ->pluck('keyword')
+            ->filter()
+            ->map(fn ($keyword): string => mb_strtolower((string) $keyword))
+            ->unique()
+            ->values();
+
+        if ($linked->isNotEmpty()) {
+            return $linked->all();
+        }
+
+        if ($name === '') {
+            return [];
+        }
+
+        $normalizedName = mb_strtolower(trim((string) Str::ascii($name)));
+
+        return $rankings->keys()
+            ->filter(fn ($keyword): bool => str_contains(mb_strtolower((string) Str::ascii($keyword)), $normalizedName)
+                || str_contains($normalizedName, mb_strtolower((string) Str::ascii($keyword))))
+            ->map(fn ($keyword): string => mb_strtolower((string) $keyword))
+            ->values()
+            ->all();
+    }
+
+    private function canonicalOfferingId(string $name): string
+    {
+        $slug = Str::slug(Str::ascii($name), '-');
+
+        return $slug === '' ? 'offering' : $slug;
     }
 
     /**

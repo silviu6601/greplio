@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Models\ProspectReport;
 use App\Services\Prospects\LocalVisibilityService;
 use Tests\TestCase;
 
@@ -76,9 +77,11 @@ class LocalVisibilityServiceTest extends TestCase
 
         $storefront = $service->scanProfile(['category' => 'Coffee shop']);
         $serviceArea = $service->scanProfile(['category' => 'Heating contractor', 'business_model' => 'Service-area business']);
+        $plumber = $service->scanProfile(['category' => 'Plumber']);
 
         $this->assertSame(1000, $storefront['radius_meters']);
         $this->assertSame(5000, $serviceArea['radius_meters']);
+        $this->assertSame(5000, $plumber['radius_meters']);
         $this->assertSame(7, $serviceArea['grid_columns']);
         $this->assertSame(7, $serviceArea['grid_rows']);
         $this->assertSame('google_maps', $serviceArea['surface']);
@@ -108,5 +111,106 @@ class LocalVisibilityServiceTest extends TestCase
         $this->assertSame(2, $result[0]['top_ten']);
         $this->assertSame(1, $result[0]['best_position']);
         $this->assertSame('abc', $result[0]['configuration']['fingerprint']);
+    }
+
+    public function test_offering_ranking_never_treats_keyword_fragments_as_verified_offerings(): void
+    {
+        $report = new ProspectReport([
+            'search_visibility' => [
+                'geographic' => [[
+                    'keyword' => 'pediatric dentist near me',
+                    'points' => [
+                        ['position' => 3, 'status' => 'observed'],
+                    ],
+                ]],
+            ],
+            'search_demand' => [
+                'service_keyword_intelligence' => [
+                    'by_keyword' => [
+                        'pediatric dentist near me' => [
+                            'offering' => 'pediatric near',
+                            'relation' => 'candidate_offering',
+                            'service_key' => 'pediatric-near',
+                        ],
+                    ],
+                ],
+            ],
+            'service_inventory' => [
+                'confirmed_offerings' => [],
+                'candidate_offerings' => [
+                    ['id' => 'pediatric-near', 'name' => 'pediatric near', 'status' => 'possible_confirmation'],
+                ],
+            ],
+        ]);
+
+        $result = (new LocalVisibilityService)->offeringRanking($report);
+
+        $this->assertSame([], $result['offerings']);
+        $this->assertSame('pediatric near', $result['candidate_offerings'][0]['offering']);
+        $this->assertSame('unconfirmed', $result['candidate_offerings'][0]['measurement']);
+    }
+
+    public function test_offering_ranking_distinguishes_measured_not_measured_and_unmeasured_verified_offerings(): void
+    {
+        $report = new ProspectReport([
+            'search_visibility' => [
+                'geographic' => [[
+                    'keyword' => 'water heater repair Chicago',
+                    'points' => [
+                        ['position' => 2, 'status' => 'observed'],
+                        ['position' => 8, 'status' => 'observed'],
+                    ],
+                ]],
+            ],
+            'search_demand' => [
+                'service_keyword_intelligence' => [
+                    'by_keyword' => [
+                        'water heater repair Chicago' => [
+                            'offering' => 'Water Heater Repair',
+                            'relation' => 'confirmed_offering',
+                            'service_key' => 'water-heater-repair',
+                        ],
+                    ],
+                ],
+            ],
+            'service_inventory' => [
+                'confirmed_offerings' => [
+                    ['id' => 'water-heater-repair', 'name' => 'Water Heater Repair', 'status' => 'not_evaluated'],
+                    ['id' => 'sewer-repair', 'name' => 'Sewer Repair', 'status' => 'not_evaluated'],
+                ],
+                'candidate_offerings' => [],
+            ],
+        ]);
+
+        $result = (new LocalVisibilityService)->offeringRanking($report);
+        $measured = collect($result['offerings'])->firstWhere('offering_id', 'water-heater-repair');
+        $unmeasured = collect($result['offerings'])->firstWhere('offering_id', 'sewer-repair');
+
+        $this->assertSame('measured', $measured['measurement']);
+        $this->assertSame(2, $measured['valid_points']);
+        $this->assertSame('lacking_keyword_evidence', $unmeasured['measurement']);
+        $this->assertNull($unmeasured['valid_points']);
+    }
+
+    public function test_geographic_patterns_identify_stronger_visibility_with_distance(): void
+    {
+        $result = (new LocalVisibilityService)->geographicPatterns([
+            'geographic' => [[
+                'keyword' => 'plumber Chicago',
+                'request' => ['centre' => ['lat' => 41.88, 'lng' => -87.63]],
+                'points' => [
+                    ['lat' => 41.88, 'lng' => -87.63, 'position' => null, 'status' => 'observed'],
+                    ['lat' => 41.879, 'lng' => -87.629, 'position' => null, 'status' => 'observed'],
+                    ['lat' => 41.878, 'lng' => -87.628, 'position' => null, 'status' => 'observed'],
+                    ['lat' => 41.877, 'lng' => -87.627, 'position' => 1, 'status' => 'observed'],
+                    ['lat' => 41.876, 'lng' => -87.626, 'position' => 2, 'status' => 'observed'],
+                    ['lat' => 41.875, 'lng' => -87.625, 'position' => 3, 'status' => 'observed'],
+                    ['lat' => 41.874, 'lng' => -87.624, 'position' => 1, 'status' => 'observed'],
+                ],
+            ]],
+        ]);
+
+        $this->assertSame('stronger_with_distance', $result[0]['pattern']);
+        $this->assertGreaterThan(0, $result[0]['found_share_gap_pp']);
     }
 }

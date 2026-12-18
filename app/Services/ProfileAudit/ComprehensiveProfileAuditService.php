@@ -382,8 +382,9 @@ class ComprehensiveProfileAuditService
             ...$serviceDiscovery,
             'primary_category' => data_get($profile, 'primary_category.displayName', data_get($profile, 'category')),
             'confirmed_offerings' => collect((array) ($serviceDiscovery['services'] ?? []))
-                ->whereIn('status', ['not_evaluated', 'existing_appropriate', 'missing'])
+                ->whereIn('status', ['not_evaluated', 'existing_appropriate', 'missing', 'needs_improvement'])
                 ->map(fn (array $service): array => [
+                    'id' => $service['id'],
                     'name' => $service['name'],
                     'description' => $service['description'] ?? null,
                     'proposed_description' => $service['proposed_description'] ?? null,
@@ -393,8 +394,9 @@ class ComprehensiveProfileAuditService
                 ->values()
                 ->all(),
             'candidate_offerings' => collect((array) ($serviceDiscovery['services'] ?? []))
-                ->whereIn('status', ['possible_confirmation', 'market_opportunity', 'needs_improvement'])
+                ->whereIn('status', ['possible_confirmation', 'market_opportunity'])
                 ->map(fn (array $service): array => [
+                    'id' => $service['id'],
                     'name' => $service['name'],
                     'description' => $service['description'] ?? null,
                     'proposed_description' => $service['proposed_description'] ?? null,

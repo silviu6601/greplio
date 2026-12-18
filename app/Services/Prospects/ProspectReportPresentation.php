@@ -151,6 +151,18 @@ class ProspectReportPresentation
     private function buildPresentation(ProspectReport $report): array
     {
         $visibilityService = app(LocalVisibilityService::class);
+        $perKeywordRankings = $visibilityService->perKeywordRankings((array) $report->search_visibility);
+        $offeringVisibility = $visibilityService->offeringRanking($report);
+        $storedInterpretation = (array) data_get($report->search_visibility, 'ranking_interpretation', []);
+        $rankingNarrative = ($storedInterpretation['mode'] ?? null) === 'adaptive'
+        && filled($storedInterpretation['summary'] ?? null)
+            ? [
+                'summary' => (string) $storedInterpretation['summary'],
+                'investigations' => (array) ($storedInterpretation['investigations'] ?? []),
+                'opportunities' => (array) ($storedInterpretation['opportunities'] ?? []),
+                'mode' => 'adaptive',
+            ]
+            : $this->rankingNarrative($perKeywordRankings, $offeringVisibility);
 
         return [
             'market' => $this->market($report),
@@ -168,13 +180,11 @@ class ProspectReportPresentation
             'local_visibility' => $visibilityService->computeForReport($report),
             'ranking_intelligence' => [
                 'scan_profile' => $visibilityService->scanProfile((array) $report->business_snapshot),
-                'per_keyword' => $visibilityService->perKeywordRankings((array) $report->search_visibility),
-                'offering_visibility' => $visibilityService->offeringRanking($report),
+                'per_keyword' => $perKeywordRankings,
+                'offering_visibility' => $offeringVisibility,
+                'patterns' => $visibilityService->geographicPatterns((array) $report->search_visibility),
             ],
-            'ranking_narrative' => $this->rankingNarrative(
-                $visibilityService->perKeywordRankings((array) $report->search_visibility),
-                $visibilityService->offeringRanking($report),
-            ),
+            'ranking_narrative' => $rankingNarrative,
             'profile_readiness' => app(ProfileReadinessScore::class)->compute($report),
             'competitors' => $this->competitorRows($report),
             'competitor_stats' => $this->competitorStats($report),

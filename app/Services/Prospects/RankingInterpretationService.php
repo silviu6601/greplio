@@ -50,14 +50,17 @@ class RankingInterpretationService
             'business_snapshot' => $business,
             'search_visibility' => $searchVisibility,
             'search_demand' => $searchDemand,
+            'service_inventory' => $business['service_inventory'] ?? null,
         ]);
         $perKeyword = $this->visibility->perKeywordRankings($searchVisibility);
         $offering = $this->visibility->offeringRanking($probe);
+        $patterns = $this->visibility->geographicPatterns($searchVisibility);
         $parts = $this->prompts->composeParts($prompt, [
             'business_name' => (string) ($business['business_name'] ?? ''),
             'scan_profile' => json_encode($this->visibility->scanProfile($business), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'per_keyword' => json_encode($perKeyword, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'offering_visibility' => json_encode($offering, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'geographic_patterns' => json_encode($patterns, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
         $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
         $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
@@ -122,12 +125,48 @@ class RankingInterpretationService
             'business_snapshot' => $business,
             'search_visibility' => $searchVisibility,
             'search_demand' => $searchDemand,
+            'service_inventory' => $business['service_inventory'] ?? null,
         ]);
-        $narrative = app(ProspectReportPresentation::class)->rankingNarrative(
+        $narrative = $this->deterministicNarrative(
+            $business,
+            $searchVisibility,
             $this->visibility->perKeywordRankings($searchVisibility),
             $this->visibility->offeringRanking($probe),
+            $this->visibility->geographicPatterns($searchVisibility),
         );
 
         return [...$narrative, 'mode' => 'deterministic'];
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $searchVisibility
+     * @param  array<int, array<string, mixed>>  $perKeyword
+     * @param  array<string, mixed>  $offeringVisibility
+     * @param  array<int, array<string, mixed>>  $patterns
+     * @return array<string, mixed>
+     */
+    private function deterministicNarrative(
+        array $business,
+        array $searchVisibility,
+        array $perKeyword,
+        array $offeringVisibility,
+        array $patterns,
+    ): array {
+        $base = app(ProspectReportPresentation::class)->rankingNarrative($perKeyword, $offeringVisibility);
+        $measured = collect($perKeyword)->filter(fn (array $row): bool => ($row['valid_points'] ?? 0) > 0)->values();
+        $direction = collect($patterns)->firstWhere('pattern', 'stronger_with_distance');
+
+        if ($direction !== null) {
+            $base['summary'] = trim((string) $base['summary']).' Visibility for “'.$direction['keyword'].'” was stronger in the outer half of the sampled area, so the immediate trade area may not be where this business is being found.'
+                .' This is a directional observation, not a ranking change.';
+        } elseif ($measured->isNotEmpty()) {
+            $base['summary'] = trim((string) $base['summary']).' Sampled points are a snapshot only and cannot show whether visibility changed over time.';
+        }
+
+        $base['patterns'] = $patterns;
+        $base['mode'] = 'deterministic';
+
+        return $base;
     }
 }

@@ -86,6 +86,8 @@ class MeasurementPreflight
         int $radiusMeters,
         int $points,
         int $depth,
+        int $gridColumns = 0,
+        int $gridRows = 0,
     ): array {
         [$latitude, $longitude] = [(float) $center[0], (float) $center[1]];
         $structured = $this->countryCode($business['country_code'] ?? null);
@@ -136,6 +138,8 @@ class MeasurementPreflight
             'radius_meters' => $radiusMeters,
             'points' => $points,
             'depth' => $depth,
+            'grid_columns' => $gridColumns,
+            'grid_rows' => $gridRows,
             'device' => 'desktop',
             'os' => 'windows',
             'map_zoom' => DataForSeoClient::mapZoom(),

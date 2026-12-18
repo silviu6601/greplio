@@ -487,6 +487,7 @@
             $rankingNarrative = $presentation['ranking_narrative'] ?? ['summary' => null, 'investigations' => [], 'opportunities' => []];
             $perKeyword = $presentation['ranking_intelligence']['per_keyword'] ?? [];
             $offeringVisibility = $presentation['ranking_intelligence']['offering_visibility'] ?? ['offerings' => []];
+            $rankingPatterns = $presentation['ranking_intelligence']['patterns'] ?? [];
             $scanProfile = $presentation['ranking_intelligence']['scan_profile'] ?? null;
         @endphp
         @if (filled($rankingNarrative['summary'] ?? null))
@@ -525,19 +526,67 @@
                 </table>
             </div>
         @endif
-        @if (($offeringVisibility['offerings'] ?? []) !== [])
-            <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Visibility by verified offering") }}</h3>
-            <div class="mt-3 grid gap-3 md:grid-cols-2">
-                @foreach ($offeringVisibility['offerings'] as $offering)
+        @if (($rankingPatterns ?? []) !== [])
+            <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("What the sampled area shows") }}</h3>
+            <div class="mt-3 space-y-2">
+                @foreach ($rankingPatterns as $pattern)
+                    @if (($pattern['pattern'] ?? null) === 'insufficient_evidence')
+                        @continue
+                    @endif
                     <div class="rounded-xl border border-slate-200 p-4">
-                        <div class="flex items-start justify-between gap-2">
-                            <span class="font-semibold text-slate-950">{{ $offering['offering'] }}</span>
-                            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ $offering['status'] }}</span>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-semibold text-slate-950">{{ $pattern['keyword'] }}</span>
+                            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ $t("Sampled direction") }}</span>
                         </div>
-                        <p class="mt-2 text-sm text-slate-700">{{ $t("Found") }} {{ $offering['found'] }}/{{ $offering['valid_points'] }} · {{ $t("top 3") }} {{ $offering['top_three'] }}/{{ $offering['valid_points'] }} · {{ $t("top 10") }} {{ $offering['top_ten'] }}/{{ $offering['valid_points'] }}</p>
+                        <p class="mt-2 text-sm leading-6 text-slate-700">{{ $pattern['reading'] }}</p>
+                        @if (is_numeric($pattern['found_share_gap_pp'] ?? null))
+                            <p class="mt-1 text-sm text-slate-600">{{ $t("Found share, outer minus inner") }}: {{ $pattern['found_share_gap_pp'] > 0 ? '+' : '' }}{{ $pattern['found_share_gap_pp'] }} {{ $t("percentage points") }} · {{ $t("Top 3 share, outer minus inner") }}: {{ ($pattern['top_three_share_gap_pp'] ?? 0) > 0 ? '+' : '' }}{{ $pattern['top_three_share_gap_pp'] ?? 0 }} {{ $t("percentage points") }}</p>
+                        @endif
                     </div>
                 @endforeach
             </div>
+        @endif
+        @if (($offeringVisibility['offerings'] ?? []) !== [])
+            <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Visibility by verified offering") }}</h3>
+            @php
+                $measuredOfferings = collect($offeringVisibility['offerings'])->where('measurement', 'measured')->values();
+                $unmeasuredOfferings = collect($offeringVisibility['offerings'])->where('measurement', '!=', 'measured')->values();
+            @endphp
+            @if ($measuredOfferings->isNotEmpty())
+                <div class="mt-3 grid gap-3 md:grid-cols-2">
+                    @foreach ($measuredOfferings as $offering)
+                        <div class="rounded-xl border border-slate-200 p-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <span class="font-semibold text-slate-950">{{ $offering['offering'] }}</span>
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ $t(match ($offering['status'] ?? 'unmeasured') { 'strong' => 'Strong visibility', 'weak' => 'Weak visibility', 'potential' => 'Potential to improve', default => 'Not enough evidence' }) }}</span>
+                            </div>
+                            <p class="mt-2 text-sm text-slate-700">{{ $t("Found") }} {{ $offering['found'] }}/{{ $offering['valid_points'] }} · {{ $t("top 3") }} {{ $offering['top_three'] }}/{{ $offering['valid_points'] }} · {{ $t("top 10") }} {{ $offering['top_ten'] }}/{{ $offering['valid_points'] }}</p>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+            @if ($unmeasuredOfferings->isNotEmpty())
+                <details class="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <summary class="cursor-pointer text-sm font-semibold text-slate-700">{{ $t("Offerings not measured yet") }} ({{ $unmeasuredOfferings->count() }})</summary>
+                    <ul class="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
+                        @foreach ($unmeasuredOfferings as $offering)
+                            <li class="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                                <span class="font-medium">{{ $offering['offering'] }}</span>
+                                <span class="block text-slate-500">{{ ($offering['measurement'] ?? null) === 'not_measured' ? $t("Has a suitable search, not measured yet") : $t("No suitable search measured yet") }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <p class="mt-3 text-sm text-slate-600">{{ $t("Not measured is different from not visible. Greplio measures one area only when a relevant customer search exists.") }}</p>
+                </details>
+            @endif
+        @endif
+        @if (($offeringVisibility['candidate_offerings'] ?? []) !== [])
+            <p class="mt-4 text-sm text-slate-600">{{ $t("Unconfirmed offerings from website or search signals are kept separate and are never treated as verified visibility.") }}</p>
+            <ul class="mt-2 flex flex-wrap gap-2">
+                @foreach ($offeringVisibility['candidate_offerings'] as $candidate)
+                    <li class="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-700">{{ $candidate['offering'] }} · {{ $t("to confirm") }}</li>
+                @endforeach
+            </ul>
         @endif
         @php
             $heatmaps = collect(data_get($report->search_visibility, 'geographic', []))

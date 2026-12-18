@@ -620,3 +620,28 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
 - Twelve fresh provider+AI reports and replays were generated and evaluated.
   Full suite: 922 passed plus the known unrelated `MetricServiceTest` ARPU
   failure. Independent visual and intelligence acceptance remains pending.
+
+## Package 03B.1 — Ranking Intelligence Accuracy and Actionability (2026-12-18)
+
+- Implementation record:
+  `PACKAGE-03B.1-RANKING-INTELLIGENCE-ACCURACY.md`.
+- Fixed verified-offering visibility so `offeringRanking()` consumes canonical
+  `service_inventory` rows instead of `service_keyword_intelligence.by_service`
+  keyword fragments. Candidate offerings remain separate and unconfirmed.
+- Added canonical `id` fields to `confirmed_offerings` and
+  `candidate_offerings`; moved `needs_improvement` rows into confirmed
+  offerings because they describe an existing profile service.
+- Fixed service-area detection for plumbing (`Plumber`, `Plumbing service`)
+  and related trade categories; Roto-Rooter now uses a 5 km scan.
+- Fixed geographic keyword selection so unverified English venue
+  characteristics no longer become tracking priorities; Blue Bottle now
+  measures `coffee near me` and local neighbourhood searches instead of
+  "new coffee shops" / "coffee shop to work".
+- Added deterministic near/far `geographicPatterns()`, versioned the
+  `ranking_interpretation` prompt to v2, and wired AI interpretation into the
+  rendered report.
+- Improved the Geographic Rankings HTML with measured/unmeasured offering
+  states, unconfirmed-offering separation, and sampled-direction cards.
+- Fifteen fresh end-to-end reports were generated and evaluated. Full suite
+  pending in the completion record; independent visual and intelligence
+  acceptance remains pending.

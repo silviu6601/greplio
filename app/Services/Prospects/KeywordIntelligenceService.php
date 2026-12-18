@@ -1645,10 +1645,26 @@ TXT;
             return [];
         }
 
+        $verifiedTerms = $this->serviceTerms($business);
         $selected = [];
         $seen = [];
 
-        foreach ($acquisition as $candidate) {
+        $eligible = collect($acquisition)
+            ->filter(function (array $candidate) use ($verifiedTerms): bool {
+                if (($candidate['query_type'] ?? null) !== QueryTaxonomy::OFFERING) {
+                    return true;
+                }
+
+                if ($this->matchingOffering((string) ($candidate['keyword'] ?? ''), $verifiedTerms) !== null) {
+                    return true;
+                }
+
+                return ! $this->looksLikeEnglishVenueCharacteristic((string) ($candidate['keyword'] ?? ''));
+            })
+            ->sortByDesc(fn (array $candidate): int => $this->geoPriorityScore($candidate, $business, $locality, $verifiedTerms))
+            ->values();
+
+        foreach ($eligible as $candidate) {
             $offering = $this->offeringKey((string) ($candidate['keyword'] ?? ''));
             $need = (string) ($candidate['customer_need'] ?? '');
             // A neighbourhood search is a different opportunity from a city-wide one.
@@ -1673,6 +1689,43 @@ TXT;
         }
 
         return $selected;
+    }
+
+    /**
+     * An unverified characteristic such as "new", "to work" or "open late"
+     * must not become a geographic tracking priority. English-only so other
+     * languages are not accidentally filtered by English filler words.
+     */
+    private function looksLikeEnglishVenueCharacteristic(string $keyword): bool
+    {
+        return preg_match('/\b(new|to work|work friendly|open late|late night|rooftop|patio|cat cafe|dog friendly|happy hour|live music|romantic|kid friendly|near union station)\b/iu', $keyword) === 1;
+    }
+
+    /**
+     * Geographic tracking is selected for the strongest local customer
+     * discovery terms, not for low-volume venue characteristics that the
+     * business has not confirmed.
+     *
+     * @param  array<int, string>  $verifiedTerms
+     */
+    private function geoPriorityScore(array $candidate, array $business, string $locality, array $verifiedTerms): int
+    {
+        $local = is_numeric($candidate['search_volume_local'] ?? null)
+            ? min((int) $candidate['search_volume_local'], 999999)
+            : 0;
+        $national = is_numeric($candidate['search_volume_national'] ?? null)
+            ? min((int) $candidate['search_volume_national'], 999999)
+            : 0;
+        $scope = $this->taxonomy->scope((string) ($candidate['keyword'] ?? ''), $business, $locality);
+        $scopeBonus = in_array($scope, [QueryTaxonomy::PROXIMITY, QueryTaxonomy::GEOGRAPHIC, 'neighbourhood'], true)
+            ? 1_000_000
+            : 0;
+        $verifiedBonus = $this->matchingOffering((string) ($candidate['keyword'] ?? ''), $verifiedTerms) !== null
+            ? 10_000_000
+            : 0;
+        $supportedBonus = ($candidate['supported_by'] ?? []) !== [] ? 100_000_000 : 0;
+
+        return $supportedBonus + $verifiedBonus + ($local * 1000) + $scopeBonus + $national;
     }
 
     /**

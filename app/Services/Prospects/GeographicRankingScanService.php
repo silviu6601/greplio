@@ -76,7 +76,18 @@ class GeographicRankingScanService
         }
 
         // Nothing is reserved or bought unless the whole configuration agrees.
-        $configuration = $this->preflight->assert($business, $country, $language, $keyword, $center, $radiusMeters, count($points), $depth);
+        $configuration = $this->preflight->assert(
+            $business,
+            $country,
+            $language,
+            $keyword,
+            $center,
+            $radiusMeters,
+            count($points),
+            $depth,
+            $gridColumns,
+            $gridRows,
+        );
         $cacheKey = 'prospect:geo-scan:'.$configuration['fingerprint'];
         $ttl = (int) config('services.prospect_intelligence.geo_scan_cache_ttl_seconds', 86400);
         $lock = Cache::lock($cacheKey.':lock', 600);
