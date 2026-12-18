@@ -225,4 +225,4 @@ Complete evidence archive (signed, expires 2026-12-20 UTC):
 https://dev.greplio.com/evidence/download/greplio-package-03c1-competitor-intelligence.zip?expires=1797776014&signature=17b037ae2829ebd0a70be967c1963e3c73d4af75a05cc6ae0b2fb4af54ed2f9e
 
 GitHub commit:
-https://github.com/silviu6601/greplio/commit/PACKAGE_03C1_COMMIT
+https://github.com/silviu6601/greplio/commit/3757a7288311acc491c9d83cd6ed2850eccd3505
