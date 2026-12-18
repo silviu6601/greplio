@@ -1,0 +1,10 @@
+{
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "input": {
+        "service": "Water Heater Installation",
+        "business": "ABC Home & Commercial Services"
+    },
+    "output": "ABC Home & Commercial Services offers water heater installation as part of its plumbing services in Austin. Contact the team to discuss your water heater installation needs.",
+    "generated_at": "2026-12-18T23:40:48+00:00"
+}
