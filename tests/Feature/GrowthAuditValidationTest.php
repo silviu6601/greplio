@@ -253,6 +253,120 @@ class GrowthAuditValidationTest extends TestCase
         $this->assertSame(['Target Dental'], array_column($discovered['branches'], 'name'));
     }
 
+    public function test_competitor_identity_merges_name_and_address_observations_without_double_counting(): void
+    {
+        $business = ['business_name' => 'Target Dental', 'category' => 'Dentist', 'place_id' => 'target'];
+        $discovered = app(CompetitorIntelligenceService::class)->discover(
+            $business,
+            ['competitors' => [
+                ['name' => 'Smile Studio', 'address' => '10 N State St', 'category' => 'Dentist', 'rating' => 4.8, 'review_count' => 90],
+            ]],
+            ['geographic' => [[
+                'keyword' => 'dentist chicago',
+                'competitors' => [
+                    ['name' => 'Smile Studio', 'place_id' => 'smile-place', 'category' => 'Dentist', 'top_three_cells' => 8, 'top_ten_cells' => 12],
+                ],
+            ]]],
+        );
+
+        $this->assertSame(['Smile Studio'], array_column($discovered['direct'], 'name'));
+        $this->assertSame(8, $discovered['direct'][0]['top_three_cells']);
+        $this->assertSame('10 N State St', $discovered['direct'][0]['address']);
+    }
+
+    public function test_internal_listing_is_not_classified_as_a_competitor(): void
+    {
+        $business = [
+            'business_name' => 'Lincoln Park Zoo',
+            'category' => 'Zoo',
+            'place_id' => 'zoo-place',
+            'website' => 'https://www.lpzoo.org/',
+        ];
+        $discovered = app(CompetitorIntelligenceService::class)->discover(
+            $business,
+            ['competitors' => []],
+            ['geographic' => [[
+                'keyword' => 'zoo in chicago',
+                'competitors' => [
+                    ['name' => 'Pritzker Family Children\'s Zoo', 'place_id' => 'pritzker', 'category' => 'Zoo', 'website' => 'https://www.lpzoo.org/exhibits/pritzker/', 'top_three_cells' => 1, 'top_ten_cells' => 1],
+                    ['name' => 'Brookfield Zoo', 'place_id' => 'brookfield', 'category' => 'Zoo', 'website' => 'https://www.brookfieldzoo.org/', 'top_three_cells' => 2, 'top_ten_cells' => 2],
+                ],
+            ]]],
+        );
+
+        $this->assertSame(['Pritzker Family Children\'s Zoo'], array_column($discovered['internal'], 'name'));
+        $this->assertSame(['Brookfield Zoo'], array_column($discovered['direct'], 'name'));
+    }
+
+    public function test_same_category_listing_on_a_campus_with_internal_anchor_is_internal(): void
+    {
+        $business = [
+            'business_name' => 'Lincoln Park Zoo',
+            'category' => 'Zoo',
+            'place_id' => 'zoo-place',
+            'website' => 'https://www.lpzoo.org/',
+            'location' => ['latitude' => 41.921703, 'longitude' => -87.6336403],
+        ];
+        $discovered = app(CompetitorIntelligenceService::class)->discover(
+            $business,
+            ['competitors' => []],
+            ['geographic' => [[
+                'keyword' => 'zoo in chicago',
+                'competitors' => [
+                    ['name' => 'Farm in the Zoo', 'place_id' => 'farm', 'category' => 'Zoo', 'website' => 'https://www.lpzoo.org/exhibits/farm-in-the-zoo/', 'latitude' => 41.9172818, 'longitude' => -87.6335739, 'top_three_cells' => 1, 'top_ten_cells' => 1],
+                    ['name' => 'Kovler Lion House and Pepper Family Wildlife Center', 'place_id' => 'kovler', 'category' => 'Zoo', 'latitude' => 41.9213432, 'longitude' => -87.6333294, 'top_three_cells' => 0, 'top_ten_cells' => 1],
+                    ['name' => 'Brookfield Zoo', 'place_id' => 'brookfield', 'category' => 'Zoo', 'website' => 'https://www.brookfieldzoo.org/', 'latitude' => 41.8337, 'longitude' => -87.8336, 'top_three_cells' => 2, 'top_ten_cells' => 2],
+                ],
+            ]]],
+        );
+
+        $this->assertSame(['Farm in the Zoo', 'Kovler Lion House and Pepper Family Wildlife Center'], array_column($discovered['internal'], 'name'));
+        $this->assertSame(['Brookfield Zoo'], array_column($discovered['direct'], 'name'));
+    }
+
+    public function test_same_address_listing_without_ownership_evidence_is_co_located(): void
+    {
+        $business = [
+            'business_name' => 'The Hotel',
+            'category' => 'Hotel',
+            'place_id' => 'hotel-place',
+            'address' => '2001 N Clark St, Chicago, IL 60614',
+            'website' => 'https://www.thehotel.com/',
+        ];
+        $discovered = app(CompetitorIntelligenceService::class)->discover(
+            $business,
+            ['competitors' => []],
+            ['geographic' => [[
+                'keyword' => 'hotel chicago',
+                'competitors' => [
+                    ['name' => 'Hotel Restaurant', 'place_id' => 'restaurant-place', 'address' => '2001 N Clark St, Chicago, IL 60614', 'category' => 'Restaurant', 'top_three_cells' => 0, 'top_ten_cells' => 1],
+                ],
+            ]]],
+        );
+
+        $this->assertSame(['Hotel Restaurant'], array_column($discovered['co_located'], 'name'));
+        $this->assertSame([], $discovered['direct']);
+    }
+
+    public function test_distinct_competitor_branches_are_kept_separate(): void
+    {
+        $business = ['business_name' => 'Target Dental', 'category' => 'Dentist', 'place_id' => 'target'];
+        $discovered = app(CompetitorIntelligenceService::class)->discover(
+            $business,
+            ['competitors' => []],
+            ['geographic' => [[
+                'keyword' => 'dentist chicago',
+                'competitors' => [
+                    ['name' => 'Smile Studio', 'place_id' => 'smile-north', 'address' => '10 N State St', 'category' => 'Dentist', 'top_three_cells' => 4, 'top_ten_cells' => 6],
+                    ['name' => 'Smile Studio', 'place_id' => 'smile-south', 'address' => '20 S State St', 'category' => 'Dentist', 'top_three_cells' => 2, 'top_ten_cells' => 3],
+                ],
+            ]]],
+        );
+
+        $this->assertCount(2, $discovered['direct']);
+        $this->assertSame(['10 N State St', '20 S State St'], array_column($discovered['direct'], 'address'));
+    }
+
     public function test_competitor_keyword_comparisons_mark_branded_searches_on_identical_grid(): void
     {
         $discovered = [

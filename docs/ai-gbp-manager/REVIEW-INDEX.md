@@ -695,3 +695,31 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   fix without new provider spend. Full suite: 932 passed, one known unrelated
   `MetricServiceTest` ARPU baseline failure. Independent technical,
   intelligence and visual acceptance remains pending.
+
+## Package 03C.2 — Competitor Relationship Accuracy and Actionability (2026-12-18)
+
+- Implementation record:
+  `PACKAGE-03C.2-COMPETITOR-RELATIONSHIP-ACCURACY.md`.
+- Added `CompetitorIdentity` with transitive place-ID/CID/name-address and
+  same-domain/same-address merging so duplicate observations collapse while
+  genuine separate branches stay separate.
+- Retained Maps website, domain, latitude and longitude on competitor rows so
+  internal departments and competitor-owned attractions can be identified
+  from provider evidence instead of category guesses.
+- Introduced `internal` and `co_located` competitor relationships, including
+  campus-proximity reasoning for same-category listings on venues that already
+  have website evidence of internal listings.
+- Consolidated legacy `competitor_comparison` and new competitor intelligence
+  into one authoritative presentation structure used by the HTML, benchmarks
+  and comparisons.
+- Replaced the customer-facing competitor summary with a deterministic
+  evidence-composed summary while keeping AI interpretation for strengths and
+  investigations; corrected empty-service profile differences and misleading
+  same-domain competitor-internal classification.
+- Versioned `competitor_interpretation` to v3 with internal, co-located,
+  gap-opportunity and unmeasured-offering evidence.
+- Generated 17 fresh provider+AI reports (11 established fixtures, the prior
+  zoo/deli/theatre unseen fixtures, plus a hospital, a hotel with internal
+  businesses, and a museum). Structural evaluation is 100/100; the independent
+  DeepSeek judge averaged 57.5/100 across rendered sections, so Package 03C.2
+  remains awaiting independent acceptance rather than self-accepting.

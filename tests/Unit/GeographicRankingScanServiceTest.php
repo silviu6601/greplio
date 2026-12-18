@@ -138,7 +138,7 @@ class GeographicRankingScanServiceTest extends TestCase
             ->andReturnUsing(fn (array $searches): array => array_map(fn (): array => [
                 'items' => [[
                     'items' => [
-                        ['title' => 'Rival One', 'place_id' => 'rival-1', 'rank_group' => 1, 'rating' => ['value' => 4.8, 'votes_count' => 120]],
+                        ['title' => 'Rival One', 'place_id' => 'rival-1', 'rank_group' => 1, 'rating' => ['value' => 4.8, 'votes_count' => 120], 'url' => 'https://rival.example', 'domain' => 'rival.example', 'latitude' => 46.77, 'longitude' => 23.58],
                         ['title' => 'Demo Dental', 'place_id' => 'demo-place', 'rank_group' => 2],
                         ['title' => 'Rival Two', 'place_id' => 'rival-2', 'rank_group' => 7],
                         ['title' => 'Far Away', 'place_id' => 'far', 'rank_group' => 15],
@@ -170,6 +170,10 @@ class GeographicRankingScanServiceTest extends TestCase
         $this->assertSame(0, $result['competitors'][1]['top_three_cells']);
         $this->assertSame(5, $result['competitors'][1]['top_ten_cells']);
         $this->assertSame(4.8, $result['competitors'][0]['rating']);
+        $this->assertSame('https://rival.example', $result['competitors'][0]['website']);
+        $this->assertSame('rival.example', $result['competitors'][0]['domain']);
+        $this->assertSame(46.77, $result['competitors'][0]['latitude']);
+        $this->assertSame(23.58, $result['competitors'][0]['longitude']);
         $this->assertNotContains('Demo Dental', $names);
         $this->assertNotContains('Far Away', $names);
     }

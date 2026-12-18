@@ -221,8 +221,12 @@ class ProspectReportPresentation
             'service_specific' => (array) ($intelligence['service_specific'] ?? []),
             'search_result' => (array) ($intelligence['search_result'] ?? []),
             'branches' => (array) ($intelligence['branches'] ?? []),
+            'internal' => (array) ($intelligence['internal'] ?? []),
+            'co_located' => (array) ($intelligence['co_located'] ?? []),
+            'competitors' => (array) ($intelligence['competitors'] ?? []),
             'gaps' => (array) ($intelligence['gaps'] ?? []),
             'gap_opportunities' => (array) ($intelligence['gap_opportunities'] ?? []),
+            'unmeasured_offerings' => (array) ($intelligence['unmeasured_offerings'] ?? []),
             'keyword_comparisons' => (array) ($intelligence['keyword_comparisons'] ?? []),
             'profile_comparisons' => (array) ($intelligence['profile_comparisons'] ?? []),
             'measurement_basis' => (array) ($intelligence['measurement_basis'] ?? []),
@@ -1465,24 +1469,75 @@ class ProspectReportPresentation
             'is_subject' => true,
         ]];
 
-        foreach ((array) data_get($report->competitor_comparison, 'competitors', []) as $competitor) {
+        $intelligence = (array) ($report->competitor_intelligence ?? []);
+        $authoritative = (array) ($intelligence['competitors'] ?? []);
+
+        if ($authoritative === []) {
+            $authoritative = collect(['direct', 'service_specific', 'search_result', 'co_located', 'branch', 'internal'])
+                ->flatMap(fn (string $relationship): array => array_map(
+                    fn (array $row): array => [...$row, 'relationship' => $relationship],
+                    (array) ($intelligence[$relationship] ?? []),
+                ))
+                ->values()
+                ->all();
+        }
+
+        $legacy = collect((array) data_get($report->competitor_comparison, 'competitors', []))
+            ->keyBy(fn (array $competitor): string => mb_strtolower(trim((string) ($competitor['name'] ?? ''))).'|'.mb_strtolower(trim((string) ($competitor['address'] ?? ''))))
+            ->all();
+
+        if ($authoritative === []) {
+            $authoritative = collect((array) data_get($report->competitor_comparison, 'competitors', []))
+                ->map(fn (array $competitor): array => [
+                    'name' => (string) ($competitor['name'] ?? ''),
+                    'address' => (string) ($competitor['address'] ?? ''),
+                    'category' => (string) ($competitor['category'] ?? ''),
+                    'rating' => $competitor['rating'] ?? null,
+                    'review_count' => $competitor['review_count'] ?? null,
+                    'relationship' => 'search_result',
+                    'top_three_cells' => 0,
+                    'top_ten_cells' => 0,
+                ])
+                ->values()
+                ->all();
+        }
+
+        foreach ($authoritative as $competitor) {
             $competitorRating = data_get($competitor, 'rating');
             $competitorReviews = data_get($competitor, 'review_count');
+            $legacyMatch = $legacy[mb_strtolower(trim((string) ($competitor['name'] ?? ''))).'|'.mb_strtolower(trim((string) ($competitor['address'] ?? '')))] ?? null;
             $rows[] = [
                 'name' => (string) ($competitor['name'] ?? 'Unnamed business'),
                 'rating' => is_numeric($competitorRating) ? number_format((float) $competitorRating, 1) : null,
                 'review_count' => is_numeric($competitorReviews) ? number_format((int) $competitorReviews) : null,
-                'sampled_best_position' => is_numeric($competitor['sampled_best_position'] ?? null)
-                    ? (string) (int) $competitor['sampled_best_position']
+                'sampled_best_position' => is_numeric($legacyMatch['sampled_best_position'] ?? null)
+                    ? (string) (int) $legacyMatch['sampled_best_position']
                     : null,
-                'relevance' => $this->commercialRelevance($report, (string) ($competitor['category'] ?? '')),
+                'relevance' => $this->relationshipLabel((string) ($competitor['relationship'] ?? 'search_result')),
                 'category' => $this->categoryInEnglish((string) ($competitor['category'] ?? '')),
-                'distance' => is_numeric($competitor['distance_meters'] ?? null) ? $this->distanceText((int) $competitor['distance_meters'], $this->market($report)['code']) : null,
+                'distance' => is_numeric($legacyMatch['distance_meters'] ?? $competitor['distance_meters'] ?? null)
+                    ? $this->distanceText((int) ($legacyMatch['distance_meters'] ?? $competitor['distance_meters']), $this->market($report)['code'])
+                    : null,
+                'relationship' => (string) ($competitor['relationship'] ?? 'search_result'),
+                'top_three_cells' => (int) ($competitor['top_three_cells'] ?? 0),
+                'top_ten_cells' => (int) ($competitor['top_ten_cells'] ?? 0),
                 'is_subject' => false,
             ];
         }
 
         return $rows;
+    }
+
+    private function relationshipLabel(string $relationship): string
+    {
+        return match ($relationship) {
+            'direct' => 'Direct competitor',
+            'service_specific' => 'Service-specific competitor',
+            'branch' => 'Another location of this business',
+            'internal' => 'Part of this business',
+            'co_located' => 'Same address; relationship not confirmed',
+            default => 'Search-result competitor',
+        };
     }
 
     /**
@@ -1816,7 +1871,16 @@ class ProspectReportPresentation
 
     public function competitorStats(ProspectReport $report): ?array
     {
-        $competitors = (array) data_get($report->competitor_comparison, 'competitors', []);
+        $intelligence = (array) ($report->competitor_intelligence ?? []);
+        $competitors = collect([
+            ...(array) ($intelligence['direct'] ?? []),
+            ...(array) ($intelligence['service_specific'] ?? []),
+        ])->values()->all();
+
+        if ($competitors === []) {
+            $competitors = (array) data_get($report->competitor_comparison, 'competitors', []);
+        }
+
         $ratings = collect($competitors)->pluck('rating')->filter(fn ($v): bool => is_numeric($v))->map(fn ($v): float => (float) $v)->values();
         $counts = collect($competitors)->pluck('review_count')->filter(fn ($v): bool => is_numeric($v))->map(fn ($v): int => (int) $v)->values();
 

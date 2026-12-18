@@ -193,6 +193,31 @@ class EvaluationSpecRegistry
                         'branches' => ['Target Dental'],
                         'search_result' => ['Coffee Roasters'],
                     ],
+                ], [
+                    'business_name' => 'Lincoln Park Zoo',
+                    'business' => [
+                        'business_name' => 'Lincoln Park Zoo',
+                        'category' => 'Zoo',
+                        'place_id' => 'zoo-place',
+                        'address' => 'Chicago, IL 60614',
+                        'website' => 'https://www.lpzoo.org/',
+                    ],
+                    'service_inventory' => ['confirmed_offerings' => []],
+                    'search_visibility' => [
+                        'geographic' => [[
+                            'keyword' => 'zoo in chicago',
+                            'points' => array_fill(0, 10, ['status' => 'observed', 'position' => 1]),
+                            'competitors' => [
+                                ['name' => 'Pritzker Family Children\'s Zoo', 'place_id' => 'pritzker', 'category' => 'Zoo', 'website' => 'https://www.lpzoo.org/exhibits/pritzker/', 'top_three_cells' => 1, 'top_ten_cells' => 1],
+                                ['name' => 'Brookfield Zoo', 'place_id' => 'brookfield', 'category' => 'Zoo', 'website' => 'https://www.brookfieldzoo.org/', 'top_three_cells' => 2, 'top_ten_cells' => 2],
+                            ],
+                        ]],
+                    ],
+                    'comparison' => ['competitors' => []],
+                    'expected' => [
+                        'direct' => ['Brookfield Zoo'],
+                        'internal' => ['Pritzker Family Children\'s Zoo'],
+                    ],
                 ]],
                 'generation_prompt_key' => 'competitor_interpretation',
                 'evaluation_prompt_key' => 'competitor_interpretation',

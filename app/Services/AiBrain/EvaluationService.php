@@ -622,6 +622,14 @@ class EvaluationService
                         (array) ($fixture['expected']['search_result'] ?? []),
                         array_column($discovered['search_result'], 'name'),
                     ),
+                    'internal_listings_separated' => $this->sameValues(
+                        (array) ($fixture['expected']['internal'] ?? []),
+                        array_column($discovered['internal'], 'name'),
+                    ),
+                    'co_located_not_competitor' => $this->sameValues(
+                        (array) ($fixture['expected']['co_located'] ?? []),
+                        array_column($discovered['co_located'], 'name'),
+                    ),
                     'candidate_offerings_never_gap' => collect($gaps)
                         ->every(fn (array $gap): bool => ($gap['offering_id'] ?? null) === 'dental-cleaning'),
                 ];
@@ -632,6 +640,8 @@ class EvaluationService
                     'direct' => array_column($discovered['direct'], 'name'),
                     'branches' => array_column($discovered['branches'], 'name'),
                     'search_result' => array_column($discovered['search_result'], 'name'),
+                    'internal' => array_column($discovered['internal'], 'name'),
+                    'co_located' => array_column($discovered['co_located'], 'name'),
                     'gaps' => $gaps,
                 ];
             }

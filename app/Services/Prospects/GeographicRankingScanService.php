@@ -186,12 +186,21 @@ class GeographicRankingScanService
                         continue;
                     }
 
-                    $key = filled($item['place_id'] ?? null) ? 'p:'.$item['place_id'] : 'n:'.$this->normalize((string) ($item['title'] ?? ''));
+                    $key = CompetitorIdentity::key([
+                        'name' => (string) ($item['title'] ?? ''),
+                        'place_id' => $item['place_id'] ?? null,
+                        'cid' => $item['cid'] ?? null,
+                        'address' => (string) ($item['address'] ?? ''),
+                    ]);
                     $competitorCells[$key] ??= [
                         'name' => (string) ($item['title'] ?? ''),
                         'place_id' => $item['place_id'] ?? null,
                         'cid' => $item['cid'] ?? null,
                         'address' => (string) ($item['address'] ?? ''),
+                        'website' => (string) ($item['url'] ?? ''),
+                        'domain' => (string) ($item['domain'] ?? ''),
+                        'latitude' => is_numeric($item['latitude'] ?? null) ? (float) $item['latitude'] : null,
+                        'longitude' => is_numeric($item['longitude'] ?? null) ? (float) $item['longitude'] : null,
                         'category' => (string) ($item['category'] ?? ''),
                         'rating' => is_numeric(data_get($item, 'rating.value')) ? (float) data_get($item, 'rating.value') : null,
                         'review_count' => is_numeric(data_get($item, 'rating.votes_count')) ? (int) data_get($item, 'rating.votes_count') : null,
@@ -269,7 +278,7 @@ class GeographicRankingScanService
             ],
             'first_point_results' => $sample,
             'points' => $observations,
-            'competitors' => collect($competitorCells)
+            'competitors' => collect(CompetitorIdentity::deduplicate($competitorCells))
                 ->sortByDesc(fn (array $competitor): int => $competitor['top_three_cells'] * 100 + $competitor['top_ten_cells'])
                 ->take(20)
                 ->values()
