@@ -42,6 +42,7 @@ class GrowthActionBridge
         return GrowthOpportunity::query()
             ->where('location_id', $location->getKey())
             ->whereNull('superseded_at')
+            ->whereIn('lifecycle_state', ['detected', 'confirmed'])
             ->whereIn('type', [
                 GrowthOpportunityEngine::TYPE_COMPETITOR_GAP,
                 GrowthOpportunityEngine::TYPE_UNMEASURED_OFFERING,
@@ -154,6 +155,15 @@ class GrowthActionBridge
             GrowthOpportunityEngine::TYPE_PROFILE_IMPROVEMENT,
         ], true)) {
             throw new ProfileOptimizationException('unsupported_opportunity', 'This opportunity is not a service improvement.');
+        }
+
+        if (! in_array($opportunity->lifecycle_state, ['detected', 'confirmed'], true)) {
+            throw new ProfileOptimizationException('unsupported_opportunity', 'This opportunity is no longer eligible for preparation.');
+        }
+
+        if ($opportunity->type === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE
+            && $opportunity->lifecycle_state !== 'confirmed') {
+            throw new ProfileOptimizationException('service_unconfirmed', 'Greplio needs the owner to confirm this service before preparing it.');
         }
 
         if (blank($opportunity->offering)) {
