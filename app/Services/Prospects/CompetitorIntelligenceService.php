@@ -17,10 +17,10 @@ use Throwable;
 /**
  * Competitor and service-gap intelligence.
  *
- * Deterministic code owns which businesses were observed, how often they
- * appeared and in which sampled searches. The AI interprets that evidence and
- * recommends investigations, but never changes the measurements or claims a
- * competitor causes a ranking difference.
+ * Deterministic code owns identity, ownership, observation counts, shares and
+ * arithmetic. The Admin AI Brain interprets commercial relevance: whether a
+ * customer could realistically choose one business instead of another. The AI
+ * may abstain and never changes a measured fact.
  */
 class CompetitorIntelligenceService
 {
@@ -28,9 +28,13 @@ class CompetitorIntelligenceService
 
     public const PROMPT = 'competitor_interpretation';
 
-    public const RULES_VERSION = 'competitor-v2';
+    public const RULES_VERSION = 'competitor-v3';
 
     public const RELATIONSHIPS = ['direct', 'service_specific', 'search_result', 'branch', 'internal', 'co_located'];
+
+    public const OWNERSHIPS = ['audited', 'other_location', 'same_brand', 'internal_self', 'internal_competitor', 'franchise', 'independent', 'shared_location', 'uncertain'];
+
+    public const RELEVANCES = ['direct', 'offering_specific', 'indirect', 'search_only', 'irrelevant', 'uncertain'];
 
     public function __construct(
         private readonly DataForSeoClient $client,
@@ -66,7 +70,7 @@ class CompetitorIntelligenceService
     ): array {
         $discovered = $this->discover($business, $comparison, $searchVisibility);
 
-        if ($enrich) {
+        if ($enrich && $report instanceof ProspectReport) {
             $discovered = $this->enrich(
                 $report,
                 $business,
@@ -81,26 +85,23 @@ class CompetitorIntelligenceService
             $discovered = $this->inheritProfiles($discovered, $priorIntelligence);
         }
 
-        $discovered = $this->reclassify($discovered, $business, $serviceInventory);
+        $discovered = $this->reclassify($discovered, $business);
         $probe = $this->probe(
             [...$business, 'service_inventory' => $serviceInventory],
             $comparison,
             $searchVisibility,
             $searchDemand,
         );
-        $gaps = $this->serviceGaps($probe, $business, $discovered, $searchVisibility, $searchDemand);
+        $offeringRanking = $this->visibility->offeringRanking($probe);
+        $candidates = $this->relevanceCandidates($discovered);
+        $interpretation = $this->interpret($business, $searchVisibility, $candidates, $serviceInventory, $offeringRanking);
+        $discovered = $this->applyRelevance($discovered, (array) ($interpretation['classifications'] ?? []));
+        $discovered = $this->bucketize($this->flatRows($discovered));
+
+        $gaps = $this->serviceGaps($probe, $business, $discovered, $searchVisibility, $searchDemand, $offeringRanking);
         $keywordComparisons = $this->keywordComparisons($searchVisibility, $searchDemand, $discovered);
         $profileComparisons = $this->profileComparisons($business, $discovered);
         $input = $this->input($business, $comparison, $searchVisibility, $searchDemand, $serviceInventory);
-        $interpretation = $this->interpret(
-            $business,
-            $searchVisibility,
-            $discovered,
-            $gaps,
-            $keywordComparisons,
-            $profileComparisons,
-            $serviceInventory,
-        );
         $interpretation['summary'] = $this->deterministicSummary(
             $business,
             $discovered,
@@ -122,9 +123,97 @@ class CompetitorIntelligenceService
             'keyword_comparisons' => $keywordComparisons,
             'profile_comparisons' => $profileComparisons,
             'gap_opportunities' => $this->gapOpportunities($gaps),
-            'unmeasured_offerings' => $this->unmeasuredOfferings($business, $searchVisibility, $serviceInventory),
+            'unmeasured_offerings' => $this->unmeasuredOfferings($offeringRanking),
             'measurement_basis' => $this->measurementBasis($searchVisibility),
             'input_fingerprint' => app(IntelligenceVersions::class)->fingerprint($input),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $comparison
+     * @param  array<string, mixed>  $searchVisibility
+     * @return array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}
+     */
+    public function discover(array $business, array $comparison, array $searchVisibility): array
+    {
+        $rows = [];
+
+        foreach ((array) ($searchVisibility['geographic'] ?? []) as $scan) {
+            foreach ((array) ($scan['competitors'] ?? []) as $competitor) {
+                if ($this->sameBusiness($business, $competitor) || blank($competitor['name'] ?? null)) {
+                    continue;
+                }
+
+                $key = CompetitorIdentity::key($competitor);
+                $rows[$key] = $this->fillObservation($rows[$key] ?? $this->emptyRow($competitor), $competitor);
+                $rows[$key]['top_three_cells'] += (int) ($competitor['top_three_cells'] ?? 0);
+                $rows[$key]['top_ten_cells'] += (int) ($competitor['top_ten_cells'] ?? 0);
+                $rows[$key]['keywords'][] = (string) ($scan['keyword'] ?? '');
+            }
+        }
+
+        foreach ((array) ($comparison['competitors'] ?? []) as $competitor) {
+            if (blank($competitor['name'] ?? null)) {
+                continue;
+            }
+
+            $key = CompetitorIdentity::key($competitor);
+
+            if (isset($rows[$key])) {
+                $rows[$key] = $this->fillObservation($rows[$key], $competitor);
+                $rows[$key]['distance_meters'] = $competitor['distance_meters'] ?? $rows[$key]['distance_meters'] ?? null;
+                $rows[$key]['keywords'] = array_values(array_unique([...$rows[$key]['keywords'], ...(array) ($competitor['queries'] ?? [])]));
+
+                continue;
+            }
+
+            $row = $this->emptyRow($competitor);
+            $row['keywords'] = (array) ($competitor['queries'] ?? []);
+            $row['distance_meters'] = $competitor['distance_meters'] ?? null;
+            $rows[$key] = $row;
+        }
+
+        $rows = CompetitorIdentity::deduplicate($rows);
+        $campusAnchor = $this->campusAnchor($business, $rows);
+
+        $rows = collect($rows)
+            ->map(function (array $row) use ($business, $campusAnchor): array {
+                $row['keywords'] = array_values(array_unique((array) ($row['keywords'] ?? [])));
+                $row['ownership'] = $this->ownershipOf($business, $row, $campusAnchor);
+                $row['relevance'] = 'uncertain';
+                $row['relationship'] = $this->bucketFor($row['ownership'], 'uncertain');
+
+                return $row;
+            })
+            ->sortByDesc(fn (array $row): int => ($row['top_three_cells'] ?? 0) * 1000 + ($row['top_ten_cells'] ?? 0) * 10)
+            ->values()
+            ->all();
+
+        return $this->bucketize($rows);
+    }
+
+    /**
+     * @param  array<string, mixed>  $competitor
+     * @return array<string, mixed>
+     */
+    private function emptyRow(array $competitor): array
+    {
+        return [
+            'name' => (string) ($competitor['name'] ?? ''),
+            'address' => (string) ($competitor['address'] ?? ''),
+            'place_id' => $competitor['place_id'] ?? null,
+            'cid' => $competitor['cid'] ?? null,
+            'website' => (string) ($competitor['website'] ?? ''),
+            'domain' => (string) ($competitor['domain'] ?? ''),
+            'latitude' => is_numeric($competitor['latitude'] ?? null) ? (float) $competitor['latitude'] : null,
+            'longitude' => is_numeric($competitor['longitude'] ?? null) ? (float) $competitor['longitude'] : null,
+            'category' => (string) ($competitor['category'] ?? ''),
+            'rating' => is_numeric($competitor['rating'] ?? null) ? (float) $competitor['rating'] : null,
+            'review_count' => is_numeric($competitor['review_count'] ?? null) ? (int) $competitor['review_count'] : null,
+            'top_three_cells' => 0,
+            'top_ten_cells' => 0,
+            'keywords' => [],
         ];
     }
 
@@ -179,7 +268,7 @@ class CompetitorIntelligenceService
     ): array {
         $competitors = collect((array) ($comparison['competitors'] ?? []))
             ->map(fn (array $competitor): array => Arr::only($competitor, [
-                'name', 'place_id', 'cid', 'category', 'rating', 'review_count', 'sampled_best_position',
+                'name', 'place_id', 'cid', 'category', 'rating', 'review_count',
             ]))
             ->values()
             ->all();
@@ -190,7 +279,7 @@ class CompetitorIntelligenceService
         }
 
         return [
-            'business' => Arr::only($business, ['business_name', 'category', 'address', 'place_id', 'cid']),
+            'business' => Arr::only($business, ['business_name', 'category', 'address', 'place_id', 'cid', 'website']),
             'comparison_competitors' => $competitors,
             'scan_competitors' => collect((array) ($searchVisibility['geographic'] ?? []))
                 ->map(fn (array $scan): array => [
@@ -210,112 +299,373 @@ class CompetitorIntelligenceService
     }
 
     /**
-     * @param  array<string, mixed>  $business
-     * @param  array<string, mixed>  $comparison
-     * @param  array<string, mixed>  $searchVisibility
+     * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}  $discovered
+     * @return array<int, array<string, mixed>>
+     */
+    private function flatRows(array $discovered): array
+    {
+        return collect(self::RELATIONSHIPS)
+            ->flatMap(fn (string $bucket): array => array_map(
+                fn (array $row): array => [...$row, 'bucket' => $bucket],
+                (array) ($discovered[$bucket] ?? []),
+            ))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $rows
      * @return array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}
      */
-    public function discover(array $business, array $comparison, array $searchVisibility): array
+    private function bucketize(array $rows): array
     {
-        $rows = [];
+        $sort = fn (array $list): array => collect($list)
+            ->sortByDesc(fn (array $row): int => ($row['top_three_cells'] ?? 0) * 1000 + ($row['top_ten_cells'] ?? 0) * 10)
+            ->values()
+            ->all();
 
-        foreach ((array) ($searchVisibility['geographic'] ?? []) as $scan) {
-            foreach ((array) ($scan['competitors'] ?? []) as $competitor) {
-                if ($this->sameBusiness($business, $competitor) || blank($competitor['name'] ?? null)) {
-                    continue;
+        return [
+            'direct' => $sort(collect($rows)->where('relationship', 'direct')->all()),
+            'service_specific' => $sort(collect($rows)->where('relationship', 'service_specific')->all()),
+            'search_result' => $sort(collect($rows)->where('relationship', 'search_result')->all()),
+            'branches' => $sort(collect($rows)->where('relationship', 'branch')->all()),
+            'internal' => $sort(collect($rows)->where('relationship', 'internal')->all()),
+            'co_located' => $sort(collect($rows)->where('relationship', 'co_located')->all()),
+        ];
+    }
+
+    /**
+     * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}  $discovered
+     * @param  array<string, mixed>  $business
+     * @return array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}
+     */
+    private function reclassify(array $discovered, array $business): array
+    {
+        $rows = $this->flatRows($discovered);
+
+        $nameGroups = collect($rows)
+            ->filter(fn (array $row): bool => filled($row['name'] ?? null))
+            ->groupBy(fn (array $row): string => $this->normalize((string) $row['name']));
+        $domainGroups = collect($rows)
+            ->filter(fn (array $row): bool => filled($this->websiteDomain((string) ($row['website'] ?? '')) ?? $this->websiteDomain((string) ($row['domain'] ?? ''))))
+            ->groupBy(fn (array $row): string => $this->websiteDomain((string) ($row['website'] ?? '')) ?? $this->websiteDomain((string) ($row['domain'] ?? '')));
+
+        $rows = collect($rows)
+            ->map(function (array $row) use ($nameGroups, $domainGroups): array {
+                $name = $this->normalize((string) ($row['name'] ?? ''));
+                $sameNameGroup = $name !== '' ? ($nameGroups->get($name) ?? collect()) : collect();
+
+                if ($sameNameGroup->count() > 1) {
+                    $row['competitor_branch_group'] = $name;
                 }
 
-                $key = CompetitorIdentity::key($competitor);
-                $competitor['relationship'] = $this->sameBrand($business, $competitor) ? 'branch' : null;
-                $rows[$key] = $this->fillObservation($rows[$key] ?? [
-                    'name' => (string) $competitor['name'],
-                    'address' => (string) ($competitor['address'] ?? ''),
-                    'place_id' => $competitor['place_id'] ?? null,
-                    'cid' => $competitor['cid'] ?? null,
-                    'website' => (string) ($competitor['website'] ?? ''),
-                    'domain' => (string) ($competitor['domain'] ?? ''),
-                    'latitude' => is_numeric($competitor['latitude'] ?? null) ? (float) $competitor['latitude'] : null,
-                    'longitude' => is_numeric($competitor['longitude'] ?? null) ? (float) $competitor['longitude'] : null,
-                    'category' => (string) ($competitor['category'] ?? ''),
-                    'rating' => is_numeric($competitor['rating'] ?? null) ? (float) $competitor['rating'] : null,
-                    'review_count' => is_numeric($competitor['review_count'] ?? null) ? (int) $competitor['review_count'] : null,
-                    'top_three_cells' => 0,
-                    'top_ten_cells' => 0,
-                    'keywords' => [],
-                ], $competitor);
-                if ($this->sameBrand($business, $competitor)) {
-                    $rows[$key]['relationship'] = 'branch';
+                if (in_array($row['ownership'] ?? null, ['other_location', 'internal_self', 'shared_location'], true)) {
+                    return $row;
                 }
-                $rows[$key]['top_three_cells'] += (int) ($competitor['top_three_cells'] ?? 0);
-                $rows[$key]['top_ten_cells'] += (int) ($competitor['top_ten_cells'] ?? 0);
-                $rows[$key]['keywords'][] = (string) ($scan['keyword'] ?? '');
-            }
-        }
 
-        foreach ((array) ($comparison['competitors'] ?? []) as $competitor) {
-            $key = CompetitorIdentity::key($competitor);
+                $domain = $this->websiteDomain((string) ($row['website'] ?? '')) ?? $this->websiteDomain((string) ($row['domain'] ?? ''));
 
-            if (isset($rows[$key]) || blank($competitor['name'] ?? null)) {
-                continue;
-            }
+                if ($domain !== null && $domainGroups->has($domain)) {
+                    $group = $domainGroups->get($domain);
+                    $sameName = $group->filter(fn (array $other): bool => $this->normalize((string) ($other['name'] ?? '')) === $name);
 
-            $rows[$key] = $this->fillObservation($rows[$key] ?? [
-                'name' => (string) $competitor['name'],
-                'address' => (string) ($competitor['address'] ?? ''),
-                'place_id' => $competitor['place_id'] ?? null,
-                'cid' => $competitor['cid'] ?? null,
-                'website' => (string) ($competitor['website'] ?? ''),
-                'domain' => (string) ($competitor['domain'] ?? ''),
-                'latitude' => is_numeric($competitor['latitude'] ?? null) ? (float) $competitor['latitude'] : null,
-                'longitude' => is_numeric($competitor['longitude'] ?? null) ? (float) $competitor['longitude'] : null,
-                'category' => (string) ($competitor['category'] ?? ''),
-                'rating' => is_numeric($competitor['rating'] ?? null) ? (float) $competitor['rating'] : null,
-                'review_count' => is_numeric($competitor['review_count'] ?? null) ? (int) $competitor['review_count'] : null,
-                'top_three_cells' => 0,
-                'top_ten_cells' => 0,
-                'keywords' => (array) ($competitor['queries'] ?? []),
-                'distance_meters' => $competitor['distance_meters'] ?? null,
-            ], $competitor);
-            if ($this->sameBrand($business, $competitor)) {
-                $rows[$key]['relationship'] = 'branch';
-            }
-        }
+                    if ($sameName->count() > 1) {
+                        $row['competitor_branch_group'] = $domain;
+                    } else {
+                        $owner = $group
+                            ->filter(fn (array $other): bool => $this->normalize((string) ($other['name'] ?? '')) !== $name)
+                            ->filter(fn (array $other): bool => (int) ($other['top_three_cells'] ?? 0) > (int) ($row['top_three_cells'] ?? 0))
+                            ->filter(fn (array $other): bool => $this->nearbyListing($row, $other, 350))
+                            ->sortByDesc(fn (array $other): int => (int) ($other['top_three_cells'] ?? 0))
+                            ->first();
 
-        $rows = CompetitorIdentity::deduplicate($rows);
-        $targetCategory = $this->normalize((string) ($business['category'] ?? ''));
-        $targetServices = $this->offeringNames((array) data_get($business, 'service_inventory.confirmed_offerings', []));
-        $campusAnchor = $this->campusAnchor($business, $rows);
-
-        return collect($rows)
-            ->map(function (array $row) use ($targetCategory, $targetServices, $business, $campusAnchor): array {
-                $row['keywords'] = array_values(array_unique((array) $row['keywords']));
-                $row['relationship'] = $this->relationship(
-                    $targetCategory,
-                    $this->normalize((string) $row['category']),
-                    $targetServices,
-                    $this->offeringNames((array) data_get($row, 'profile.services', [])),
-                    $row,
-                    $business,
-                    $campusAnchor,
-                );
+                        if ($owner !== null && $this->normalize((string) ($owner['category'] ?? '')) === $this->normalize((string) ($row['category'] ?? ''))) {
+                            $row['ownership'] = 'internal_competitor';
+                            $row['belongs_to_name'] = (string) ($owner['name'] ?? '');
+                        }
+                    }
+                }
 
                 return $row;
             })
-            ->sortByDesc(fn (array $row): int => $row['top_three_cells'] * 1000 + $row['top_ten_cells'] * 10)
-            ->pipe(fn (Collection $rows): array => [
-                'direct' => $rows->where('relationship', 'direct')->values()->all(),
-                'service_specific' => $rows->where('relationship', 'service_specific')->values()->all(),
-                'search_result' => $rows->where('relationship', 'search_result')->values()->all(),
-                'branches' => $rows->where('relationship', 'branch')->values()->all(),
-                'internal' => $rows->where('relationship', 'internal')->values()->all(),
-                'co_located' => $rows->where('relationship', 'co_located')->values()->all(),
-            ]);
+            ->map(fn (array $row): array => [
+                ...$row,
+                'relationship' => $this->bucketFor((string) ($row['ownership'] ?? 'independent'), (string) ($row['relevance'] ?? 'uncertain')),
+            ])
+            ->values()
+            ->all();
+
+        return $this->bucketize($rows);
+    }
+
+    /**
+     * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}  $discovered
+     * @return array<int, array<string, mixed>>
+     */
+    private function relevanceCandidates(array $discovered): array
+    {
+        $limit = max(0, (int) config('services.prospect_intelligence.competitor_relevance_limit', 20));
+
+        return collect($this->flatRows($discovered))
+            ->filter(fn (array $row): bool => in_array($row['ownership'] ?? null, ['independent', 'uncertain', 'franchise'], true))
+            ->map(function (array $row): array {
+                $row['listing_id'] = CompetitorIdentity::key($row);
+
+                return Arr::only($row, [
+                    'listing_id', 'name', 'category', 'address', 'website', 'domain', 'rating',
+                    'review_count', 'top_three_cells', 'top_ten_cells', 'keywords', 'profile',
+                    'profile_status', 'distance_meters', 'ownership', 'competitor_branch_group',
+                ]);
+            })
+            ->sortByDesc(fn (array $row): int => (int) ($row['top_three_cells'] ?? 0) * 1000 + (int) ($row['top_ten_cells'] ?? 0) * 10)
+            ->take(max(1, $limit))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}  $discovered
+     * @param  array<int, array<string, mixed>>  $classifications
+     * @return array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}
+     */
+    private function applyRelevance(array $discovered, array $classifications): array
+    {
+        $byId = collect($classifications)
+            ->filter(fn (array $classification): bool => filled($classification['listing_id'] ?? null))
+            ->keyBy(fn (array $classification): string => (string) $classification['listing_id'])
+            ->all();
+
+        $rows = collect($this->flatRows($discovered))
+            ->map(function (array $row) use ($byId): array {
+                $classification = $byId[CompetitorIdentity::key($row)] ?? null;
+
+                if (in_array($row['ownership'] ?? null, ['other_location', 'internal_self', 'internal_competitor', 'shared_location'], true)) {
+                    $row['relationship'] = $this->bucketFor((string) ($row['ownership'] ?? 'independent'), (string) ($row['relevance'] ?? 'uncertain'));
+
+                    return $row;
+                }
+
+                $relevance = is_array($classification) && in_array($classification['relevance'] ?? null, self::RELEVANCES, true)
+                    ? (string) $classification['relevance']
+                    : 'uncertain';
+                $row['relevance'] = $relevance;
+                $row['relevance_confidence'] = is_array($classification) && is_numeric($classification['confidence'] ?? null)
+                    ? max(0.0, min(1.0, (float) $classification['confidence']))
+                    : null;
+                $row['relevance_evidence'] = is_array($classification) ? (array) ($classification['evidence'] ?? []) : [];
+                $row['relevance_reason'] = is_array($classification) ? (string) ($classification['reason'] ?? '') : '';
+                $row['abstained'] = is_array($classification) ? (bool) ($classification['abstain'] ?? false) : false;
+                $row['associated_organization'] = is_array($classification) ? ($classification['associated_organization'] ?? null) : null;
+                $row['relationship'] = $this->bucketFor((string) ($row['ownership'] ?? 'independent'), $relevance);
+
+                return $row;
+            })
+            ->values()
+            ->all();
+
+        return $this->bucketize($rows);
+    }
+
+    private function bucketFor(string $ownership, string $relevance): string
+    {
+        return match ($ownership) {
+            'other_location', 'same_brand' => 'branch',
+            'internal_self', 'internal_competitor' => 'internal',
+            'shared_location' => 'co_located',
+            default => match ($relevance) {
+                'direct' => 'direct',
+                'offering_specific', 'indirect' => 'service_specific',
+                default => 'search_result',
+            },
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $row
+     */
+    private function ownershipOf(array $business, array $row, bool $campusAnchor = false): string
+    {
+        if ($this->sameBrand($business, $row)) {
+            return 'other_location';
+        }
+
+        $businessDomain = $this->websiteDomain((string) ($business['website'] ?? ''));
+        $rowDomain = CompetitorIdentity::websiteDomain((string) ($row['website'] ?? ''))
+            ?? $this->websiteDomain((string) ($row['domain'] ?? ''));
+
+        if ($businessDomain !== null && $rowDomain !== null && $businessDomain === $rowDomain) {
+            return 'internal_self';
+        }
+
+        $businessName = $this->normalize((string) ($business['business_name'] ?? ''));
+        $rowName = $this->normalize((string) ($row['name'] ?? ''));
+
+        if ($businessName !== '' && $businessName !== $rowName && mb_strlen($businessName) >= 8 && str_contains($rowName, $businessName)) {
+            return 'internal_self';
+        }
+
+        if ($this->coLocated($business, $row)) {
+            return 'shared_location';
+        }
+
+        if ($campusAnchor && $this->sameCategoryOnCampus($business, $row)) {
+            return 'internal_self';
+        }
+
+        return 'independent';
+    }
+
+    /**
+     * A large venue such as a zoo, hospital, museum or hotel campus can have
+     * several same-category public listings. When the venue already has
+     * internal listings sharing its website, a same-category listing only a
+     * short walk from the venue centre is treated as internal rather than as
+     * a separate competitor.
+     */
+    private function sameCategoryOnCampus(array $business, array $row): bool
+    {
+        $businessCategory = $this->normalize((string) ($business['category'] ?? ''));
+        $rowCategory = $this->normalize((string) ($row['category'] ?? ''));
+
+        if ($businessCategory === '' || $businessCategory !== $rowCategory) {
+            return false;
+        }
+
+        $businessLatitude = data_get($business, 'location.latitude', $business['latitude'] ?? null);
+        $businessLongitude = data_get($business, 'location.longitude', $business['longitude'] ?? null);
+        $rowLatitude = $row['latitude'] ?? null;
+        $rowLongitude = $row['longitude'] ?? null;
+
+        if (! is_numeric($businessLatitude) || ! is_numeric($businessLongitude) || ! is_numeric($rowLatitude) || ! is_numeric($rowLongitude)) {
+            return false;
+        }
+
+        return $this->distanceMeters(
+            (float) $businessLatitude,
+            (float) $businessLongitude,
+            (float) $rowLatitude,
+            (float) $rowLongitude,
+        ) <= (int) config('services.prospect_intelligence.competitor_internal_proximity_meters', 350);
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $rows
+     */
+    private function campusAnchor(array $business, array $rows): bool
+    {
+        $businessName = $this->normalize((string) ($business['business_name'] ?? ''));
+        $businessDomain = $this->websiteDomain((string) ($business['website'] ?? ''));
+
+        if ($businessDomain === null && $businessName === '') {
+            return false;
+        }
+
+        foreach ($rows as $row) {
+            $rowDomain = CompetitorIdentity::websiteDomain((string) ($row['website'] ?? ''))
+                ?? $this->websiteDomain((string) ($row['domain'] ?? ''));
+
+            if ($businessDomain !== null && $rowDomain !== null && $businessDomain === $rowDomain) {
+                return true;
+            }
+
+            $rowName = $this->normalize((string) ($row['name'] ?? ''));
+
+            if ($businessName !== '' && $businessName !== $rowName && mb_strlen($businessName) >= 8 && str_contains($rowName, $businessName)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function distanceMeters(float $fromLatitude, float $fromLongitude, float $toLatitude, float $toLongitude): int
+    {
+        $fromLatitude = deg2rad($fromLatitude);
+        $fromLongitude = deg2rad($fromLongitude);
+        $toLatitude = deg2rad($toLatitude);
+        $toLongitude = deg2rad($toLongitude);
+        $half = sin(($toLatitude - $fromLatitude) / 2) ** 2
+            + cos($fromLatitude) * cos($toLatitude) * sin(($toLongitude - $fromLongitude) / 2) ** 2;
+
+        return (int) round(12742000 * asin(sqrt($half)));
+    }
+
+    /**
+     * @param  array<string, mixed>  $a
+     * @param  array<string, mixed>  $b
+     */
+    private function nearbyListing(array $a, array $b, int $maxMeters): bool
+    {
+        foreach (['latitude', 'longitude'] as $field) {
+            if (! is_numeric($a[$field] ?? null) || ! is_numeric($b[$field] ?? null)) {
+                return false;
+            }
+        }
+
+        return $this->distanceMeters(
+            (float) $a['latitude'],
+            (float) $a['longitude'],
+            (float) $b['latitude'],
+            (float) $b['longitude'],
+        ) <= $maxMeters;
+    }
+
+    /**
+     * Same address with no website evidence is a co-located business, not an
+     * automatic competitor. The owner of each listing remains unknown.
+     */
+    private function coLocated(array $business, array $row): bool
+    {
+        $businessAddress = $this->normalize((string) ($business['address'] ?? ''));
+        $rowAddress = $this->normalize((string) ($row['address'] ?? ''));
+
+        return $businessAddress !== '' && $businessAddress === $rowAddress;
+    }
+
+    private function websiteDomain(string $website): ?string
+    {
+        return CompetitorIdentity::websiteDomain($website);
+    }
+
+    private function sameBrand(array $business, array $item): bool
+    {
+        $name = $this->normalize((string) ($business['business_name'] ?? ''));
+        $candidate = $this->normalize((string) ($item['name'] ?? ''));
+
+        if ($name === '' || $name !== $candidate) {
+            return false;
+        }
+
+        $samePlace = filled($business['place_id'] ?? null) && filled($item['place_id'] ?? null)
+            && hash_equals((string) $business['place_id'], (string) $item['place_id']);
+        $sameCid = filled($business['cid'] ?? null) && filled($item['cid'] ?? null)
+            && hash_equals((string) $business['cid'], (string) $item['cid']);
+
+        return ! $samePlace && ! $sameCid;
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $item
+     */
+    private function sameBusiness(array $business, array $item): bool
+    {
+        if (filled($business['cid'] ?? null) && filled($item['cid'] ?? null)) {
+            return hash_equals((string) $business['cid'], (string) $item['cid']);
+        }
+        if (filled($business['place_id'] ?? null) && filled($item['place_id'] ?? null)) {
+            return hash_equals((string) $business['place_id'], (string) $item['place_id']);
+        }
+
+        return $this->normalize((string) ($business['business_name'] ?? '')) === $this->normalize((string) ($item['name'] ?? ''))
+            && $this->normalize((string) ($business['address'] ?? '')) === $this->normalize((string) ($item['address'] ?? ''));
     }
 
     /**
      * @param  array<string, mixed>  $business
      * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}  $discovered
-     * @return array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}
+     * @return array<string, mixed>
      */
     private function enrich(
         ProspectReport $report,
@@ -328,12 +678,13 @@ class CompetitorIntelligenceService
         float &$providerCost,
     ): array {
         $limit = max(0, (int) config('services.prospect_intelligence.competitor_enrichment_limit', 8));
-        $candidates = collect([...$discovered['direct'], ...$discovered['service_specific']])
+        $candidates = collect($this->relevanceCandidates($discovered))
             ->filter(fn (array $competitor): bool => filled($competitor['place_id'] ?? null) || filled($competitor['cid'] ?? null))
+            ->sortByDesc(fn (array $competitor): int => (int) ($competitor['top_three_cells'] ?? 0))
             ->values()
             ->all();
 
-        foreach (array_slice($candidates, 0, $limit) as $index => $competitor) {
+        foreach (array_slice($candidates, 0, $limit) as $competitor) {
             $key = CompetitorIdentity::key($competitor);
 
             try {
@@ -469,9 +820,221 @@ class CompetitorIntelligenceService
 
     /**
      * @param  array<string, mixed>  $business
-     * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>}  $discovered
+     * @param  array<string, mixed>  $searchVisibility
+     * @param  array<int, array<string, mixed>>  $candidates
+     * @param  array<string, mixed>  $serviceInventory
+     * @param  array<string, mixed>  $offeringRanking
+     * @return array<string, mixed>
+     */
+    private function interpret(
+        array $business,
+        array $searchVisibility,
+        array $candidates,
+        array $serviceInventory,
+        array $offeringRanking,
+    ): array {
+        $feature = AiBrainFeature::query()->where('key', self::FEATURE)->first();
+        $prompt = $feature?->prompts()
+            ->where('key', self::PROMPT)
+            ->where('status', 'active')
+            ->where('is_active', true)
+            ->latest('version')
+            ->first();
+
+        if ($feature === null || $prompt === null || ! config('services.ai_brain.enabled', true)) {
+            return $this->fallback($business, $candidates);
+        }
+
+        $parts = $this->prompts->composeParts($prompt, [
+            'business_name' => (string) ($business['business_name'] ?? ''),
+            'business_category' => (string) ($business['category'] ?? ''),
+            'business_address' => (string) ($business['address'] ?? ''),
+            'confirmed_offerings' => json_encode($this->offeringSummary($offeringRanking), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'candidates' => json_encode($this->sanitizeCandidates($candidates), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'measurement_basis' => json_encode($this->measurementBasis($searchVisibility), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            // Backward-compatible variables for earlier prompt versions. New
+            // versions use the candidate-centric fields above. Relevance is
+            // not yet established at this point, so all candidates are passed
+            // as search-result appearances.
+            'direct_competitors' => '[]',
+            'service_specific_competitors' => '[]',
+            'search_result_competitors' => json_encode($this->sanitizeCandidates($candidates), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'branches' => '[]',
+            'internal_competitors' => '[]',
+            'co_located_competitors' => '[]',
+            'service_gaps' => '[]',
+            'gap_opportunities' => '[]',
+            'unmeasured_offerings' => '[]',
+            'keyword_comparisons' => '[]',
+            'profile_comparisons' => '[]',
+        ]);
+        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
+        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $maxOutputTokens = (int) config('services.prospect_intelligence.competitor_ai_max_output_tokens', 3600);
+
+        try {
+            $reservation = $this->aiBudgets->reserveOperation(
+                $feature,
+                self::PROMPT,
+                $provider,
+                is_string($model) ? $model : null,
+                $maxOutputTokens,
+                projectedInputTokens: 8000,
+                operationCap: (float) config('services.prospect_intelligence.competitor_ai_cost_limit_usd', 0.08),
+            );
+            $attempts = 0;
+
+            while (true) {
+                try {
+                    $result = $this->router->run(
+                        $provider,
+                        is_string($model) ? $model : null,
+                        ['instructions' => $parts['system'], 'prompt' => $parts['user']],
+                        [
+                            'schema' => ProspectIntelligenceSchemas::competitorInterpretation(),
+                            'schema_name' => self::PROMPT,
+                            'max_output_tokens' => $maxOutputTokens,
+                            'thinking' => 'disabled',
+                            'timeout' => 90,
+                        ],
+                    );
+
+                    break;
+                } catch (Throwable $exception) {
+                    $attempts++;
+
+                    if ($attempts >= 2 || ! in_array($exception->category ?? null, ['invalid_response', 'empty_response'], true)) {
+                        throw $exception;
+                    }
+                }
+            }
+            $this->aiBudgets->settleSuccess($reservation, $result);
+
+            return [
+                'mode' => 'adaptive',
+                'prompt_id' => $prompt->getKey(),
+                'prompt_version' => $prompt->version,
+                'provider' => $result->provider,
+                'model' => $result->model,
+                'classifications' => $this->validateClassifications((array) ($result->structured['classifications'] ?? []), $candidates),
+                'summary' => (string) ($result->structured['summary'] ?? ''),
+                'strengths' => (array) ($result->structured['strengths'] ?? []),
+                'investigations' => (array) ($result->structured['investigations'] ?? []),
+            ];
+        } catch (Throwable $exception) {
+            if (isset($reservation)) {
+                $this->aiBudgets->settleFailure($reservation, $exception, recordResearch: false);
+            }
+
+            return [
+                ...$this->fallback($business, $candidates),
+                'mode' => 'fallback',
+                'reason' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
+                'reason_detail' => mb_substr($exception->getMessage(), 0, 400),
+            ];
+        }
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $classifications
+     * @param  array<int, array<string, mixed>>  $candidates
+     * @return array<int, array<string, mixed>>
+     */
+    private function validateClassifications(array $classifications, array $candidates): array
+    {
+        $allowed = array_fill_keys(self::RELEVANCES, true);
+        $candidateIds = array_fill_keys(array_map(fn (array $row): string => (string) $row['listing_id'], $candidates), true);
+
+        return collect($classifications)
+            ->filter(fn (array $classification): bool => isset($candidateIds[(string) ($classification['listing_id'] ?? '')]))
+            ->map(fn (array $classification): array => [
+                'listing_id' => (string) $classification['listing_id'],
+                'name' => (string) ($classification['name'] ?? ''),
+                'relevance' => isset($allowed[$classification['relevance'] ?? null]) ? (string) $classification['relevance'] : 'uncertain',
+                'confidence' => is_numeric($classification['confidence'] ?? null) ? max(0.0, min(1.0, (float) $classification['confidence'])) : null,
+                'evidence' => (array) ($classification['evidence'] ?? []),
+                'reason' => (string) ($classification['reason'] ?? ''),
+                'abstain' => (bool) ($classification['abstain'] ?? false),
+                'associated_organization' => $classification['associated_organization'] ?? null,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $offeringRanking
+     * @return array<int, array<string, mixed>>
+     */
+    private function offeringSummary(array $offeringRanking): array
+    {
+        return collect((array) ($offeringRanking['offerings'] ?? []))
+            ->map(fn (array $offering): array => Arr::only($offering, ['offering_id', 'offering', 'measurement', 'measured_keywords', 'status']))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $candidates
+     * @return array<int, array<string, mixed>>
+     */
+    private function sanitizeCandidates(array $candidates): array
+    {
+        return array_map(function (array $candidate): array {
+            $profile = is_array($candidate['profile'] ?? null)
+                ? Arr::only($candidate['profile'], ['category', 'additional_categories', 'services', 'description', 'website', 'total_photos'])
+                : null;
+
+            return [
+                'listing_id' => (string) $candidate['listing_id'],
+                'name' => (string) ($candidate['name'] ?? ''),
+                'category' => (string) ($candidate['category'] ?? ''),
+                'address' => (string) ($candidate['address'] ?? ''),
+                'website' => (string) ($candidate['website'] ?? ''),
+                'domain' => (string) ($candidate['domain'] ?? ''),
+                'rating' => $candidate['rating'] ?? null,
+                'review_count' => $candidate['review_count'] ?? null,
+                'top_three_cells' => (int) ($candidate['top_three_cells'] ?? 0),
+                'top_ten_cells' => (int) ($candidate['top_ten_cells'] ?? 0),
+                'keywords' => array_values(array_unique((array) ($candidate['keywords'] ?? []))),
+                'profile' => $profile,
+                'profile_status' => (string) ($candidate['profile_status'] ?? 'not_collected'),
+                'ownership' => (string) ($candidate['ownership'] ?? 'independent'),
+                'competitor_branch_group' => $candidate['competitor_branch_group'] ?? null,
+            ];
+        }, $candidates);
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<int, array<string, mixed>>  $candidates
+     * @return array<string, mixed>
+     */
+    private function fallback(array $business, array $candidates): array
+    {
+        return [
+            'summary' => 'The sampled Google Maps searches surfaced '.count($candidates).' other business listing'.(count($candidates) === 1 ? '' : 's').'. I have not yet established which of these are genuine commercial competitors for '.($business['business_name'] ?? 'this business').', so I am presenting them as search-result appearances rather than verified competitors.',
+            'strengths' => [],
+            'investigations' => [],
+            'classifications' => array_map(fn (array $candidate): array => [
+                'listing_id' => (string) $candidate['listing_id'],
+                'name' => (string) ($candidate['name'] ?? ''),
+                'relevance' => 'uncertain',
+                'confidence' => null,
+                'evidence' => [],
+                'reason' => 'Commercial relevance has not been established.',
+                'abstain' => true,
+                'associated_organization' => null,
+            ], $candidates),
+            'mode' => 'deterministic',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}  $discovered
      * @param  array<string, mixed>  $searchVisibility
      * @param  array<string, mixed>  $searchDemand
+     * @param  array<string, mixed>  $offeringRanking
      * @return array<int, array<string, mixed>>
      */
     public function serviceGaps(
@@ -480,8 +1043,9 @@ class CompetitorIntelligenceService
         array $discovered,
         array $searchVisibility,
         array $searchDemand,
+        array $offeringRanking = [],
     ): array {
-        $offeringRanking = $this->visibility->offeringRanking($report);
+        $offeringRanking = $offeringRanking !== [] ? $offeringRanking : $this->visibility->offeringRanking($report);
         $offerings = collect((array) ($offeringRanking['offerings'] ?? []))
             ->where('measurement', 'measured')
             ->filter(fn (array $offering): bool => in_array($offering['status'] ?? null, ['weak', 'potential'], true))
@@ -492,7 +1056,7 @@ class CompetitorIntelligenceService
         }
 
         $scans = collect((array) ($searchVisibility['geographic'] ?? []))->keyBy('keyword');
-        $allCompetitors = collect([...$discovered['direct'], ...$discovered['service_specific']]);
+        $relevant = collect([...$discovered['direct'], ...$discovered['service_specific']]);
         $gaps = [];
 
         foreach ($offerings as $offering) {
@@ -521,9 +1085,9 @@ class CompetitorIntelligenceService
                         continue;
                     }
 
-                    $match = $allCompetitors->first(fn (array $row): bool => CompetitorIdentity::key($row) === CompetitorIdentity::key($competitor));
+                    $match = $relevant->first(fn (array $row): bool => CompetitorIdentity::key($row) === CompetitorIdentity::key($competitor));
 
-                    if ($match === null || in_array($match['relationship'] ?? null, ['direct', 'service_specific'], true) === false) {
+                    if ($match === null) {
                         continue;
                     }
 
@@ -539,7 +1103,7 @@ class CompetitorIntelligenceService
                         'offering_id' => (string) ($offering['offering_id'] ?? ''),
                         'keyword' => $keyword,
                         'competitor' => $name,
-                        'competitor_relationship' => $match['relationship'],
+                        'competitor_relationship' => $match['relationship'] ?? 'service_specific',
                         'target_top_three_share' => $targetShare,
                         'competitor_top_three_share' => $competitorShare,
                         'reading' => $this->gapReading($keyword, $targetShare, $competitorShare, $name),
@@ -561,103 +1125,6 @@ class CompetitorIntelligenceService
     }
 
     /**
-     * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}  $discovered
-     * @param  array<string, mixed>  $business
-     * @param  array<string, mixed>  $serviceInventory
-     * @return array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}
-     */
-    private function reclassify(array $discovered, array $business, array $serviceInventory): array
-    {
-        $targetCategory = $this->normalize((string) ($business['category'] ?? ''));
-        $targetServices = $this->offeringNames((array) ($serviceInventory['confirmed_offerings'] ?? []));
-        $targetServices = $targetServices !== [] ? $targetServices : $this->offeringNames((array) data_get($business, 'services', []));
-        $campusAnchor = $this->campusAnchor($business, collect([
-            ...$discovered['direct'], ...$discovered['service_specific'], ...$discovered['search_result'],
-            ...$discovered['branches'], ...$discovered['internal'], ...$discovered['co_located'],
-        ])->all());
-
-        $rows = collect([...$discovered['direct'], ...$discovered['service_specific'], ...$discovered['search_result'], ...$discovered['branches'], ...$discovered['internal'], ...$discovered['co_located']]);
-        $nameGroups = $rows
-            ->filter(fn (array $row): bool => filled($row['name'] ?? null))
-            ->groupBy(fn (array $row): string => $this->normalize((string) $row['name']));
-        $domainGroups = $rows
-            ->filter(fn (array $row): bool => filled($this->websiteDomain((string) ($row['website'] ?? '')) ?? $this->websiteDomain((string) ($row['domain'] ?? ''))))
-            ->groupBy(fn (array $row): string => $this->websiteDomain((string) ($row['website'] ?? '')) ?? $this->websiteDomain((string) ($row['domain'] ?? '')));
-
-        $rows = $rows
-            ->map(function (array $row) use ($nameGroups, $domainGroups): array {
-                $name = $this->normalize((string) ($row['name'] ?? ''));
-                $sameNameGroup = $name !== '' ? ($nameGroups->get($name) ?? collect()) : collect();
-
-                if ($sameNameGroup->pluck('place_id')->filter()->unique()->count() > 1
-                    || $sameNameGroup->pluck('cid')->filter()->unique()->count() > 1
-                    || $sameNameGroup->pluck('address')->map(fn ($address): string => $this->normalize((string) $address))->filter()->unique()->count() > 1) {
-                    $row['competitor_branch_group'] = $name;
-                }
-
-                if (in_array($row['relationship'] ?? null, ['branch', 'internal'], true)) {
-                    return $row;
-                }
-
-                $domain = $this->websiteDomain((string) ($row['website'] ?? '')) ?? $this->websiteDomain((string) ($row['domain'] ?? ''));
-
-                if ($domain !== null && $domainGroups->has($domain)) {
-                    $group = $domainGroups->get($domain);
-                    $sameName = $group->filter(fn (array $other): bool => $this->normalize((string) ($other['name'] ?? '')) === $this->normalize((string) ($row['name'] ?? '')));
-
-                    if ($sameName->count() > 1) {
-                        $row['competitor_branch_group'] = $domain;
-                    } else {
-                        $owner = $group
-                            ->filter(fn (array $other): bool => $this->normalize((string) ($other['name'] ?? '')) !== $this->normalize((string) ($row['name'] ?? '')))
-                            ->filter(fn (array $other): bool => (int) ($other['top_three_cells'] ?? 0) > (int) ($row['top_three_cells'] ?? 0))
-                            ->filter(fn (array $other): bool => $this->nearbyListing($row, $other, 350))
-                            ->sortByDesc(fn (array $other): int => (int) ($other['top_three_cells'] ?? 0))
-                            ->first();
-
-                        if ($owner !== null && $this->normalize((string) ($owner['category'] ?? '')) === $this->normalize((string) ($row['category'] ?? ''))) {
-                            $row['relationship'] = 'internal';
-                            $row['belongs_to_name'] = (string) ($owner['name'] ?? '');
-                        }
-                    }
-                }
-
-                return $row;
-            })
-            ->map(function (array $row) use ($targetCategory, $targetServices, $business, $campusAnchor): array {
-                if (in_array($row['relationship'] ?? null, ['branch', 'internal'], true)) {
-                    return $row;
-                }
-
-                $row['relationship'] = $this->relationship(
-                    $targetCategory,
-                    $this->normalize((string) $row['category']),
-                    $targetServices,
-                    $this->offeringNames((array) data_get($row, 'profile.services', [])),
-                    $row,
-                    $business,
-                    $campusAnchor,
-                );
-
-                return $row;
-            })
-            ->sortByDesc(fn (array $row): int => ($row['top_three_cells'] ?? 0) * 1000 + ($row['top_ten_cells'] ?? 0) * 10)
-            ->values();
-
-        return [
-            'direct' => $rows->where('relationship', 'direct')->values()->all(),
-            'service_specific' => $rows->where('relationship', 'service_specific')->values()->all(),
-            'search_result' => $rows->where('relationship', 'search_result')->values()->all(),
-            'branches' => $rows->where('relationship', 'branch')->values()->all(),
-            'internal' => $rows->where('relationship', 'internal')->values()->all(),
-            'co_located' => $rows->where('relationship', 'co_located')->values()->all(),
-        ];
-    }
-
-    /**
-     * Per-keyword competitive comparison on the exact sampled grid used for
-     * the target and every competitor. Nothing here changes a measured value.
-     *
      * @param  array<string, mixed>  $searchVisibility
      * @param  array<string, mixed>  $searchDemand
      * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}  $discovered
@@ -683,6 +1150,7 @@ class CompetitorIntelligenceService
                 $valid = max(0, (int) ($ranking['valid_points'] ?? 0));
                 $points = collect((array) ($scan['points'] ?? []));
                 $providerFailures = $points->where('status', 'provider_failure')->count();
+                $notFound = (int) ($ranking['not_found'] ?? 0);
                 $leading = collect((array) ($scan['competitors'] ?? []))
                     ->filter(fn (array $competitor): bool => filled($competitor['name'] ?? null)
                         && $relevant->contains(fn (array $row): bool => CompetitorIdentity::key($row) === CompetitorIdentity::key($competitor)))
@@ -694,6 +1162,7 @@ class CompetitorIntelligenceService
                         return [
                             'name' => (string) ($competitor['name'] ?? ''),
                             'relationship' => $match['relationship'] ?? 'search_result',
+                            'relevance' => $match['relevance'] ?? null,
                             'top_three_cells' => (int) ($competitor['top_three_cells'] ?? 0),
                             'top_three_share' => $valid > 0 ? round(100 * (int) ($competitor['top_three_cells'] ?? 0) / $valid, 1) : null,
                         ];
@@ -708,6 +1177,7 @@ class CompetitorIntelligenceService
                     'branded' => $ownBrand->contains($lower) || $competitorBrand->contains($lower),
                     'valid_points' => $valid,
                     'provider_failures' => $providerFailures,
+                    'not_found' => $notFound,
                     'target' => [
                         'found_share' => $ranking['found_share'] ?? null,
                         'top_three_share' => $ranking['top_three_share'] ?? null,
@@ -809,6 +1279,9 @@ class CompetitorIntelligenceService
                 return [
                     'name' => (string) ($row['name'] ?? ''),
                     'relationship' => (string) ($row['relationship'] ?? ''),
+                    'relevance' => (string) ($row['relevance'] ?? 'uncertain'),
+                    'relevance_confidence' => $row['relevance_confidence'] ?? null,
+                    'relevance_reason' => (string) ($row['relevance_reason'] ?? ''),
                     'profile' => $profile,
                     'differences' => $differences,
                 ];
@@ -848,230 +1321,41 @@ class CompetitorIntelligenceService
     }
 
     /**
-     * @param  array<string, mixed>  $business
-     * @param  array<string, mixed>  $searchVisibility
-     * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}  $discovered
-     * @param  array<int, array<string, mixed>>  $gaps
-     * @param  array<int, array<string, mixed>>  $keywordComparisons
-     * @param  array<int, array<string, mixed>>  $profileComparisons
-     * @return array<string, mixed>
+     * @param  array<string, mixed>  $offeringRanking
+     * @return array<int, array<string, mixed>>
      */
-    private function interpret(
-        array $business,
-        array $searchVisibility,
-        array $discovered,
-        array $gaps,
-        array $keywordComparisons,
-        array $profileComparisons,
-        array $serviceInventory,
-    ): array {
-        $feature = AiBrainFeature::query()->where('key', self::FEATURE)->first();
-        $prompt = $feature?->prompts()
-            ->where('key', self::PROMPT)
-            ->where('status', 'active')
-            ->where('is_active', true)
-            ->latest('version')
-            ->first();
-
-        if ($feature === null || $prompt === null || ! config('services.ai_brain.enabled', true)) {
-            return $this->fallback($business, $discovered, $gaps, $searchVisibility);
-        }
-
-        $parts = $this->prompts->composeParts($prompt, [
-            'business_name' => (string) ($business['business_name'] ?? ''),
-            'business_category' => (string) ($business['category'] ?? ''),
-            'direct_competitors' => json_encode($this->publicRows($discovered['direct']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'service_specific_competitors' => json_encode($this->publicRows($discovered['service_specific']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'search_result_competitors' => json_encode($this->publicRows($discovered['search_result']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'branches' => json_encode($this->publicRows($discovered['branches']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'internal_competitors' => json_encode($this->publicRows($discovered['internal']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'co_located_competitors' => json_encode($this->publicRows($discovered['co_located']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'service_gaps' => json_encode($gaps, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'gap_opportunities' => json_encode($this->gapOpportunities($gaps), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'unmeasured_offerings' => json_encode($this->unmeasuredOfferings($business, $searchVisibility, $serviceInventory), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'keyword_comparisons' => json_encode($keywordComparisons, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'profile_comparisons' => json_encode($profileComparisons, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'measurement_basis' => json_encode($this->measurementBasis($searchVisibility), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-        ]);
-        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
-        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
-        $maxOutputTokens = (int) config('services.ai_brain.generation_max_output_tokens', 1800);
-
-        try {
-            $reservation = $this->aiBudgets->reserveOperation(
-                $feature,
-                self::PROMPT,
-                $provider,
-                is_string($model) ? $model : null,
-                $maxOutputTokens,
-                projectedInputTokens: 8000,
-                operationCap: (float) config('services.prospect_intelligence.competitor_ai_cost_limit_usd', 0.08),
-            );
-            $result = $this->router->run(
-                $provider,
-                is_string($model) ? $model : null,
-                ['instructions' => $parts['system'], 'prompt' => $parts['user']],
-                [
-                    'schema' => ProspectIntelligenceSchemas::competitorInterpretation(),
-                    'schema_name' => self::PROMPT,
-                    'max_output_tokens' => $maxOutputTokens,
-                    'thinking' => 'disabled',
-                    'timeout' => 90,
-                ],
-            );
-            $this->aiBudgets->settleSuccess($reservation, $result);
-
-            return [
-                'mode' => 'adaptive',
-                'prompt_id' => $prompt->getKey(),
-                'prompt_version' => $prompt->version,
-                'provider' => $result->provider,
-                'model' => $result->model,
-                ...(array) ($result->structured ?? []),
-            ];
-        } catch (Throwable $exception) {
-            if (isset($reservation)) {
-                $this->aiBudgets->settleFailure($reservation, $exception, recordResearch: false);
-            }
-
-            return [
-                ...$this->fallback($business, $discovered, $gaps, $searchVisibility),
-                'mode' => 'fallback',
-                'reason' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
-            ];
-        }
+    private function unmeasuredOfferings(array $offeringRanking): array
+    {
+        return collect((array) ($offeringRanking['offerings'] ?? []))
+            ->filter(fn (array $offering): bool => ($offering['measurement'] ?? null) !== 'measured')
+            ->map(fn (array $offering): array => [
+                'offering' => (string) ($offering['offering'] ?? ''),
+                'offering_id' => (string) ($offering['offering_id'] ?? ''),
+                'measurement' => (string) ($offering['measurement'] ?? 'not_measured'),
+            ])
+            ->values()
+            ->all();
     }
 
     /**
-     * @param  array<string, mixed>  $business
-     * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}  $discovered
-     * @param  array<int, array<string, mixed>>  $gaps
      * @param  array<string, mixed>  $searchVisibility
      * @return array<string, mixed>
      */
-    private function fallback(array $business, array $discovered, array $gaps, array $searchVisibility): array
+    private function measurementBasis(array $searchVisibility): array
     {
-        $directCount = count($discovered['direct']);
-        $serviceCount = count($discovered['service_specific']);
-        $summary = $directCount > 0
-            ? 'I found '.$directCount.' same-category business'.($directCount === 1 ? '' : 'es').' in the sampled Maps searches for '.($business['business_name'] ?? 'this business').'.'
-            : 'I did not find a same-category business in the sampled Maps searches.';
-
-        if ($serviceCount > 0) {
-            $summary .= ' I also separated '.$serviceCount.' related-category business'.($serviceCount === 1 ? '' : 'es').' that may compete for specific services without sharing the same primary category.';
-        }
-
-        if (count($discovered['internal'] ?? []) > 0) {
-            $summary .= ' I recognised '.count($discovered['internal']).' listing'.(count($discovered['internal']) === 1 ? '' : 's').' belonging to this business rather than treating them as competitors.';
-        }
-
-        if ($gaps === []) {
-            $summary .= ' The measured searches do not yet show a clear per-offering visibility gap against these competitors.';
-        } else {
-            $summary .= ' '.count($gaps).' sampled per-offering comparison'.(count($gaps) === 1 ? '' : 's').' show'.(count($gaps) === 1 ? 's' : '').' another business appearing in the top three more often.';
-        }
+        $scans = (array) ($searchVisibility['geographic'] ?? []);
+        $points = collect($scans)->flatMap(fn (array $scan): array => (array) ($scan['points'] ?? []));
 
         return [
-            'summary' => $summary,
-            'strengths' => [],
-            'investigations' => collect($gaps)->map(fn (array $gap): array => [
-                'offering' => $gap['offering'],
-                'keyword' => $gap['keyword'],
-                'question' => 'Why does '.$gap['competitor'].' appear in the top three more often than this business for "'.$gap['keyword'].'"?',
-            ])->take(5)->values()->all(),
-            'mode' => 'deterministic',
+            'scans' => count($scans),
+            'keywords' => array_values(array_unique(array_map(fn (array $scan): string => (string) ($scan['keyword'] ?? ''), $scans))),
+            'valid_cells' => $points->where('status', '!=', 'provider_failure')->count(),
+            'failed_cells' => $points->where('status', 'provider_failure')->count(),
+            'surface' => 'Google Maps sampled coordinate observations',
         ];
     }
 
     /**
-     * @param  array<int, array<string, mixed>>  $rows
-     * @return array<int, array<string, mixed>>
-     */
-    private function publicRows(array $rows): array
-    {
-        return array_map(fn (array $row): array => Arr::except($row, ['keywords', 'cid']), $rows);
-    }
-
-    /**
-     * The single authoritative competitor list used by report presentation
-     * and benchmarks. Legacy `competitor_comparison` rows are only used for
-     * fields that were never observed in the new intelligence, such as an old
-     * distance measurement; identities and relationships come from this list.
-     *
-     * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}  $discovered
-     * @return array<int, array<string, mixed>>
-     */
-    private function authoritativeRows(array $discovered): array
-    {
-        $priority = [
-            'direct' => 1,
-            'service_specific' => 2,
-            'search_result' => 3,
-            'co_located' => 4,
-            'branch' => 5,
-            'internal' => 6,
-        ];
-
-        return collect($discovered)
-            ->flatMap(fn (array $rows, string $relationship): array => array_map(
-                fn (array $row): array => [...$this->publicRows([$row])[0], 'relationship' => $relationship],
-                $rows,
-            ))
-            ->sortBy(fn (array $row): int => $priority[$row['relationship'] ?? 'search_result'] ?? 99)
-            ->values()
-            ->all();
-    }
-
-    /**
-     * Confirmed offerings that were not measured on any scanned keyword.
-     *
-     * @param  array<string, mixed>  $business
-     * @param  array<string, mixed>  $searchVisibility
-     * @param  array<string, mixed>  $serviceInventory
-     * @return array<int, array<string, mixed>>
-     */
-    private function unmeasuredOfferings(array $business, array $searchVisibility, array $serviceInventory = []): array
-    {
-        $inventory = $serviceInventory !== [] ? $serviceInventory : (array) data_get($business, 'service_inventory', []);
-        $confirmed = collect((array) ($inventory['confirmed_offerings'] ?? []))
-            ->filter(fn (array $offering): bool => filled($offering['name'] ?? null) || filled($offering['id'] ?? null))
-            ->map(fn (array $offering): array => [
-                'offering' => (string) ($offering['name'] ?? $offering['id'] ?? ''),
-                'offering_id' => (string) ($offering['id'] ?? $this->normalize((string) ($offering['name'] ?? ''))),
-            ])
-            ->values();
-
-        if ($confirmed->isEmpty()) {
-            return [];
-        }
-
-        $keywords = collect((array) ($searchVisibility['geographic'] ?? []))
-            ->pluck('keyword')
-            ->map(fn (mixed $keyword): string => $this->normalize((string) $keyword))
-            ->filter()
-            ->unique()
-            ->values();
-        $measuredOfferingIds = collect();
-
-        foreach ($inventory['service_keyword_intelligence']['by_keyword'] ?? [] as $link) {
-            if (is_array($link) && $keywords->contains($this->normalize((string) ($link['keyword'] ?? '')))) {
-                $measuredOfferingIds[] = (string) ($link['service_key'] ?? '');
-            }
-        }
-
-        $measured = $measuredOfferingIds->unique()->values();
-
-        return $confirmed
-            ->reject(fn (array $offering): bool => $measured->contains($offering['offering_id']))
-            ->values()
-            ->all();
-    }
-
-    /**
-     * A factual, deterministic summary. AI-generated wording can overstate
-     * small sampled differences, so the customer-facing headline is composed
-     * only from code-owned counts and shares.
-     *
      * @param  array<string, mixed>  $business
      * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}  $discovered
      * @param  array<int, array<string, mixed>>  $gaps
@@ -1088,6 +1372,7 @@ class CompetitorIntelligenceService
         $businessName = (string) ($business['business_name'] ?? 'this business');
         $directCount = count($discovered['direct']);
         $serviceCount = count($discovered['service_specific']);
+        $searchOnlyCount = count($discovered['search_result']);
         $internalCount = count($discovered['internal'] ?? []);
         $branchCount = count($discovered['branches'] ?? []);
         $validPoints = collect($keywordComparisons)->sum(fn (array $row): int => (int) ($row['valid_points'] ?? 0));
@@ -1097,20 +1382,24 @@ class CompetitorIntelligenceService
             $parts = [];
 
             if ($directCount > 0) {
-                $parts[] = $directCount.' same-category business'.($directCount === 1 ? '' : 'es');
+                $parts[] = $directCount.' direct competitor'.($directCount === 1 ? '' : 's');
             }
 
             if ($serviceCount > 0) {
-                $parts[] = $serviceCount.' related-category business'.($serviceCount === 1 ? '' : 'es');
+                $parts[] = $serviceCount.' offering-specific competitor'.($serviceCount === 1 ? '' : 's');
             }
 
-            $sentences[] = 'In the sampled Google Maps searches I separated '.implode(' and ', $parts).'.';
+            $sentences[] = 'In the sampled Google Maps searches I identified '.implode(' and ', $parts).' for '.$businessName.'.';
         } else {
-            $sentences[] = 'The sampled Google Maps searches did not surface a clear same-category or related-category competitor.';
+            $sentences[] = 'The sampled Google Maps searches did not surface a competitor that I could confidently confirm as commercially relevant to '.$businessName.'.';
+        }
+
+        if ($searchOnlyCount > 0) {
+            $sentences[] = $searchOnlyCount.' other listing'.($searchOnlyCount === 1 ? '' : 's').' appeared in the searches but '.($searchOnlyCount === 1 ? 'has' : 'have').' not been confirmed as competitors.';
         }
 
         if ($internalCount > 0) {
-            $sentences[] = $internalCount.' listing'.($internalCount === 1 ? '' : 's').' belonging to this business or a listed competitor '.($internalCount === 1 ? 'was' : 'were').' kept out of the competitor counts.';
+            $sentences[] = $internalCount.' listing'.($internalCount === 1 ? '' : 's').' belonging to '.$businessName.' or to a listed competitor '.($internalCount === 1 ? 'was' : 'were').' kept out of the competitor counts.';
         }
 
         if ($branchCount > 0) {
@@ -1120,37 +1409,6 @@ class CompetitorIntelligenceService
         if ($gaps !== []) {
             $strongest = collect($gaps)->sortByDesc(fn (array $gap): float => (float) $gap['competitor_top_three_share'] - (float) $gap['target_top_three_share'])->first();
             $sentences[] = 'The largest measured top-three gap was for "'.$strongest['offering'].'" on "'.$strongest['keyword'].'": '.$strongest['competitor'].' appeared in the top three in '.$strongest['competitor_top_three_share'].'% of sampled points versus '.$strongest['target_top_three_share'].'% for '.$businessName.'.';
-        } else {
-            $clearestKeywordLead = collect($keywordComparisons)
-                ->map(function (array $comparison): ?array {
-                    $targetShare = is_numeric($comparison['target']['top_three_share'] ?? null)
-                        ? (float) $comparison['target']['top_three_share']
-                        : null;
-                    $leader = collect($comparison['leading_competitors'] ?? [])
-                        ->filter(fn (array $row): bool => is_numeric($row['top_three_share'] ?? null))
-                        ->sortByDesc(fn (array $row): float => (float) $row['top_three_share'])
-                        ->first();
-
-                    if ($targetShare === null || $leader === null || (float) $leader['top_three_share'] <= $targetShare) {
-                        return null;
-                    }
-
-                    return [
-                        'keyword' => (string) ($comparison['keyword'] ?? ''),
-                        'competitor' => (string) ($leader['name'] ?? ''),
-                        'competitor_share' => (float) $leader['top_three_share'],
-                        'target_share' => $targetShare,
-                    ];
-                })
-                ->filter()
-                ->sortByDesc(fn (array $row): float => $row['competitor_share'] - $row['target_share'])
-                ->first();
-
-            if ($clearestKeywordLead !== null) {
-                $sentences[] = 'The clearest sampled search where another business led the top three was "'.$clearestKeywordLead['keyword'].'" ('.$clearestKeywordLead['competitor'].' in '.$clearestKeywordLead['competitor_share'].'% of points versus '.$clearestKeywordLead['target_share'].'% for '.$businessName.'), but that search was not linked to a confirmed offering.';
-            } else {
-                $sentences[] = 'The sampled comparisons did not show a competitor ahead of '.$businessName.' in the top three on any measured search.';
-            }
         }
 
         if ($validPoints > 0) {
@@ -1158,317 +1416,6 @@ class CompetitorIntelligenceService
         }
 
         return implode(' ', $sentences);
-    }
-
-    /**
-     * @param  array<string, mixed>  $business
-     * @param  array<string, mixed>  $item
-     */
-    private function sameBusiness(array $business, array $item): bool
-    {
-        if (filled($business['cid'] ?? null) && filled($item['cid'] ?? null)) {
-            return hash_equals((string) $business['cid'], (string) $item['cid']);
-        }
-        if (filled($business['place_id'] ?? null) && filled($item['place_id'] ?? null)) {
-            return hash_equals((string) $business['place_id'], (string) $item['place_id']);
-        }
-
-        return $this->normalize((string) ($business['business_name'] ?? '')) === $this->normalize((string) ($item['name'] ?? ''))
-            && $this->normalize((string) ($business['address'] ?? '')) === $this->normalize((string) ($item['address'] ?? ''));
-    }
-
-    private function relationship(
-        string $targetCategory,
-        string $candidateCategory,
-        array $targetServices = [],
-        array $candidateServices = [],
-        array $row = [],
-        array $business = [],
-        bool $campusAnchor = false,
-    ): string {
-        if (($row['relationship'] ?? null) === 'branch') {
-            return 'branch';
-        }
-
-        if ($this->internalDepartment($business, $row, $campusAnchor)) {
-            return 'internal';
-        }
-
-        if ($this->coLocated($business, $row)) {
-            return 'co_located';
-        }
-
-        $categoryOverlap = $this->categoryOverlap($targetCategory, $candidateCategory);
-
-        if ($targetCategory !== '' && $targetCategory === $candidateCategory) {
-            return 'direct';
-        }
-
-        $serviceOverlap = $this->offeringOverlap($targetServices, $candidateServices);
-
-        if ($serviceOverlap > 0 && $categoryOverlap >= 0.34) {
-            return 'direct';
-        }
-
-        if ($serviceOverlap > 0 || $categoryOverlap >= 0.34) {
-            return 'service_specific';
-        }
-
-        return 'search_result';
-    }
-
-    /**
-     * An internal department or attraction belongs to the audited business
-     * even when it has its own public listing. This uses public website
-     * evidence first, then the business name as a secondary signal. A
-     * same-name listing with a different stable identifier is a branch, not
-     * an internal department.
-     */
-    private function internalDepartment(array $business, array $row, bool $campusAnchor = false): bool
-    {
-        $businessName = $this->normalize((string) ($business['business_name'] ?? ''));
-        $rowName = $this->normalize((string) ($row['name'] ?? ''));
-
-        if ($businessName === '' || $rowName === '') {
-            return false;
-        }
-
-        $businessDomain = $this->websiteDomain((string) ($business['website'] ?? ''));
-        $rowWebsite = (string) ($row['website'] ?? '');
-        $rowDomain = CompetitorIdentity::websiteDomain($rowWebsite) ?? $this->websiteDomain((string) ($row['domain'] ?? ''));
-
-        if ($businessDomain !== null && $rowDomain !== null && $businessDomain === $rowDomain) {
-            return true;
-        }
-
-        // "Fitness at Lincoln Park Zoo" is an internal listing of "Lincoln
-        // Park Zoo"; an exact same-name row is handled as a branch earlier.
-        if ($businessName !== $rowName && mb_strlen($businessName) >= 8 && str_contains($rowName, $businessName)) {
-            return true;
-        }
-
-        return $campusAnchor && $this->sameCategoryOnCampus($business, $row);
-    }
-
-    /**
-     * A large venue such as a zoo, hospital, museum or hotel campus can have
-     * several same-category public listings. When the venue already has
-     * internal listings sharing its website, a same-category listing only a
-     * short walk from the venue centre is treated as internal rather than as
-     * a separate competitor.
-     */
-    private function sameCategoryOnCampus(array $business, array $row): bool
-    {
-        $businessCategory = $this->normalize((string) ($business['category'] ?? ''));
-        $rowCategory = $this->normalize((string) ($row['category'] ?? ''));
-
-        if ($businessCategory === '' || $businessCategory !== $rowCategory) {
-            return false;
-        }
-
-        $businessLatitude = data_get($business, 'location.latitude', $business['latitude'] ?? null);
-        $businessLongitude = data_get($business, 'location.longitude', $business['longitude'] ?? null);
-        $rowLatitude = $row['latitude'] ?? null;
-        $rowLongitude = $row['longitude'] ?? null;
-
-        if (! is_numeric($businessLatitude) || ! is_numeric($businessLongitude) || ! is_numeric($rowLatitude) || ! is_numeric($rowLongitude)) {
-            return false;
-        }
-
-        return $this->distanceMeters(
-            (float) $businessLatitude,
-            (float) $businessLongitude,
-            (float) $rowLatitude,
-            (float) $rowLongitude,
-        ) <= (int) config('services.prospect_intelligence.competitor_internal_proximity_meters', 350);
-    }
-
-    /**
-     * @param  array<string, array<string, mixed>>  $rows
-     */
-    private function campusAnchor(array $business, array $rows): bool
-    {
-        $businessName = $this->normalize((string) ($business['business_name'] ?? ''));
-        $businessDomain = $this->websiteDomain((string) ($business['website'] ?? ''));
-
-        if ($businessDomain === null && $businessName === '') {
-            return false;
-        }
-
-        foreach ($rows as $row) {
-            $rowDomain = CompetitorIdentity::websiteDomain((string) ($row['website'] ?? ''))
-                ?? $this->websiteDomain((string) ($row['domain'] ?? ''));
-
-            if ($businessDomain !== null && $rowDomain !== null && $businessDomain === $rowDomain) {
-                return true;
-            }
-
-            $rowName = $this->normalize((string) ($row['name'] ?? ''));
-
-            if ($businessName !== '' && $businessName !== $rowName && mb_strlen($businessName) >= 8 && str_contains($rowName, $businessName)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function distanceMeters(float $fromLatitude, float $fromLongitude, float $toLatitude, float $toLongitude): int
-    {
-        $fromLatitude = deg2rad($fromLatitude);
-        $fromLongitude = deg2rad($fromLongitude);
-        $toLatitude = deg2rad($toLatitude);
-        $toLongitude = deg2rad($toLongitude);
-        $half = sin(($toLatitude - $fromLatitude) / 2) ** 2
-            + cos($fromLatitude) * cos($toLatitude) * sin(($toLongitude - $fromLongitude) / 2) ** 2;
-
-        return (int) round(12742000 * asin(sqrt($half)));
-    }
-
-    /**
-     * @param  array<string, mixed>  $a
-     * @param  array<string, mixed>  $b
-     */
-    private function nearbyListing(array $a, array $b, int $maxMeters): bool
-    {
-        foreach (['latitude', 'longitude'] as $field) {
-            if (! is_numeric($a[$field] ?? null) || ! is_numeric($b[$field] ?? null)) {
-                return false;
-            }
-        }
-
-        return $this->distanceMeters(
-            (float) $a['latitude'],
-            (float) $a['longitude'],
-            (float) $b['latitude'],
-            (float) $b['longitude'],
-        ) <= $maxMeters;
-    }
-
-    /**
-     * Same address with no website evidence is a co-located business, not an
-     * automatic competitor. The owner of each listing remains unknown.
-     */
-    private function coLocated(array $business, array $row): bool
-    {
-        $businessAddress = $this->normalize((string) ($business['address'] ?? ''));
-        $rowAddress = $this->normalize((string) ($row['address'] ?? ''));
-
-        return $businessAddress !== '' && $businessAddress === $rowAddress;
-    }
-
-    private function websiteDomain(string $website): ?string
-    {
-        return CompetitorIdentity::websiteDomain($website);
-    }
-
-    /**
-     * Token overlap between two category labels, normalised to a 0..1 score.
-     */
-    private function categoryOverlap(string $target, string $candidate): float
-    {
-        $target = $this->categoryTokens($target);
-        $candidate = $this->categoryTokens($candidate);
-
-        if ($target === [] || $candidate === []) {
-            return 0.0;
-        }
-
-        $shared = count(array_intersect($target, $candidate));
-
-        return round($shared / max(1, min(count($target), count($candidate))), 3);
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private function categoryTokens(string $category): array
-    {
-        $stop = ['and', 'the', 'of', 'for', 'a', 'an'];
-
-        return collect(preg_split('/[\s&\/-]+/u', $this->normalize($category)) ?: [])
-            ->map(fn (string $token): string => Str::singular($token))
-            ->reject(fn (string $token): bool => mb_strlen($token) < 3 || in_array($token, $stop, true))
-            ->unique()
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private function offeringNames(array $offerings): array
-    {
-        return collect($offerings)
-            ->map(fn (mixed $offering): string => is_array($offering)
-                ? (string) ($offering['name'] ?? $offering['title'] ?? '')
-                : (string) $offering)
-            ->map(fn (string $offering): string => $this->normalize($offering))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
-    }
-
-    private function offeringOverlap(array $target, array $candidate): int
-    {
-        if ($target === [] || $candidate === []) {
-            return 0;
-        }
-
-        return count(array_intersect($target, $candidate));
-    }
-
-    private function sameBrand(array $business, array $item): bool
-    {
-        $name = $this->normalize((string) ($business['business_name'] ?? ''));
-        $candidate = $this->normalize((string) ($item['name'] ?? ''));
-
-        if ($name === '' || $name !== $candidate) {
-            return false;
-        }
-
-        $samePlace = filled($business['place_id'] ?? null) && filled($item['place_id'] ?? null)
-            && hash_equals((string) $business['place_id'], (string) $item['place_id']);
-        $sameCid = filled($business['cid'] ?? null) && filled($item['cid'] ?? null)
-            && hash_equals((string) $business['cid'], (string) $item['cid']);
-
-        return ! $samePlace && ! $sameCid;
-    }
-
-    /**
-     * @param  array<string, mixed>  $searchVisibility
-     * @return array<string, mixed>
-     */
-    private function measurementBasis(array $searchVisibility): array
-    {
-        $scans = (array) ($searchVisibility['geographic'] ?? []);
-
-        return [
-            'scans' => count($scans),
-            'keywords' => array_values(array_unique(array_map(fn (array $scan): string => (string) ($scan['keyword'] ?? ''), $scans))),
-            'valid_cells' => collect($scans)->sum(fn (array $scan): int => collect((array) ($scan['points'] ?? []))->filter(fn (array $point): bool => ($point['status'] ?? null) !== 'provider_failure')->count()),
-            'surface' => 'Google Maps sampled coordinate observations',
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $business
-     * @param  array<string, mixed>  $comparison
-     * @param  array<string, mixed>  $searchVisibility
-     * @param  array<string, mixed>  $searchDemand
-     */
-    private function probe(array $business, array $comparison, array $searchVisibility, array $searchDemand): ProspectReport
-    {
-        return new ProspectReport([
-            'business_name' => $business['business_name'] ?? '',
-            'category' => $business['category'] ?? null,
-            'business_snapshot' => $business,
-            'competitor_comparison' => $comparison,
-            'search_visibility' => $searchVisibility,
-            'search_demand' => $searchDemand,
-            'service_inventory' => $business['service_inventory'] ?? null,
-        ]);
     }
 
     private function gapReading(string $keyword, float $targetShare, float $competitorShare, string $competitor): string
@@ -1511,11 +1458,82 @@ class CompetitorIntelligenceService
         return mb_strtolower(trim((string) preg_replace('/[^\pL\pN]+/u', ' ', Str::ascii($value)) ?? ''));
     }
 
+    private function offeringNames(array $offerings): array
+    {
+        return collect($offerings)
+            ->map(fn (mixed $offering): string => is_array($offering)
+                ? (string) ($offering['name'] ?? $offering['title'] ?? '')
+                : (string) $offering)
+            ->map(fn (string $offering): string => $this->normalize($offering))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private function offeringOverlap(array $target, array $candidate): int
+    {
+        if ($target === [] || $candidate === []) {
+            return 0;
+        }
+
+        return count(array_intersect($target, $candidate));
+    }
+
     /**
-     * Fill empty identity and profile fields on an already-keyed competitor
-     * row from a later observation. Counts are accumulated separately so they
-     * are never overwritten by this method.
-     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function publicRows(array $rows): array
+    {
+        return array_map(fn (array $row): array => Arr::except($row, ['keywords', 'cid']), $rows);
+    }
+
+    /**
+     * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}  $discovered
+     * @return array<int, array<string, mixed>>
+     */
+    private function authoritativeRows(array $discovered): array
+    {
+        $priority = [
+            'direct' => 1,
+            'service_specific' => 2,
+            'search_result' => 3,
+            'co_located' => 4,
+            'branch' => 5,
+            'internal' => 6,
+        ];
+
+        return collect($discovered)
+            ->flatMap(fn (array $rows, string $relationship): array => array_map(
+                fn (array $row): array => [...$this->publicRows([$row])[0], 'relationship' => $relationship],
+                $rows,
+            ))
+            ->sortBy(fn (array $row): int => $priority[$row['relationship'] ?? 'search_result'] ?? 99)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     * @param  array<string, mixed>  $comparison
+     * @param  array<string, mixed>  $searchVisibility
+     * @param  array<string, mixed>  $searchDemand
+     */
+    private function probe(array $business, array $comparison, array $searchVisibility, array $searchDemand): ProspectReport
+    {
+        return new ProspectReport([
+            'business_name' => $business['business_name'] ?? '',
+            'category' => $business['category'] ?? null,
+            'business_snapshot' => $business,
+            'competitor_comparison' => $comparison,
+            'search_visibility' => $searchVisibility,
+            'search_demand' => $searchDemand,
+            'service_inventory' => $business['service_inventory'] ?? null,
+        ]);
+    }
+
+    /**
      * @param  array<string, mixed>  $base
      * @param  array<string, mixed>  $competitor
      * @return array<string, mixed>

@@ -723,3 +723,25 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   businesses, and a museum). Structural evaluation is 100/100; the independent
   DeepSeek judge averaged 57.5/100 across rendered sections, so Package 03C.2
   remains awaiting independent acceptance rather than self-accepting.
+
+## Package 03C.3 — Competitor Intelligence Architectural Correction (2026-12-18)
+
+- Implementation record:
+  `PACKAGE-03C.3-COMPETITOR-ARCHITECTURE-CORRECTION.md`.
+- Separated listing ownership from commercial relevance and moved commercial
+  relevance to the Admin AI Brain (`competitor_interpretation` v5) with
+  per-candidate confidence, evidence and abstention. Deterministic code keeps
+  identity, counts, shares and arithmetic.
+- Hardened `CompetitorIdentity` against merging conflicting stable place IDs or
+  CIDs and preserved unresolved identity.
+- Removed legacy `competitor_comparison` fallback from analytical paths,
+  unified measured/unmeasured offering status, corrected the comparison table
+  and profile-field scope note, and made standalone HTML evidence fully
+  self-contained.
+- Fixed historical 03C.1 report rendering and improved geo-tracking query
+  selection. Targeted tests pass; full suite 937 passed with only the known
+  `MetricServiceTest` ARPU baseline failure.
+- Seventeen existing reports re-analysed and independently evaluated:
+  deterministic 100/100, reference classifications 100/100, independent AI
+  quality average 81.0/100 (range 74.4-83.8). The 90/100 intelligence gate is
+  not yet met and Package 03C.3 is not self-accepted.

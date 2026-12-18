@@ -35,7 +35,7 @@ class PromptRegistryService
     {
         foreach ((array) $prompt->variables as $name) {
             if (! is_string($name) || ! array_key_exists($name, $variables)) {
-                throw new AiBrainException('invalid_prompt_variables', 'A required prompt variable is missing or invalid.');
+                throw new AiBrainException('invalid_prompt_variables', 'A required prompt variable is missing or invalid: '.(string) $name);
             }
         }
 

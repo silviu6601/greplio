@@ -467,14 +467,15 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         <div class="section" data-section="comparison">
             <h2>{{ $t("How you compare with other businesses") }}</h2>
             <table>
-                <thead><tr><th>{{ $t("Business") }}</th><th>{{ $t("Rating") }}</th><th>{{ $t("Reviews") }}</th><th>{{ $t("Best sampled position") }}</th></tr></thead>
+                <thead><tr><th>{{ $t("Business") }}</th><th>{{ $t("Rating") }}</th><th>{{ $t("Reviews") }}</th><th>{{ $t("Top-3 observations") }}</th><th>{{ $t("Top-10 observations") }}</th></tr></thead>
                 <tbody>
                     @foreach ($competitorRows as $row)
                         <tr>
                             <th style="font-weight: {{ $row['is_subject'] ? 700 : 400 }};">{{ $row['name'] }}@if ($row['relevance'])<br><span class="muted">{{ implode(' · ', array_filter([$row['category'] ?? '', $row['relevance'], $row['distance'] ?? null])) }}</span>@endif</th>
                             <td>{{ $row['rating'] ?? '—' }}</td>
                             <td>{{ $row['review_count'] ?? '—' }}</td>
-                            <td>{{ $row['is_subject'] ? 'Your listing' : ($row['sampled_best_position'] ?? '—') }}</td>
+                            <td>{{ (int) ($row['top_three_cells'] ?? 0) }}</td>
+                            <td>{{ (int) ($row['top_ten_cells'] ?? 0) }}</td>
                         </tr>
                     @endforeach
                 </tbody>

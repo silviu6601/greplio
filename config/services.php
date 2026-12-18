@@ -223,6 +223,8 @@ return [
         'search_limit' => (int) env('PROSPECT_SEARCH_LIMIT', 8),
         'competitor_limit' => (int) env('PROSPECT_COMPETITOR_LIMIT', 3),
         'competitor_enrichment_limit' => (int) env('PROSPECT_COMPETITOR_ENRICHMENT_LIMIT', 8),
+        'competitor_relevance_limit' => (int) env('PROSPECT_COMPETITOR_RELEVANCE_LIMIT', 12),
+        'competitor_ai_max_output_tokens' => (int) env('PROSPECT_COMPETITOR_AI_MAX_OUTPUT_TOKENS', 3600),
         'competitor_internal_proximity_meters' => (int) env('PROSPECT_COMPETITOR_INTERNAL_PROXIMITY_METERS', 350),
         'estimated_competitor_detail_cost_usd' => (float) env('PROSPECT_COMPETITOR_DETAIL_COST_USD', 0.0054),
         'competitor_ai_cost_limit_usd' => (float) env('PROSPECT_COMPETITOR_AI_COST_LIMIT_USD', 0.08),

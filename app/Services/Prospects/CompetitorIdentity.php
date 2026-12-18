@@ -8,10 +8,10 @@ use Illuminate\Support\Str;
  * Stable public-listing identity for competitor intelligence.
  *
  * A listing can be observed with a Google place ID on one sampled point and a
- * CID on another. The strongest available identifier wins, and rows that share
- * an identifier are merged transitively. Name-and-address matching is used
- * only when neither stable identifier is present, and a name-only observation
- * is merged only when it cannot be confused with several same-name branches.
+ * CID on another. Stable identifiers are strong identity evidence. Name,
+ * address, domain and proximity are supporting signals and must never
+ * silently collapse two listings that already carry different stable
+ * identifiers.
  */
 class CompetitorIdentity
 {
@@ -28,19 +28,32 @@ class CompetitorIdentity
             return 'c:'.$row['cid'];
         }
 
-        return 'n:'.self::normalize((string) ($row['name'] ?? '')).'|'.self::normalize((string) ($row['address'] ?? ''));
+        $name = self::normalize((string) ($row['name'] ?? ''));
+        $address = self::normalize((string) ($row['address'] ?? ''));
+
+        if ($name === '' && $address === '') {
+            return 'u:'.hash('sha256', (string) json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        }
+
+        return 'n:'.$name.'|'.$address;
     }
 
     /**
      * Merge rows that describe the same public listing.
+     *
+     * Strong evidence (place ID, CID) is merged transitively first. Weaker
+     * evidence (name plus address, domain plus address, or a unique name) may
+     * merge only when it does not join two groups that already contain
+     * conflicting stable identifiers. Conflicts are preserved as separate,
+     * unresolved rows.
      *
      * @param  array<string, array<string, mixed>>  $rows
      * @return array<string, array<string, mixed>>
      */
     public static function deduplicate(array $rows): array
     {
-        $parents = array_keys($rows);
-        $parents = array_combine($parents, $parents);
+        $keys = array_keys($rows);
+        $parents = array_combine($keys, $keys);
 
         $find = function (string $key) use (&$parents): string {
             while (($parents[$key] ?? $key) !== $key) {
@@ -59,75 +72,81 @@ class CompetitorIdentity
             }
         };
 
-        $byPlace = [];
-        $byCid = [];
-        $byNameAndAddress = [];
-        $byDomainAndAddress = [];
-        $byNameOnly = [];
+        $placeGroups = [];
+        $cidGroups = [];
+        $nameAddressGroups = [];
+        $domainAddressGroups = [];
+        $nameOnly = [];
+        $weakEdges = [];
 
         foreach ($rows as $key => $row) {
-            $placeId = filled($row['place_id'] ?? null) ? (string) $row['place_id'] : null;
-            $cid = filled($row['cid'] ?? null) ? (string) $row['cid'] : null;
+            $placeId = self::stableIdentifier($row['place_id'] ?? null);
+            $cid = self::stableIdentifier($row['cid'] ?? null);
             $name = self::normalize((string) ($row['name'] ?? ''));
             $address = self::normalize((string) ($row['address'] ?? ''));
+            $domain = self::websiteDomain((string) ($row['website'] ?? ''))
+                ?? (filled($row['domain'] ?? null) ? self::websiteDomain((string) $row['domain']) : null);
 
             if ($placeId !== null) {
-                if (isset($byPlace[$placeId])) {
-                    $union($key, $byPlace[$placeId]);
+                if (isset($placeGroups[$placeId])) {
+                    $union($key, $placeGroups[$placeId]);
                 }
-                $byPlace[$placeId] = $key;
+                $placeGroups[$placeId] = $key;
             }
 
             if ($cid !== null) {
-                if (isset($byCid[$cid])) {
-                    $union($key, $byCid[$cid]);
+                if (isset($cidGroups[$cid])) {
+                    $union($key, $cidGroups[$cid]);
                 }
-                $byCid[$cid] = $key;
+                $cidGroups[$cid] = $key;
             }
 
             if ($name !== '' && $address !== '') {
                 $nameAddress = $name.'|'.$address;
-
-                if (isset($byNameAndAddress[$nameAddress])) {
-                    $union($key, $byNameAndAddress[$nameAddress]);
+                if (isset($nameAddressGroups[$nameAddress])) {
+                    $weakEdges[] = [$key, $nameAddressGroups[$nameAddress]];
                 }
-                $byNameAndAddress[$nameAddress] = $key;
+                $nameAddressGroups[$nameAddress] = $key;
             } elseif ($name !== '') {
-                $byNameOnly[$name][] = $key;
+                $nameOnly[$name][] = $key;
             }
-
-            $domain = self::websiteDomain((string) ($row['website'] ?? ''))
-                ?? (filled($row['domain'] ?? null) ? self::websiteDomain((string) $row['domain']) : null);
 
             if ($domain !== null && $address !== '') {
                 $domainAddress = $domain.'|'.$address;
-
-                if (isset($byDomainAndAddress[$domainAddress])) {
-                    $union($key, $byDomainAndAddress[$domainAddress]);
+                if (isset($domainAddressGroups[$domainAddress])) {
+                    $weakEdges[] = [$key, $domainAddressGroups[$domainAddress]];
                 }
-                $byDomainAndAddress[$domainAddress] = $key;
+                $domainAddressGroups[$domainAddress] = $key;
             }
         }
 
-        // Name-only observations are weak evidence. They merge with a
-        // same-name row only when that name maps to exactly one address in the
-        // collected evidence, otherwise they remain separate and uncertain.
+        // Name-only observations merge with a same-name row only when that
+        // name maps to exactly one address in the collected evidence, and the
+        // merge must still respect stable-identifier conflicts.
         $addressesByName = [];
-
-        foreach ($byNameAndAddress as $nameAddress => $key) {
+        foreach ($nameAddressGroups as $nameAddress => $key) {
             $name = Str::before($nameAddress, '|');
             $addressesByName[$name][Str::after($nameAddress, '|')] = $key;
         }
 
-        foreach ($byNameOnly as $name => $keys) {
+        foreach ($nameOnly as $name => $keys) {
             $addressKeys = array_values($addressesByName[$name] ?? []);
-
             if (count($addressKeys) !== 1) {
                 continue;
             }
 
             foreach ($keys as $key) {
-                $union($key, $addressKeys[0]);
+                $weakEdges[] = [$key, $addressKeys[0]];
+            }
+        }
+
+        foreach ($weakEdges as [$a, $b]) {
+            if ($a === $b) {
+                continue;
+            }
+
+            if (! self::wouldConflict($rows, $a, $b, $find)) {
+                $union($a, $b);
             }
         }
 
@@ -143,30 +162,80 @@ class CompetitorIdentity
             }
 
             $base = $merged[$root];
-            $merged[$root] = [
-                ...$base,
-                'name' => (string) ($base['name'] ?? $row['name'] ?? ''),
-                'address' => filled($base['address'] ?? null) ? $base['address'] : ($row['address'] ?? ''),
-                'place_id' => $base['place_id'] ?? $row['place_id'] ?? null,
-                'cid' => $base['cid'] ?? $row['cid'] ?? null,
-                'category' => (string) ($base['category'] ?? $row['category'] ?? ''),
-                'rating' => $base['rating'] ?? $row['rating'] ?? null,
-                'review_count' => $base['review_count'] ?? $row['review_count'] ?? null,
-                'website' => filled($base['website'] ?? null) ? $base['website'] : ($row['website'] ?? null),
-                'domain' => filled($base['domain'] ?? null) ? $base['domain'] : ($row['domain'] ?? null),
-                'latitude' => $base['latitude'] ?? $row['latitude'] ?? null,
-                'longitude' => $base['longitude'] ?? $row['longitude'] ?? null,
-                'top_three_cells' => (int) ($base['top_three_cells'] ?? 0) + (int) ($row['top_three_cells'] ?? 0),
-                'top_ten_cells' => (int) ($base['top_ten_cells'] ?? 0) + (int) ($row['top_ten_cells'] ?? 0),
-                'keywords' => array_values(array_unique([...($base['keywords'] ?? []), ...($row['keywords'] ?? [])])),
-                'relationship' => ($base['relationship'] ?? null) === 'branch' || ($row['relationship'] ?? null) === 'branch'
-                    ? 'branch'
-                    : ($base['relationship'] ?? $row['relationship'] ?? null),
-                'distance_meters' => $base['distance_meters'] ?? $row['distance_meters'] ?? null,
-            ];
+            $merged[$root] = self::mergeRows($base, $row);
         }
 
         return $merged;
+    }
+
+    /**
+     * Two weak-evidence candidates must not be merged when their current
+     * groups already carry different, non-null stable identifiers.
+     *
+     * @param  array<string, array<string, mixed>>  $rows
+     * @param  callable(string): string  $find
+     */
+    private static function wouldConflict(array $rows, string $a, string $b, callable $find): bool
+    {
+        $rootA = $find($a);
+        $rootB = $find($b);
+
+        if ($rootA === $rootB) {
+            return false;
+        }
+
+        $stable = fn (string $root): array => collect($rows)
+            ->filter(fn (array $row, string $key): bool => $find($key) === $root)
+            ->flatMap(fn (array $row): array => array_values(array_filter([
+                self::stableIdentifier($row['place_id'] ?? null),
+                self::stableIdentifier($row['cid'] ?? null),
+            ])))
+            ->unique()
+            ->values()
+            ->all();
+
+        $stableA = $stable($rootA);
+        $stableB = $stable($rootB);
+
+        return $stableA !== []
+            && $stableB !== []
+            && array_intersect($stableA, $stableB) === [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $base
+     * @param  array<string, mixed>  $incoming
+     * @return array<string, mixed>
+     */
+    private static function mergeRows(array $base, array $incoming): array
+    {
+        return [
+            ...$base,
+            'name' => (string) ($base['name'] ?? $incoming['name'] ?? ''),
+            'address' => filled($base['address'] ?? null) ? $base['address'] : ($incoming['address'] ?? ''),
+            'place_id' => $base['place_id'] ?? $incoming['place_id'] ?? null,
+            'cid' => $base['cid'] ?? $incoming['cid'] ?? null,
+            'category' => (string) ($base['category'] ?? $incoming['category'] ?? ''),
+            'rating' => $base['rating'] ?? $incoming['rating'] ?? null,
+            'review_count' => $base['review_count'] ?? $incoming['review_count'] ?? null,
+            'website' => filled($base['website'] ?? null) ? $base['website'] : ($incoming['website'] ?? null),
+            'domain' => filled($base['domain'] ?? null) ? $base['domain'] : ($incoming['domain'] ?? null),
+            'latitude' => $base['latitude'] ?? $incoming['latitude'] ?? null,
+            'longitude' => $base['longitude'] ?? $incoming['longitude'] ?? null,
+            'top_three_cells' => (int) ($base['top_three_cells'] ?? 0) + (int) ($incoming['top_three_cells'] ?? 0),
+            'top_ten_cells' => (int) ($base['top_ten_cells'] ?? 0) + (int) ($incoming['top_ten_cells'] ?? 0),
+            'keywords' => array_values(array_unique([...($base['keywords'] ?? []), ...($incoming['keywords'] ?? [])])),
+            'observation_keys' => array_values(array_unique([...($base['observation_keys'] ?? []), ...($incoming['observation_keys'] ?? [])])),
+            'relationship' => ($base['relationship'] ?? null) === 'branch' || ($incoming['relationship'] ?? null) === 'branch'
+                ? 'branch'
+                : ($base['relationship'] ?? $incoming['relationship'] ?? null),
+            'distance_meters' => $base['distance_meters'] ?? $incoming['distance_meters'] ?? null,
+        ];
+    }
+
+    private static function stableIdentifier(mixed $identifier): ?string
+    {
+        return filled($identifier) ? trim((string) $identifier) : null;
     }
 
     /**

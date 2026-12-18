@@ -1,0 +1,604 @@
+{
+    "generated_at": "2026-12-18T20:03:33+00:00",
+    "evaluator": "codex_three_layer_evaluation",
+    "average_structural_score": 100,
+    "average_reference_score": 100,
+    "average_ai_score": 81.1,
+    "judge_cost_usd": 0,
+    "judge_tokens": {
+        "input": 0,
+        "output": 0
+    },
+    "reference": {
+        "Lincoln Park Zoo": {
+            "not_direct": [
+                "Hamill Family Play Zoo"
+            ],
+            "internal_competitor": [
+                "Hamill Family Play Zoo"
+            ],
+            "belongs_to": {
+                "Hamill Family Play Zoo": "Brookfield Zoo Chicago"
+            }
+        },
+        "Rush University Medical Center": {
+            "not_direct": [
+                "University of Illinois at Chicago Medical Center Parking",
+                "Rush University Medical Center Emergency Department"
+            ],
+            "internal_self": [
+                "Rush University Medical Center Emergency Department"
+            ]
+        },
+        "Cramer-Krasselt": {
+            "not_direct": [
+                "Leo Burnett Building"
+            ]
+        },
+        "The Art Institute of Chicago": {
+            "not_direct": [
+                "The Museum Campus",
+                "Wabash Arts Corridor"
+            ]
+        },
+        "Chicago Athletic Association - The Unbound Collection by Hyatt": {
+            "not_direct": [
+                "Eaglewood Resort & Spa",
+                "Mills lake resort"
+            ]
+        },
+        "Blue Bottle Coffee": {
+            "not_direct_own_brand": [
+                "Blue Bottle Coffee"
+            ]
+        }
+    },
+    "results": [
+        {
+            "business": "La Umbreluțe",
+            "report_id": 632,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [],
+            "reference_score": 100,
+            "ai_score": 80.4,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 82,
+                    "evidence_consistency": 78,
+                    "business_specificity": 80,
+                    "actionability": 74
+                },
+                "comments": "The report is well-scoped to a bar in the Dacia area of Iași and keeps a clear, honest separation between 5 direct, 5 offering-specific and 28 unconfirmed search-result appearances, which is appropriate uncertainty rather than a defect. Arithmetic checks out (100/147 ≈ 68%, 140/147 ≈ 95%, 8590-1577 = 7013). Direct-competitor claims each carry a stated commercial reason (same local bar searches, plausible alternative), so they are supported. Weaknesses: the 'What is already working' block mixes genuine positives with caveats ('competition evidence is weak', 'no candidate has confirmed offerings that clearly duplicate'), which reads as filler rather than findings; the label for Blitz Bar mobil, BAR CARTIER PIZZA and Bar Mobil Urban Cocktail shifts between 'Service-specific competitor' in the narrative and 'Indirect competitor' in the comparison table, an internal inconsistency; and the report concedes that public profile fields were collected for 0 competitors, so the 'service gaps' framing is largely unsupported by field-level evidence. Actionability is decent (concrete checks and a next step to classify the 28 unconfirmed listings) but the next steps stop at data hygiene rather than any concrete profile or offering recommendation for La Umbreluțe itself, and the rating/review comparison against a median of 4.9 is stated without guidance on what to do about it. Business specificity is good on geography, categories and review counts, but thin on La Umbreluțe's own offering, so the 'same drink/bar format' checks cannot be resolved from the report alone.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "Roto-Rooter Plumbing & Water Cleanup",
+            "report_id": 633,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [],
+            "reference_score": 100,
+            "ai_score": 83.8,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 82,
+                    "evidence_consistency": 80,
+                    "business_specificity": 85,
+                    "actionability": 84
+                },
+                "comments": "The report is well-grounded in sampled Google Maps data and is appropriately cautious: it separates 7 direct, 5 offering-specific, and 25 unconfirmed listings, explicitly labels samples as not Local Pack positions and not causal, and declines to claim gaps for unmeasured offerings. Arithmetic and percentages are internally consistent (e.g., 100/147 ≈ 68% of cells; 8590-1577 = 7013; multiple Rescue Plumbing and J Sewer & Plumbing entries at different addresses are treated as separate listings/branches, which is legitimate). Competitor claims are each given a stated commercial reason (shared category, observed overlap on measured searches, or name/search appearance matching a confirmed offering), so no direct-competitor claim is unsupported. Weaknesses: the report is truncated mid-listing ('Sinks-N-Sumps ... appearan'), leaving the unconfirmed list and comparison table incomplete; the '24 HR Emergency Plumber Chicago INC' is labelled 'Service-specific competitor' in the narrative but 'Indirect competitor' in the full comparison table, an internal inconsistency; and the 'Highest-priority opportunities' framing slightly overstates a 0% vs 100% gap derived from only 3 sampled searches and 147 observations, though the caveat text mitigates this. Actionability is strong (specific searches, named rivals, concrete verification checks and next steps), though the next steps lean on the client confirming offerings rather than offering immediate tactics for the measured gaps.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "Deljo Heating, Cooling & Plumbing",
+            "report_id": 634,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [],
+            "reference_score": 100,
+            "ai_score": 82.8,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 86,
+                    "evidence_consistency": 82,
+                    "business_specificity": 84,
+                    "actionability": 74
+                },
+                "comments": "The report is well-scoped to Deljo's heating/HVAC searches, names 12 direct competitors with addresses, ratings, review counts and top-3/top-10 observation counts, and correctly separates 23 unconfirmed search-result appearances rather than hiding them. Arithmetic and share figures are internally consistent (e.g., 100/147 ≈ 68% for All Temp top-3; 8590-1577 = 7013 for the review median comparison). Identity handling is mostly sound: each listing has a distinct address, and the 'not a confirmed competitor' labels are appropriate uncertainty rather than defects. Weaknesses: the direct-competitor rationale is generic and repetitive ('competing for the same HVAC searches') with no stated commercial reason beyond category overlap for several entries, and the report itself flags that Deljo's plumbing and maintenance offerings are unconfirmed, which undercuts the confidence of the 'direct competitor' labels for plumbing-capable firms like Oasis and King. The 'Offering-specific competitors: 0' count sits awkwardly beside the admission that service scope is unknown. Actionability is limited: next steps are essentially 'confirm your own services' and 'mark the 23 listings,' with no concrete profile, review, or content moves tied to the observed gaps (e.g., All Temp's 81 top-3 cells vs Deljo's 0). The 'What this means for you' section is descriptive and appropriately avoids causal claims, but offers little prioritization beyond naming the leader.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "Downtown Dental - Loop",
+            "report_id": 635,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [],
+            "reference_score": 100,
+            "ai_score": 82.4,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 82,
+                    "evidence_consistency": 78,
+                    "business_specificity": 84,
+                    "actionability": 80
+                },
+                "comments": "The report is well-scoped to a Loop dental clinic and clearly separates 4 direct, 8 offering-specific, and 31 unconfirmed listings, with explicit uncertainty language and a stated commercial rationale for each direct competitor (shared core 'dentist near me' demand). Sampling caveats (3 searches, 147 coordinate observations, not Local Pack positions, no causal claims) are stated repeatedly and correctly. Business specificity is strong: named competitors with ratings, review counts, top-3/top-10 cell counts, and per-query share tables. Actionability is decent with concrete checks and a next step, though recommendations stay at the level of 'confirm offerings' rather than concrete profile actions. Weaknesses: the 'What this means for you' section cites a median of 201 reviews and '0 of the 12 compared businesses use the same primary category' without showing the underlying comparison set, and it references Chicago Loop Dentistry (an unconfirmed listing) as tied for top ten, which sits awkwardly against the earlier competitor/unconfirmed split. The 1800 Emergency Dentist '33%' figure also differs from the 49/147 (~33%) top-3 count shown elsewhere, which is consistent, but the top-3 share table lists 100% for that business in the emergency query while the summary uses 33% across all observations — the two framings are not reconciled in the text. Minor: 'DowntownDental.' appears truncated as a competitor name, and the audited business's own 0 top-3/top-10 observations are reported without explanation of what that implies.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "Blue Bottle Coffee",
+            "report_id": 636,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [],
+            "reference_score": 100,
+            "ai_score": 80,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 82,
+                    "evidence_consistency": 78,
+                    "business_specificity": 80,
+                    "actionability": 72
+                },
+                "comments": "The report is well-scoped to Blue Bottle's Chicago market, uses a transparent 147-observation sample, and correctly separates 12 claimed direct competitors from 19 unconfirmed search-result appearances, which is appropriate uncertainty rather than a defect. Arithmetic checks out (100/147 ≈ 68%; 8590-1577 = 7013; 27% and 55% for Caffe Umbria are consistent with 39/147 and 81/147). Each direct-competitor claim carries a stated commercial reason (same category, same coffee searches, downtown proximity), so none is unsupported. Business specificity is good: named competitors with ratings, review counts, top-3/top-10 cell counts, and one address. Weaknesses: identity handling is loose in places — two Mojo Coffee listings are treated as separate direct competitors while a third Mojo Coffee listing appears in the unconfirmed list, and the report itself flags this as unresolved; Brü Chicago appears twice in the unconfirmed list without explanation; Intelligentsia and Intelligentsia Coffee Monadnock Coffeebar are split across the confirmed/unconfirmed boundary without noting the relationship. Evidence consistency is slightly strained by the 'What this means for you' median comparison (median 4.6, 269 reviews) being drawn from a mixed pool that includes unconfirmed listings, while the text says comparisons use the 12 competitors shown. Actionability is decent but generic: the four 'Check' items and the single next step are reasonable but do not prioritize which competitors to attack or what specific profile changes to test, and the report explicitly disclaims causal claims without offering a testable hypothesis. The 'What is already working' section is thin and partly restates the sampling method rather than findings.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "Chicago Music Exchange",
+            "report_id": 637,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [],
+            "reference_score": 100,
+            "ai_score": 83.4,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 90,
+                    "evidence_consistency": 82,
+                    "business_specificity": 85,
+                    "actionability": 72
+                },
+                "comments": "The report is well-scoped to Chicago Music Exchange and clearly separates 4 direct, 5 offering-specific, and 23 unconfirmed listings, with stated commercial reasons for each direct-competitor call (same category/search intent, plausible retail substitute). Identity handling is careful: repair shops are flagged as limited retail overlap, A 440 is labelled indirect in the comparison table, and unconfirmed listings are explicitly not claimed as competitors. Evidence is mostly consistent — 100/147 ≈ 68% matches the stated 70% for Guitar Center top-3, and the 147-observation denominator is explained. Minor inconsistencies: A 440 Violin Shop is counted among the 5 offering-specific competitors in the summary but labelled \"Indirect competitor\" in the full comparison table; the \"What is already working\" bullets read as generic category observations rather than verified findings about the audited business; and the report notes profile fields were collected for 0 competitors with a stable identifier, which undercuts the detailed category/website data shown. Business specificity is strong (addresses, ratings, review counts, top-3/top-10 cell counts, per-query share breakdowns). Actionability is moderate: the \"Worth investigating\" checks and the instruction to mark unconfirmed listings are useful, but there are no concrete next steps tied to the audited business's own 0% top-3 visibility or to closing the gap with Guitar Center.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "The Godfrey Hotel Chicago",
+            "report_id": 638,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [],
+            "reference_score": 100,
+            "ai_score": 81.2,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 82,
+                    "evidence_consistency": 80,
+                    "business_specificity": 84,
+                    "actionability": 72
+                },
+                "comments": "The report is well-scoped to The Godfrey Hotel Chicago and clearly separates 11 direct competitors, 1 offering-specific competitor (STAY 424 HOSTEL, correctly framed as a substitute rather than like-for-like), and 21 unconfirmed search-result appearances — the uncertainty labelling is appropriate and not a defect. Competitor rationales are grounded in stated commercial reasons (same category, downtown/River North proximity, generic lodging search overlap, price positioning), so direct-competitor claims are supported. Arithmetic is internally consistent: 100/147 ≈ 68%, 8590-1577 = 7013, and the 66%/79% top-3/top-10 shares align with the 65/98 and 77/98 observation counts. Weaknesses: the report is built on only 2 sampled searches and 98 observations, which limits the strength of the 'direct competitor' designations for distant properties (West Loop, Wicker Park, Lincoln Park, Navy Pier) that are labelled direct competitors largely on generic-search overlap rather than proximity; the 'Hotel chicago' listing with a 5.0 rating and 1 review is an obvious data-quality artifact that is surfaced but not flagged; and the '0 competitors with stable Google identifier' note undercuts the profile-field analysis, leaving the 'what is already working' section thin. Actionability is moderate — the three 'worth investigating' checks and the instruction to triage the 21 unconfirmed listings are sensible, but next steps are generic and do not tie to specific profile fields or a prioritized competitor set.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "National Underground Group",
+            "report_id": 639,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [],
+            "reference_score": 100,
+            "ai_score": 82.6,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 82,
+                    "evidence_consistency": 80,
+                    "business_specificity": 85,
+                    "actionability": 78
+                },
+                "comments": "The report is well-scoped to the audited business's core utility-contracting need, with a clear three-tier structure (direct, offering-specific, unconfirmed) and explicit uncertainty language that is appropriate rather than evasive. Identity handling is mostly sound: categories, ratings, review counts and top-3/top-10 observation counts are given per listing, and the 40 unconfirmed listings are correctly labelled as search-result appearances rather than competitors. Evidence consistency is good overall — the 4 direct / 8 offering-specific / 40 unconfirmed split reconciles with the 147 observations and the 100%/65.3%/12.2% top-3 shares are internally plausible — but there are minor inconsistencies: the narrative labels La Strada, Big Ben, Flow Electrical, Boudreau, Shoffeitt, Underground Service and O'Hagan as 'Service-specific competitor' while the comparison table calls them 'Indirect competitor'; Catalina Pacific is called a direct competitor 'despite general category' with only a name-based rationale; and the 'What is already working' claim that the audited business is in the same primary category as most candidates is not supported by the table, where many candidates are general contractors, electricians or pipe suppliers. Business specificity is strong (addresses, distances, review counts, per-search competitor shares), though the audited business's own 0 top-3 and 0 top-10 observations are stated without any interpretation of what that gap means. Actionability is decent — four concrete verification checks and a next step to classify the 40 unconfirmed listings — but the recommendations stop at data-collection tasks and offer no prioritized competitive or profile actions tied to the observed gaps.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "Cramer-Krasselt",
+            "report_id": 640,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [
+                true
+            ],
+            "reference_score": 100,
+            "ai_score": 81.6,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 82,
+                    "evidence_consistency": 84,
+                    "business_specificity": 80,
+                    "actionability": 74
+                },
+                "comments": "The report is well-scoped to the audited business (a downtown Chicago full-service advertising agency) and grounds every competitor claim in sampled Google Maps observations, with explicit caveats that these are not Local Pack positions and do not establish causation. Identity handling is mostly careful: 23 search-result appearances are correctly labelled 'not a confirmed competitor' rather than being asserted as competitors, and DDB Chicago is flagged as same-address with ownership unconfirmed. Minor inconsistencies: Brand Vision Marketing is labelled 'Service-specific competitor' in the narrative list but 'Indirect competitor' in the comparison table; the narrative says '3 offering-specific competitors' while the table shows two offering-specific plus one indirect; and the 'Competitive searches, side by side' table shows the audited business at 0% top-3 share in all three searches, which is consistent with the 0 top-3 observations but is presented without noting the business's own absence as a finding. Direct-competitor designations are each given a stated commercial reason (same category, same queries, overlapping advertiser demand), so they are supported. Specificity is strong on ratings, review counts, top-3/top-10 observation counts, and per-search share percentages, though the 12-competitor set is dominated by digital-marketing shops rather than full-service agencies, which slightly weakens the competitive framing for a full-service agency. Actionability is decent (three concrete checks and a next step to triage the 23 unconfirmed listings) but stops short of prioritized recommendations tied to the rating/review gap it identifies. Arithmetic and share figures are internally consistent with the stated 147 observations.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "The Berghoff Restaurant",
+            "report_id": 641,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [],
+            "reference_score": 100,
+            "ai_score": 82.6,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 82,
+                    "evidence_consistency": 78,
+                    "business_specificity": 85,
+                    "actionability": 80
+                },
+                "comments": "The report is well-scoped to The Berghoff Restaurant and grounds competitor claims in stated commercial reasons (same German category, historic/old-world positioning, near-me substitution), which satisfies the support requirement. Uncertainty is handled correctly: 14 listings are explicitly labelled 'not a confirmed competitor' rather than hidden, and Helmut's Strudel is flagged as unverifiable due to missing address/profile data. Arithmetic and sampling caveats are stated transparently (147 observations, 3 scans, not Local Pack positions, no causal claims). Weaknesses: (1) Helmut's Strudel is still counted among the 5 'direct competitors' in the headline and comparison table while the same text says its data 'prevent confirming it as an operating local alternative' — an internal tension in the competitor count. (2) Elephant & Castle appears twice in the comparison table (once as indirect competitor with 3,174 reviews, once as unconfirmed appearance with 2,663 reviews) without explanation of the differing review counts, which reads as an unresolved identity/data conflict. (3) The 'What is already working' section asserts the audited business is the only listing in the downtown Loop and that no candidate matches category plus central location, yet the audited business shows 0 top-3 and 0 top-10 observations — the report does not reconcile this apparent contradiction, leaving the 'what is working' framing unsupported by its own numbers. (4) The 'german restaurant chicago downtown' row shows 100% for the audited business with 'No relevant competitor measured', which is fine, but the 0 top-3/top-10 totals in the comparison table are not explained against that 100% figure. Actionability is decent (concrete verification checks and a next step to classify the 14 unconfirmed listings) but lacks prioritized recommendations tied to the review-count advantage over the median.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "Village West Veterinary",
+            "report_id": 642,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [],
+            "reference_score": 100,
+            "ai_score": 80,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 82,
+                    "evidence_consistency": 78,
+                    "business_specificity": 80,
+                    "actionability": 72
+                },
+                "comments": "The report is well-scoped to Village West Veterinary and clearly separates 8 direct competitors, 4 offering-specific competitors, and 16 unconfirmed search-result appearances, which is appropriate uncertainty rather than a defect. Arithmetic and sampling caveats are handled correctly (147 observations, 3 scans, explicit non-causal disclaimers, 58% top-3 share for VEG ER consistent with 85/147). Business specificity is strong: named competitors with ratings, review counts, top-3/top-10 observation counts, addresses for some listings, and per-query share breakdowns. Weaknesses: the 'why' for each direct competitor is largely generic boilerplate ('competing for the same local animal-hospital searches') rather than a stated commercial reason tied to Village West's own services, and the report itself admits it has not confirmed which routine services Village West offers — so the direct-competitor classification rests on category overlap alone. Two VEG ER for Pets entries are labelled 'Another location of this competitor' without distinguishing addresses, which slightly muddies identity. The 'What is already working' section is thin and partly tautological. Actionability is moderate: the next steps are mostly data-collection asks (confirm services, mark unconfirmed listings) rather than concrete competitive moves, and the report notes profile fields were collected for 0 competitors, limiting what can be acted on. The '24 hour animal vet' listing with a 1.0 rating and 1 review is included without flagging it as a likely non-business/query artifact.",
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "Lincoln Park Zoo",
+            "report_id": 643,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [
+                true,
+                true,
+                true
+            ],
+            "reference_score": 100,
+            "ai_score": 80,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 90,
+                    "evidence_consistency": 72,
+                    "business_specificity": 82,
+                    "actionability": 68
+                },
+                "comments": "The report is well-scoped to Lincoln Park Zoo, correctly separates internal listings (Nature Boardwalk, Pritzker Family Children's Zoo, Farm in the Zoo, etc.) from independent competitors, and appropriately labels four search-result appearances as unconfirmed rather than asserting competitor status. Direct-competitor claims for Brookfield Zoo Chicago and Cosley Zoo are each given a stated commercial reason (same zoo outing need, metro/family alternative), and Shedd Aquarium and Lincoln Park Conservatory are correctly framed as substitute attractions rather than zoos. Identity details (addresses, ratings, review counts, websites) are internally consistent and plausible. The main weakness is evidence consistency in the headline metrics: the 'Competitive searches' table reports Lincoln Park Zoo at 100% top-3 share on 'zoo in chicago' and 'Chicago zoo tickets' and 'family zoo outing Chicago', yet the full comparison table shows Lincoln Park Zoo with 0 top-3 and 0 top-10 observations, and the narrative says Brookfield, Nature Boardwalk and Pritzker Family Children's Zoo are 'tied for the top three' at 33% — these three statements cannot all be true of the same 147-observation sample. The 'Chicago zoo tickets' row also lists 'No relevant competitor measured' while the audited business is shown at 100%, which is confusing. The 'What this means for you' median review figure (16,850) is not traceable to the four compared businesses shown. Actionability is moderate: the two 'Check' prompts and the request to classify the four unconfirmed listings are sensible, but there are no concrete profile-field recommendations, and the report itself notes public profile fields were collected for 0 competitors, limiting next steps.",
+                "critical_failures": [
+                    "Contradictory top-3/top-10 performance for the audited business: the search table shows Lincoln Park Zoo at 100% top-3 on three queries while the comparison table shows 0 top-3 and 0 top-10 observations, and the narrative credits the top-three slots to Brookfield, Nature Boardwalk and Pritzker Family Children's Zoo."
+                ],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "Manny's Cafeteria & Delicatessen",
+            "report_id": 644,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [],
+            "reference_score": 100,
+            "ai_score": 74.4,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 82,
+                    "identity_accuracy": 78,
+                    "evidence_consistency": 70,
+                    "business_specificity": 74,
+                    "actionability": 68
+                },
+                "comments": "The report is genuinely grounded in sampled Google Maps data: 9 offering-specific competitors, 40 unconfirmed appearances, 147 coordinate observations across 3 searches, and it correctly labels search-result appearances as 'not a confirmed competitor' rather than asserting rivalry. Arithmetic and listing handling are sound (100/147 ≈ 68% is not stated as such; separate Cafecito and Goddess and the Baker addresses are treated as separate listings). Business specificity is decent — named competitors with ratings, review counts, addresses, websites, and per-search top-3 shares. Weaknesses: the 'Direct competitors: 0' framing sits awkwardly beside nine entries each labelled 'Service-specific competitor' and 'Indirect competitor' in the comparison table, so the taxonomy is internally muddled; the 'What is already working' section asserts Manny's is the only cafeteria-category business in the set, yet Marketplace Cafe at Nordstrom is listed as 'Cafeteria' among the unconfirmed appearances, which undercuts that claim. The report also never explains why Manny's shows 0 top-3 and 0 top-10 observations while every competitor has nonzero counts — a striking finding left unexamined. Actionability is limited to three 'Check:' questions and one next step (mark the 40 unconfirmed listings), with no concrete profile or content recommendations. The rendered text is also truncated mid-listing ('Marketplace Cafe at Nords'), leaving the final entry incomplete.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "The Chicago Theatre",
+            "report_id": 645,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [],
+            "reference_score": 100,
+            "ai_score": 74.8,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 72,
+                    "evidence_consistency": 78,
+                    "business_specificity": 74,
+                    "actionability": 62
+                },
+                "comments": "The report is well-scoped to The Chicago Theatre and clearly separates confirmed direct/offering-specific competitors from 21 unconfirmed search-result appearances, which is appropriate uncertainty rather than a defect. Evidence is transparently framed as Google Maps grid samples (98 observations, 2 scans) with explicit caveats that no field is shown to cause ranking differences. Arithmetic and share figures are internally consistent (e.g., 69.4% top-3 share for the audited business; House of Blues 63/98 ≈ 64% top-3 and 91/98 ≈ 93% top-10). Weaknesses: identity handling is muddled in places — Symphony Center and Chicago Symphony share the same address (220 S Michigan Ave) and are both called direct competitors with no explanation of whether they are one organization or two; Civic Opera House and Lyric Opera of Chicago likewise share 20 N Wacker Dr and are flagged as possibly overlapping yet still counted as separate competitors, which inflates the competitor count. House of Blues Chicago appears twice (Concert hall as direct competitor, Restaurant as unconfirmed) without clarifying the duplicate-listing relationship. The 'biggest concert venues in chicago' search shows the audited business at only 8.2% top-3 share, but the narrative never addresses this gap or explains why the theatre is absent from top-3 in all 98 observations — a notable omission for a competitor report. Actionability is limited: next steps are mostly 'mark which listings are genuine competitors' and generic checks, with no concrete profile or content recommendations tied to the observed gaps. Business specificity is decent (addresses, categories, review counts, top-3/top-10 counts) but the venue-size/capacity dimension is only raised as a question, not resolved.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "Rush University Medical Center",
+            "report_id": 646,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [
+                true,
+                true,
+                true
+            ],
+            "reference_score": 100,
+            "ai_score": 82.6,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 82,
+                    "evidence_consistency": 80,
+                    "business_specificity": 85,
+                    "actionability": 78
+                },
+                "comments": "The report is well-grounded in the rendered text: counts are internally consistent (5 direct + 5 offering-specific + 18 unconfirmed + 2 internal), the 100%/0% cartilage gap matches the 49 top-3 cells for Cartilage Restoration, and the 147-observation/3-search framing is stated with appropriate caveats that these are Maps samples, not Local Pack positions, and do not prove causation. Uncertainty is handled correctly: 18 listings are labelled 'not a confirmed competitor' rather than being hidden or over-claimed, and the two Rush-owned listings are separated as internal. Direct-competitor claims for UI Health and UChicago Medicine carry stated commercial reasons (same-category university hospitals competing for the same hospital searches). Weaknesses: the 'Direct competitor' label is applied to satellite/specialty listings (Dearborn Station, South Loop, SCB, University-Health Services) that the text itself describes as 'broader alternatives' or 'not a university hospital' — these are labelled offering-specific in the narrative but 'Indirect competitor' in the comparison table, a minor labelling inconsistency. The 'What is already working' section lists competitors as strengths without explaining what Rush itself is doing well. The closing 'What this means for you' text is truncated mid-sentence ('67% of valid sampled obse'), and the rating/review medians (3.3, 38) are not traceable to the listed comparison set. Actionability is decent — a clear priority search, a confirmation checklist, and next steps — but the 20 unmeasured offerings are listed without prioritisation guidance beyond 'confirm which you provide'.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "Chicago Athletic Association - The Unbound Collection by Hyatt",
+            "report_id": 647,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [
+                true,
+                true
+            ],
+            "reference_score": 100,
+            "ai_score": 83.6,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 86,
+                    "evidence_consistency": 82,
+                    "business_specificity": 84,
+                    "actionability": 78
+                },
+                "comments": "The report is well-scoped to the audited hotel (Chicago Athletic Association, a Michigan Avenue downtown property) and its sampled searches (hotels, resort hotels, resort fees). Competitor claims are each given a stated commercial reason (same market, same search terms, bookable substitute), so direct-competitor labels are supported rather than asserted. Identity details are mostly precise (addresses, ratings, review counts, websites), and the 35 unconfirmed listings are correctly framed as search-result appearances rather than competitors — appropriate uncertainty, not a defect. Arithmetic and counts are internally consistent (10 direct + 1 offering-specific + 35 unconfirmed = 46 listings; 100/147 ≈ 68% top-3 share for the leading competitor). Weaknesses: the audited business shows 0 top-3 and 0 top-10 observations across all sampled cells, which is a striking result that is stated but never explained or contextualized, and the 'Competitive searches' table omits the audited business's own share in a way that could confuse readers. The 'Mills lake resort' entry at 400 N Michigan Ave is flagged for investigation but still carries 28 top-3 observations, which sits oddly against its unconfirmed status. Actionability is decent (concrete checks on resort fees, amenity confirmation, and labeling the 35 unconfirmed listings) but the next steps are thin — no guidance on which gaps to close first or how the 0% visibility should be addressed. The rendered text is also truncated mid-listing, limiting completeness of the comparison table.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": []
+        },
+        {
+            "business": "The Art Institute of Chicago",
+            "report_id": 648,
+            "structural_checks": {
+                "scan_valid_failed_partition": true,
+                "valid_cells_match_basis": true,
+                "failed_cells_match_basis": true,
+                "direct_have_relevance_reason": true,
+                "service_have_relevance_reason": true,
+                "search_result_not_direct": true,
+                "internal_competitor_has_owner": true,
+                "no_contradictory_measured_unmeasured": true
+            },
+            "structural_score": 100,
+            "reference_checks": [
+                true,
+                true
+            ],
+            "reference_score": 100,
+            "ai_score": 82,
+            "ai_judge": {
+                "scores": {
+                    "relevance": 88,
+                    "identity_accuracy": 90,
+                    "evidence_consistency": 78,
+                    "business_specificity": 82,
+                    "actionability": 72
+                },
+                "comments": "The report is well-scoped to an art museum and correctly separates direct competitors (MCA, National Museum of Mexican Art, Smart Museum) from offering-specific substitutes, unconfirmed search-result appearances, and internal listings (Columbus Drive Entrance, Modern Wing, SAIC). Identity handling is strong: internal listings are labelled as part of the business, the duplicate Wabash Arts Corridor entries are treated as separate addresses rather than errors, and the 18 unconfirmed listings are explicitly framed as uncertainty rather than dismissed. Arithmetic and share figures are internally consistent (e.g., 100/147 ≈ 68% for Museum of Illusions top-3; 8590-1577=7013 style checks pass; 3+9+18+3=33 listings). Weaknesses: the 'What is already working' section asserts the Art Institute is 'central to the sampled search area' and that no candidate shares its exact collection, which is interpretive rather than evidenced; the top-3 share table for 'museum near me' lists Museum of Illusions at 100% while the narrative says it leads top-3 in 69% of observations, creating a mild internal tension between the per-query table and the aggregate claim. The 'Suggested next steps' section is thin — essentially one instruction (mark unconfirmed listings) plus three open questions — and offers little concrete guidance on how to act on the ranking gaps (e.g., the Art Institute's 0 top-3 observations despite 39,002 reviews). Business specificity is good, with addresses, ratings, review counts, and per-query shares, though the report never explains why the audited business records 0 top-3/top-10 observations while competitors dominate, which is the most actionable finding left unaddressed.",
+                "critical_failures": [],
+                "model": "deepseek-flash"
+            },
+            "critical_failures": [
+                "Unsupported competitor assertion: The Museum Campus"
+            ]
+        }
+    ]
+}

@@ -768,20 +768,22 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 $keywordComparisons = $competitorIntelligence['keyword_comparisons'] ?? [];
                 $profileComparisons = $competitorIntelligence['profile_comparisons'] ?? [];
                 $competitorInvestigations = $competitorIntelligence['investigations'] ?? [];
-                $relationshipBadge = fn ($relationship) => match ($relationship) {
+                $relationshipBadge = fn ($relationship, $ownership = '', $belongsTo = null) => match ($relationship) {
+                    'internal' => $ownership === 'internal_competitor'
+                        ? $t('Part of').' '.($belongsTo ?: $t('a listed competitor'))
+                        : ($ownership === 'internal_self' ? $t('Part of this business') : $t('Internal listing')),
                     'direct' => $t('Direct competitor'),
                     'service_specific' => $t('Service-specific competitor'),
                     'branch' => $t('Another location of this business'),
-                    'internal' => $t('Part of this business'),
                     'co_located' => $t('Same address · relationship unconfirmed'),
-                    default => $t('Search-result competitor'),
+                    default => $t('Search-result appearance · not a confirmed competitor'),
                 };
             @endphp
 
             <div class="mt-4 flex flex-wrap gap-2">
-                <span class="rounded-full bg-primary-50 px-3 py-1 text-sm font-medium text-primary-800">{{ $t("Same category") }}: {{ count($directCompetitors) }}</span>
-                <span class="rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-800">{{ $t("Related services") }}: {{ count($serviceCompetitors) }}</span>
-                <span class="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700">{{ $t("Search-result only") }}: {{ count($searchCompetitors) }}</span>
+                <span class="rounded-full bg-primary-50 px-3 py-1 text-sm font-medium text-primary-800">{{ $t("Direct competitors") }}: {{ count($directCompetitors) }}</span>
+                <span class="rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-800">{{ $t("Offering-specific competitors") }}: {{ count($serviceCompetitors) }}</span>
+                <span class="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700">{{ $t("Not confirmed as competitors") }}: {{ count($searchCompetitors) }}</span>
                 @if ($branchCompetitors)
                     <span class="rounded-full bg-sky-50 px-3 py-1 text-sm font-medium text-sky-800">{{ $t("Other locations of this business") }}: {{ count($branchCompetitors) }}</span>
                 @endif
@@ -798,7 +800,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                             <div class="flex items-start justify-between gap-3">
                                 <div>
                                     <p class="font-semibold text-slate-950">{{ $opportunity['offering'] }}</p>
-                                    <p class="mt-1 text-sm text-slate-600">{{ $opportunity['strongest_keyword'] }}</p>
+                                    <p class="mt-1 text-sm text-slate-600">{{ $opportunity['strongest_keyword'] ?? null }}</p>
                                 </div>
                                 @if (is_numeric($opportunity['target_top_three_share'] ?? null) && is_numeric($opportunity['competitor_top_three_share'] ?? null))
                                     <div class="text-right">
@@ -807,10 +809,19 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                                     </div>
                                 @endif
                             </div>
-                            <p class="mt-2 text-sm leading-6 text-slate-700">{{ $opportunity['action'] }}</p>
+                            <p class="mt-2 text-sm leading-6 text-slate-700">{{ $opportunity['action'] ?? null }}</p>
                         </div>
                     @endforeach
                 </div>
+            @endif
+
+            @if (filled($competitorIntelligence['strengths'] ?? null))
+                <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("What is already working") }}</h3>
+                <ul class="mt-3 space-y-2 text-base leading-7 text-slate-800">
+                    @foreach (array_slice($competitorIntelligence['strengths'], 0, 4) as $strength)
+                        <li class="flex gap-2"><span class="text-primary-600">✓</span><span>{{ $strength }}</span></li>
+                    @endforeach
+                </ul>
             @endif
 
             @if ($profileComparisons)
@@ -820,8 +831,11 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                         <div class="rounded-xl border border-slate-200 p-4">
                             <div class="flex items-start justify-between gap-2">
                                 <span class="font-semibold text-slate-950">{{ $comparison['name'] }}</span>
-                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ $relationshipBadge($comparison['relationship'] ?? 'direct') }}</span>
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ $relationshipBadge($comparison['relationship'] ?? 'direct', $comparison['ownership'] ?? '', $comparison['belongs_to_name'] ?? null) }}</span>
                             </div>
+                            @if (filled($comparison['relevance_reason'] ?? null))
+                                <p class="mt-2 text-sm leading-6 text-slate-700">{{ $comparison['relevance_reason'] }}</p>
+                            @endif
                             @if ($comparison['differences'])
                                 <ul class="mt-3 space-y-2 text-sm leading-6 text-slate-700">
                                     @foreach (array_slice($comparison['differences'], 0, 4) as $difference)
@@ -837,19 +851,22 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 <p class="mt-2 text-sm text-slate-600">{{ $t("These are observed differences, not proof that any one field causes a ranking difference.") }}</p>
             @endif
 
-            @if ($directCompetitors)
-                <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Same-category businesses found in your searches") }}</h3>
+            @if ($directCompetitors || $serviceCompetitors)
+                <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Competitors we identified, and why") }}</h3>
                 <div class="mt-3 grid gap-3 md:grid-cols-2">
-                    @foreach ($directCompetitors as $competitor)
+                    @foreach ([...$directCompetitors, ...$serviceCompetitors] as $competitor)
                         <div class="rounded-xl border border-slate-200 p-4">
                             <div class="flex items-start justify-between gap-2">
                                 <span class="font-semibold text-slate-950">{{ $competitor['name'] }}</span>
-                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ $relationshipBadge($competitor['relationship'] ?? 'direct') }}</span>
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ $relationshipBadge($competitor['relationship'] ?? 'direct', $competitor['ownership'] ?? '', $competitor['belongs_to_name'] ?? null) }}</span>
                             </div>
                             @if (filled($competitor['competitor_branch_group'] ?? null))
                                 <p class="mt-1 text-xs font-medium text-slate-500">{{ $t("Another location of this competitor") }}</p>
                             @elseif (filled($competitor['belongs_to_name'] ?? null))
                                 <p class="mt-1 text-xs font-medium text-slate-500">{{ $t("Part of") }} {{ $competitor['belongs_to_name'] }}</p>
+                            @endif
+                            @if (filled($competitor['relevance_reason'] ?? null))
+                                <p class="mt-2 text-sm leading-6 text-slate-700">{{ $competitor['relevance_reason'] }}</p>
                             @endif
                             <p class="mt-2 text-sm text-slate-700">
                                 {{ implode(' · ', array_filter([
@@ -894,7 +911,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                         <thead><tr class="border-b border-slate-200 text-sm text-slate-600">
                             <th class="p-3 font-semibold">{{ $t("Search") }}</th>
                             <th class="p-3 font-semibold">{{ $t("Your top-3") }}</th>
-                            <th class="p-3 font-semibold">{{ $t("Leading competitors") }}</th>
+                            <th class="p-3 font-semibold">{{ $t("Leading competitors (top-3 share)") }}</th>
                         </tr></thead>
                         <tbody>
                             @foreach ($keywordComparisons as $comparison)
@@ -915,7 +932,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                         </tbody>
                     </table>
                 </div>
-                <p class="mt-2 text-sm text-slate-600">{{ $t("The audited business and every listed competitor were measured on the same sampled coordinate grid.") }}</p>
+                <p class="mt-2 text-sm text-slate-600">{{ $t("Percentages are the share of valid sampled points where each business appeared in the top three. The audited business and every listed competitor were measured on the same sampled coordinate grid.") }}</p>
             @endif
 
             @if ($unmeasuredOfferings)
@@ -945,6 +962,24 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 <p class="mt-2 text-sm text-slate-600">{{ $t("These are sampled search observations, not proof that one business causes the other's position.") }}</p>
             @endif
 
+            @if ($searchCompetitors)
+                <details class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <summary class="cursor-pointer text-sm font-semibold text-slate-700">{{ $t("Search-result appearances not confirmed as competitors") }} ({{ count($searchCompetitors) }})</summary>
+                    <p class="mt-2 text-sm text-slate-600">{{ $t("These listings appeared in the sampled Google Maps results, but I do not have enough evidence to call them competitors of your business.") }}</p>
+                    <div class="mt-3 grid gap-3 md:grid-cols-2">
+                        @foreach ($searchCompetitors as $listing)
+                            <div class="rounded-xl border border-slate-200 bg-white p-4">
+                                <div class="flex items-start justify-between gap-2">
+                                    <span class="font-semibold text-slate-950">{{ $listing['name'] }}</span>
+                                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ $relationshipBadge('search_result', $listing['ownership'] ?? '', $listing['belongs_to_name'] ?? null) }}</span>
+                                </div>
+                                <p class="mt-2 text-sm text-slate-600">{{ implode(' · ', array_filter([$listing['category'] ?? null, $listing['address'] ?? null])) }}</p>
+                            </div>
+                        @endforeach
+                    </div>
+                </details>
+            @endif
+
             @if ($internalListings || $coLocatedListings || $branchCompetitors)
                 <details class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
                     <summary class="cursor-pointer text-sm font-semibold text-slate-700">{{ $t("Other listings found in the same searches") }}</summary>
@@ -953,7 +988,7 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                             <div class="rounded-xl border border-slate-200 bg-white p-4">
                                 <div class="flex items-start justify-between gap-2">
                                     <span class="font-semibold text-slate-950">{{ $listing['name'] }}</span>
-                                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ $relationshipBadge($listing['relationship'] ?? 'search_result') }}</span>
+                                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ $relationshipBadge($listing['relationship'] ?? 'search_result', $listing['ownership'] ?? '', $listing['belongs_to_name'] ?? null) }}</span>
                                 </div>
                                 <p class="mt-2 text-sm text-slate-600">{{ implode(' · ', array_filter([$listing['address'] ?? null, $listing['category'] ?? null])) }}</p>
                             </div>
@@ -967,7 +1002,34 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     <h3 class="text-base font-semibold text-amber-900">{{ $t("Worth investigating") }}</h3>
                     <ul class="mt-2 space-y-1 text-sm text-amber-900">
                         @foreach ($competitorInvestigations as $investigation)
-                            <li>{{ $investigation['question'] }}</li>
+                            <li>{{ $t("Check") }}: {{ $investigation['question'] }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            @php
+                $nextSteps = [];
+                if ($unmeasuredOfferings) {
+                    $nextSteps[] = $t('Confirm which of these offerings you provide so Greplio can measure them against competitors') . ': ' . implode(', ', array_column($unmeasuredOfferings, 'offering')) . '.';
+                }
+                if ($serviceGaps) {
+                    $firstGap = $serviceGaps[0];
+                    $nextSteps[] = $t('Focus on') . ' ' . $firstGap['offering'] . ' ' . $t('for') . ' "' . $firstGap['keyword'] . '", ' . $t('where') . ' ' . $firstGap['competitor'] . ' ' . $t('appeared top-3 in') . ' ' . $firstGap['competitor_top_three_share'] . '% ' . $t('of sampled points versus') . ' ' . $firstGap['target_top_three_share'] . '%.';
+                }
+                if ($profileComparisons) {
+                    $nextSteps[] = $t('Add the profile fields competitors already show that are missing from yours, starting with description, website, phone and hours.');
+                }
+                if ($searchCompetitors) {
+                    $nextSteps[] = $t('Mark which of the') . ' ' . count($searchCompetitors) . ' ' . $t('unconfirmed search-result listings are genuine competitors so future reports can compare them precisely.');
+                }
+            @endphp
+            @if ($nextSteps)
+                <div class="mt-5 rounded-xl border border-primary-100 bg-primary-50/60 p-4">
+                    <h3 class="text-base font-semibold text-primary-900">{{ $t("Suggested next steps") }}</h3>
+                    <ul class="mt-2 space-y-1 text-sm leading-6 text-primary-900">
+                        @foreach ($nextSteps as $step)
+                            <li>{{ $step }}</li>
                         @endforeach
                     </ul>
                 </div>
@@ -983,7 +1045,8 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                                     <th class="p-3 font-semibold">{{ $t("Business") }}</th>
                                     <th class="p-3 font-semibold">{{ $t("Rating") }}</th>
                                     <th class="p-3 font-semibold">{{ $t("Reviews") }}</th>
-                                    <th class="p-3 font-semibold">{{ $t("Best sampled position") }}</th>
+                                    <th class="p-3 font-semibold">{{ $t("Top-3 observations") }}</th>
+                                    <th class="p-3 font-semibold">{{ $t("Top-10 observations") }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -992,7 +1055,8 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                                         <th class="p-3 font-medium text-slate-950">{{ $row['name'] }}@if ($row['relevance'])<span class="block text-sm font-normal text-slate-600">{{ implode(' · ', array_filter([$row['category'] ?? '', $row['relevance'], $row['distance'] ?? null])) }}</span>@endif</th>
                                         <td class="p-3 text-slate-800">{{ $row['rating'] ?? '—' }}</td>
                                         <td class="p-3 text-slate-800">{{ $row['review_count'] ?? '—' }}</td>
-                                        <td class="p-3 text-slate-800">{{ $row['is_subject'] ? $t('Your listing') : (($row['top_three_cells'] ?? 0).' '.$t('top-3 cells')) }}</td>
+                                        <td class="p-3 text-slate-800">{{ (int) ($row['top_three_cells'] ?? 0) }}</td>
+                                        <td class="p-3 text-slate-800">{{ (int) ($row['top_ten_cells'] ?? 0) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

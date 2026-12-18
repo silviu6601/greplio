@@ -83,9 +83,9 @@ class ProspectReportPresentationTest extends TestCase
         $report = new ProspectReport([
             'business_name' => 'Acme Coffee',
             'business_snapshot' => ['rating' => 4.5, 'review_count' => 120],
-            'competitor_comparison' => [
+            'competitor_intelligence' => [
                 'competitors' => [
-                    ['name' => 'Brew Co', 'rating' => 4.9, 'review_count' => 300, 'sampled_best_position' => 2],
+                    ['name' => 'Brew Co', 'rating' => 4.9, 'review_count' => 300, 'relationship' => 'direct', 'top_three_cells' => 4, 'top_ten_cells' => 9, 'category' => 'Coffee shop'],
                 ],
             ],
         ]);
@@ -96,7 +96,8 @@ class ProspectReportPresentationTest extends TestCase
         $this->assertTrue($rows[0]['is_subject']);
         $this->assertSame('4.5', $rows[0]['rating']);
         $this->assertSame('Brew Co', $rows[1]['name']);
-        $this->assertSame('2', $rows[1]['sampled_best_position']);
+        $this->assertSame(4, $rows[1]['top_three_cells']);
+        $this->assertSame(9, $rows[1]['top_ten_cells']);
     }
 
     public function test_prepared_work_filters_romanian_sentiment_selective_review_steps(): void

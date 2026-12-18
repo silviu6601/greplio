@@ -96,8 +96,8 @@ class ProspectReportPresentation
         $presentation['prepared_inventory'] = $evidence->preparedInventory((array) $presentation['prepared_work'], $drafts, (array) $presentation['owner_questions'], $presentation['post_drafts']);
         $presentation['ai_manager_intro'] = self::CAPABILITY_INTRO;
         $presentation['area_leaders'] = array_map(fn (array $leader): array => [...$leader, 'relevance' => $this->commercialRelevance($report, (string) ($leader['category'] ?? '')), 'category' => $this->categoryInEnglish((string) $leader['category'])], (array) $presentation['area_leaders']);
-        $presentation['relevance_note'] = 'These labels come from each listing’s Google category only. I have not checked what they sell, their prices or their opening hours, so I do not call any of them a direct competitor.'
-            .(collect($presentation['competitors'])->whereNotNull('distance')->isEmpty() ? ' They are businesses seen in the sampled searches around your location; distances were not recorded for this report.' : '');
+        $presentation['relevance_note'] = 'Businesses are grouped by what the evidence supports. “Direct competitor” and “offering-specific competitor” come from Greplio’s commercial interpretation of each listing, not from the Google category alone. Search-result appearances are shown separately and are not claimed to be competitors. '
+            .(collect($presentation['competitors'])->whereNotNull('distance')->isEmpty() ? 'Distances were not recorded for this report.' : '');
         $presentation['content_ideas'] = $evidence->contentIdeas((array) data_get($presentation, 'reviews_activity.insights.positive', []));
         $presentation['freshness'] = $evidence->freshness($report);
         $presentation['methodology'] = $evidence->methodology($report);
@@ -1446,7 +1446,7 @@ class ProspectReportPresentation
     }
 
     /**
-     * @return array<int, array{name: string, rating: string|null, review_count: string|null, sampled_best_position: string|null, is_subject: bool}>
+     * @return array<int, array{name: string, rating: string|null, review_count: string|null, top_three_cells: int, top_ten_cells: int, is_subject: bool}>
      */
     private function distanceText(int $meters, string $market): string
     {
@@ -1457,15 +1457,19 @@ class ProspectReportPresentation
     {
         $rating = data_get($report->business_snapshot, 'rating');
         $reviewCount = data_get($report->business_snapshot, 'review_count');
+        $targetRankings = app(LocalVisibilityService::class)->perKeywordRankings((array) $report->search_visibility);
+        $targetTopThree = collect($targetRankings)->sum('top_three');
+        $targetTopTen = collect($targetRankings)->sum('top_ten');
 
         $rows = [[
             'name' => (string) $report->business_name,
             'rating' => is_numeric($rating) ? number_format((float) $rating, 1) : null,
             'review_count' => is_numeric($reviewCount) ? number_format((int) $reviewCount) : null,
-            'sampled_best_position' => null,
             'relevance' => null,
             'category' => (string) $report->category,
             'distance' => null,
+            'top_three_cells' => (int) $targetTopThree,
+            'top_ten_cells' => (int) $targetTopTen,
             'is_subject' => true,
         ]];
 
@@ -1482,41 +1486,17 @@ class ProspectReportPresentation
                 ->all();
         }
 
-        $legacy = collect((array) data_get($report->competitor_comparison, 'competitors', []))
-            ->keyBy(fn (array $competitor): string => mb_strtolower(trim((string) ($competitor['name'] ?? ''))).'|'.mb_strtolower(trim((string) ($competitor['address'] ?? ''))))
-            ->all();
-
-        if ($authoritative === []) {
-            $authoritative = collect((array) data_get($report->competitor_comparison, 'competitors', []))
-                ->map(fn (array $competitor): array => [
-                    'name' => (string) ($competitor['name'] ?? ''),
-                    'address' => (string) ($competitor['address'] ?? ''),
-                    'category' => (string) ($competitor['category'] ?? ''),
-                    'rating' => $competitor['rating'] ?? null,
-                    'review_count' => $competitor['review_count'] ?? null,
-                    'relationship' => 'search_result',
-                    'top_three_cells' => 0,
-                    'top_ten_cells' => 0,
-                ])
-                ->values()
-                ->all();
-        }
-
         foreach ($authoritative as $competitor) {
             $competitorRating = data_get($competitor, 'rating');
             $competitorReviews = data_get($competitor, 'review_count');
-            $legacyMatch = $legacy[mb_strtolower(trim((string) ($competitor['name'] ?? ''))).'|'.mb_strtolower(trim((string) ($competitor['address'] ?? '')))] ?? null;
             $rows[] = [
                 'name' => (string) ($competitor['name'] ?? 'Unnamed business'),
                 'rating' => is_numeric($competitorRating) ? number_format((float) $competitorRating, 1) : null,
                 'review_count' => is_numeric($competitorReviews) ? number_format((int) $competitorReviews) : null,
-                'sampled_best_position' => is_numeric($legacyMatch['sampled_best_position'] ?? null)
-                    ? (string) (int) $legacyMatch['sampled_best_position']
-                    : null,
-                'relevance' => $this->relationshipLabel((string) ($competitor['relationship'] ?? 'search_result')),
+                'relevance' => $this->relationshipLabel((string) ($competitor['relationship'] ?? 'search_result'), (string) ($competitor['relevance'] ?? '')),
                 'category' => $this->categoryInEnglish((string) ($competitor['category'] ?? '')),
-                'distance' => is_numeric($legacyMatch['distance_meters'] ?? $competitor['distance_meters'] ?? null)
-                    ? $this->distanceText((int) ($legacyMatch['distance_meters'] ?? $competitor['distance_meters']), $this->market($report)['code'])
+                'distance' => is_numeric($competitor['distance_meters'] ?? null)
+                    ? $this->distanceText((int) $competitor['distance_meters'], $this->market($report)['code'])
                     : null,
                 'relationship' => (string) ($competitor['relationship'] ?? 'search_result'),
                 'top_three_cells' => (int) ($competitor['top_three_cells'] ?? 0),
@@ -1528,15 +1508,15 @@ class ProspectReportPresentation
         return $rows;
     }
 
-    private function relationshipLabel(string $relationship): string
+    private function relationshipLabel(string $relationship, string $relevance = ''): string
     {
         return match ($relationship) {
             'direct' => 'Direct competitor',
-            'service_specific' => 'Service-specific competitor',
+            'service_specific' => $relevance === 'indirect' ? 'Indirect competitor' : 'Offering-specific competitor',
             'branch' => 'Another location of this business',
-            'internal' => 'Part of this business',
-            'co_located' => 'Same address; relationship not confirmed',
-            default => 'Search-result competitor',
+            'internal' => 'Internal listing',
+            'co_located' => 'Same address · ownership not confirmed',
+            default => 'Search-result appearance · not a confirmed competitor',
         };
     }
 
@@ -1864,9 +1844,13 @@ class ProspectReportPresentation
     {
         $scans = (array) data_get($report->search_visibility, 'geographic', []);
         $cells = collect($scans)->sum(fn ($scan): int => collect((array) data_get($scan, 'points', []))->filter(fn ($point): bool => ($point['status'] ?? null) !== 'provider_failure')->count());
+        $enriched = collect((array) ($report->competitor_intelligence['direct'] ?? []))
+            ->concat((array) ($report->competitor_intelligence['service_specific'] ?? []))
+            ->filter(fn (array $competitor): bool => ($competitor['profile_status'] ?? null) === 'observed')
+            ->count();
 
-        return 'Medians use the '.$competitorCount.' other businesses found for your category. Share figures are calculated over '.number_format($cells)
-            .' valid sampled query-location observations ('.count($scans).' map scan'.(count($scans) === 1 ? '' : 's').'); each observation is one search from one grid point, not a unique physical location. Public profile completeness, photos and posts of competitors were not collected for this report.';
+        return 'Comparisons use the '.$competitorCount.' competitors shown above. Share figures are calculated over '.number_format($cells)
+            .' valid sampled query-location observations ('.count($scans).' map scan'.(count($scans) === 1 ? '' : 's').'); each observation is one search from one grid point, not a unique physical location. Public profile fields (category, description, website, phone, hours and photo count) were collected for '.$enriched.' competitor'.($enriched === 1 ? '' : 's').' that had a stable Google identifier. Individual photo files and Google posts were not collected for this report.';
     }
 
     public function competitorStats(ProspectReport $report): ?array
@@ -1876,10 +1860,6 @@ class ProspectReportPresentation
             ...(array) ($intelligence['direct'] ?? []),
             ...(array) ($intelligence['service_specific'] ?? []),
         ])->values()->all();
-
-        if ($competitors === []) {
-            $competitors = (array) data_get($report->competitor_comparison, 'competitors', []);
-        }
 
         $ratings = collect($competitors)->pluck('rating')->filter(fn ($v): bool => is_numeric($v))->map(fn ($v): float => (float) $v)->values();
         $counts = collect($competitors)->pluck('review_count')->filter(fn ($v): bool => is_numeric($v))->map(fn ($v): int => (int) $v)->values();
@@ -1927,7 +1907,7 @@ class ProspectReportPresentation
 
             if ($best > 0) {
                 $names = $leaders->where($metric, $best)->pluck('name')->values()->all();
-                $notes[] = $this->joinNatural($names).(count($names) === 1 ? ' leads' : ' are tied for').' '.$place.', appearing there in '.$best.'% of sampled searches.';
+                $notes[] = $this->joinNatural($names).(count($names) === 1 ? ' leads' : ' are tied for').' '.$place.', appearing there in '.$best.'% of valid sampled observations.';
             }
         }
 

@@ -1651,6 +1651,10 @@ TXT;
 
         $eligible = collect($acquisition)
             ->filter(function (array $candidate) use ($verifiedTerms): bool {
+                if (! $this->geoEligible((string) ($candidate['keyword'] ?? ''))) {
+                    return false;
+                }
+
                 if (($candidate['query_type'] ?? null) !== QueryTaxonomy::OFFERING) {
                     return true;
                 }
@@ -1692,6 +1696,26 @@ TXT;
     }
 
     /**
+     * List-intent and pricing-information searches are poor geographic
+     * competitor observations even when they contain the category. They are
+     * kept in the wider portfolio but excluded from tracking selection.
+     */
+    private function geoEligible(string $keyword): bool
+    {
+        $keyword = mb_strtolower(trim(Str::ascii($keyword)));
+
+        if (preg_match('/\b(top\s+\d+|biggest|largest|most popular|best\s+...lists?)\b/u', $keyword) === 1) {
+            return false;
+        }
+
+        if (preg_match('/\b(resort|amenity|parking|cleaning|service|processing|booking|reservation)\s+fee\b/u', $keyword) === 1) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * An unverified characteristic such as "new", "to work" or "open late"
      * must not become a geographic tracking priority. English-only so other
      * languages are not accidentally filtered by English filler words.
@@ -1724,8 +1748,27 @@ TXT;
             ? 10_000_000
             : 0;
         $supportedBonus = ($candidate['supported_by'] ?? []) !== [] ? 100_000_000 : 0;
+        $categoryBonus = $this->mentionsCategory((string) ($candidate['keyword'] ?? ''), $business) ? 50_000_000 : 0;
+        $unverifiedOfferingPenalty = $this->taxonomy->type((string) ($candidate['keyword'] ?? ''), $business, $locality) === QueryTaxonomy::OFFERING
+            && $this->matchingOffering((string) ($candidate['keyword'] ?? ''), $verifiedTerms) === null
+            ? -25_000_000
+            : 0;
 
-        return $supportedBonus + $verifiedBonus + ($local * 1000) + $scopeBonus + $national;
+        return $supportedBonus + $categoryBonus + $verifiedBonus + $unverifiedOfferingPenalty + ($local * 1000) + $scopeBonus + $national;
+    }
+
+    /**
+     * @param  array<string, mixed>  $business
+     */
+    private function mentionsCategory(string $keyword, array $business): bool
+    {
+        $words = preg_split('/\s+/', mb_strtolower(trim(Str::ascii($keyword))), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $categoryWords = collect($this->taxonomy->categoryWords($business))
+            ->map(fn (string $word): string => mb_strtolower(trim(Str::ascii($word))))
+            ->filter(fn (string $word): bool => mb_strlen($word) >= 3)
+            ->all();
+
+        return array_intersect($words, $categoryWords) !== [];
     }
 
     /**

@@ -1,0 +1,142 @@
+{
+    "reports": [
+        {
+            "id": 632,
+            "business": "La Umbreluțe",
+            "provider_cost_usd": 0.2334,
+            "ai_cost_usd": 0.00418,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 633,
+            "business": "Roto-Rooter Plumbing & Water Cleanup",
+            "provider_cost_usd": 0.2334,
+            "ai_cost_usd": 0.010802,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 634,
+            "business": "Deljo Heating, Cooling & Plumbing",
+            "provider_cost_usd": 0.4294,
+            "ai_cost_usd": 0.007855,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 635,
+            "business": "Downtown Dental - Loop",
+            "provider_cost_usd": 0.2334,
+            "ai_cost_usd": 0.008291,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 636,
+            "business": "Blue Bottle Coffee",
+            "provider_cost_usd": 0.2314,
+            "ai_cost_usd": 0.005699,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 637,
+            "business": "Chicago Music Exchange",
+            "provider_cost_usd": 0.2334,
+            "ai_cost_usd": 0.003993,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 638,
+            "business": "The Godfrey Hotel Chicago",
+            "provider_cost_usd": 0.2334,
+            "ai_cost_usd": 0.00768,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 639,
+            "business": "National Underground Group",
+            "provider_cost_usd": 0.2334,
+            "ai_cost_usd": 0.008613,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 640,
+            "business": "Cramer-Krasselt",
+            "provider_cost_usd": 0.2334,
+            "ai_cost_usd": 0.005831,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 641,
+            "business": "The Berghoff Restaurant",
+            "provider_cost_usd": 0.3314,
+            "ai_cost_usd": 0.007903,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 642,
+            "business": "Village West Veterinary",
+            "provider_cost_usd": 0.1794,
+            "ai_cost_usd": 0.00374,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 643,
+            "business": "Lincoln Park Zoo",
+            "provider_cost_usd": 0.3666,
+            "ai_cost_usd": 0.006465,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 644,
+            "business": "Manny's Cafeteria & Delicatessen",
+            "provider_cost_usd": 0.1174,
+            "ai_cost_usd": 0.007805,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 645,
+            "business": "The Chicago Theatre",
+            "provider_cost_usd": 0.3334,
+            "ai_cost_usd": 0.008777,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 646,
+            "business": "Rush University Medical Center",
+            "provider_cost_usd": 0.4314,
+            "ai_cost_usd": 0.006529,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 647,
+            "business": "Chicago Athletic Association - The Unbound Collection by Hyatt",
+            "provider_cost_usd": 0.5294,
+            "ai_cost_usd": 0.006898,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        },
+        {
+            "id": 648,
+            "business": "The Art Institute of Chicago",
+            "provider_cost_usd": 0.3334,
+            "ai_cost_usd": 0.005657,
+            "analysis_status": "completed_with_ai",
+            "competitor_mode": "adaptive"
+        }
+    ],
+    "provider_cost_usd": 4.917,
+    "ai_cost_usd": 0.116718
+}

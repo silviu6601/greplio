@@ -69,11 +69,14 @@ class PremiumAuditRegressionTest extends TestCase
     {
         $report = new ProspectReport([
             'business_snapshot' => ['rating' => 3.8, 'review_count' => 41],
-            'competitor_comparison' => ['competitors' => [
-                ['name' => 'A', 'rating' => 4.5, 'review_count' => 1398],
-                ['name' => 'B', 'rating' => 5.0, 'review_count' => 7],
-                ['name' => 'C', 'rating' => 4.7, 'review_count' => 1073],
-            ]],
+            'competitor_intelligence' => [
+                'direct' => [
+                    ['name' => 'A', 'rating' => 4.5, 'review_count' => 1398, 'relationship' => 'direct'],
+                    ['name' => 'B', 'rating' => 5.0, 'review_count' => 7, 'relationship' => 'direct'],
+                    ['name' => 'C', 'rating' => 4.7, 'review_count' => 1073, 'relationship' => 'direct'],
+                ],
+                'service_specific' => [],
+            ],
         ]);
         $stats = app(ProspectReportPresentation::class)->competitorStats($report);
 

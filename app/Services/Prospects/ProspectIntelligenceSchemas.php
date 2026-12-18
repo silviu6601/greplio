@@ -260,13 +260,32 @@ class ProspectIntelligenceSchemas
     {
         return [
             'type' => 'object',
-            'required' => ['summary', 'strengths', 'investigations'],
+            'required' => ['summary', 'strengths', 'investigations', 'classifications'],
             'properties' => [
                 'summary' => ['type' => 'string'],
                 'strengths' => [
                     'type' => 'array',
                     'maxItems' => 6,
                     'items' => ['type' => 'string'],
+                ],
+                'classifications' => [
+                    'type' => 'array',
+                    'maxItems' => 30,
+                    'items' => [
+                        'type' => 'object',
+                        'required' => ['listing_id', 'relevance', 'confidence', 'evidence', 'reason'],
+                        'properties' => [
+                            'listing_id' => ['type' => 'string'],
+                            'name' => ['type' => 'string'],
+                            'relevance' => ['type' => 'string', 'enum' => ['direct', 'offering_specific', 'indirect', 'search_only', 'irrelevant', 'uncertain']],
+                            'confidence' => ['type' => 'number', 'minimum' => 0, 'maximum' => 1],
+                            'evidence' => ['type' => 'array', 'items' => ['type' => 'string']],
+                            'reason' => ['type' => 'string'],
+                            'abstain' => ['type' => 'boolean'],
+                            'associated_organization' => ['type' => ['string', 'null']],
+                        ],
+                        'additionalProperties' => false,
+                    ],
                 ],
                 'investigations' => [
                     'type' => 'array',
