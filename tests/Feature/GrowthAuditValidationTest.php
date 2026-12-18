@@ -226,4 +226,54 @@ class GrowthAuditValidationTest extends TestCase
         $this->assertSame(['dental-cleaning'], array_unique(array_column($gaps, 'offering_id')));
         $this->assertStringContainsString('Smile Studio', $gaps[0]['reading']);
     }
+
+    public function test_competitor_identity_uses_stable_cid_and_separates_other_branches(): void
+    {
+        $business = [
+            'business_name' => 'Target Dental',
+            'category' => 'Dentist',
+            'place_id' => 'target-place',
+            'cid' => 'target-cid',
+        ];
+        $discovered = app(CompetitorIntelligenceService::class)->discover(
+            $business,
+            ['competitors' => []],
+            ['geographic' => [[
+                'keyword' => 'dentist chicago',
+                'competitors' => [
+                    ['name' => 'Smile Studio', 'place_id' => 'old-place', 'cid' => 'smile-cid', 'category' => 'Dentist', 'top_three_cells' => 8, 'top_ten_cells' => 12],
+                    ['name' => 'Smile Studio', 'place_id' => 'different-place', 'cid' => 'smile-cid', 'category' => 'Dentist', 'top_three_cells' => 2, 'top_ten_cells' => 4],
+                    ['name' => 'Target Dental', 'place_id' => 'branch-place', 'cid' => 'branch-cid', 'category' => 'Dentist', 'top_three_cells' => 3, 'top_ten_cells' => 5],
+                ],
+            ]]],
+        );
+
+        $this->assertSame(['Smile Studio'], array_column($discovered['direct'], 'name'));
+        $this->assertSame(10, $discovered['direct'][0]['top_three_cells']);
+        $this->assertSame(['Target Dental'], array_column($discovered['branches'], 'name'));
+    }
+
+    public function test_competitor_keyword_comparisons_mark_branded_searches_on_identical_grid(): void
+    {
+        $discovered = [
+            'direct' => [['name' => 'Smile Studio', 'place_id' => 'p1', 'cid' => 'c1', 'relationship' => 'direct']],
+            'service_specific' => [],
+            'search_result' => [],
+            'branches' => [],
+        ];
+        $comparisons = app(CompetitorIntelligenceService::class)->keywordComparisons(
+            ['geographic' => [[
+                'keyword' => 'target dental chicago',
+                'points' => array_fill(0, 20, ['status' => 'observed', 'position' => 5]),
+                'competitors' => [['name' => 'Smile Studio', 'place_id' => 'p1', 'cid' => 'c1', 'top_three_cells' => 14]],
+            ]]],
+            ['own_brand_keywords' => ['target dental chicago']],
+            $discovered,
+        );
+
+        $this->assertTrue($comparisons[0]['branded']);
+        $this->assertSame(20, $comparisons[0]['valid_points']);
+        $this->assertSame('Smile Studio', $comparisons[0]['leading_competitors'][0]['name']);
+        $this->assertSame(70.0, $comparisons[0]['leading_competitors'][0]['top_three_share']);
+    }
 }

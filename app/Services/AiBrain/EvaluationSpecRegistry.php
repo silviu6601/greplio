@@ -157,6 +157,49 @@ class EvaluationSpecRegistry
                 'evaluation_schema' => BusinessManagerSchemas::evaluation(),
                 'deterministic_checker' => 'prospect_intelligence',
             ],
+            'competitor_intelligence' => [
+                'key' => 'competitor_intelligence',
+                'fixtures' => [[
+                    'business_name' => 'Target Dental',
+                    'business' => [
+                        'business_name' => 'Target Dental',
+                        'category' => 'Dentist',
+                        'place_id' => 'target-place',
+                        'cid' => 'target-cid',
+                    ],
+                    'service_inventory' => [
+                        'confirmed_offerings' => [
+                            ['id' => 'dental-cleaning', 'name' => 'Dental cleaning', 'status' => 'not_evaluated'],
+                        ],
+                        'candidate_offerings' => [
+                            ['id' => 'pediatric-dentistry', 'name' => 'Pediatric dentistry', 'status' => 'possible_confirmation'],
+                        ],
+                    ],
+                    'search_visibility' => [
+                        'geographic' => [[
+                            'keyword' => 'dental cleaning chicago',
+                            'points' => array_fill(0, 20, ['status' => 'observed', 'position' => 9]),
+                            'competitors' => [
+                                ['name' => 'Smile Studio', 'place_id' => 'p1', 'cid' => 'c1', 'category' => 'Dentist', 'top_three_cells' => 12, 'top_ten_cells' => 18],
+                                ['name' => 'Smile Studio', 'place_id' => 'p1', 'cid' => 'c1', 'category' => 'Dentist', 'top_three_cells' => 2, 'top_ten_cells' => 2],
+                                ['name' => 'Target Dental', 'place_id' => 'p-branch', 'cid' => 'c-branch', 'category' => 'Dentist', 'top_three_cells' => 2, 'top_ten_cells' => 4],
+                                ['name' => 'Coffee Roasters', 'place_id' => 'p2', 'cid' => 'c2', 'category' => 'Coffee shop', 'top_three_cells' => 1, 'top_ten_cells' => 2],
+                            ],
+                        ]],
+                    ],
+                    'comparison' => ['competitors' => []],
+                    'expected' => [
+                        'direct' => ['Smile Studio'],
+                        'branches' => ['Target Dental'],
+                        'search_result' => ['Coffee Roasters'],
+                    ],
+                ]],
+                'generation_prompt_key' => 'competitor_interpretation',
+                'evaluation_prompt_key' => 'competitor_interpretation',
+                'generation_schema' => ProspectIntelligenceSchemas::competitorInterpretation(),
+                'evaluation_schema' => [],
+                'deterministic_checker' => 'competitor_intelligence',
+            ],
             'policy_guard' => [
                 'key' => 'policy_guard',
                 'fixtures' => [[

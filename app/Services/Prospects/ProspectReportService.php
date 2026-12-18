@@ -731,7 +731,7 @@ class ProspectReportService
             'keyword_classification' => $versions->record('keyword_classification', [$country, $language, $business['category'] ?? null]),
             'business_understanding' => $versions->record('business_understanding', $this->understandingInput($business, $comprehensive, $this->understandingEnrichment($business, $comparison, $visibility, $searchDemand))),
             'prioritization' => $versions->record('prioritization', $this->prioritizationInput($business, $comparison, $visibility, $deterministic, $language)),
-            'competitor_intelligence' => $versions->record('competitor_intelligence', $this->competitorInput($business, $comparison, $visibility, $searchDemand)),
+            'competitor_intelligence' => $versions->record('competitor_intelligence', $this->competitorInput($business, $comparison, $visibility, $searchDemand, (array) ($comprehensive['service_inventory'] ?? []))),
             // Text kept from an earlier method keeps that method's record.
             'review_themes' => (array) data_get($business, 'reviews_activity.themes.record') ?: $versions->record('review_themes', data_get($business, 'reviews_activity.sample', [])),
             'review_replies' => (array) data_get($business, 'reviews_activity.reply_drafts.record') ?: $versions->record('review_replies', data_get($business, 'reviews_activity.sample', [])),
@@ -766,9 +766,9 @@ class ProspectReportService
         return [Arr::except($this->compactPublicObservation($business), ['observed_at']), $comparison, app(LocalVisibilityService::class)->currentMeasurement($visibility)['measured'] ?? [], $deterministic, $language];
     }
 
-    private function competitorInput(array $business, array $comparison, array $visibility, array $searchDemand): array
+    private function competitorInput(array $business, array $comparison, array $visibility, array $searchDemand, array $serviceInventory = []): array
     {
-        return $this->competitorIntelligence->input($business, $comparison, $visibility, $searchDemand);
+        return $this->competitorIntelligence->input($business, $comparison, $visibility, $searchDemand, $serviceInventory);
     }
 
     private function preparedInput(array $business, string $country, string $language): array

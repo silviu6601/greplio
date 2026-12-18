@@ -669,3 +669,29 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   replayed the retained evidence to apply the deterministic service-gap fix
   without new provider spend. Independent technical, intelligence and visual
   acceptance remains pending.
+
+## Package 03C.1 — Competitor Intelligence Accuracy and Actionability (2026-12-18)
+
+- Implementation record:
+  `PACKAGE-03C.1-COMPETITOR-INTELLIGENCE-ACCURACY.md`.
+- Fixed competitor identity deduplication with stable Google place IDs and
+  CIDs, merging the same listing even when one coordinate observation has a
+  CID and another only a place ID.
+- Separated other locations of the audited business into a `branches` bucket
+  so a same-name legacy row is never presented as a direct competitor.
+- Reclassified competitors after profile enrichment using category overlap
+  plus confirmed-offering overlap, keeping search-result-only businesses
+  separate.
+- Added per-keyword competitive comparisons on the same sampled grid, with
+  target visibility, leading relevant competitors, branded-search flags and
+  measurement coverage.
+- Added deterministic audited-versus-competitor profile comparisons and
+  per-offering gap opportunities to the Competitor Intelligence HTML.
+- Versioned `competitor_interpretation` to v2 with canonical business,
+  offering, keyword and profile evidence, and added an Admin AI Brain
+  evaluation specification for competitor intelligence.
+- Generated 14 fresh provider+AI reports (11 existing fixtures and 3 unseen
+  businesses), then replayed once from retained evidence to apply the identity
+  fix without new provider spend. Full suite: 932 passed, one known unrelated
+  `MetricServiceTest` ARPU baseline failure. Independent technical,
+  intelligence and visual acceptance remains pending.

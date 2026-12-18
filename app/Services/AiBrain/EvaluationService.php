@@ -14,6 +14,7 @@ use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\BusinessManager\BusinessManagerSchemas;
 use App\Services\ProfileGuard\ProfileGuardSchemas;
 use App\Services\ProfileOptimization\ProfileOptimizationSchemas;
+use App\Services\Prospects\CompetitorIntelligenceService;
 use App\Services\Prospects\GrowthIntelligence;
 use App\Services\Prospects\ProfileReadinessScore;
 use App\Services\Prospects\ProspectIntelligenceSchemas;
@@ -56,6 +57,10 @@ class EvaluationService
 
         if ($spec['key'] === 'prospect_intelligence') {
             return $this->executeProspectIntelligence($evaluation, $proposal, $feature, $spec);
+        }
+
+        if ($spec['key'] === 'competitor_intelligence') {
+            return $this->executeCompetitorIntelligence($evaluation, $proposal, $feature, $spec);
         }
 
         if ($spec['key'] === 'policy_guard') {
@@ -554,6 +559,126 @@ class EvaluationService
         }
 
         return $evaluation->refresh();
+    }
+
+    /**
+     * @param  array<string, mixed>  $spec
+     */
+    private function executeCompetitorIntelligence(
+        AiEvaluation $evaluation,
+        AiImprovementProposal $proposal,
+        AiBrainFeature $feature,
+        array $spec,
+    ): AiEvaluation {
+        $evaluation->forceFill([
+            'status' => 'running',
+            'evaluation_spec' => $spec['key'],
+            'started_at' => now(),
+        ])->save();
+
+        try {
+            $service = app(CompetitorIntelligenceService::class);
+            $results = [];
+
+            foreach ((array) $spec['fixtures'] as $fixture) {
+                $business = (array) ($fixture['business'] ?? []);
+                $discovered = $service->discover(
+                    $business,
+                    (array) ($fixture['comparison'] ?? []),
+                    (array) ($fixture['search_visibility'] ?? []),
+                );
+                $report = new ProspectReport([
+                    'business_name' => $business['business_name'] ?? '',
+                    'category' => $business['category'] ?? null,
+                    'business_snapshot' => $business,
+                    'service_inventory' => $fixture['service_inventory'] ?? [],
+                    'search_demand' => [
+                        'service_keyword_intelligence' => [
+                            'by_keyword' => [
+                                ['keyword' => 'dental cleaning chicago', 'relation' => 'confirmed_offering', 'service_key' => 'dental-cleaning'],
+                                ['keyword' => 'pediatric dentist chicago', 'relation' => 'candidate', 'service_key' => 'pediatric-dentistry'],
+                            ],
+                        ],
+                    ],
+                    'search_visibility' => $fixture['search_visibility'] ?? [],
+                ]);
+                $gaps = $service->serviceGaps(
+                    $report,
+                    $business,
+                    $discovered,
+                    (array) $report->search_visibility,
+                    (array) $report->search_demand,
+                );
+                $checks = [
+                    'direct_identity_deduplicated' => $this->sameValues(
+                        (array) ($fixture['expected']['direct'] ?? []),
+                        array_column($discovered['direct'], 'name'),
+                    ),
+                    'branches_separated' => $this->sameValues(
+                        (array) ($fixture['expected']['branches'] ?? []),
+                        array_column($discovered['branches'], 'name'),
+                    ),
+                    'unrelated_not_promoted' => $this->sameValues(
+                        (array) ($fixture['expected']['search_result'] ?? []),
+                        array_column($discovered['search_result'], 'name'),
+                    ),
+                    'candidate_offerings_never_gap' => collect($gaps)
+                        ->every(fn (array $gap): bool => ($gap['offering_id'] ?? null) === 'dental-cleaning'),
+                ];
+                $results[] = [
+                    'fixture' => $fixture['business_name'] ?? 'competitor_fixture',
+                    'checks' => $checks,
+                    'passed' => ! in_array(false, $checks, true),
+                    'direct' => array_column($discovered['direct'], 'name'),
+                    'branches' => array_column($discovered['branches'], 'name'),
+                    'search_result' => array_column($discovered['search_result'], 'name'),
+                    'gaps' => $gaps,
+                ];
+            }
+
+            $passed = collect($results)->every(fn (array $result): bool => $result['passed']);
+            $evaluation->forceFill([
+                'status' => 'completed',
+                'passed' => $passed,
+                'deterministic_results' => $results,
+                'ai_results' => [],
+                'summary' => $passed
+                    ? 'Competitor identity, branch separation, relevance and confirmed-offering-only gap checks passed.'
+                    : 'The competitor intelligence fixture failed one or more deterministic checks.',
+                'input_tokens' => 0,
+                'output_tokens' => 0,
+                'estimated_cost' => 0,
+                'cost_basis' => 'deterministic_no_ai',
+                'finished_at' => now(),
+            ])->save();
+            $proposal->forceFill([
+                'evaluation_status' => $passed ? 'passed' : 'failed',
+                'status' => $proposal->status === 'active' ? 'active' : ($passed ? 'evaluated' : 'needs_attention'),
+            ])->save();
+            $feature->forceFill(['evaluation_status' => $passed ? 'passed' : 'failed'])->save();
+        } catch (Throwable $exception) {
+            $evaluation->forceFill([
+                'status' => 'failed',
+                'passed' => false,
+                'error_category' => $exception instanceof AiBrainException ? $exception->category : 'unknown_error',
+                'error_message' => Str::limit($exception->getMessage(), 1000, ''),
+                'finished_at' => now(),
+            ])->save();
+            $proposal->forceFill(['evaluation_status' => 'failed', 'status' => 'needs_attention'])->save();
+
+            throw $exception;
+        }
+
+        return $evaluation->refresh();
+    }
+
+    /**
+     * @param  array<int, string>  $expected
+     * @param  array<int, string>  $actual
+     */
+    private function sameValues(array $expected, array $actual): bool
+    {
+        return array_values($expected) === array_values($actual);
     }
 
     /**

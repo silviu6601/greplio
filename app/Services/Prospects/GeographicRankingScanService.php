@@ -190,6 +190,8 @@ class GeographicRankingScanService
                     $competitorCells[$key] ??= [
                         'name' => (string) ($item['title'] ?? ''),
                         'place_id' => $item['place_id'] ?? null,
+                        'cid' => $item['cid'] ?? null,
+                        'address' => (string) ($item['address'] ?? ''),
                         'category' => (string) ($item['category'] ?? ''),
                         'rating' => is_numeric(data_get($item, 'rating.value')) ? (float) data_get($item, 'rating.value') : null,
                         'review_count' => is_numeric(data_get($item, 'rating.votes_count')) ? (int) data_get($item, 'rating.votes_count') : null,
@@ -345,12 +347,11 @@ class GeographicRankingScanService
         $itemPlaceId = filled($item['place_id'] ?? null) ? (string) $item['place_id'] : null;
         $itemCid = filled($item['cid'] ?? null) ? (string) $item['cid'] : null;
 
-        if ($businessPlaceId !== null && $itemPlaceId !== null) {
-            return hash_equals($businessPlaceId, $itemPlaceId);
-        }
-
         if ($businessCid !== null && $itemCid !== null) {
             return hash_equals($businessCid, $itemCid);
+        }
+        if ($businessPlaceId !== null && $itemPlaceId !== null) {
+            return hash_equals($businessPlaceId, $itemPlaceId);
         }
 
         return $this->normalize((string) ($business['business_name'] ?? '')) === $this->normalize((string) ($item['title'] ?? ''))

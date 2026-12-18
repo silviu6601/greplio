@@ -220,7 +220,11 @@ class ProspectReportPresentation
             'direct' => (array) ($intelligence['direct'] ?? []),
             'service_specific' => (array) ($intelligence['service_specific'] ?? []),
             'search_result' => (array) ($intelligence['search_result'] ?? []),
+            'branches' => (array) ($intelligence['branches'] ?? []),
             'gaps' => (array) ($intelligence['gaps'] ?? []),
+            'gap_opportunities' => (array) ($intelligence['gap_opportunities'] ?? []),
+            'keyword_comparisons' => (array) ($intelligence['keyword_comparisons'] ?? []),
+            'profile_comparisons' => (array) ($intelligence['profile_comparisons'] ?? []),
             'measurement_basis' => (array) ($intelligence['measurement_basis'] ?? []),
             'mode' => (string) ($intelligence['mode'] ?? 'deterministic'),
         ];

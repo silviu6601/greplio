@@ -758,7 +758,11 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 $directCompetitors = $competitorIntelligence['direct'] ?? [];
                 $serviceCompetitors = $competitorIntelligence['service_specific'] ?? [];
                 $searchCompetitors = $competitorIntelligence['search_result'] ?? [];
+                $branchCompetitors = $competitorIntelligence['branches'] ?? [];
                 $serviceGaps = $competitorIntelligence['gaps'] ?? [];
+                $gapOpportunities = $competitorIntelligence['gap_opportunities'] ?? [];
+                $keywordComparisons = $competitorIntelligence['keyword_comparisons'] ?? [];
+                $profileComparisons = $competitorIntelligence['profile_comparisons'] ?? [];
                 $competitorInvestigations = $competitorIntelligence['investigations'] ?? [];
             @endphp
 
@@ -766,7 +770,34 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                 <span class="rounded-full bg-primary-50 px-3 py-1 text-sm font-medium text-primary-800">{{ $t("Same category") }}: {{ count($directCompetitors) }}</span>
                 <span class="rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-800">{{ $t("Related services") }}: {{ count($serviceCompetitors) }}</span>
                 <span class="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700">{{ $t("Search-result only") }}: {{ count($searchCompetitors) }}</span>
+                @if ($branchCompetitors)
+                    <span class="rounded-full bg-sky-50 px-3 py-1 text-sm font-medium text-sky-800">{{ $t("Other locations of this business") }}: {{ count($branchCompetitors) }}</span>
+                @endif
             </div>
+
+            @if ($profileComparisons)
+                <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Strongest competitive differences") }}</h3>
+                <div class="mt-3 grid gap-3 md:grid-cols-2">
+                    @foreach ($profileComparisons as $comparison)
+                        <div class="rounded-xl border border-slate-200 p-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <span class="font-semibold text-slate-950">{{ $comparison['name'] }}</span>
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ $t($comparison['relationship'] === 'direct' ? 'Direct competitor' : 'Service-specific competitor') }}</span>
+                            </div>
+                            @if ($comparison['differences'])
+                                <ul class="mt-3 space-y-2 text-sm leading-6 text-slate-700">
+                                    @foreach (array_slice($comparison['differences'], 0, 4) as $difference)
+                                        <li>{{ $difference['reading'] }}</li>
+                                    @endforeach
+                                </ul>
+                            @else
+                                <p class="mt-2 text-sm text-slate-600">{{ $t("No material public-profile difference was observed.") }}</p>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+                <p class="mt-2 text-sm text-slate-600">{{ $t("These are observed differences, not proof that any one field causes a ranking difference.") }}</p>
+            @endif
 
             @if ($directCompetitors)
                 <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Same-category businesses found in your searches") }}</h3>
@@ -807,6 +838,35 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                         </div>
                     @endforeach
                 </div>
+            @endif
+
+            @if ($keywordComparisons)
+                <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Competitive searches, side by side") }}</h3>
+                <div class="mt-3 overflow-x-auto">
+                    <table class="min-w-full text-left text-base">
+                        <thead><tr class="border-b border-slate-200 text-sm text-slate-600">
+                            <th class="p-3 font-semibold">{{ $t("Search") }}</th>
+                            <th class="p-3 font-semibold">{{ $t("Your top-3") }}</th>
+                            <th class="p-3 font-semibold">{{ $t("Leading competitors") }}</th>
+                        </tr></thead>
+                        <tbody>
+                            @foreach ($keywordComparisons as $comparison)
+                                <tr class="border-b border-slate-100">
+                                    <td class="p-3 font-medium">{{ $comparison['keyword'] }}@if ($comparison['branded'])<span class="block text-xs font-normal text-slate-500">{{ $t("Brand search") }}</span>@endif</td>
+                                    <td class="p-3">{{ is_numeric($comparison['target']['top_three_share'] ?? null) ? $comparison['target']['top_three_share'].'%' : '—' }}</td>
+                                    <td class="p-3">
+                                        @forelse ($comparison['leading_competitors'] ?? [] as $leader)
+                                            <span class="block">{{ $leader['name'] }} · {{ is_numeric($leader['top_three_share'] ?? null) ? $leader['top_three_share'].'%' : '—' }}</span>
+                                        @empty
+                                            <span class="text-slate-500">{{ $t("No relevant competitor measured") }}</span>
+                                        @endforelse
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <p class="mt-2 text-sm text-slate-600">{{ $t("The audited business and every listed competitor were measured on the same sampled coordinate grid.") }}</p>
             @endif
 
             @if ($serviceGaps)
