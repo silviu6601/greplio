@@ -1,0 +1,1489 @@
+{
+    "provider_calls": [
+        {
+            "prospect_report_id": 632,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.004180",
+            "created_at": "2026-12-18T16:41:30.000000Z"
+        },
+        {
+            "prospect_report_id": 632,
+            "operation": "competitor_profile:179159496d9bc3930a738333ee107ca9caf6a19390c98542bf4f90a4fab472b4",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:40:47.000000Z"
+        },
+        {
+            "prospect_report_id": 632,
+            "operation": "competitor_profile:3c8bcf872781304e87d0eb2980585afdc7ce059add20ddda869d1ea63a7eaba0",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:40:56.000000Z"
+        },
+        {
+            "prospect_report_id": 632,
+            "operation": "competitor_profile:723a960b6a806c8e8786d2e499cd534fa60bb8e35fdb52efebdb3d45378a82ed",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:41:13.000000Z"
+        },
+        {
+            "prospect_report_id": 632,
+            "operation": "competitor_profile:79d50554e75c5232ad1085866db84803716eed58e7dc31cb661225d41568bb0a",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:40:37.000000Z"
+        },
+        {
+            "prospect_report_id": 632,
+            "operation": "competitor_profile:7f26f6352ff4b090fafed6f70592b9da10deb17d2c3a5c9e7e400a085e1bd82b",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:40:40.000000Z"
+        },
+        {
+            "prospect_report_id": 632,
+            "operation": "competitor_profile:7f49601c6a73c074acbca830ddfbfbb352cefa7cfa20fec4f09be4a4261d4e79",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:41:11.000000Z"
+        },
+        {
+            "prospect_report_id": 632,
+            "operation": "competitor_profile:8fcd50db92d35be48849b27640fb304232ace98056b34967cb9633467ebf636b",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:41:23.000000Z"
+        },
+        {
+            "prospect_report_id": 632,
+            "operation": "competitor_profile:fd5f27da60e81c67a1743fcccd66cbd321b7b7b4dfdd4745d190e81cc15a8ab6",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:41:17.000000Z"
+        },
+        {
+            "prospect_report_id": 632,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:38:52.000000Z"
+        },
+        {
+            "prospect_report_id": 632,
+            "operation": "maps:3d3cab4753322728a7f871912989a627908a58fff40e82f1d0c2a151cbf44b6a",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T16:40:20.000000Z"
+        },
+        {
+            "prospect_report_id": 632,
+            "operation": "maps:4a3b805011342f5218fc0bff7ce9e78b7a071437b1cd665deff40c23efc52667",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T16:40:22.000000Z"
+        },
+        {
+            "prospect_report_id": 632,
+            "operation": "maps:c4e6d48e82b1a8d7c968011606d21419293d8810ea6e5131694da245d9932efa",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T16:40:18.000000Z"
+        },
+        {
+            "prospect_report_id": 633,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.010802",
+            "created_at": "2026-12-18T16:45:32.000000Z"
+        },
+        {
+            "prospect_report_id": 633,
+            "operation": "competitor_profile:0d28cf7e9e9411f2c2d2ffd8d1809c632a934669b25a9bd596ebe2cc95bc62e8",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:44:44.000000Z"
+        },
+        {
+            "prospect_report_id": 633,
+            "operation": "competitor_profile:59deb4070c5f71b49383a6d22f456c8cc5dbea9c9538b78b5d86745edc9f966d",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:44:57.000000Z"
+        },
+        {
+            "prospect_report_id": 633,
+            "operation": "competitor_profile:627cdfec23150fa3e29f022036f72bc7918db2f6cfe225d7e261245108ab4c20",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:44:42.000000Z"
+        },
+        {
+            "prospect_report_id": 633,
+            "operation": "competitor_profile:65bf1e479f5530021891d46959fc10d66a1163d13e3df5763deba66cdf8f2983",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:45:22.000000Z"
+        },
+        {
+            "prospect_report_id": 633,
+            "operation": "competitor_profile:b02115d1cce29d1aff8f99864ecb9c2f7878ea78193d7c2a0a9fcc42b5e3b4fe",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:44:50.000000Z"
+        },
+        {
+            "prospect_report_id": 633,
+            "operation": "competitor_profile:c57bd17e329af5e4e5fe67ed6fbcfb9c04ab60993d3956cb6f416411d6d36369",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:45:01.000000Z"
+        },
+        {
+            "prospect_report_id": 633,
+            "operation": "competitor_profile:d2762a3616244ec29824b1127f1532bf6e38e7eacdbb4ffe54efec09ea559b5d",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:44:47.000000Z"
+        },
+        {
+            "prospect_report_id": 633,
+            "operation": "competitor_profile:fdd87c7d128431d7636ca79b2b374d1061db4dd6ce3d781a7d6548de8665935b",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:44:52.000000Z"
+        },
+        {
+            "prospect_report_id": 633,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:43:02.000000Z"
+        },
+        {
+            "prospect_report_id": 633,
+            "operation": "maps:94a86267231d6c7b05c93fe8c55dad5141d2758dbf4fca30e13ad88d6853e42a",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T16:44:18.000000Z"
+        },
+        {
+            "prospect_report_id": 633,
+            "operation": "maps:c8e895a29ecc56c7d05d5d61b7078e3b0516c1884e9b46df692b7c189a7e50b6",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T16:44:21.000000Z"
+        },
+        {
+            "prospect_report_id": 633,
+            "operation": "maps:caf2901f018b984420d81d50b3c14f91fc130da3c8064553bef4715273970b04",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T16:44:16.000000Z"
+        },
+        {
+            "prospect_report_id": 634,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.007855",
+            "created_at": "2026-12-18T16:51:41.000000Z"
+        },
+        {
+            "prospect_report_id": 634,
+            "operation": "competitor_profile:2765093df1b16bf180313b56bd6fee160e226e3a8427c4a75898771751007278",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:51:27.000000Z"
+        },
+        {
+            "prospect_report_id": 634,
+            "operation": "competitor_profile:3bafc065a5f76a1c5180c9c4c97e3c0c120333d058bfab25ce684a266314660c",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:50:38.000000Z"
+        },
+        {
+            "prospect_report_id": 634,
+            "operation": "competitor_profile:4868fc2a16b8f028248f9e76d66e90a5e2d3870288ccc10018a0cf4eb5f9681b",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:50:51.000000Z"
+        },
+        {
+            "prospect_report_id": 634,
+            "operation": "competitor_profile:54a95a56f4add48ff73819ab65b8954bf3dc23de4ac3dfec036f89d94b985897",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:50:58.000000Z"
+        },
+        {
+            "prospect_report_id": 634,
+            "operation": "competitor_profile:599387738ee16c979bfa75b2df0b0f5bbec86e6e42568ce950679f364370ef00",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:51:17.000000Z"
+        },
+        {
+            "prospect_report_id": 634,
+            "operation": "competitor_profile:785ece74fb5218577eb3477a65346e9bacbde914f33a72d69785518470f6b28f",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:51:21.000000Z"
+        },
+        {
+            "prospect_report_id": 634,
+            "operation": "competitor_profile:c36866a414a1908c3e0271724a77f2ce697e062f77e49b97be1199a2b0e287de",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:51:30.000000Z"
+        },
+        {
+            "prospect_report_id": 634,
+            "operation": "competitor_profile:d0908f21e603c187719add4170f2767160437aa48663e781b3404a99d848f94c",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:50:49.000000Z"
+        },
+        {
+            "prospect_report_id": 634,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:46:52.000000Z"
+        },
+        {
+            "prospect_report_id": 634,
+            "operation": "maps:968ba43d854cfed311bf6c7107903b055f5db7946e1022f830759da5b0679a45",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T16:48:19.000000Z"
+        },
+        {
+            "prospect_report_id": 634,
+            "operation": "maps:b2f1b45bb61712c113f4f2328217397363f00da377a8bfb4563e3455b8a8bd02",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T16:48:21.000000Z"
+        },
+        {
+            "prospect_report_id": 634,
+            "operation": "maps:fc03fb0eabf025402e8d8776316b8799ca4445fe5ba7cac3ef44bd656d3384c8",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T16:48:08.000000Z"
+        },
+        {
+            "prospect_report_id": 635,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.008291",
+            "created_at": "2026-12-18T16:56:40.000000Z"
+        },
+        {
+            "prospect_report_id": 635,
+            "operation": "competitor_profile:143fba174d7ade89d41dfdb127de533289c7ce8a721ed6777021f2f167bf95fc",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:56:15.000000Z"
+        },
+        {
+            "prospect_report_id": 635,
+            "operation": "competitor_profile:5276eb990d5a70d9317415fd3b61af2a84cc230ac5df0f8afc187b45dd97c415",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:56:01.000000Z"
+        },
+        {
+            "prospect_report_id": 635,
+            "operation": "competitor_profile:970fd90e2ab415a932d6ab225ab3b06140fd33889318427e52746e0fbf008ffe",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:56:22.000000Z"
+        },
+        {
+            "prospect_report_id": 635,
+            "operation": "competitor_profile:998e11e03ac0ea06981b4d5496571efc901f812dce931da7b9463d3306ba8e87",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:55:50.000000Z"
+        },
+        {
+            "prospect_report_id": 635,
+            "operation": "competitor_profile:9ca839a7a3282bdd42a24dcfaa235850cb2afa021f84190b19bb3d6ffb4ba8bb",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:56:03.000000Z"
+        },
+        {
+            "prospect_report_id": 635,
+            "operation": "competitor_profile:c2062f265c5ed0eff2a5454a23cffda46d060b91f42f67d08ca2ae7e2220ada5",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:55:47.000000Z"
+        },
+        {
+            "prospect_report_id": 635,
+            "operation": "competitor_profile:f04e42cde80bdfd35a3f6465f7d266b3de813f53081306edbfb2be3149dee5b3",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:55:45.000000Z"
+        },
+        {
+            "prospect_report_id": 635,
+            "operation": "competitor_profile:fab4194aae9085c870dff045a1e4d66eef12a6c3a7766731766f69320750a429",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:56:26.000000Z"
+        },
+        {
+            "prospect_report_id": 635,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:54:03.000000Z"
+        },
+        {
+            "prospect_report_id": 635,
+            "operation": "maps:01a538c76ca06e0c88e13d1bfe372ab47c4ed718d303df36aa9fc08e28e011b0",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T16:55:28.000000Z"
+        },
+        {
+            "prospect_report_id": 635,
+            "operation": "maps:da31267bb174bcc8ce552862288474701b9637fa333427cfad8dac0c8ed757f5",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T16:55:25.000000Z"
+        },
+        {
+            "prospect_report_id": 635,
+            "operation": "maps:e22aa2c11834883d537f07a7c4b160c3e6e690cbffadc95931446b14810267cd",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T16:55:23.000000Z"
+        },
+        {
+            "prospect_report_id": 636,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.005699",
+            "created_at": "2026-12-18T17:01:04.000000Z"
+        },
+        {
+            "prospect_report_id": 636,
+            "operation": "competitor_profile:168d0331bf23ebfa9980449af3a52f3ef6301d5484fe0a3b6f0aed666b4022b8",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:59:54.000000Z"
+        },
+        {
+            "prospect_report_id": 636,
+            "operation": "competitor_profile:17d07e346d0760b37e62c0d98ba1d0920819e05bac13e17ae07e001899f38f8f",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:00:33.000000Z"
+        },
+        {
+            "prospect_report_id": 636,
+            "operation": "competitor_profile:3c17685c9336f5fe4236aa952866ffd2f37485ca7b6ab2fe2a50456e4dad2ab3",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:00:19.000000Z"
+        },
+        {
+            "prospect_report_id": 636,
+            "operation": "competitor_profile:473699caf8740f1d931b17c474f978a58fd3e1501e5e8cca57f6c7300c7a6e9c",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:59:41.000000Z"
+        },
+        {
+            "prospect_report_id": 636,
+            "operation": "competitor_profile:966ac98eb6600f4ca935e8852eee20681bcb89a68036ceca51c52bcbdd7ab7f3",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:00:41.000000Z"
+        },
+        {
+            "prospect_report_id": 636,
+            "operation": "competitor_profile:b8c7e9804fc73da461e148127ff95eff02588c6ea1cb6623d049186de7834e19",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:59:46.000000Z"
+        },
+        {
+            "prospect_report_id": 636,
+            "operation": "competitor_profile:e71894d1b3dffcb16f4e23f9771a4dff3f327c7c65eda2ff9eaa54d31ec6a395",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:00:08.000000Z"
+        },
+        {
+            "prospect_report_id": 636,
+            "operation": "competitor_profile:f41686dfbbeb533a68e9017437f6d724a9acb272f699276e02a3b00eb90c413c",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:00:48.000000Z"
+        },
+        {
+            "prospect_report_id": 636,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T16:58:03.000000Z"
+        },
+        {
+            "prospect_report_id": 636,
+            "operation": "maps:8362d32256a8198984260e989a3a6b657bf79758643ebd025a0144a13f6a262a",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T16:59:20.000000Z"
+        },
+        {
+            "prospect_report_id": 636,
+            "operation": "maps:9a57ca45ee8d3e4009cb58a45d9828a0c0673dacec60116c609977d4f2011388",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T16:59:17.000000Z"
+        },
+        {
+            "prospect_report_id": 637,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.003993",
+            "created_at": "2026-12-18T17:07:21.000000Z"
+        },
+        {
+            "prospect_report_id": 637,
+            "operation": "competitor_profile:2dfc95f2ec35e4026ac36c1747745eb77bb8b11d1131e7bc53b433f379fb4a5f",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:06:06.000000Z"
+        },
+        {
+            "prospect_report_id": 637,
+            "operation": "competitor_profile:35cf3823f1ca974ce1c4bb4bd295dffb95613475c42f5f9b64158699821bb815",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:06:58.000000Z"
+        },
+        {
+            "prospect_report_id": 637,
+            "operation": "competitor_profile:4110cd71e63f3f33dedd7707381cee070c1a4b48ccd4e996e4aff0b20e44b89f",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:06:12.000000Z"
+        },
+        {
+            "prospect_report_id": 637,
+            "operation": "competitor_profile:79c8577ee7b31940f91ce5c4999f4e2ac0865177565d44e9ee8ddeab7beff840",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:07:11.000000Z"
+        },
+        {
+            "prospect_report_id": 637,
+            "operation": "competitor_profile:8b6e77d385070bfc0990df30d88115b28321880dae6a95757f07b11b313ecadb",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:06:48.000000Z"
+        },
+        {
+            "prospect_report_id": 637,
+            "operation": "competitor_profile:bfc2fec8329307f4212f4d1e06600269f1c504e6d01e1084dbaaf5604ec42667",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:06:22.000000Z"
+        },
+        {
+            "prospect_report_id": 637,
+            "operation": "competitor_profile:e5cca023008da8ebe2c55adb3149bb0f7f7141085fd11275248e332407a01f49",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:06:16.000000Z"
+        },
+        {
+            "prospect_report_id": 637,
+            "operation": "competitor_profile:f4ae1089f7f3014cb2982d5628eb2b2c2deff4b6c734aa19fea90254ad8613fa",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:06:29.000000Z"
+        },
+        {
+            "prospect_report_id": 637,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:03:19.000000Z"
+        },
+        {
+            "prospect_report_id": 637,
+            "operation": "maps:225740eaacd58c16c612a5a06486146b682118fc31b4858cd24738ec1b1fb79c",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:05:24.000000Z"
+        },
+        {
+            "prospect_report_id": 637,
+            "operation": "maps:846c88c167e8c48ecfa044b3dd60429a7bcccb688c7c2bd4a603bf8bd82496f2",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:05:22.000000Z"
+        },
+        {
+            "prospect_report_id": 637,
+            "operation": "maps:c2aa55caa712932ef145962df03b1b5c50c20d243a9ba221540960472104808c",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:05:27.000000Z"
+        },
+        {
+            "prospect_report_id": 638,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.007680",
+            "created_at": "2026-12-18T17:12:46.000000Z"
+        },
+        {
+            "prospect_report_id": 638,
+            "operation": "competitor_profile:0ededb988be68448003caec49ddcec4649673c4876c6c26e79d19a4f32fa0d92",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:11:44.000000Z"
+        },
+        {
+            "prospect_report_id": 638,
+            "operation": "competitor_profile:13f9afd9585ddbe3d2edf2b53dec3c3ec2e37dbceb41a606fc8a365d2b922952",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:11:35.000000Z"
+        },
+        {
+            "prospect_report_id": 638,
+            "operation": "competitor_profile:4b2e3adc0377283c1f4ab533586caec65768ca2d3386776cabc755247d3a4053",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:11:58.000000Z"
+        },
+        {
+            "prospect_report_id": 638,
+            "operation": "competitor_profile:4e28397b35f19b024bf8c81fe9da2f21a6787131643fdd943d112d415a899475",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:12:40.000000Z"
+        },
+        {
+            "prospect_report_id": 638,
+            "operation": "competitor_profile:a4f09c1a704faf6291e68bdf43eb9fe091f364fadaed95f2f66302d1b85a4fbc",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:11:41.000000Z"
+        },
+        {
+            "prospect_report_id": 638,
+            "operation": "competitor_profile:b568d65454c18090a729ad244caf52dbbc6aec9527bcae2561222bad4eb783b6",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:11:48.000000Z"
+        },
+        {
+            "prospect_report_id": 638,
+            "operation": "competitor_profile:c7ddc8991769b0b221d9176c6af67d2f5e919157b6dc2402f8ef36ea71e6004a",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:12:19.000000Z"
+        },
+        {
+            "prospect_report_id": 638,
+            "operation": "competitor_profile:e278f80013d80f18a5671a9f7a7396d0e8d70a547c56b9eec1f1c2e190f49172",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:12:25.000000Z"
+        },
+        {
+            "prospect_report_id": 638,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:09:19.000000Z"
+        },
+        {
+            "prospect_report_id": 638,
+            "operation": "maps:0eb79808bc8b005dbb0222e1d28d22702e3cc8f10197eca0aa84d9e2d31ebe95",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:10:51.000000Z"
+        },
+        {
+            "prospect_report_id": 638,
+            "operation": "maps:494c56546e1122855f314e2127e5dab15c7fa3dd6857d31f83f59b403c179b49",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:11:05.000000Z"
+        },
+        {
+            "prospect_report_id": 638,
+            "operation": "maps:b42259a53351c16b54b3dd69285229a2ed5145dce0a933bf560275d9c1a79d66",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:11:00.000000Z"
+        },
+        {
+            "prospect_report_id": 639,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.008613",
+            "created_at": "2026-12-18T17:17:20.000000Z"
+        },
+        {
+            "prospect_report_id": 639,
+            "operation": "competitor_profile:071e59790e6159ad50698aa5da8ec27cb23decbce0418452e4c8dbed3cb72204",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:17:15.000000Z"
+        },
+        {
+            "prospect_report_id": 639,
+            "operation": "competitor_profile:28e6ee8249146719771a0e698d711785aa6fde1ff46ad5ef9d773f4d59172900",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:16:37.000000Z"
+        },
+        {
+            "prospect_report_id": 639,
+            "operation": "competitor_profile:2eb9ba1b8294ce157737736c4c90ec1b1673ac20fb638a5c5faa9ac31507c65a",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:16:33.000000Z"
+        },
+        {
+            "prospect_report_id": 639,
+            "operation": "competitor_profile:46a2eece1d3c1e9aeee502ae182570af600ec0efc357492be7b1c03ba0e4d610",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:17:10.000000Z"
+        },
+        {
+            "prospect_report_id": 639,
+            "operation": "competitor_profile:510d19fd6df8dfca60c485a86aacb0700ab3cc0013b13992b2ecc384398588e1",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:16:43.000000Z"
+        },
+        {
+            "prospect_report_id": 639,
+            "operation": "competitor_profile:7462d1a0cbaed16ce418c4e8eb3a3639dc5da954f30905bdd441488fe75fe8cc",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:16:55.000000Z"
+        },
+        {
+            "prospect_report_id": 639,
+            "operation": "competitor_profile:eace9dc5a74b2696f17e58e06e87da142b44c216d5bf2b93912e100c3a7641f3",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:16:46.000000Z"
+        },
+        {
+            "prospect_report_id": 639,
+            "operation": "competitor_profile:eb967fc183b6a2a99f82c562faf0834a044b3c88888aadb5148829beaab70459",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:16:39.000000Z"
+        },
+        {
+            "prospect_report_id": 639,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:14:52.000000Z"
+        },
+        {
+            "prospect_report_id": 639,
+            "operation": "maps:13f1b4e895189e077d3b6122ac3ca86f8728354b32c1e4d355ac62f89e6bc288",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:16:09.000000Z"
+        },
+        {
+            "prospect_report_id": 639,
+            "operation": "maps:193a2655f4e88e4103d869d9581e76168eaf67b1ee85633c8ba764a865e2cdac",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:16:13.000000Z"
+        },
+        {
+            "prospect_report_id": 639,
+            "operation": "maps:e9aacf12aa30888bbcfe244683d62af5e8ec682f6ef51cf7c6d89ca3c832a1d0",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:16:11.000000Z"
+        },
+        {
+            "prospect_report_id": 640,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.005831",
+            "created_at": "2026-12-18T17:20:30.000000Z"
+        },
+        {
+            "prospect_report_id": 640,
+            "operation": "competitor_profile:4709b76149a5f81c6d8db9b7c666f16456a8a926af18d8742042ea968208759c",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:19:36.000000Z"
+        },
+        {
+            "prospect_report_id": 640,
+            "operation": "competitor_profile:4c40bee010e2f91a87b841695e8242e1fdfb29371a45deef8a48c3bf432cd84f",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:20:12.000000Z"
+        },
+        {
+            "prospect_report_id": 640,
+            "operation": "competitor_profile:5ade2972ca9be1ce524383a3b89ff87321d10507c82bd84d8f84fe21f3bd9ab9",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:20:10.000000Z"
+        },
+        {
+            "prospect_report_id": 640,
+            "operation": "competitor_profile:5d25637a28c809338bb97b7132c4088d3900ad23c6d9174829540a5b052fb9ae",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:19:33.000000Z"
+        },
+        {
+            "prospect_report_id": 640,
+            "operation": "competitor_profile:7773ce06867372021c210911b1ab8742ce1eac20c5c27711243830a4d054febf",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:20:05.000000Z"
+        },
+        {
+            "prospect_report_id": 640,
+            "operation": "competitor_profile:80774462c8e9082b7c6e5971b6e4a4ac5c643da2eef9d00c3be842fad2ce0915",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:20:08.000000Z"
+        },
+        {
+            "prospect_report_id": 640,
+            "operation": "competitor_profile:9cf7854edb6dc661b703d68ab6ae4d9996e0b111f00eddd794faa466e14c998c",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:20:03.000000Z"
+        },
+        {
+            "prospect_report_id": 640,
+            "operation": "competitor_profile:ebdc8ded195233ca81c3629da7afd2459ebe871b3adabcdf3263f6efca69363c",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:19:42.000000Z"
+        },
+        {
+            "prospect_report_id": 640,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:18:08.000000Z"
+        },
+        {
+            "prospect_report_id": 640,
+            "operation": "maps:54ad8a2df3c0ba48311bbabecccf107ebb99306a8bd9f813ebdac6f462cb6522",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:19:11.000000Z"
+        },
+        {
+            "prospect_report_id": 640,
+            "operation": "maps:b97112a6a05113bb3818ea229df89b0cc4feeed1627cafd67c5eac0c03cb661f",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:19:08.000000Z"
+        },
+        {
+            "prospect_report_id": 640,
+            "operation": "maps:f7ae7f95cfe505d9af45731089ea476de7e303756d63f9cde42752d811ea0d6d",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:18:59.000000Z"
+        },
+        {
+            "prospect_report_id": 641,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.007903",
+            "created_at": "2026-12-18T17:25:46.000000Z"
+        },
+        {
+            "prospect_report_id": 641,
+            "operation": "competitor_profile:488bb6970f8775371f6479c183a0112ab2e3908fa890914dfe5d6bc757c9bcea",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:25:31.000000Z"
+        },
+        {
+            "prospect_report_id": 641,
+            "operation": "competitor_profile:54159af8e0bff36931b34f818a14618e60b30410a1baac411b1fa5dd016551a8",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:25:10.000000Z"
+        },
+        {
+            "prospect_report_id": 641,
+            "operation": "competitor_profile:64f2d93f814d1adb1c90ff8b9a8eac994276d88930ba3c9e82fc3ab5bfdb2954",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:25:07.000000Z"
+        },
+        {
+            "prospect_report_id": 641,
+            "operation": "competitor_profile:8d44e73bdaa647fb57c6ebce795a294c75c83cf118ca9cf5abbc3ee4b0a06f6b",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:25:42.000000Z"
+        },
+        {
+            "prospect_report_id": 641,
+            "operation": "competitor_profile:9bb6df79a22fa340012a1c0fffbd4cf650c44cb2b5dcb4a89affcc28b009fc60",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:25:25.000000Z"
+        },
+        {
+            "prospect_report_id": 641,
+            "operation": "competitor_profile:a0e6934b85f027406ebaec81f05a3465b17ff9cb9ea0a34ef00210b92e674687",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:25:21.000000Z"
+        },
+        {
+            "prospect_report_id": 641,
+            "operation": "competitor_profile:c0f363826089f0fabeff03eb15213aac9bf4a4cc19e6e37b7b0b1791cddac99e",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:25:13.000000Z"
+        },
+        {
+            "prospect_report_id": 641,
+            "operation": "competitor_profile:e03d75dd09b0a65a4d076ea5791f6ec55dd30c0b3b2e6848409f9b62d6fa0ca0",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:25:01.000000Z"
+        },
+        {
+            "prospect_report_id": 641,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:22:16.000000Z"
+        },
+        {
+            "prospect_report_id": 641,
+            "operation": "maps:cbb2fa1c57e8b6da5ae084c43b44abf21f700718dfe742894653527fb93b7215",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:23:41.000000Z"
+        },
+        {
+            "prospect_report_id": 641,
+            "operation": "maps:cf3808857b94c189e768aee7b5caf2352b899833639c9a92a2b544673b266a9d",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:23:43.000000Z"
+        },
+        {
+            "prospect_report_id": 641,
+            "operation": "maps:f4ab43e9c39482fafcc323ed76a6bd5ff3bde514294963e5f25388a122a97ecf",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:23:49.000000Z"
+        },
+        {
+            "prospect_report_id": 642,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.003740",
+            "created_at": "2026-12-18T17:29:41.000000Z"
+        },
+        {
+            "prospect_report_id": 642,
+            "operation": "competitor_profile:0385a433c0ce0d0247cd4d4aa917db4305833444da33e18d12e6ad04084aa152",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:29:18.000000Z"
+        },
+        {
+            "prospect_report_id": 642,
+            "operation": "competitor_profile:4f718b8438af646349e56ef7b97789ff66d5e6de86b4e1479a3d12c8e66e9b5e",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:29:15.000000Z"
+        },
+        {
+            "prospect_report_id": 642,
+            "operation": "competitor_profile:811f0dc03bb20b26ed4f416f2e742445403fb152dcf2fe61335978df7cb36e95",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:29:09.000000Z"
+        },
+        {
+            "prospect_report_id": 642,
+            "operation": "competitor_profile:a9d55ca60fb82cf0fd61318b8fed5af06b8dd94ff65381af392119031627e9f0",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:29:29.000000Z"
+        },
+        {
+            "prospect_report_id": 642,
+            "operation": "competitor_profile:ac0b8caabcc8069d355dde178856241f5a5bb3f96a31f582bf9508680e46a8bc",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:29:26.000000Z"
+        },
+        {
+            "prospect_report_id": 642,
+            "operation": "competitor_profile:c565c34f90deff51cc311542a8ebbbfc66bda9ee6b69022871c31e5f7de21104",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:29:02.000000Z"
+        },
+        {
+            "prospect_report_id": 642,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:27:08.000000Z"
+        },
+        {
+            "prospect_report_id": 642,
+            "operation": "maps:2309991fd027292750992efe722603e1f0d0f5168bafd1c49593af1173828186",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:28:41.000000Z"
+        },
+        {
+            "prospect_report_id": 642,
+            "operation": "maps:33d5cd612e656e45761d90eae1510c1726c8bd53d39b4f3f5b92722f7a1090fa",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:28:48.000000Z"
+        },
+        {
+            "prospect_report_id": 642,
+            "operation": "maps:e677e0885755da51856a3f785687bf4aef7280021917a6882623b3d030cea72b",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:28:44.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.006465",
+            "created_at": "2026-12-18T17:35:01.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "competitor_profile:023d8eb6678c24ab71077b8c6230e1f178552962d5085de4a163649c6f68a4e1",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:34:06.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "competitor_profile:0aafd8876896d6d1bddacb60949befbdd91b3d17b16d993e7698eb3e5e3668d8",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T18:07:53.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "competitor_profile:44ac567f48e82c53eabf5e28046febc6d3d2f71990ca8a3fa3eb2cd16d33a387",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:34:51.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "competitor_profile:675908a1fb37d8e34a682505153db71c6784ebb7ade9bcab140f7d3b7d3a320f",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:34:55.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "competitor_profile:733ecac43fb65b787653aaa16bdc90782b27704025846e70d9313ebf1ed25ed3",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:34:42.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "competitor_profile:8faba73114e776b46f300e05fa2558bcacb84aea14e05a5e4fffae67b5f67314",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T18:08:04.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "competitor_profile:cbbe734971026fcbc7e37c4377f6ce118dabe36b07a00df78eb876ab536cfdbd",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:34:16.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "competitor_profile:e46739b03e5c6868b168b031bf6945054ca7282fc9227990526fb1f636cf4db3",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:34:20.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "competitor_profile:fdd59a42d9c51efd37321355d3362f4ca9de9dd435d947cd682c6c11dedbc994",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:34:45.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "competitor_profile:fe37a683adc761df6a7f7c80fa4fdd043e1447f689b6b8b01fa8eb156d916e2f",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:34:33.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:31:18.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "maps:7d502878e5f98ce0d0e7416521770f65b84b2a1e71327323fb051ecf5c5c0b9e",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:32:27.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "maps:8256516b8f9aa8406d542b97f698444657cdc80886baffeefba26083596c97d4",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:32:25.000000Z"
+        },
+        {
+            "prospect_report_id": 643,
+            "operation": "maps:a26581c30e3e640219fd01148b860afeb21c6e89d7d182e5965e24885b2fec2c",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:32:29.000000Z"
+        },
+        {
+            "prospect_report_id": 644,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.007805",
+            "created_at": "2026-12-18T17:39:37.000000Z"
+        },
+        {
+            "prospect_report_id": 644,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:36:19.000000Z"
+        },
+        {
+            "prospect_report_id": 644,
+            "operation": "maps:6b182ed5ac3664a7020133b0c8a3dc9218b1ba4ba57f06550f7f4f0f8c0088a0",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:38:08.000000Z"
+        },
+        {
+            "prospect_report_id": 644,
+            "operation": "maps:cff1cf7dee02fadbd1266e4c6962d14ac7ac921cf8915ee1aa33677f3a4f1cd3",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:38:12.000000Z"
+        },
+        {
+            "prospect_report_id": 644,
+            "operation": "maps:f743964e0d9f76674118d5d34a6cd0b105d309152efcf616bad403ad06f5ee47",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:38:23.000000Z"
+        },
+        {
+            "prospect_report_id": 645,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.008777",
+            "created_at": "2026-12-18T17:45:16.000000Z"
+        },
+        {
+            "prospect_report_id": 645,
+            "operation": "competitor_profile:0f13c6758f74f0faa29ef76fe628cbc0dd1729b0a24ad0f2244b8b812a4c266d",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:44:25.000000Z"
+        },
+        {
+            "prospect_report_id": 645,
+            "operation": "competitor_profile:23a833254301f66da7ee7744cec93709d0637334ec978bc9b3861cc689a3d2d2",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:44:57.000000Z"
+        },
+        {
+            "prospect_report_id": 645,
+            "operation": "competitor_profile:3f2cdb01b0a4dc4d41dc33a536cbe5a6aa0bd97814781d9ee1275af65fcbe478",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:44:50.000000Z"
+        },
+        {
+            "prospect_report_id": 645,
+            "operation": "competitor_profile:9a99104e6571b39265e2ecbf715acbfb83912d76f89999977540fd129ba81e78",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:44:37.000000Z"
+        },
+        {
+            "prospect_report_id": 645,
+            "operation": "competitor_profile:a837426dc32f2cab8503e88c165b55fb36f5d0f89bcc7c3b28049bb63fd6c30e",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:45:07.000000Z"
+        },
+        {
+            "prospect_report_id": 645,
+            "operation": "competitor_profile:babea8ad653cd96bd9639aba9ef97575b8058930ea7daa2a22e7efabd676b4ce",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:44:21.000000Z"
+        },
+        {
+            "prospect_report_id": 645,
+            "operation": "competitor_profile:d4d2a41a0eb4050a6ac9db3c988918e77a3c084239ec2188972637122efe5dab",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:44:17.000000Z"
+        },
+        {
+            "prospect_report_id": 645,
+            "operation": "competitor_profile:dfba6298988ab27bf6daa6b5e67694e5cfe420b626bc00e757b8d28ec5cc2782",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:44:59.000000Z"
+        },
+        {
+            "prospect_report_id": 645,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:41:08.000000Z"
+        },
+        {
+            "prospect_report_id": 645,
+            "operation": "maps:1bfdcb07b26ef069ee1eb90927e7253f99dcca93930102045224e41ceb27cef3",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:42:41.000000Z"
+        },
+        {
+            "prospect_report_id": 645,
+            "operation": "maps:24239b347b48cd44bdbdc20e5d5637b2b0a5ceab2e64dc86cabb8813f385e8d3",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:42:47.000000Z"
+        },
+        {
+            "prospect_report_id": 645,
+            "operation": "maps:ecab23664e7efc751715e37f5660d1510e4485c14ab1ab2b3d9fc58966f902f7",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:42:45.000000Z"
+        },
+        {
+            "prospect_report_id": 646,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.006529",
+            "created_at": "2026-12-18T17:50:47.000000Z"
+        },
+        {
+            "prospect_report_id": 646,
+            "operation": "competitor_profile:58bd2126338315b4dc88316ea54309028a491a5a8f29c486f1838407dbcbb2ac",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:50:37.000000Z"
+        },
+        {
+            "prospect_report_id": 646,
+            "operation": "competitor_profile:58de47c0c725459c3d87bb4100d16d31e5f719690f6acf998f0122aeee6e8899",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:49:41.000000Z"
+        },
+        {
+            "prospect_report_id": 646,
+            "operation": "competitor_profile:5da4d5596cb4aead05253edaf8fb0ac1a57d0050e05828873eaa74bd9b7e665c",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:50:03.000000Z"
+        },
+        {
+            "prospect_report_id": 646,
+            "operation": "competitor_profile:69e3176cdfc2099088158db180314afa0cf4ce3eafce58e827cf0a03e04db9f4",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:49:52.000000Z"
+        },
+        {
+            "prospect_report_id": 646,
+            "operation": "competitor_profile:796aeef75ae77f8d328ee6de4342d06a1a9285314a4c18c306997670d8cd1baf",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:50:08.000000Z"
+        },
+        {
+            "prospect_report_id": 646,
+            "operation": "competitor_profile:91dd46454b3477b14153ff8ca0526315dba58dc056e289d19fc3b68b4233a211",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:50:23.000000Z"
+        },
+        {
+            "prospect_report_id": 646,
+            "operation": "competitor_profile:92536134a17e82403487c31802b8d52a6220ba244cf25bc127b997e588a98778",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:50:28.000000Z"
+        },
+        {
+            "prospect_report_id": 646,
+            "operation": "competitor_profile:e1ccfce2c4af6ce7e244f24e43546ddf19bf04ef68ceb8b1f19335dc3fc0e12f",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:50:15.000000Z"
+        },
+        {
+            "prospect_report_id": 646,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:46:39.000000Z"
+        },
+        {
+            "prospect_report_id": 646,
+            "operation": "maps:046d281e1370e218ba244582b6fbd39f045b618e73e28cf3ac175f378ec881b9",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:47:55.000000Z"
+        },
+        {
+            "prospect_report_id": 646,
+            "operation": "maps:1e55f03d488626585b80bf7b94a367978bf764a197afe233d6865b825eb8122f",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:47:59.000000Z"
+        },
+        {
+            "prospect_report_id": 646,
+            "operation": "maps:f6fca710f236874ff41eb2c224827582f23eddc1f2ba13712f9270fd6cb8c807",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:47:57.000000Z"
+        },
+        {
+            "prospect_report_id": 647,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.006898",
+            "created_at": "2026-12-18T17:57:50.000000Z"
+        },
+        {
+            "prospect_report_id": 647,
+            "operation": "competitor_profile:13f9afd9585ddbe3d2edf2b53dec3c3ec2e37dbceb41a606fc8a365d2b922952",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:57:09.000000Z"
+        },
+        {
+            "prospect_report_id": 647,
+            "operation": "competitor_profile:254c05e74a765618d62245347516e9659b17e63332739c0782d082275bb9070b",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:57:16.000000Z"
+        },
+        {
+            "prospect_report_id": 647,
+            "operation": "competitor_profile:4b2e3adc0377283c1f4ab533586caec65768ca2d3386776cabc755247d3a4053",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:57:25.000000Z"
+        },
+        {
+            "prospect_report_id": 647,
+            "operation": "competitor_profile:5b1bc48d73191666869315a15b4015ced8883899e075523617a7519c89c70e21",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:57:13.000000Z"
+        },
+        {
+            "prospect_report_id": 647,
+            "operation": "competitor_profile:62db4e1e715be082fa43682bf80ada2a5ad72b65baca6e72303a7dddf5cedebf",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:57:28.000000Z"
+        },
+        {
+            "prospect_report_id": 647,
+            "operation": "competitor_profile:a4f09c1a704faf6291e68bdf43eb9fe091f364fadaed95f2f66302d1b85a4fbc",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:57:11.000000Z"
+        },
+        {
+            "prospect_report_id": 647,
+            "operation": "competitor_profile:ae7d1c245661ba8c60541025f257cd517ab5e2a7c6e2ca11c42bff374f6da43b",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:57:31.000000Z"
+        },
+        {
+            "prospect_report_id": 647,
+            "operation": "competitor_profile:dacb66a1bed24265cd3c2b23be0891e5cb272b11cea31ef13e48b50bd7279719",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:57:05.000000Z"
+        },
+        {
+            "prospect_report_id": 647,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T17:52:57.000000Z"
+        },
+        {
+            "prospect_report_id": 647,
+            "operation": "maps:29f36b4ef37f0e8566745c1d990c6c9e6aa7d5bebb4c02606a9f4d75b9521b25",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:54:09.000000Z"
+        },
+        {
+            "prospect_report_id": 647,
+            "operation": "maps:51972c74464a6448ea1de71a309953cdb29e047d4e5a853b498c0284c5f00a10",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:54:15.000000Z"
+        },
+        {
+            "prospect_report_id": 647,
+            "operation": "maps:916f82257a39aab1250513cf6f1b6570147bf3987cf50b9e5ebc44bb05ec2f5c",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T17:54:12.000000Z"
+        },
+        {
+            "prospect_report_id": 648,
+            "operation": "ai_prioritization",
+            "status": "succeeded",
+            "cost_usd": "0.005657",
+            "created_at": "2026-12-18T18:04:22.000000Z"
+        },
+        {
+            "prospect_report_id": 648,
+            "operation": "competitor_profile:193fab05b0db3ac33e3003b8967c33f7fedebed69e2e9387347a5dcd86f5411e",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T18:03:45.000000Z"
+        },
+        {
+            "prospect_report_id": 648,
+            "operation": "competitor_profile:29ba389983ef86fb64bf93fa03dea8c9cf5de6c90b90b25488748076941a25db",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T18:03:37.000000Z"
+        },
+        {
+            "prospect_report_id": 648,
+            "operation": "competitor_profile:551b26719603d0e21fc2c653c116d54fe03d2f0d30e52c819ce626f3919e3afe",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T18:03:35.000000Z"
+        },
+        {
+            "prospect_report_id": 648,
+            "operation": "competitor_profile:a8795540d1f28b01b16d109df28d3f4b927d188bfc6e8964ba3589d2a3723953",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T18:03:53.000000Z"
+        },
+        {
+            "prospect_report_id": 648,
+            "operation": "competitor_profile:c89a42d77d3af9ed8d93f8655ca331600617b20a6b0002917aae7b0f2b21c6d6",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T18:04:05.000000Z"
+        },
+        {
+            "prospect_report_id": 648,
+            "operation": "competitor_profile:d702e5b4ffa8bce78a896dc300ba830ffe4d86d7f439dbaf4027d0329fee3784",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T18:04:01.000000Z"
+        },
+        {
+            "prospect_report_id": 648,
+            "operation": "competitor_profile:ef9a2ff8c68845e26f1915b32782b8835578d9936f37f8c34257fa5c8b4f274c",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T18:03:41.000000Z"
+        },
+        {
+            "prospect_report_id": 648,
+            "operation": "competitor_profile:fe90191a802f10c3a7402d00e63140ed85f10b56c97353dcd972065823cd38b8",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T18:04:16.000000Z"
+        },
+        {
+            "prospect_report_id": 648,
+            "operation": "exact_business_detail",
+            "status": "succeeded",
+            "cost_usd": "0.005400",
+            "created_at": "2026-12-18T18:00:23.000000Z"
+        },
+        {
+            "prospect_report_id": 648,
+            "operation": "maps:6983e9cfa8eb490d725bb9185b46b526a29fbba277093eae751631167ff8257f",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T18:02:05.000000Z"
+        },
+        {
+            "prospect_report_id": 648,
+            "operation": "maps:aed3f90c047dc650541229cb395f52294a1f6e0ee18dd2a3c08d1a5aa48b5890",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T18:02:11.000000Z"
+        },
+        {
+            "prospect_report_id": 648,
+            "operation": "maps:d9660e53136f1055dfd48843338dd76aa547f9e05a61cdea4540c9b4db41ac47",
+            "status": "succeeded",
+            "cost_usd": "0.002000",
+            "created_at": "2026-12-18T18:02:02.000000Z"
+        }
+    ],
+    "ai_executions": []
+}
