@@ -6,7 +6,8 @@
         "standalone_html": "/package-04-evidence/la-umbrelute.html",
         "desktop_screenshot": "/package-04-evidence/la-umbrelute-desktop.png",
         "mobile_screenshot": "/package-04-evidence/la-umbrelute-mobile.png",
-        "growth_opportunities_screenshot": "/package-04-evidence/la-umbrelute-growth-opportunities.png"
+        "growth_opportunities_screenshot": "/package-04-evidence/la-umbrelute-growth-opportunities.png",
+        "live_report_status": "pending_dev_deployment"
     },
     {
         "business": "Roto-Rooter Plumbing & Water Cleanup",
