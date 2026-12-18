@@ -6,13 +6,21 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 
 ## P1
 
-- Independent AI quality acceptance for competitor intelligence remains below
-  the 90/100 target. Owned by the integrated Growth Opportunity Engine
-  milestone, where it can be evaluated against full opportunity output rather
-  than a standalone competitor section.
+- Independent AI quality acceptance for competitor intelligence is now evaluated
+  through the integrated Growth Opportunity Engine output. The standalone
+  competitor section score remains a retained reference, not the acceptance
+  gate.
 
 ## P2
 
+- Opportunity job-value normalization is currently a coarse category/offering
+  heuristic; replace with owner-provided or verified estimates where available
+  without inventing values.
+- Recurring intelligence activation (scheduled keyword, ranking, competitor,
+  website and profile checks) remains disabled by default pending Package 05/06;
+  the opportunity lifecycle already deduplicates repeated runs.
+- Ask-later decisions use one configured follow-up interval; add per-question
+  follow-up configuration when real usage justifies it.
 - Complete cost reconciliation between aggregate development spend and
   detailed reservation evidence; separate estimated, reserved, failed,
   reserved-unsettled and provider-confirmed amounts through one reproducible
@@ -29,5 +37,7 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 
 ## P3
 
+- Growth Opportunities section copy and visual refinements, including expanded
+  factor explanations and per-factor tooltips.
 - Minor competitor-section visual and copy refinements.
 - Optional owner correction UI for individual listings.
