@@ -18,7 +18,7 @@ class IntelligenceVersions
     public const METADATA_KEY = 'intelligence';
 
     /** AI outputs: a change means the stored text is outdated. */
-    public const AI_STAGES = ['keyword_classification', 'business_understanding', 'prioritization', 'review_themes', 'review_replies', 'prepared_work', 'growth_plan', 'growth_intelligence'];
+    public const AI_STAGES = ['keyword_classification', 'business_understanding', 'prioritization', 'competitor_intelligence', 'review_themes', 'review_replies', 'prepared_work', 'growth_plan', 'growth_intelligence'];
 
     /**
      * @return array<string, string>
@@ -43,6 +43,7 @@ class IntelligenceVersions
             'keyword_classification' => [...$this->prompt('local_search', 'keyword_classification'), KeywordIntelligenceService::RULES_VERSION, ProspectIntelligenceSchemas::keywordClassification()],
             'business_understanding' => [...$this->prompt('prospect_intelligence', 'business_understanding'), ProspectIntelligenceSchemas::businessUnderstanding()],
             'prioritization' => [...$this->prompt('prospect_intelligence', 'opportunity_prioritization'), ProspectIntelligenceSchemas::prioritization()],
+            'competitor_intelligence' => [...$this->prompt(CompetitorIntelligenceService::FEATURE, CompetitorIntelligenceService::PROMPT), ProspectIntelligenceSchemas::competitorInterpretation(), CompetitorIntelligenceService::RULES_VERSION],
             'review_themes' => [$this->model(), ReviewThemeService::PROMPT_VERSION],
             'review_replies' => [...$this->prompt('review_replies', 'review_reply_generation'), ReviewReplyDraftService::RULES_VERSION],
             'prepared_work' => $this->prompt('profile_optimisation', 'prepared_work_generation'),

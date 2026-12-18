@@ -19,10 +19,11 @@ class ReportSnapshot
      * Older cached snapshots are then recomposed instead of being served with
      * missing keys that newer report templates expect.
      */
-    public const PRESENTATION_VERSION = 3;
+    public const PRESENTATION_VERSION = 4;
 
     private const ANALYTICAL_FIELDS = [
         'business_name', 'address', 'category', 'audit_mode', 'business_snapshot', 'profile_snapshot', 'competitor_comparison', 'search_visibility',
+        'competitor_intelligence',
         'search_demand', 'search_intelligence', 'business_understanding', 'prepared_work', 'management_plan', 'strengths', 'opportunities',
         'summary', 'limitations', 'section_analysis', 'readiness_score',
     ];

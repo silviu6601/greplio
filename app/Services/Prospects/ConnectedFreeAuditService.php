@@ -930,6 +930,7 @@ class ConnectedFreeAuditService
             'evidence_graph' => $comprehensive['evidence_graph'] ?? [],
             'website_evidence' => $comprehensive['website_evidence'] ?? [],
             'competitor_comparison' => (array) ($research['comparison'] ?? []),
+            'competitor_intelligence' => (array) ($research['competitor_intelligence'] ?? []),
             'search_visibility' => (array) ($research['visibility'] ?? []),
             'local_visibility' => (array) ($research['local_visibility'] ?? []),
             'google_search_keywords' => (array) data_get($normalized, 'search_keywords', []),

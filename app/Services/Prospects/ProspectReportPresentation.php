@@ -187,6 +187,7 @@ class ProspectReportPresentation
             'ranking_narrative' => $rankingNarrative,
             'profile_readiness' => app(ProfileReadinessScore::class)->compute($report),
             'competitors' => $this->competitorRows($report),
+            'competitor_intelligence' => $this->competitorIntelligence($report),
             'competitor_stats' => $this->competitorStats($report),
             'reputation' => $this->reputation($report),
             'opening_hours' => $this->openingHours((array) $report->business_snapshot),
@@ -202,6 +203,26 @@ class ProspectReportPresentation
             'calculator' => $this->calculatorProfile($report),
             'keyword_inventory' => $this->keywordInventory($report),
             'keyword_highlights' => $this->keywordHighlights($report),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function competitorIntelligence(ProspectReport $report): array
+    {
+        $intelligence = (array) ($report->competitor_intelligence ?? []);
+
+        return [
+            'summary' => (string) ($intelligence['summary'] ?? ''),
+            'strengths' => (array) ($intelligence['strengths'] ?? []),
+            'investigations' => (array) ($intelligence['investigations'] ?? []),
+            'direct' => (array) ($intelligence['direct'] ?? []),
+            'service_specific' => (array) ($intelligence['service_specific'] ?? []),
+            'search_result' => (array) ($intelligence['search_result'] ?? []),
+            'gaps' => (array) ($intelligence['gaps'] ?? []),
+            'measurement_basis' => (array) ($intelligence['measurement_basis'] ?? []),
+            'mode' => (string) ($intelligence['mode'] ?? 'deterministic'),
         ];
     }
 

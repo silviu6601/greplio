@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ProspectReport;
+use App\Services\Prospects\CompetitorIntelligenceService;
 use App\Services\Prospects\GrowthActionPlanner;
 use App\Services\Prospects\KeywordIntelligenceService;
 use App\Services\Prospects\MeasurementPreflight;
@@ -156,5 +157,73 @@ class GrowthAuditValidationTest extends TestCase
 
         $this->assertSame(['A', 'C'], array_column($presentation->areaLeaders($report, 1), 'name'));
         $this->assertSame([50, 50], [$presentation->areaTarget($report)['top_three_share'], $presentation->areaTarget($report)['top_ten_share']]);
+    }
+
+    public function test_competitor_intelligence_separates_direct_service_and_search_result_competitors(): void
+    {
+        $business = ['business_name' => 'Target Dental', 'category' => 'Dentist', 'place_id' => 'target'];
+        $discovered = app(CompetitorIntelligenceService::class)->discover(
+            $business,
+            ['competitors' => []],
+            ['geographic' => [[
+                'keyword' => 'dentist chicago',
+                'competitors' => [
+                    ['name' => 'Same Dentist', 'place_id' => 'p1', 'category' => 'Dentist', 'top_three_cells' => 4, 'top_ten_cells' => 8],
+                    ['name' => 'Cosmetic Studio', 'place_id' => 'p2', 'category' => 'Cosmetic dentist', 'top_three_cells' => 2, 'top_ten_cells' => 4],
+                    ['name' => 'Coffee Roasters', 'place_id' => 'p3', 'category' => 'Coffee shop', 'top_three_cells' => 1, 'top_ten_cells' => 2],
+                ],
+            ]]],
+        );
+
+        $this->assertSame(['Same Dentist'], array_column($discovered['direct'], 'name'));
+        $this->assertSame(['Cosmetic Studio'], array_column($discovered['service_specific'], 'name'));
+        $this->assertSame(['Coffee Roasters'], array_column($discovered['search_result'], 'name'));
+    }
+
+    public function test_service_gaps_use_only_confirmed_offerings(): void
+    {
+        $business = ['business_name' => 'Target Dental', 'category' => 'Dentist', 'place_id' => 'target'];
+        $report = new ProspectReport([
+            'business_name' => 'Target Dental',
+            'category' => 'Dentist',
+            'business_snapshot' => $business,
+            'service_inventory' => [
+                'confirmed_offerings' => [
+                    ['id' => 'dental-cleaning', 'name' => 'Dental cleaning', 'status' => 'not_evaluated'],
+                ],
+                'candidate_offerings' => [
+                    ['id' => 'pediatric-dentistry', 'name' => 'Pediatric dentistry', 'status' => 'possible_confirmation'],
+                ],
+            ],
+            'search_demand' => [
+                'service_keyword_intelligence' => [
+                    'by_keyword' => [
+                        ['keyword' => 'dental cleaning chicago', 'relation' => 'confirmed_offering', 'service_key' => 'dental-cleaning'],
+                        ['keyword' => 'pediatric dentist chicago', 'relation' => 'candidate', 'service_key' => 'pediatric-dentistry'],
+                    ],
+                ],
+            ],
+            'search_visibility' => [
+                'geographic' => [[
+                    'keyword' => 'dental cleaning chicago',
+                    'points' => array_fill(0, 20, ['status' => 'observed', 'position' => 9]),
+                    'competitors' => [
+                        ['name' => 'Smile Studio', 'place_id' => 'p1', 'category' => 'Dentist', 'top_three_cells' => 12, 'top_ten_cells' => 18],
+                    ],
+                ]],
+            ],
+        ]);
+
+        $gaps = app(CompetitorIntelligenceService::class)->serviceGaps(
+            $report,
+            $business,
+            ['direct' => [['name' => 'Smile Studio', 'place_id' => 'p1', 'relationship' => 'direct']], 'service_specific' => [], 'search_result' => []],
+            $report->search_visibility,
+            $report->search_demand,
+        );
+
+        $this->assertNotEmpty($gaps);
+        $this->assertSame(['dental-cleaning'], array_unique(array_column($gaps, 'offering_id')));
+        $this->assertStringContainsString('Smile Studio', $gaps[0]['reading']);
     }
 }

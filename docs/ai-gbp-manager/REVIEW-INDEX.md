@@ -645,3 +645,27 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
 - Fifteen fresh end-to-end reports were generated and evaluated. Full suite
   pending in the completion record; independent visual and intelligence
   acceptance remains pending.
+
+## Package 03C — Competitor and Service Gap Intelligence (2026-12-18)
+
+- Implementation record: `PACKAGE-03C-COMPETITOR-INTELLIGENCE.md`.
+- Added `CompetitorIntelligenceService` to separate same-category, related-
+  service and search-result competitors from the sampled Maps evidence, never
+  by category or proximity alone. Candidate offerings never enter verified
+  offering visibility or service gaps.
+- Added bounded DataForSEO Business Info enrichment for the strongest direct
+  and service-specific competitors, with observed/unavailable status kept
+  separate and no profile evidence copied into the audited profile.
+- Added deterministic per-offering and per-keyword service gaps from canonical
+  `service_inventory`, `confirmed_offering` links and sampled scan competitors.
+- Registered the `competitor_intelligence` Admin AI Brain module with
+  `competitor_interpretation` v1; deterministic code owns competitor counts,
+  shares, relationships and gaps while AI only explains evidence and proposes
+  investigations.
+- Reworked the Competitor Intelligence HTML around the same evidence: direct
+  competitors and their public profile signals first, then service gaps and
+  investigations, with the full business comparison expandable.
+- Generated 11 fresh provider+AI reports (8 named + 3 previously unseen) and
+  replayed the retained evidence to apply the deterministic service-gap fix
+  without new provider spend. Independent technical, intelligence and visual
+  acceptance remains pending.

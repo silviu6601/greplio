@@ -53,6 +53,7 @@ class ProspectReportService
         private readonly ReviewReplyDraftService $replyDrafts,
         private readonly BusinessUnderstandingService $businessUnderstanding,
         private readonly RankingInterpretationService $rankingInterpretation,
+        private readonly CompetitorIntelligenceService $competitorIntelligence,
     ) {}
 
     public function queue(
@@ -297,7 +298,21 @@ class ProspectReportService
             $searchDemand = $this->portfolio->freeze($searchDemand, $visibility);
             $deterministic = $this->opportunities($business, $competitors, $comprehensive);
             $comparison = $this->comparison($business, $competitors);
-            $analysis = $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive, (string) $context['language']);
+            $competitorIntelligence = $this->competitorIntelligence->analyze(
+                $report,
+                $business,
+                $comparison,
+                $visibility,
+                $searchDemand,
+                (array) ($comprehensive['service_inventory'] ?? []),
+                (string) $context['language'],
+                $locationName,
+                'competitor-intelligence:'.$report->uuid,
+                $this->internalValidation,
+                $providerCost,
+            );
+            $comparisonForPrioritization = [...$comparison, 'competitor_intelligence' => $competitorIntelligence];
+            $analysis = $this->prioritize($report, $business, $comparisonForPrioritization, $visibility, $deterministic, $comprehensive, (string) $context['language']);
             $businessUnderstanding = $this->businessUnderstanding($report, $business, $comprehensive, $this->understandingEnrichment($business, $comparison, $visibility, $searchDemand));
             $summary = $this->summary($business, $competitors, $analysis['summary']);
             $preparedWork = $this->preparedWork->buildPublic($business, $comprehensive, [
@@ -327,6 +342,7 @@ class ProspectReportService
                 'evidence_graph' => $comprehensive['evidence_graph'],
                 'website_evidence' => $comprehensive['website_evidence'],
                 'competitor_comparison' => $comparison,
+                'competitor_intelligence' => $competitorIntelligence,
                 'search_visibility' => $visibility,
                 'local_visibility' => app(LocalVisibilityService::class)->compute($visibility),
                 'search_demand' => $searchDemand,
@@ -468,6 +484,23 @@ class ProspectReportService
             $comprehensive = $this->comprehensiveAudit->public($business);
             $deterministic = $this->opportunities($business, $competitors, $comprehensive);
             $comparison = $this->comparison($business, $competitors);
+            $providerCost = 0.0;
+            $competitorIntelligence = $this->competitorIntelligence->analyze(
+                $report,
+                $business,
+                $comparison,
+                $visibility,
+                $searchDemand,
+                (array) ($comprehensive['service_inventory'] ?? []),
+                $language,
+                $locationName,
+                'competitor-intelligence-replay:'.$report->uuid,
+                $internalValidation,
+                $providerCost,
+                enrich: false,
+                priorIntelligence: (array) $source->competitor_intelligence,
+            );
+            $comparisonForPrioritization = [...$comparison, 'competitor_intelligence' => $competitorIntelligence];
 
             $reused = [];
             $analysis = null;
@@ -482,7 +515,7 @@ class ProspectReportService
                 ];
             }
 
-            $analysis ??= $this->prioritize($report, $business, $comparison, $visibility, $deterministic, $comprehensive, $language);
+            $analysis ??= $this->prioritize($report, $business, $comparisonForPrioritization, $visibility, $deterministic, $comprehensive, $language);
 
             if ($versions->reusable($source, 'business_understanding', $this->understandingInput($business, $comprehensive, $this->understandingEnrichment($business, $comparison, $visibility, $searchDemand)))) {
                 $reused[] = 'business_understanding';
@@ -534,6 +567,7 @@ class ProspectReportService
                 'section_analysis' => $sectionAnalysis,
                 'evidence_graph' => $comprehensive['evidence_graph'],
                 'competitor_comparison' => $this->withRecordedDistances($comparison, $business),
+                'competitor_intelligence' => $competitorIntelligence,
                 'local_visibility' => app(LocalVisibilityService::class)->compute($visibility),
                 'management_plan' => $managementPlan,
                 'prepared_work' => $preparedWork,
@@ -697,6 +731,7 @@ class ProspectReportService
             'keyword_classification' => $versions->record('keyword_classification', [$country, $language, $business['category'] ?? null]),
             'business_understanding' => $versions->record('business_understanding', $this->understandingInput($business, $comprehensive, $this->understandingEnrichment($business, $comparison, $visibility, $searchDemand))),
             'prioritization' => $versions->record('prioritization', $this->prioritizationInput($business, $comparison, $visibility, $deterministic, $language)),
+            'competitor_intelligence' => $versions->record('competitor_intelligence', $this->competitorInput($business, $comparison, $visibility, $searchDemand)),
             // Text kept from an earlier method keeps that method's record.
             'review_themes' => (array) data_get($business, 'reviews_activity.themes.record') ?: $versions->record('review_themes', data_get($business, 'reviews_activity.sample', [])),
             'review_replies' => (array) data_get($business, 'reviews_activity.reply_drafts.record') ?: $versions->record('review_replies', data_get($business, 'reviews_activity.sample', [])),
@@ -729,6 +764,11 @@ class ProspectReportService
         }
 
         return [Arr::except($this->compactPublicObservation($business), ['observed_at']), $comparison, app(LocalVisibilityService::class)->currentMeasurement($visibility)['measured'] ?? [], $deterministic, $language];
+    }
+
+    private function competitorInput(array $business, array $comparison, array $visibility, array $searchDemand): array
+    {
+        return $this->competitorIntelligence->input($business, $comparison, $visibility, $searchDemand);
     }
 
     private function preparedInput(array $business, string $country, string $language): array
@@ -1171,7 +1211,7 @@ class ProspectReportService
      * identity matching or public provider access is not available.
      *
      * @param  array{place_id: ?string, cid: ?string, business_name: string, address: ?string, phone: ?string, website: ?string, category: ?string, location: ?array{latitude: float|int|string|null, longitude: float|int|string|null}, country_code: ?string, language_code: ?string}  $identity
-     * @return array{business: array<string, mixed>|null, queries: array<int, string>, sightings: array<int, array<string, mixed>>, competitors: array<int, array<string, mixed>>, visibility: array<string, mixed>, search_demand: array<string, mixed>, management_plan: array<string, mixed>, comparison: array<string, mixed>, cost_usd: float, identity: string, limitations: array<int, string>}
+     * @return array{business: array<string, mixed>|null, queries: array<int, string>, sightings: array<int, array<string, mixed>>, competitors: array<int, array<string, mixed>>, visibility: array<string, mixed>, search_demand: array<string, mixed>, management_plan: array<string, mixed>, comparison: array<string, mixed>, competitor_intelligence: array<string, mixed>, cost_usd: float, identity: string, limitations: array<int, string>}
      */
     public function researchConnected(array $identity, string $reference, bool $internalValidation = false): array
     {
@@ -1260,6 +1300,20 @@ class ProspectReportService
             $context['country'],
         );
         $searchDemand = $this->portfolio->freeze($searchDemand, $visibility);
+        $comparison = $this->comparison($business, $competitors);
+        $competitorIntelligence = $this->competitorIntelligence->analyze(
+            null,
+            $business,
+            $comparison,
+            $visibility,
+            $searchDemand,
+            [],
+            (string) $context['language'],
+            $locationName,
+            'competitor-intelligence:'.$reference,
+            $internalValidation,
+            $providerCost,
+        );
 
         return [
             'business' => $business,
@@ -1270,8 +1324,9 @@ class ProspectReportService
             'local_visibility' => app(LocalVisibilityService::class)->compute($visibility),
             'search_demand' => $searchDemand,
             'search_intelligence' => $discovery['intelligence'],
-            'management_plan' => $this->managementPlan($business, $this->comparison($business, $competitors), $visibility, []),
-            'comparison' => $this->comparison($business, $competitors),
+            'management_plan' => $this->managementPlan($business, $comparison, $visibility, []),
+            'comparison' => $comparison,
+            'competitor_intelligence' => $competitorIntelligence,
             'cost_usd' => round($providerCost, 6),
             'identity' => (string) ($business['identity_verification'] ?? 'resolved'),
             'limitations' => [],

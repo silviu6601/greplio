@@ -7,6 +7,7 @@
     $readiness = $presentation['profile_readiness'];
     $localVisibility = $presentation['local_visibility'];
     $competitorRows = $presentation['competitors'];
+    $competitorIntelligence = $presentation['competitor_intelligence'];
     $reputation = $presentation['reputation'];
     $trackingKeywords = $presentation['tracking_keywords'];
     $identity = $presentation['identity_verification'];
@@ -745,43 +746,137 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         @endif
     </section>
 
-    @if ($competitorRows)
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="comparison-heading" data-section="comparison">
-            <h2 id="comparison-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($users) !!}{{ $t("How you compare with other businesses") }}</h2>
-            <p class="mt-2 text-base text-slate-700">{{ $t("Selected from the sampled Maps results by category and market overlap.") }}</p>
-            <div class="mt-4 overflow-x-auto">
-                <table class="min-w-full text-left text-base">
-                    <thead>
-                        <tr class="border-b border-slate-200 text-sm text-slate-600">
-                            <th class="p-3 font-semibold">{{ $t("Business") }}</th>
-                            <th class="p-3 font-semibold">{{ $t("Rating") }}</th>
-                            <th class="p-3 font-semibold">{{ $t("Reviews") }}</th>
-                            <th class="p-3 font-semibold">{{ $t("Best sampled position") }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($competitorRows as $row)
-                            <tr class="border-b border-slate-100 {{ $row['is_subject'] ? 'bg-primary-50/60' : '' }}">
-                                <th class="p-3 font-medium text-slate-950">{{ $row['name'] }}@if ($row['relevance'])<span class="block text-sm font-normal text-slate-600">{{ implode(' · ', array_filter([$row['category'] ?? '', $row['relevance'], $row['distance'] ?? null])) }}</span>@endif</th>
-                                <td class="p-3 text-slate-800">{{ $row['rating'] ?? '—' }}</td>
-                                <td class="p-3 text-slate-800">{{ $row['review_count'] ?? '—' }}</td>
-                                <td class="p-3 text-slate-800">{{ $row['is_subject'] ? 'Your listing' : ($row['sampled_best_position'] ?? '—') }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+    @if ($competitorRows || ($competitorIntelligence['summary'] ?? null))
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="competitors-heading" data-section="competitors">
+            <h2 id="competitors-heading" class="text-2xl font-semibold text-slate-950">{!! $sectionIcon($users) !!}{{ $t("Competitors and service gaps") }}</h2>
+
+            @if (filled($competitorIntelligence['summary'] ?? null))
+                <p class="mt-3 rounded-xl bg-slate-50 px-4 py-3 text-base leading-7 text-slate-800">{{ $competitorIntelligence['summary'] }}</p>
+            @endif
+
+            @php
+                $directCompetitors = $competitorIntelligence['direct'] ?? [];
+                $serviceCompetitors = $competitorIntelligence['service_specific'] ?? [];
+                $searchCompetitors = $competitorIntelligence['search_result'] ?? [];
+                $serviceGaps = $competitorIntelligence['gaps'] ?? [];
+                $competitorInvestigations = $competitorIntelligence['investigations'] ?? [];
+            @endphp
+
+            <div class="mt-4 flex flex-wrap gap-2">
+                <span class="rounded-full bg-primary-50 px-3 py-1 text-sm font-medium text-primary-800">{{ $t("Same category") }}: {{ count($directCompetitors) }}</span>
+                <span class="rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-800">{{ $t("Related services") }}: {{ count($serviceCompetitors) }}</span>
+                <span class="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700">{{ $t("Search-result only") }}: {{ count($searchCompetitors) }}</span>
             </div>
-                <p class="mt-2 text-sm text-slate-600">{{ $presentation['relevance_note'] }}</p>
-            @if ($presentation['competitor_stats'])
-                <div class="mt-4 rounded-xl bg-slate-50 p-4 text-base leading-6 text-slate-800">
-                    <p class="font-semibold text-slate-950">{{ $t("What this means for you") }}</p>
-                    @foreach ($presentation['competitor_stats']['notes'] as $note)
-                        <p class="mt-1">{{ $note }}</p>
+
+            @if ($directCompetitors)
+                <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Same-category businesses found in your searches") }}</h3>
+                <div class="mt-3 grid gap-3 md:grid-cols-2">
+                    @foreach ($directCompetitors as $competitor)
+                        <div class="rounded-xl border border-slate-200 p-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <span class="font-semibold text-slate-950">{{ $competitor['name'] }}</span>
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ $t("Direct competitor") }}</span>
+                            </div>
+                            <p class="mt-2 text-sm text-slate-700">
+                                {{ implode(' · ', array_filter([
+                                    $competitor['rating'] !== null ? $t('Rating').' '.number_format((float) $competitor['rating'], 1) : null,
+                                    $competitor['review_count'] !== null ? number_format((int) $competitor['review_count']).' '.$t('reviews') : null,
+                                    $competitor['top_three_cells'] > 0 ? $t('top 3 in').' '.$competitor['top_three_cells'].' '.$t('sampled cells') : null,
+                                ])) }}
+                            </p>
+                            @if (($competitor['profile_status'] ?? null) === 'observed' && is_array($competitor['profile'] ?? null))
+                                <p class="mt-2 text-sm text-slate-600">
+                                    {{ $t("Public profile") }}: {{ implode(' · ', array_filter([
+                                        filled($competitor['profile']['description_present'] ?? null) ? $t('description') : null,
+                                        filled($competitor['profile']['website_present'] ?? null) ? $t('website') : null,
+                                        filled($competitor['profile']['hours_present'] ?? null) ? $t('hours') : null,
+                                        ($competitor['profile']['total_photos'] ?? null) !== null ? number_format((int) $competitor['profile']['total_photos']).' '.$t('photos') : null,
+                                    ])) }}
+                                </p>
+                                @php
+                                    $competitorServices = collect($competitor['profile']['services'] ?? [])
+                                        ->map(fn ($service) => is_array($service) ? ($service['title'] ?? $service['name'] ?? '') : $service)
+                                        ->filter()
+                                        ->take(5)
+                                        ->all();
+                                @endphp
+                                @if ($competitorServices !== [])
+                                    <p class="mt-1 text-sm text-slate-600">{{ $t("Visible services") }}: {{ implode(', ', $competitorServices) }}</p>
+                                @endif
+                            @endif
+                        </div>
                     @endforeach
-                    <p class="mt-2 text-sm text-slate-600">{{ $presentation['competitor_stats']['scope'] }}</p>
                 </div>
             @endif
-            <p class="mt-3 text-sm text-slate-600">{{ $t("These are relevant businesses found for your category; how far each one is from you is shown only where it was measured. The “Who appears most in these Maps searches” table above shows the businesses that appeared most often in the measured search results, which can be different businesses.") }}</p>
+
+            @if ($serviceGaps)
+                <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Where a competitor appeared more often") }}</h3>
+                <div class="mt-3 overflow-x-auto">
+                    <table class="min-w-full text-left text-base">
+                        <thead><tr class="border-b border-slate-200 text-sm text-slate-600"><th class="p-3 font-semibold">{{ $t("Offering") }}</th><th class="p-3 font-semibold">{{ $t("Search") }}</th><th class="p-3 font-semibold">{{ $t("Competitor") }}</th><th class="p-3 font-semibold">{{ $t("You / them in top 3") }}</th></tr></thead>
+                        <tbody>
+                            @foreach ($serviceGaps as $gap)
+                                <tr class="border-b border-slate-100">
+                                    <td class="p-3 font-medium">{{ $gap['offering'] }}</td>
+                                    <td class="p-3">{{ $gap['keyword'] }}</td>
+                                    <td class="p-3">{{ $gap['competitor'] }}</td>
+                                    <td class="p-3">{{ $gap['target_top_three_share'] }}% / {{ $gap['competitor_top_three_share'] }}%</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <p class="mt-2 text-sm text-slate-600">{{ $t("These are sampled search observations, not proof that one business causes the other's position.") }}</p>
+            @endif
+
+            @if ($competitorInvestigations)
+                <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                    <h3 class="text-base font-semibold text-amber-900">{{ $t("Worth investigating") }}</h3>
+                    <ul class="mt-2 space-y-1 text-sm text-amber-900">
+                        @foreach ($competitorInvestigations as $investigation)
+                            <li>{{ $investigation['question'] }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            @if ($competitorRows)
+                <details class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <summary class="cursor-pointer text-sm font-semibold text-slate-700">{{ $t("Full business comparison") }}</summary>
+                    <div class="mt-3 overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                        <table class="min-w-full text-left text-base">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-sm text-slate-600">
+                                    <th class="p-3 font-semibold">{{ $t("Business") }}</th>
+                                    <th class="p-3 font-semibold">{{ $t("Rating") }}</th>
+                                    <th class="p-3 font-semibold">{{ $t("Reviews") }}</th>
+                                    <th class="p-3 font-semibold">{{ $t("Best sampled position") }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($competitorRows as $row)
+                                    <tr class="border-b border-slate-100 {{ $row['is_subject'] ? 'bg-primary-50/60' : '' }}">
+                                        <th class="p-3 font-medium text-slate-950">{{ $row['name'] }}@if ($row['relevance'])<span class="block text-sm font-normal text-slate-600">{{ implode(' · ', array_filter([$row['category'] ?? '', $row['relevance'], $row['distance'] ?? null])) }}</span>@endif</th>
+                                        <td class="p-3 text-slate-800">{{ $row['rating'] ?? '—' }}</td>
+                                        <td class="p-3 text-slate-800">{{ $row['review_count'] ?? '—' }}</td>
+                                        <td class="p-3 text-slate-800">{{ $row['is_subject'] ? $t('Your listing') : ($row['sampled_best_position'] ?? '—') }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="mt-2 text-sm text-slate-600">{{ $presentation['relevance_note'] }}</p>
+                    @if ($presentation['competitor_stats'])
+                        <div class="mt-3 rounded-xl bg-white p-4 text-base leading-6 text-slate-800">
+                            <p class="font-semibold text-slate-950">{{ $t("What this means for you") }}</p>
+                            @foreach ($presentation['competitor_stats']['notes'] as $note)
+                                <p class="mt-1">{{ $note }}</p>
+                            @endforeach
+                            <p class="mt-2 text-sm text-slate-600">{{ $presentation['competitor_stats']['scope'] }}</p>
+                        </div>
+                    @endif
+                </details>
+            @endif
         </section>
     @endif
 

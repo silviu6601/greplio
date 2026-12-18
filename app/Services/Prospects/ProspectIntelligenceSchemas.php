@@ -250,6 +250,44 @@ class ProspectIntelligenceSchemas
     }
 
     /**
+     * Structured competitor and service-gap interpretation. The deterministic
+     * layer owns all observed names, counts, shares and relationships; the AI
+     * only explains the evidence and proposes investigations.
+     *
+     * @return array<string, mixed>
+     */
+    public static function competitorInterpretation(): array
+    {
+        return [
+            'type' => 'object',
+            'required' => ['summary', 'strengths', 'investigations'],
+            'properties' => [
+                'summary' => ['type' => 'string'],
+                'strengths' => [
+                    'type' => 'array',
+                    'maxItems' => 6,
+                    'items' => ['type' => 'string'],
+                ],
+                'investigations' => [
+                    'type' => 'array',
+                    'maxItems' => 6,
+                    'items' => [
+                        'type' => 'object',
+                        'required' => ['offering', 'keyword', 'question'],
+                        'properties' => [
+                            'offering' => ['type' => 'string'],
+                            'keyword' => ['type' => 'string'],
+                            'question' => ['type' => 'string'],
+                        ],
+                        'additionalProperties' => false,
+                    ],
+                ],
+            ],
+            'additionalProperties' => false,
+        ];
+    }
+
+    /**
      * Business-specific keyword classification schema. The AI returns a
      * relevance verdict and a stable classification for every candidate term,
      * which the deterministic layer then validates before anything reaches a
