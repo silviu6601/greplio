@@ -328,6 +328,9 @@ class ConnectedFreeAuditTest extends FeatureTest
                 'identity' => 'place_id_exact',
                 'limitations' => [],
             ]);
+        $research->shouldReceive('refreshGrowthOpportunities')
+            ->once()
+            ->andReturnUsing(fn (ProspectReport $report): ProspectReport => $report);
 
         $comprehensive = [
             'registry_version' => 3,
@@ -434,6 +437,9 @@ class ConnectedFreeAuditTest extends FeatureTest
         $profiles->shouldReceive('transientSnapshot')->once()->andReturn($snapshot);
         $reports = Mockery::mock(ProspectReportService::class);
         $reports->shouldReceive('researchConnected')->once()->andReturn($research);
+        $reports->shouldReceive('refreshGrowthOpportunities')
+            ->once()
+            ->andReturnUsing(fn (ProspectReport $report): ProspectReport => $report);
         $engine = Mockery::mock(ProfileAnalysisEngine::class);
         $engine->shouldReceive('analyze')->andThrow(new ProfileOptimizationException('ai_unavailable', 'AI unavailable in test.'));
 

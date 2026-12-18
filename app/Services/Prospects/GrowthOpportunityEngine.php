@@ -72,7 +72,7 @@ class GrowthOpportunityEngine
         ProspectReport $report,
         ?int $tenantId = null,
         ?int $locationId = null,
-        ?int $teamId = null,
+        ?string $teamId = null,
         bool $persist = true,
     ): array {
         $businessKey = $this->businessKey($report);
@@ -99,7 +99,7 @@ class GrowthOpportunityEngine
         Collection $decisions,
         ?int $tenantId,
         ?int $locationId,
-        ?int $teamId,
+        ?string $teamId,
         bool $persist,
     ): array {
         $candidates = [
@@ -803,7 +803,7 @@ class GrowthOpportunityEngine
      */
     public function decisionState(
         ProspectReport $report,
-        ?int $teamId = null,
+        ?string $teamId = null,
         ?int $tenantId = null,
         ?int $locationId = null,
     ): Collection {
@@ -833,7 +833,7 @@ class GrowthOpportunityEngine
         string $subjectKey,
         string $decision,
         ?string $availability = null,
-        ?int $teamId = null,
+        ?string $teamId = null,
         ?int $tenantId = null,
         ?int $locationId = null,
         ?string $note = null,
@@ -888,7 +888,7 @@ class GrowthOpportunityEngine
         ];
     }
 
-    private function scopeKey(?int $teamId, ?int $tenantId, ?int $locationId): ?string
+    private function scopeKey(?string $teamId, ?int $tenantId, ?int $locationId): ?string
     {
         return match (true) {
             $locationId !== null => 'location:'.$locationId,

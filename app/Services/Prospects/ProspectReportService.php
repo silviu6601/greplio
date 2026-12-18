@@ -669,7 +669,7 @@ class ProspectReportService
         ProspectReport $report,
         ?int $tenantId = null,
         ?int $locationId = null,
-        ?int $teamId = null,
+        ?string $teamId = null,
     ): ProspectReport {
         $output = app(GrowthOpportunityEngine::class)->generate($report, $tenantId, $locationId, $teamId);
         $report->forceFill(['growth_opportunities' => $output])->save();
