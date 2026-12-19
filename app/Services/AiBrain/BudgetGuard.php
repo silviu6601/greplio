@@ -6,6 +6,7 @@ use App\Models\AiBrainFeature;
 use App\Models\AiCostReservation;
 use App\Models\AiEvaluation;
 use App\Models\AiResearchRun;
+use App\Services\TestingSpend;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
@@ -13,6 +14,19 @@ use Throwable;
 class BudgetGuard
 {
     public function __construct(private readonly AiPricing $pricing) {}
+
+    private function openReservations(): float
+    {
+        return (float) AiCostReservation::query()
+            ->where('status', 'reserved')
+            ->where('expires_at', '>', now())
+            ->sum('reserved_cost_usd');
+    }
+
+    public function committedToday(): float
+    {
+        return $this->paidSpendSince(now()->startOfDay()) + $this->openReservations();
+    }
 
     public function assertResearchCanRun(AiBrainFeature $feature, float $additionalReservation = 0): void
     {
@@ -29,13 +43,18 @@ class BudgetGuard
      */
     public function assertWithinGlobalBudget(float $additionalReservation = 0): void
     {
+        if (TestingSpend::active()) {
+            if (TestingSpend::exceeds($additionalReservation)) {
+                throw new AiBrainException('budget_exceeded', 'The shared $100 daily testing budget is exhausted.');
+            }
+
+            return;
+        }
+
         $budgets = (array) config('services.ai_brain.budgets', []);
         $daily = (float) ($budgets['daily'] ?? 0);
         $monthly = (float) ($budgets['monthly'] ?? 0);
-        $openReservations = (float) AiCostReservation::query()
-            ->where('status', 'reserved')
-            ->where('expires_at', '>', now())
-            ->sum('reserved_cost_usd');
+        $openReservations = $this->openReservations();
 
         if ($daily > 0 && $this->paidSpendSince(now()->startOfDay()) + $openReservations + $additionalReservation > $daily) {
             throw new AiBrainException('budget_exceeded', 'Daily AI budget has been reached.');
@@ -88,6 +107,10 @@ class BudgetGuard
         );
 
         return DB::transaction(function () use ($feature, $operation, $quote, $operationCap): AiCostReservation {
+            if (TestingSpend::active()) {
+                TestingSpend::lockDay();
+            }
+
             $locked = AiBrainFeature::query()->whereKey($feature->getKey())->lockForUpdate()->firstOrFail();
             $perRun = (float) config('services.ai_brain.budgets.per_run', 0);
 
@@ -151,6 +174,10 @@ class BudgetGuard
         );
 
         return DB::transaction(function () use ($feature, $operation, $quote, $operationCap): AiCostReservation {
+            if (TestingSpend::active()) {
+                TestingSpend::lockDay();
+            }
+
             $locked = AiBrainFeature::query()->whereKey($feature->getKey())->lockForUpdate()->firstOrFail();
             $perRun = (float) config('services.ai_brain.budgets.per_run', 0);
 

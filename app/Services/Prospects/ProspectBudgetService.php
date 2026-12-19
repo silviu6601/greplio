@@ -6,6 +6,7 @@ use App\Models\ProspectBudgetReservation;
 use App\Models\ProspectReport;
 use App\Models\ProspectUsageDay;
 use App\Models\ProviderCostEvent;
+use App\Services\TestingSpend;
 use Illuminate\Support\Facades\DB;
 
 class ProspectBudgetService
@@ -72,6 +73,7 @@ class ProspectBudgetService
         }
 
         return DB::transaction(function () use ($amount, $reference, $category, $internalValidation): float {
+            $testDay = TestingSpend::active() ? TestingSpend::lockDay() : null;
             $referenceHash = hash('sha256', $reference);
             $existing = ProspectBudgetReservation::query()->where('reference_hash', $referenceHash)->first();
 
@@ -79,38 +81,45 @@ class ProspectBudgetService
                 return (float) $existing->reserved_usd;
             }
 
-            ProspectUsageDay::query()->insertOrIgnore([
-                'usage_date' => today()->toDateString(),
-                'reserved_usd' => 0,
-                'spent_usd' => 0,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            $day = ProspectUsageDay::query()
-                ->where('usage_date', today()->toDateString())
-                ->firstOrFail();
-            $day = ProspectUsageDay::query()->whereKey($day->getKey())->lockForUpdate()->firstOrFail();
-            $limit = $internalValidation
-                ? (float) config('profile_audit.internal_benchmark.daily_limit_usd', 0)
-                : $this->settings->dailyLimit();
-            $committed = $this->reservationCommitted($internalValidation, today()->toDateString());
+            if ($testDay !== null) {
+                $day = $testDay;
+                if (TestingSpend::exceeds($amount)) {
+                    throw new ProspectIntelligenceException('budget_exceeded', 'The shared $100 daily testing budget is exhausted.');
+                }
+            } else {
+                ProspectUsageDay::query()->insertOrIgnore([
+                    'usage_date' => today()->toDateString(),
+                    'reserved_usd' => 0,
+                    'spent_usd' => 0,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                $day = ProspectUsageDay::query()
+                    ->where('usage_date', today()->toDateString())
+                    ->firstOrFail();
+                $day = ProspectUsageDay::query()->whereKey($day->getKey())->lockForUpdate()->firstOrFail();
+                $limit = $internalValidation
+                    ? (float) config('profile_audit.internal_benchmark.daily_limit_usd', 0)
+                    : $this->settings->dailyLimit();
+                $committed = $this->reservationCommitted($internalValidation, today()->toDateString());
 
-            if ($committed + $amount > $limit + 0.000001) {
-                throw new ProspectIntelligenceException('budget_exceeded', $internalValidation
-                    ? 'The internal validation daily budget is exhausted.'
-                    : 'The public analysis daily budget is exhausted.');
-            }
+                if ($committed + $amount > $limit + 0.000001) {
+                    throw new ProspectIntelligenceException('budget_exceeded', $internalValidation
+                        ? 'The internal validation daily budget is exhausted.'
+                        : 'The public analysis daily budget is exhausted.');
+                }
 
-            $totalCommitted = $this->reservationCommitted($internalValidation);
+                $totalCommitted = $this->reservationCommitted($internalValidation);
 
-            $totalLimit = $internalValidation
-                ? (float) config('profile_audit.internal_benchmark.authorized_total_usd', 0)
-                : $this->settings->totalLimit();
+                $totalLimit = $internalValidation
+                    ? (float) config('profile_audit.internal_benchmark.authorized_total_usd', 0)
+                    : $this->settings->totalLimit();
 
-            if ($totalCommitted + $amount > $totalLimit + 0.000001) {
-                throw new ProspectIntelligenceException('total_budget_exceeded', $internalValidation
-                    ? 'The internal validation total budget is exhausted.'
-                    : 'The total public testing budget is exhausted.');
+                if ($totalCommitted + $amount > $totalLimit + 0.000001) {
+                    throw new ProspectIntelligenceException('total_budget_exceeded', $internalValidation
+                        ? 'The internal validation total budget is exhausted.'
+                        : 'The total public testing budget is exhausted.');
+                }
             }
 
             $day->forceFill(['reserved_usd' => (float) $day->reserved_usd + $amount])->save();

@@ -266,6 +266,36 @@ class ProspectIntelligenceTest extends FeatureTest
             ->assertSuccessful();
     }
 
+    public function test_shared_testing_day_caps_public_internal_and_ai_reservations(): void
+    {
+        config()->set('profile_audit.shared_test_budget', true);
+        config()->set('profile_audit.internal_benchmark.enabled', true);
+        config()->set('services.prospect_intelligence.daily_cost_limit_usd', 100000);
+        config()->set('services.prospect_intelligence.total_cost_limit_usd', 56);
+        $budget = app(ProspectBudgetService::class);
+        $budget->reserve(60, 'shared-public');
+        $budget->settle('shared-public', 59.50);
+        $budget->reserve(40.50, 'shared-internal', internalValidation: true);
+        $this->assertSame(40.50, $budget->reserve(40.50, 'shared-internal', internalValidation: true));
+
+        try {
+            $budget->reserve(0.01, 'daily-overflow');
+            $this->fail('The shared daily limit must block the next public reservation.');
+        } catch (ProspectIntelligenceException $exception) {
+            $this->assertSame('budget_exceeded', $exception->category);
+        }
+
+        try {
+            app(\App\Services\AiBrain\BudgetGuard::class)->assertWithinGlobalBudget(0.01);
+            $this->fail('AI must also respect the same daily ceiling.');
+        } catch (\App\Services\AiBrain\AiBrainException $exception) {
+            $this->assertSame('budget_exceeded', $exception->category);
+        }
+
+        Carbon::setTestNow('2026-12-04 10:00:00');
+        $this->assertSame(100.0, $budget->reserve(100, 'next-day'));
+    }
+
     public function test_public_and_internal_budget_limits_are_isolated(): void
     {
         config()->set('profile_audit.internal_benchmark.enabled', true);

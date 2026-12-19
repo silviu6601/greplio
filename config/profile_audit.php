@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'shared_test_budget' => env('GREPLIO_SHARED_TEST_BUDGET', true),
+
     'registry_version' => env('PROFILE_AUDIT_REGISTRY_VERSION', '2026.12.02.1'),
 
     /*
