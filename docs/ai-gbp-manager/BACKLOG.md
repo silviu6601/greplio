@@ -13,7 +13,7 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - Visual acceptance of the new HTML remains awaiting independent ChatGPT
   review. Programmatic checks (320/390/768/1440 screenshots, zero horizontal
   overflow) do not substitute for visual inspection.
-- DEV deployment of candidate `a2a77842` is not yet verified. The normal
+- DEV deployment of candidate `c4118c47` is not yet verified. The normal
   public journey, signed evidence URLs and deployment revision still need to
   be confirmed before independent review.
 

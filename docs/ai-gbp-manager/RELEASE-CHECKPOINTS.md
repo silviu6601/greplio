@@ -8,7 +8,7 @@ Start here before implementation and before recommending another release. Update
 
 ## Current decision
 
-Stay on R1. Next proof is a real no-login audit from listing selection to a consistent first priority, prepared work, 30-day plan and working CTA. No R1 candidate has been independently accepted. Package 06 baseline is `d3393764170838b02aa4fae41e60ad95079318ac`; the R1 unified-plan candidate is `a2a77842`. Documentation changes do not constitute a product release.
+Stay on R1. Next proof is a real no-login audit from listing selection to a consistent first priority, prepared work, 30-day plan and working CTA. No R1 candidate has been independently accepted. Package 06 baseline is `d3393764170838b02aa4fae41e60ad95079318ac`; the R1 unified-plan candidate is `c4118c47`. Documentation changes do not constitute a product release.
 
 | Release | State | Decisive evidence required |
 |---|---|---|
@@ -24,7 +24,7 @@ Stay on R1. Next proof is a real no-login audit from listing selection to a cons
 
 | Check | Owner and timing | Required proof | R1 status |
 |---|---|---|---|
-| C0 · Baseline | Implementer before edits | Read roadmap and last decision. Record branch, SHA, DEV version, before artifacts, scope, expected outcomes and held-out cases. | Established · SHA a2a77842 |
+| C0 · Baseline | Implementer before edits | Read roadmap and last decision. Record branch, SHA, DEV version, before artifacts, scope, expected outcomes and held-out cases. | Established · SHA c4118c47 |
 | C1 · Working journey | Implementer during build | Run the normal application end to end using genuine data. Record inputs, location, time, provider, snapshot and resulting UI. Include a negative case. | Partially validated on retained evidence · fresh provider run blocked by total budget exhaustion |
 | C2 · Delivery | Implementer before handoff | Full evidence manifest, actual tests and failures, measured costs, known gaps, complete HTML, PDF, screenshots, ZIP and checksum. Record deploy status separately. | In progress |
 | C3 · Independent verification | Independent reviewer before recommending next work | Open all supplied links, inspect actual output, recompute key figures and reproduce the primary journey. Record discrepancies and independent scoring. | Pending |
@@ -58,6 +58,6 @@ Do not overwrite earlier decisions. Link superseding evidence and identify which
 | Date / release / checkpoint | Candidate SHA and DEV revision | Reviewer and role | Evidence IDs and checks performed | Observed result and gaps | Decision and next step |
 |---|---|---|---|---|---|
 | 2026-12-19 · R1 · baseline | d3393764 · DEV unverified | ChatGPT · planning review | Historical 17 HTML reports, Package 05 HTML and Package 06 source and demo | A1–A5 above | Open · establish C0 and deliver R1 |
-| 2026-12-19 · R1 · delivery | a2a77842 · DEV unverified | Codex · implementation | Unified Growth Plan service, GOE recommendation_class, presentation integration, retained-evidence replays for Roto-Rooter, Art Institute and Lincoln Park Zoo, targeted tests | Summary, Growth Opportunities and 30-day plan now share GOE opportunity keys; no-action cases contain no filler. Fresh provider run blocked by total public testing budget exhaustion. Visual acceptance not performed by Codex. | Awaiting evidence · independent review and DEV deployment required |
+| 2026-12-19 · R1 · delivery | c4118c47 · DEV unverified | Codex · implementation | Unified Growth Plan service, GOE recommendation_class, presentation integration, retained-evidence replays for Roto-Rooter, Art Institute and Lincoln Park Zoo, targeted tests | Summary, Growth Opportunities and 30-day plan now share GOE opportunity keys; no-action cases contain no filler. Fresh provider run blocked by total public testing budget exhaustion. Visual acceptance not performed by Codex. | Awaiting evidence · independent review and DEV deployment required |
 
 Verdicts are **Awaiting evidence**, **Changes required**, **Blocked** or **Independently accepted**. Only a separate reviewer may issue the final verdict. A fresh delivery starts a new review entry.

@@ -8,7 +8,7 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
 ## R1 unified executive plan — implementation record (2026-12-19)
 
-- Candidate SHA: `a2a77842`. Branch: `refactor/ai-gbp-manager`.
+- Candidate SHA: `c4118c47`. Branch: `refactor/ai-gbp-manager`.
 - Root cause: the public report had three independent priority sources —
   `GrowthIntelligence::summary()` (opening summary),
   `GrowthOpportunityEngine::generate()` (Growth Opportunities), and
