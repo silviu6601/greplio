@@ -35,6 +35,7 @@ class BusinessContentItem extends Model
         'draft',
         'body',
         'call_to_action',
+        'cta_type',
         'cta_url',
         'media_request',
         'destination',

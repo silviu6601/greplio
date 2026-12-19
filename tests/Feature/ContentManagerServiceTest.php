@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\ContentManager\ContentDrafter;
 use App\Services\ContentManager\ContentManagerService;
 use App\Services\LocationAccessService;
+use App\Services\Prospects\GrowthOpportunityEngine;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Mockery\MockInterface;
@@ -90,6 +91,149 @@ class ContentManagerServiceTest extends FeatureTest
         app(ContentManagerService::class)->generateDraft($location, $manager);
     }
 
+    public function test_detected_measurement_needed_opportunity_flows_into_content_topics(): void
+    {
+        $tenant = $this->createTenant();
+        $this->cleanupTenants[] = (int) $tenant->getKey();
+        $manager = $this->createUser($tenant);
+        $this->giveTenantRole($tenant, $manager, 'admin');
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->getKey(),
+            'name' => 'Test Plumbing',
+            'bundle_team_id' => 'team-'.Str::uuid(),
+            'google_account_id' => 'account-1',
+            'google_location_id' => 'accounts/1/locations/2',
+            'google_connection_status' => 'connected',
+            'google_connected_at' => now(),
+        ]);
+        app(LocationAccessService::class)->assign($manager, $location);
+        ProfileSnapshot::factory()->create([
+            'tenant_id' => $tenant->getKey(),
+            'location_id' => $location->getKey(),
+            'provider' => 'bundle_social',
+            'status' => 'completed',
+            'normalized' => [
+                'business_name' => 'Test Plumbing',
+                'primary_category' => ['name' => 'categories/gcid:plumber', 'displayName' => 'Plumber'],
+                'address' => ['regionCode' => 'US', 'locality' => 'Chicago'],
+                'service_items' => [['freeFormServiceItem' => ['label' => ['displayName' => 'Water Heater Repair']]]],
+            ],
+            'expires_at' => now()->addDay(),
+        ]);
+        GrowthOpportunity::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'tenant_id' => $tenant->getKey(),
+            'location_id' => $location->getKey(),
+            'scope_key' => 'location:'.$location->getKey(),
+            'business_key' => 'business-1',
+            'opportunity_key' => 'opportunity-measurement',
+            'snapshot_id' => 'snapshot-1',
+            'rules_version' => 1,
+            'generated_at' => now(),
+            'evidence_fingerprint' => 'fingerprint-1',
+            'type' => GrowthOpportunityEngine::TYPE_UNMEASURED_OFFERING,
+            'opportunity_category' => 'measurement',
+            'offering' => 'Water Heater Repair',
+            'title' => 'Measure water heater repair visibility',
+            'summary' => 'Confirmed service without a ranking measurement.',
+            'why_it_matters' => 'Local customers search for this service.',
+            'evidence' => ['offering' => 'Water Heater Repair', 'service_available' => true],
+            'score' => 65,
+            'score_breakdown' => ['factors' => [], 'weights' => [], 'weighted_total' => 0, 'applicable_weight' => 0.5, 'missing_factors' => [], 'raw_score' => 65],
+            'confidence' => 70,
+            'priority' => 'medium',
+            'lifecycle_state' => 'detected',
+            'detected_at' => now(),
+        ]);
+
+        $topics = app(ContentManagerService::class)->topics($location);
+
+        $this->assertTrue($topics->contains(fn (array $topic): bool => $topic['related_service'] === 'Water Heater Repair'));
+    }
+
+    public function test_descriptive_call_to_action_is_not_treated_as_native_button_text(): void
+    {
+        [$location, $manager] = $this->scenario();
+
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andReturn([
+                'draft' => [
+                    'headline' => 'Water heater repair help in Chicago',
+                    'body' => 'We help Chicago homeowners get their water heater repaired.',
+                    'call_to_action' => 'Call Test Plumbing to schedule water heater repair at a time that suits you.',
+                ],
+                'model' => 'deepseek-flash',
+                'prompt_version' => 1,
+                'effective_prompt' => 'SYSTEM prompt',
+                'input_tokens' => 100,
+                'output_tokens' => 80,
+                'cost_usd' => 0.001,
+            ]));
+
+        $item = app(ContentManagerService::class)->generateDraft($location, $manager);
+
+        $this->assertSame('awaiting_approval', $item->status);
+        $this->assertGreaterThan(50, mb_strlen($item->call_to_action));
+        $this->assertNull($item->cta_type);
+    }
+
+    public function test_article_with_unsupported_claim_is_withheld(): void
+    {
+        [$location, $manager] = $this->scenario();
+
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftWebsiteArticle')->once()->andReturn([
+                'draft' => [
+                    'title' => 'Water heater maintenance',
+                    'summary' => 'A useful guide.',
+                    'outline' => ['Why it matters'],
+                    'article' => str_repeat('We guarantee the best water heater maintenance in Chicago. ', 30),
+                ],
+                'model' => 'deepseek-flash',
+                'prompt_version' => 1,
+                'effective_prompt' => 'SYSTEM prompt',
+                'input_tokens' => 100,
+                'output_tokens' => 300,
+                'cost_usd' => 0.002,
+            ]));
+
+        $this->expectException(InvalidArgumentException::class);
+
+        app(ContentManagerService::class)->generateArticle($location, $manager, 'Water heater maintenance', 'Water Heater Repair');
+    }
+
+    public function test_review_driven_topic_generates_educational_content_with_source_evidence(): void
+    {
+        [$location, $manager] = $this->scenario();
+
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andReturn([
+                'draft' => [
+                    'headline' => 'What to expect with appointment scheduling',
+                    'body' => 'We explain how scheduling works so you know what to expect.',
+                    'call_to_action' => 'Contact us',
+                ],
+                'model' => 'deepseek-flash',
+                'prompt_version' => 1,
+                'effective_prompt' => 'SYSTEM prompt',
+                'input_tokens' => 100,
+                'output_tokens' => 80,
+                'cost_usd' => 0.001,
+            ]));
+
+        $item = app(ContentManagerService::class)->generateReviewDrivenDraft(
+            $location,
+            $manager,
+            'What to expect with appointment scheduling',
+            'Help customers set accurate expectations.',
+            '',
+            'Review theme: scheduling (2 anonymized mentions)',
+        );
+
+        $this->assertSame('educational_post', $item->content_type);
+        $this->assertSame('Review theme: scheduling (2 anonymized mentions)', data_get($item->evidence, 'source_evidence'));
+    }
+
     public function test_rejected_topic_is_not_repeated(): void
     {
         [$location, $manager] = $this->scenario();
@@ -130,7 +274,7 @@ class ContentManagerServiceTest extends FeatureTest
 
         $this->assertSame('scheduled', $item->status);
         $this->assertTrue($payload['external_publishing_disabled']);
-        $this->assertFalse($payload['external_publishing_supported']);
+        $this->assertTrue($payload['external_publishing_supported']);
     }
 
     /**

@@ -76,6 +76,48 @@ class AiBrainSchemas
     /**
      * @return array<string, mixed>
      */
+    public static function reviewThemes(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['themes', 'recommendations'],
+            'properties' => [
+                'themes' => [
+                    'type' => 'array',
+                    'items' => [
+                        'type' => 'object',
+                        'additionalProperties' => false,
+                        'required' => ['sentiment', 'theme', 'review_ids', 'excerpt', 'excerpt_id', 'excerpt_english'],
+                        'properties' => [
+                            'sentiment' => ['type' => 'string', 'enum' => ['positive', 'complaint']],
+                            'theme' => ['type' => 'string'],
+                            'review_ids' => ['type' => 'array', 'items' => ['type' => 'string']],
+                            'excerpt' => ['type' => 'string'],
+                            'excerpt_id' => ['type' => 'string'],
+                            'excerpt_english' => ['type' => 'string'],
+                        ],
+                    ],
+                ],
+                'recommendations' => [
+                    'type' => 'array',
+                    'items' => [
+                        'type' => 'object',
+                        'additionalProperties' => false,
+                        'required' => ['action', 'theme'],
+                        'properties' => [
+                            'action' => ['type' => 'string'],
+                            'theme' => ['type' => 'string'],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public static function evaluation(): array
     {
         return [

@@ -63,6 +63,10 @@ return [
         'timeout' => (int) env('BUNDLE_SOCIAL_TIMEOUT', 15),
     ],
 
+    'review_manager' => [
+        'auto_sync_enabled' => (bool) env('REVIEW_MANAGER_AUTO_SYNC_ENABLED', false),
+    ],
+
     'free_audit' => [
         'enabled' => (bool) env('FREE_AUDIT_CONNECTED_ENABLED', false),
         'connection_ttl_minutes' => (int) env('FREE_AUDIT_CONNECTION_TTL_MINUTES', 30),

@@ -276,6 +276,13 @@
                                                         >
                                                             {{ __('Content manager') }}
                                                         </x-filament::dropdown.list.item>
+                                                        <x-filament::dropdown.list.item
+                                                            tag="a"
+                                                            icon="heroicon-o-star"
+                                                            :href="\App\Filament\Dashboard\Pages\ReviewCenter::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
+                                                        >
+                                                            {{ __('Review center') }}
+                                                        </x-filament::dropdown.list.item>
                                                     @endif
 
                                                     @if ($this->canManageAssignments())

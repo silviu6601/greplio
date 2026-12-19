@@ -42,10 +42,19 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
   Center can prepare and schedule individual approved items; recurring topic
   planning remains disabled until an authorized publishing capability and a
   dedicated test location are available.
-- External Google Business Profile post, offer and event publishing is
-  unimplemented and unverified because the configured provider does not expose
-  those operations. Keep public-publishing switches off until an authorized
-  provider capability is added and validated.
+- External Google Business Profile post and review-reply submission adapters
+  are implemented against the current bundle.social documentation, but real
+  mutations remain disabled and unverified until an explicitly authorized test
+  or customer destination is connected. Keep public-publishing switches off.
+- Review acquisition (direct links, QR codes, SMS/email, CRM and consent
+  workflows) is intentionally deferred to a later package. No fake reviews,
+  gating or selective solicitation.
+- Competitor reputation enrichment via DataForSEO or another permitted source
+  is not yet implemented; current public competitor rating/count evidence is
+  reused without claiming review velocity or complete samples.
+- Recurring review monitoring is scheduled but automatic provider sync is off
+  by default. Notification deduplication and preference-aware reminders are
+  not yet wired into the full in-app notification pipeline.
 - Ask-later decisions use one configured follow-up interval; add per-question
   follow-up configuration when real usage justifies it.
 - Complete cost reconciliation between aggregate development spend and

@@ -78,6 +78,16 @@ class Location extends Model
         return $this->hasMany(BusinessContentItem::class);
     }
 
+    public function businessReviews(): HasMany
+    {
+        return $this->hasMany(BusinessReview::class);
+    }
+
+    public function businessReviewImports(): HasMany
+    {
+        return $this->hasMany(BusinessReviewImport::class);
+    }
+
     public function businessRequests(): HasMany
     {
         return $this->hasMany(BusinessRequest::class);

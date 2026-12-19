@@ -5,11 +5,13 @@ namespace App\Services\ContentManager;
 use App\Models\BusinessContentItem;
 use App\Models\BusinessGrowthPlan;
 use App\Models\GrowthOpportunity;
+use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\LocationAccessService;
 use App\Services\ProfileOptimization\ProfileOpportunityService;
 use App\Services\ProfileOptimization\ProfileValueFormatter;
+use App\Services\Prospects\GrowthOpportunityEngine;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -42,8 +44,16 @@ class ContentManagerService
             ->where('location_id', $location->getKey())
             ->where('tenant_id', $location->tenant_id)
             ->whereNull('superseded_at')
-            ->where('lifecycle_state', 'confirmed')
-            ->whereIn('type', ['competitor_gap', 'unmeasured_offering', 'profile_improvement'])
+            ->whereIn('lifecycle_state', ['detected', 'confirmed'])
+            ->whereIn('type', [
+                GrowthOpportunityEngine::TYPE_COMPETITOR_GAP,
+                GrowthOpportunityEngine::TYPE_UNMEASURED_OFFERING,
+                GrowthOpportunityEngine::TYPE_PROFILE_IMPROVEMENT,
+                GrowthOpportunityEngine::TYPE_WEBSITE_GAP,
+                GrowthOpportunityEngine::TYPE_SEASONAL,
+                GrowthOpportunityEngine::TYPE_CONTENT,
+                GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE,
+            ])
             ->whereNotNull('offering')
             ->orderByRaw("CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END")
             ->orderByDesc('score')
@@ -54,7 +64,7 @@ class ContentManagerService
                 break;
             }
 
-            $topic = $this->topicForOpportunity($opportunity);
+            $topic = $this->topicForOpportunity($opportunity, $location);
 
             if ($topic === null) {
                 continue;
@@ -177,8 +187,10 @@ class ContentManagerService
         ]);
         $draft = (array) $result['draft'];
 
-        if (mb_strlen((string) ($draft['article'] ?? '')) < 400) {
-            throw new InvalidArgumentException('The generated article was too short to be useful.');
+        $errors = $this->guard->validateArticle($draft, $business['allowed_claims']);
+
+        if ($errors !== []) {
+            throw new InvalidArgumentException('Greplio withheld an article that contained unsupported claims: '.implode(' ', $errors));
         }
 
         return $this->persistDraft(
@@ -192,6 +204,60 @@ class ContentManagerService
             $relatedService,
             [],
             ['topic' => $topic, 'related_service' => $relatedService],
+            $draft,
+            $result,
+            $dedupeKey,
+        );
+    }
+
+    public function generateReviewDrivenDraft(
+        Location $location,
+        User $user,
+        string $topic,
+        string $purpose,
+        string $relatedService = '',
+        string $sourceEvidence = '',
+    ): BusinessContentItem {
+        $this->authorize($location, $user);
+
+        if (trim($topic) === '') {
+            throw new InvalidArgumentException('A content topic is required.');
+        }
+
+        $dedupeKey = $this->dedupeKey($location, 'educational_post', $relatedService, $topic);
+        $existing = BusinessContentItem::query()->where('dedupe_key', $dedupeKey)->first();
+
+        if ($existing instanceof BusinessContentItem && ! in_array($existing->status, ['cancelled', 'superseded', 'rejected'], true)) {
+            return $existing;
+        }
+
+        $business = $this->businessContext($location);
+        $result = $this->drafter->draftPost($business, [
+            'topic' => $topic,
+            'purpose' => $purpose,
+            'audience' => 'Local customers researching this topic',
+            'related_service' => $relatedService,
+            'keyword_cluster' => [],
+            'demand_evidence' => $sourceEvidence,
+        ], $this->recentHistory($location));
+        $draft = (array) $result['draft'];
+        $errors = $this->guard->validatePost($draft, $business['allowed_claims']);
+
+        if ($errors !== []) {
+            throw new InvalidArgumentException('Greplio withheld a draft that contained unsupported claims: '.implode(' ', $errors));
+        }
+
+        return $this->persistDraft(
+            $location,
+            $user,
+            $this->activePlan($location),
+            null,
+            'educational_post',
+            $topic,
+            $purpose,
+            $relatedService,
+            [],
+            ['topic' => $topic, 'purpose' => $purpose, 'audience' => 'Local customers researching this topic', 'related_service' => $relatedService, 'source_evidence' => $sourceEvidence],
             $draft,
             $result,
             $dedupeKey,
@@ -294,13 +360,15 @@ class ContentManagerService
             return $content;
         }
 
-        if (! filled($content->content_hash) || ! filled($content->draft)) {
+        if (! filled($content->draft) || ! filled($content->body)) {
             throw new InvalidArgumentException('This content is not ready to approve.');
         }
 
+        $content->forceFill(['content_hash' => $this->publicationHash($content)])->save();
+
         $content->forceFill([
             'status' => 'approved',
-            'approved_content_hash' => $content->content_hash,
+            'approved_content_hash' => $this->publicationHash($content),
             'approved_by' => $user->getKey(),
             'approved_at' => now(),
         ])->save();
@@ -351,8 +419,12 @@ class ContentManagerService
         $this->authorize($location, $user);
         $content = $this->ownedItem($location, $contentId);
 
-        if ($content->status !== 'approved' || ! filled($content->approved_content_hash)) {
+        if ($content->status !== 'approved') {
             throw new InvalidArgumentException('Only approved content can be scheduled.');
+        }
+
+        if (! hash_equals((string) $content->approved_content_hash, $this->publicationHash($content))) {
+            throw new InvalidArgumentException('This content changed after approval. Please review it again before scheduling.');
         }
 
         $time = strtotime($scheduledFor);
@@ -367,9 +439,98 @@ class ContentManagerService
     }
 
     /**
-     * Provider payload preparation only. The configured bundle.social client
-     * does not currently expose local-post publishing, so this never claims an
-     * external publication happened.
+     * Edit a generated draft. Material edits invalidate any existing approval
+     * and bump the proposal version so a fresh review is always required.
+     *
+     * @param  array<string, mixed>  $draft
+     */
+    public function updateDraft(Location $location, User $user, int $contentId, array $draft): BusinessContentItem
+    {
+        $this->authorize($location, $user);
+        $content = $this->ownedItem($location, $contentId);
+
+        if (! in_array($content->status, ['draft', 'ready_for_review', 'awaiting_approval', 'approved', 'scheduled'], true)) {
+            throw new InvalidArgumentException('This content can no longer be edited.');
+        }
+
+        $draft = [
+            ...(array) $content->draft,
+            ...array_intersect_key($draft, array_flip(['headline', 'body', 'call_to_action', 'call_to_action_type', 'call_to_action_url', 'summary', 'title', 'outline', 'article'])),
+        ];
+        $body = $content->content_type === 'website_article'
+            ? (string) ($draft['article'] ?? '')
+            : (string) ($draft['body'] ?? '');
+
+        if ($content->content_type === 'website_article') {
+            $errors = $this->guard->validateArticle($draft, []);
+        } else {
+            $errors = $this->guard->validatePost($draft, []);
+        }
+
+        if ($errors !== []) {
+            throw new InvalidArgumentException(implode(' ', $errors));
+        }
+
+        $content->forceFill([
+            'draft' => $draft,
+            'body' => $body,
+            'title' => $content->content_type === 'website_article' ? (string) ($draft['title'] ?? $content->title) : $content->title,
+            'summary' => $content->content_type === 'website_article' ? (string) ($draft['summary'] ?? $content->summary) : (string) ($draft['headline'] ?? $content->summary),
+            'call_to_action' => (string) ($draft['call_to_action'] ?? $content->call_to_action),
+            'cta_type' => isset($draft['call_to_action_type']) ? mb_strtoupper((string) $draft['call_to_action_type']) : $content->cta_type,
+            'cta_url' => $draft['call_to_action_url'] ?? $content->cta_url,
+            'content_hash' => hash('sha256', json_encode($draft, JSON_UNESCAPED_UNICODE)),
+            'proposal_version' => $content->proposal_version + 1,
+            'status' => 'awaiting_approval',
+            'approved_content_hash' => null,
+            'approved_by' => null,
+            'approved_at' => null,
+            'scheduled_for' => null,
+        ])->save();
+
+        return $content;
+    }
+
+    public function reschedule(Location $location, User $user, int $contentId, string $scheduledFor): BusinessContentItem
+    {
+        $this->authorize($location, $user);
+        $content = $this->ownedItem($location, $contentId);
+
+        if ($content->status !== 'scheduled') {
+            throw new InvalidArgumentException('Only scheduled content can be rescheduled.');
+        }
+
+        $time = strtotime($scheduledFor);
+
+        if ($time === false || $time <= time()) {
+            throw new InvalidArgumentException('Choose a future publication time.');
+        }
+
+        $content->forceFill(['scheduled_for' => now()->setTimestamp($time)])->save();
+
+        return $content;
+    }
+
+    public function publicationHash(BusinessContentItem $content): string
+    {
+        return hash('sha256', json_encode([
+            'content_type' => $content->content_type,
+            'title' => $content->title,
+            'summary' => $content->summary,
+            'body' => $content->body,
+            'call_to_action' => $content->call_to_action,
+            'cta_type' => $content->cta_type,
+            'cta_url' => $content->cta_url,
+            'draft' => $content->draft,
+            'destination' => $content->destination,
+            'media_request' => $content->media_request,
+        ], JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * Provider payload preparation. The bundle.social post adapter exists, but
+     * real external publication remains disabled until an authorized
+     * destination is explicitly approved.
      *
      * @return array<string, mixed>
      */
@@ -381,14 +542,15 @@ class ContentManagerService
 
         return [
             'destination' => $content->destination,
-            'external_publishing_supported' => false,
+            'external_publishing_supported' => true,
             'external_publishing_disabled' => true,
-            'reason' => 'The configured Google Business Profile provider does not expose local-post publishing in this release.',
+            'reason' => 'Real external publication is disabled until an authorized test or customer destination is explicitly approved.',
             'prepared_payload' => [
                 'content_type' => $content->content_type,
                 'title' => $content->title,
                 'body' => $content->body,
                 'call_to_action' => $content->call_to_action,
+                'cta_type' => $content->cta_type,
                 'cta_url' => $content->cta_url,
                 'scheduled_for' => $content->scheduled_for?->toIso8601String(),
             ],
@@ -448,6 +610,8 @@ class ContentManagerService
             'headline' => $draft['headline'] ?? null,
             'body' => $body,
             'call_to_action' => $draft['call_to_action'] ?? null,
+            'call_to_action_type' => $draft['call_to_action_type'] ?? null,
+            'call_to_action_url' => $draft['call_to_action_url'] ?? null,
         ], JSON_UNESCAPED_UNICODE));
 
         return BusinessContentItem::query()->create([
@@ -480,7 +644,8 @@ class ContentManagerService
             'draft' => $draft,
             'body' => $body,
             'call_to_action' => (string) ($draft['call_to_action'] ?? ''),
-            'cta_url' => null,
+            'cta_type' => isset($draft['call_to_action_type']) ? mb_strtoupper((string) $draft['call_to_action_type']) : null,
+            'cta_url' => $draft['call_to_action_url'] ?? null,
             'destination' => $contentType === 'website_article' ? 'website' : 'google_business_profile',
             'dedupe_key' => $dedupeKey,
             'retention_expires_at' => now()->addDays(max(1, (int) config('services.profile_optimization.provider_content_retention_days', 30))),
@@ -520,11 +685,15 @@ class ContentManagerService
         ]);
     }
 
-    private function topicForOpportunity(GrowthOpportunity $opportunity): ?array
+    private function topicForOpportunity(GrowthOpportunity $opportunity, Location $location): ?array
     {
         $service = trim((string) $opportunity->offering);
 
         if ($service === '') {
+            return null;
+        }
+
+        if (! $this->contentEligible($opportunity, $location)) {
             return null;
         }
 
@@ -546,6 +715,44 @@ class ContentManagerService
             'demand_evidence' => $demand,
             'priority' => $opportunity->priority,
         ];
+    }
+
+    private function contentEligible(GrowthOpportunity $opportunity, Location $location): bool
+    {
+        if ($opportunity->type === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE
+            && $opportunity->lifecycle_state !== 'confirmed') {
+            return false;
+        }
+
+        if ($this->serviceDeclined($location, (string) $opportunity->offering)) {
+            return false;
+        }
+
+        $snapshot = $this->opportunities->snapshot($location);
+        $services = collect((array) data_get($snapshot?->normalized, 'service_items', []))
+            ->map(fn (mixed $item): string => mb_strtolower($this->formatter->serviceName($item)))
+            ->filter()
+            ->all();
+
+        if ($services !== [] && ! in_array(mb_strtolower(trim((string) $opportunity->offering)), $services, true)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private function serviceDeclined(Location $location, string $service): bool
+    {
+        $decision = GrowthOpportunityDecision::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->getKey())
+            ->where('subject_type', 'service')
+            ->whereNull('superseded_at')
+            ->whereRaw('LOWER(subject_key) = ?', [mb_strtolower(trim($service))])
+            ->latest('decided_at')
+            ->first();
+
+        return $decision !== null && $decision->declinesService();
     }
 
     private function activePlan(Location $location): ?BusinessGrowthPlan

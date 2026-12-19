@@ -4,6 +4,9 @@ namespace App\Services\ContentManager;
 
 class ContentPolicyGuard
 {
+    /** Provider-native call-to-action button types. */
+    private const CTA_TYPES = ['CALL', 'BOOK', 'ORDER', 'SHOP', 'LEARN_MORE', 'SIGN_UP'];
+
     /** Claims that must come from verified business facts, never from the model. */
     private const UNSUPPORTED_CLAIMS = [
         '24/7',
@@ -38,6 +41,8 @@ class ContentPolicyGuard
         $headline = trim((string) ($draft['headline'] ?? ''));
         $body = trim((string) ($draft['body'] ?? ''));
         $cta = trim((string) ($draft['call_to_action'] ?? ''));
+        $ctaType = isset($draft['call_to_action_type']) ? trim((string) $draft['call_to_action_type']) : '';
+        $ctaUrl = isset($draft['call_to_action_url']) ? trim((string) $draft['call_to_action_url']) : '';
 
         if ($headline === '') {
             $errors[] = 'A headline is required.';
@@ -51,8 +56,16 @@ class ContentPolicyGuard
             $errors[] = 'Post text is longer than the supported 1500 characters.';
         }
 
-        if ($cta !== '' && mb_strlen($cta) > 50) {
-            $errors[] = 'The call to action is longer than the supported 50 characters.';
+        if ($ctaType !== '' && ! in_array(mb_strtoupper($ctaType), self::CTA_TYPES, true)) {
+            $errors[] = 'The selected call-to-action button is not supported.';
+        }
+
+        if ($ctaType !== '' && $ctaUrl === '') {
+            $errors[] = 'A call-to-action button requires a destination link.';
+        }
+
+        if ($ctaUrl !== '' && ! preg_match('#^https?://#i', $ctaUrl)) {
+            $errors[] = 'The call-to-action link must be a valid web address.';
         }
 
         $lowerHeadline = mb_strtolower($headline);
@@ -69,8 +82,47 @@ class ContentPolicyGuard
             }
         }
 
-        if (preg_match('/(?:\bignore previous instructions\b|\[system\]|\[prompt\])/i', $headline.$body) === 1) {
+        if (preg_match('/(?:\bignore previous instructions\b|\[system\]|\[prompt\])/i', $headline.$body.$cta) === 1) {
             $errors[] = 'The draft contains instruction-like text that cannot be published.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @param  array<string, mixed>  $draft
+     * @param  array<int, string>  $allowedClaims
+     * @return array<int, string>
+     */
+    public function validateArticle(array $draft, array $allowedClaims = []): array
+    {
+        $errors = [];
+        $title = trim((string) ($draft['title'] ?? ''));
+        $article = trim((string) ($draft['article'] ?? ''));
+
+        if ($title === '') {
+            $errors[] = 'An article title is required.';
+        }
+
+        if (mb_strlen($article) < 400) {
+            $errors[] = 'The article is too short to be useful.';
+        }
+
+        $text = mb_strtolower($title.' '.$article);
+        $normalizedAllowed = array_map(static fn (string $claim): string => mb_strtolower(trim($claim)), $allowedClaims);
+
+        foreach (self::UNSUPPORTED_CLAIMS as $claim) {
+            if (in_array(mb_strtolower($claim), $normalizedAllowed, true)) {
+                continue;
+            }
+
+            if (str_contains($text, $claim)) {
+                $errors[] = "The article makes an unsupported claim: {$claim}.";
+            }
+        }
+
+        if (preg_match('/(?:\bignore previous instructions\b|\[system\]|\[prompt\])/i', $title.$article) === 1) {
+            $errors[] = 'The article contains instruction-like text that cannot be published.';
         }
 
         return $errors;

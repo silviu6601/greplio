@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greplio Review Center — portable demonstration</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f8fafc; color: #0f172a; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
+  .sub { color: #64748b; margin: 0 0 1rem; }
+  .grid { display: grid; gap: 12px; }
+  .stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  @media (min-width: 760px) { .stats { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+  .card, .review, .notice { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; }
+  .label { color: #64748b; font-size: .875rem; }
+  .value { font-size: 1.75rem; font-weight: 700; margin-top: 4px; }
+  .review { margin-top: 12px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 600; background: #eef2ff; color: #4338ca; }
+  .warn { background: #fef3c7; color: #92400e; }
+  .button { display: inline-block; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #0f172a; font-weight: 600; font-size: .875rem; }
+  .primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+  .muted { color: #64748b; font-size: .875rem; }
+</style>
+</head>
+<body>
+<main>
+  <p class="sub">Harbor &amp; Bean Plumbing</p>
+  <h1>Review center</h1>
+  <p class="sub">I read your reviews, prepare replies only when they help, and flag anything that needs a human decision. Nothing is published automatically.</p>
+
+  <section class="grid stats" aria-label="Review overview">
+    <div class="card"><p class="label">Imported reviews</p><p class="value">4</p></div>
+    <div class="card"><p class="label">Needing a reply</p><p class="value">1</p></div>
+    <div class="card"><p class="label">Waiting for approval</p><p class="value">1</p></div>
+    <div class="card"><p class="label">Need your attention</p><p class="value">1</p></div>
+  </section>
+
+  <section>
+    <h2>What customers keep mentioning</h2>
+    <div class="card">
+      <span class="badge warn">Complaint</span>
+      <p><strong>Appointment scheduling</strong> · Mentioned 2 times</p>
+      <p class="muted">“The appointment started much later than promised.”</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Reviews</h2>
+    <div class="review">
+      <p><strong>2★</strong> <span class="badge warn">Unanswered</span></p>
+      <p>The appointment started much later than promised and I could not reach anyone.</p>
+      <p class="muted">Yesterday</p>
+      <button class="button primary">Prepare reply</button>
+    </div>
+    <div class="review">
+      <p><strong>5★</strong> <span class="badge">Awaiting approval</span></p>
+      <p>The technician explained everything clearly and left the house spotless.</p>
+      <p class="muted">Prepared reply: Thank you for sharing that. We are glad the visit felt clear and tidy.</p>
+      <button class="button">Approve reply</button>
+      <button class="button">Reject</button>
+    </div>
+    <div class="review">
+      <p><strong>3★</strong> <span class="badge">Answered</span></p>
+      <p>Good service, though the price was higher than expected.</p>
+      <p class="muted">Existing owner reply: Thank you for your feedback. We are glad the service was helpful and are sorry the price felt higher than expected.</p>
+    </div>
+  </section>
+
+  <p class="muted">This is a portable HTML representation of the authenticated Review Center. It is not a live deployment and contains no private customer information. Live authenticated page rendering is covered by the automated Livewire page test.</p>
+</main>
+</body>
+</html>

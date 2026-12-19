@@ -371,6 +371,82 @@ class BundleSocialClient
     }
 
     /**
+     * Create a Google Business Profile post. topicType is one of STANDARD,
+     * EVENT, OFFER or ALERT. callToActionType and callToActionUrl are the
+     * provider-native button concepts, separate from descriptive post text.
+     *
+     * @param  array<string, mixed>  $googleBusinessData
+     * @return array<string, mixed>
+     */
+    public function createPost(string $teamId, string $socialAccountId, array $googleBusinessData): array
+    {
+        return $this->request('post', 'post', [
+            'socialAccountTypes' => ['GOOGLE_BUSINESS'],
+            'data' => [
+                'GOOGLE_BUSINESS' => [
+                    'socialAccountId' => $socialAccountId,
+                    ...$googleBusinessData,
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Start an asynchronous Google review import. count is between 1 and 250.
+     *
+     * @return array<string, mixed>
+     */
+    public function startGoogleReviewsImport(string $teamId, int $count = 50): array
+    {
+        return $this->request('post', 'misc/google-business/reviews/import', [
+            'teamId' => $teamId,
+            'count' => max(1, min(250, $count)),
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getGoogleReviewsImportStatus(string $teamId, ?string $importId = null): array
+    {
+        return $importId === null
+            ? $this->request('get', 'misc/google-business/reviews/import', ['teamId' => $teamId])
+            : $this->request('get', 'misc/google-business/reviews/import/'.rawurlencode($importId));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function listGoogleReviews(string $teamId, int $pageSize = 50): array
+    {
+        return $this->request('get', 'misc/google-business/reviews', [
+            'teamId' => $teamId,
+            'limit' => max(1, min(250, $pageSize)),
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function updateGoogleReviewReply(string $teamId, string $reviewId, string $reply): array
+    {
+        return $this->request('put', 'misc/google-business/reviews/'.rawurlencode($reviewId).'/reply', [
+            'teamId' => $teamId,
+            'reply' => $reply,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function deleteGoogleReviewReply(string $teamId, string $reviewId): array
+    {
+        return $this->request('delete', 'misc/google-business/reviews/'.rawurlencode($reviewId).'/reply', [
+            'teamId' => $teamId,
+        ], allowNotFound: true);
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */

@@ -63,6 +63,11 @@ Schedule::command('profile-guard:dispatch-scans')
     ->withoutOverlapping()
     ->onOneServer();
 
+Schedule::command('reviews:sync-pending-imports')
+    ->hourly()
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::command('horizon:snapshot')->everyFiveMinutes();
 
 Schedule::command('maintenance:monitor-tmp-space')
