@@ -1,0 +1,26 @@
+{
+  "desktop_chromium-public-audit-opening.png": {
+    "requirement_id": "QA-VIS-01",
+    "expected_result": "Public free-business-analysis opening renders with business search entry, no errors, and a clear primary action."
+  },
+  "mobile_chromium-public-audit-opening.png": {
+    "requirement_id": "QA-VIS-02",
+    "expected_result": "Public opening is readable at 390px without horizontal overflow and with the primary action visible."
+  },
+  "desktop_chromium-profile-growth-plan.png": {
+    "requirement_id": "QA-VIS-03",
+    "expected_result": "Authenticated profile growth plan shows the connected business, one consistent service decision, and an approve action."
+  },
+  "mobile_chromium-profile-growth-plan.png": {
+    "requirement_id": "QA-VIS-04",
+    "expected_result": "Profile growth plan remains usable at 390px with visible owner actions and no clipped controls."
+  },
+  "desktop_chromium-content-manager.png": {
+    "requirement_id": "QA-VIS-05",
+    "expected_result": "Content manager shows relevant topics with no duplicate recommendations and a clear empty queue."
+  },
+  "mobile_chromium-content-manager.png": {
+    "requirement_id": "QA-VIS-06",
+    "expected_result": "Content manager is usable at 390px with visible topic cards and actions."
+  }
+}

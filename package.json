@@ -8,9 +8,22 @@
         "pw:location-seo": "playwright test tests/e2e/location-seo.spec.ts",
         "pw:report": "playwright show-report storage/app/greplio/exports/playwright-report",
         "pw:screenshots": "playwright test tests/e2e/visual-screenshots.spec.ts",
-        "pw:test": "playwright test"
+        "pw:test": "playwright test",
+        "qa:doctor": "node tests/e2e/support/qa/doctor.mjs",
+        "qa:smoke": "playwright test tests/e2e/smoke.spec.ts --project=desktop-chromium",
+        "qa:e2e": "playwright test tests/e2e/smoke.spec.ts",
+        "qa:mobile": "playwright test tests/e2e/smoke.spec.ts --project=mobile-chromium --project=narrow-chromium --project=tablet-chromium",
+        "qa:visual": "playwright test tests/e2e/visual-regression.spec.ts --project=desktop-chromium --project=mobile-chromium",
+        "qa:visual:update": "playwright test tests/e2e/visual-regression.spec.ts --project=desktop-chromium --project=mobile-chromium --update-snapshots",
+        "qa:accessibility": "playwright test tests/e2e/accessibility.spec.ts --project=desktop-chromium",
+        "qa:review": "node tests/e2e/support/qa/visual-review.mjs",
+        "qa:evidence": "node tests/e2e/support/qa/evidence-verify.mjs docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2",
+        "qa:verify": "node tests/e2e/support/qa/evidence-verify.mjs",
+        "qa:acceptance": "QA_ACCEPTANCE=1 playwright test tests/e2e/smoke.spec.ts tests/e2e/accessibility.spec.ts --project=desktop-chromium --project=mobile-chromium",
+        "qa:full": "node tests/e2e/support/qa/doctor.mjs && playwright test tests/e2e/smoke.spec.ts tests/e2e/accessibility.spec.ts && node tests/e2e/support/qa/evidence-verify.mjs"
     },
     "devDependencies": {
+        "@axe-core/playwright": "^4.14.1",
         "@playwright/test": "^1.62.1",
         "@popperjs/core": "^2.11.6",
         "@tailwindcss/forms": "^0.5.7",
@@ -20,6 +33,7 @@
         "axios": "^1.1.2",
         "concurrently": "^9.0.1",
         "daisyui": "^5.0.50",
+        "dotenv": "^16.6.1",
         "laravel-vite-plugin": "^2.0.0",
         "tailwindcss": "^4.1.11",
         "vite": "^7.1.2"

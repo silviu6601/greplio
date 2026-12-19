@@ -871,3 +871,30 @@ Use the task-specific report contract from the prompt. If none is supplied,
 report what changed, files changed, tests, build, cache, external-write safety,
 commit hash, remaining issues and next step. Keep the verification archive and
 its index under `docs/ai-gbp-manager/`.
+
+## Permanent Greplio QA workflow
+
+Future implementation packages must run the browser/evidence pipeline before
+requesting independent review. See `docs/ai-gbp-manager/QA-INFRASTRUCTURE.md`,
+`docs/ai-gbp-manager/QA-COMMANDS.md`, `docs/ai-gbp-manager/VISUAL-ACCEPTANCE.md`
+and the skills under `.agents/skills/`.
+
+1. Read the active release and requirements.
+2. Establish acceptance scenarios before implementation.
+3. Inspect existing functionality.
+4. Implement the assigned change.
+5. Run deterministic tests.
+6. Exercise actual browser workflows.
+7. Capture screenshots and persisted state.
+8. Inspect visual results.
+9. Run a separate visual quality review.
+10. Detect evidence inconsistencies with `npm run qa:verify`.
+11. Correct confirmed critical defects.
+12. Rerun affected checks.
+13. Commit implementation and sanitized evidence.
+14. Deliver verified GitHub links and a checked ZIP with SHA-256.
+
+Use a maximum of two automatic correction passes before reporting unresolved
+critical issues. Record minor nonblocking findings in
+`docs/ai-gbp-manager/BACKLOG.md`. Do not award independent acceptance to your
+own work; independent ChatGPT verification remains mandatory.

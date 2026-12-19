@@ -34,3 +34,6 @@ yarn-error.log
 /storage/app/greplio/exports/playwright-auth-state.json
 /storage/app/greplio/exports/**/*.webm
 /storage/app/greplio/exports/**/*.zip
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+.playwright/
