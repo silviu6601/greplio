@@ -23,6 +23,11 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 
 ## P2
 
+- R2 claim flow is implemented with a simulated connected location for browser
+  evidence. Live Google OAuth, exact DEV HTTPS and actual-owner acceptance
+  remain open. Do not claim a real connected customer journey until those are
+  independently observed.
+
 - Historical database overrides ($100,000 daily and $1,000,000 total) do not supersede the shared $100/day development ceiling when TestingSpend is active. Preserve production policy, historical accounting and operation guards. Verify isolated database and worker environment before R2 testing; do not use production for uncontrolled test writes.
 - Public and internal validation budget limits are now computed from their own
   reservation categories. A public reservation no longer consumes the internal

@@ -1,0 +1,22 @@
+{
+  "release": "R2",
+  "generated_at": "2026-12-19",
+  "operator": "Codex implementation agent",
+  "starting_revision": "ce107d17ca89ec5086277024b46abc409fca38d1",
+  "scope": "connected owner claim, remembered decisions, first safe service diff, authenticated browser evidence",
+  "browser": {
+    "user": "r2owner@greplio.test",
+    "location": "Radiant Plumbing, Air Conditioning, & Electrical (simulated connection)",
+    "connection_type": "simulated_bundle_social"
+  },
+  "files": [
+    "01-authenticated-profile-page-1440.jpg",
+    "02-service-diff-ready-for-approval-1440.jpg",
+    "03-service-diff-manual-handoff-1440.jpg",
+    "04-authenticated-profile-mobile-390.jpg"
+  ],
+  "test_logs": [
+    "test-logs/free-audit-claim.txt",
+    "test-logs/r2-core.txt"
+  ]
+}

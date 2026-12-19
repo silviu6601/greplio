@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class FreeAuditConnection extends Model
@@ -10,6 +11,9 @@ class FreeAuditConnection extends Model
     protected $fillable = [
         'uuid',
         'team_id',
+        'tenant_id',
+        'location_id',
+        'claimed_business_name',
         'state_hash',
         'status',
         'selected_channel_id',
@@ -33,6 +37,16 @@ class FreeAuditConnection extends Model
     public function reports(): HasMany
     {
         return $this->hasMany(ProspectReport::class, 'connection_id');
+    }
+
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class);
     }
 
     public function isUsable(): bool

@@ -46,6 +46,16 @@ class RegisterController extends Controller
     {
         $user = auth()->user();
 
+        $claimedTenantUuid = session('free_audit_conversion.tenant_uuid');
+        $claimedLocationId = session('free_audit_conversion.location_id');
+
+        if ($user && is_string($claimedTenantUuid) && is_numeric($claimedLocationId)) {
+            return route('filament.dashboard.pages.locations.{location}.profile', [
+                'tenant' => $claimedTenantUuid,
+                'location' => (int) $claimedLocationId,
+            ]);
+        }
+
         $intended = Redirect::getIntendedUrl();
 
         // Preserve invitation_uuid from the intended URL so the user lands on the highlighted invitation

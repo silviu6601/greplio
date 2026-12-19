@@ -4,6 +4,8 @@ namespace App\Listeners\User;
 
 use App\Constants\InvitationStatus;
 use App\Models\Invitation;
+use App\Services\Prospects\FreeAuditClaimService;
+use App\Services\Prospects\ProspectIntelligenceException;
 use App\Services\SessionService;
 use App\Services\TenantCreationService;
 use Illuminate\Auth\Events\Registered;
@@ -16,6 +18,7 @@ class CreateTenantIfNeeded
     public function __construct(
         private SessionService $sessionService,
         private TenantCreationService $tenantCreationService,
+        private FreeAuditClaimService $freeAuditClaims,
     ) {}
 
     /**
@@ -38,6 +41,18 @@ class CreateTenantIfNeeded
         ) {
             $this->tenantCreationService->createTenantForFreePlanUser($event->user);
             $this->sessionService->resetCreateTenantForFreePlanUser();
+        }
+
+        if (is_array(session('free_audit_conversion')) && filled(session('free_audit_conversion.connection_uuid'))) {
+            $tenant = $event->user->tenants()->first();
+
+            if ($tenant !== null) {
+                try {
+                    $this->freeAuditClaims->claim($event->user, $tenant);
+                } catch (ProspectIntelligenceException) {
+                    // The user can retry activation from the connected report.
+                }
+            }
         }
     }
 }
