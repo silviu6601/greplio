@@ -288,10 +288,13 @@ for (const filePath of files) {
   }
 }
 
-const claimDocuments = [
-  ...files.filter((filePath) => /\.(md|txt)$/i.test(filePath)),
-  path.join(projectRoot, 'docs/ai-gbp-manager/RELEASE-CHECKPOINTS.md'),
-].filter((filePath) => fs.existsSync(filePath));
+const claimDocuments = [...files.filter((filePath) => /\.(md|txt)$/i.test(filePath))];
+if (/\/evidence\/(?:r\d+)\//.test(evidenceDir.replaceAll(path.sep, '/'))) {
+  const releaseCheckpoints = path.join(projectRoot, 'docs/ai-gbp-manager/RELEASE-CHECKPOINTS.md');
+  if (fs.existsSync(releaseCheckpoints)) {
+    claimDocuments.push(releaseCheckpoints);
+  }
+}
 
 const claimedCounts = [];
 for (const filePath of claimDocuments) {
