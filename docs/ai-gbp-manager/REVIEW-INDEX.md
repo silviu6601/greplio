@@ -44,6 +44,7 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
 - Review baseline: `8f6904b0cb4c529936372b8bb1db923d783a462f`.
 - Remediation candidate SHA: `b137166c5929713c3c9ec3787070f5a839c9992e`.
+- Evidence index: `docs/ai-gbp-manager/evidence/r1/2026-12-19-8f070b8c/README.md`.
 - R1a fixed by making `GrowthOpportunityEngine::recommendationClass` public and
   adding `selectOpportunities()` / `reconcilePresentation()`. Strength,
   declined, deferred, insufficient-evidence and owner-confirmation rows are no

@@ -1,0 +1,56 @@
+{
+  "release": "R1",
+  "tested_sha": "8f070b8c7d707ef11d8f66b821dfc63d922e9a82",
+  "review_baseline_sha": "8f6904b0cb4c529936372b8bb1db923d783a462f",
+  "generated_at": "2026-12-19",
+  "operator": "Codex implementation agent",
+  "data_origin": "retained real provider evidence, presentation-only replay",
+  "evidence_bundle": "greplio-r1-remediation.zip",
+  "evidence_bundle_sha256": "2efcdfe5eb56b459ab5811da6879b542591411e34af10cb3442bca0598c084b6",
+  "release_tag": "r1-remediation-8f070b8c",
+  "checks": [
+    {
+      "id": "REQ-R1a",
+      "requirement": "Recommendation class controls priority selection throughout the report.",
+      "observed": "Strength-only, question-only and measurement-only cases select correctly; no strength is a priority.",
+      "evidence": "tests/Unit/UnifiedGrowthPlanTest.php; tests/Feature/GrowthOpportunityEngineTest.php",
+      "status": "pass"
+    },
+    {
+      "id": "REQ-R1b",
+      "requirement": "30-day plan stays within weeks 1-4, defers overflow and shows relevant measurement.",
+      "observed": "Roto-Rooter weeks [1,2,3,4]; overflow is rendered as a visible later backlog.",
+      "evidence": "greplio-r1-remediation-evidence/roto-rooter-plumbing-water-cleanup/.../report.html",
+      "status": "pass"
+    },
+    {
+      "id": "REQ-R1c",
+      "requirement": "Existing completed reports upgrade safely without rewriting historical evidence.",
+      "observed": "PRESENTATION_VERSION 10 forces recomposition; stored snapshots are reconciled on read.",
+      "evidence": "tests/Feature/GrowthOpportunityEngineTest.php::test_legacy_snapshot_without_recommendation_class_is_reconciled",
+      "status": "pass"
+    },
+    {
+      "id": "REQ-R1d",
+      "requirement": "Evidence is recoverable and independently downloadable.",
+      "observed": "Prior v2 archive recovered with original SHA; new private GitHub release verified by re-download.",
+      "evidence": "release tag r1-remediation-8f070b8c",
+      "status": "partial"
+    },
+    {
+      "id": "REQ-fresh",
+      "requirement": "Fresh unseen-business end-to-end provider run.",
+      "observed": "Blocked by total public testing budget exhaustion.",
+      "evidence": "test-logs/full-suite.txt; BACKLOG.md",
+      "status": "blocked"
+    },
+    {
+      "id": "REQ-dev",
+      "requirement": "DEV deployment and signed HTTPS evidence URL.",
+      "observed": "Unavailable; no DEV deployment credentials.",
+      "evidence": "EVIDENCE.md; BACKLOG.md",
+      "status": "blocked"
+    }
+  ]
+}
+
