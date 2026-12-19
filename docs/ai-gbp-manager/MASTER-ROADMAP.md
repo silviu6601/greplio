@@ -45,12 +45,12 @@ I reopened 17 historical report URLs and checked rendered HTML content. All 17 c
 
 ## 3. Delivery order
 
-Work on one release at a time. Each release ends in a demonstrable customer outcome. Follow this sequence for the next implementation cycle. Existing independent acceptance requirements still apply.
+Work on one release at a time. Each release ends in a demonstrable customer outcome. Follow this sequence for the next implementation cycle. On 19 December 2026 the independent artifact review of `bb5e191a` cleared local R1 functionality to advance to R2. Formal R1 quality, DEV and live reproduction gates remain open (see the checkpoint register). Existing independent acceptance requirements still apply. Do not start a separate R1 polish cycle before R2.
 
 | Sequence | Customer outcome | Exit evidence |
 |---|---|---|
-| **Now · R1** | A complete, credible free Growth Audit | Real no-login journey, one coherent plan, useful examples, desktop and mobile HTML, PDF consistency and conversion event |
-| **Next · R2** | The owner can claim the audit and prepare the first safe action | Exact location matched, facts refreshed, owner decision remembered, one approved change carried through to manual handoff |
+| **R1 · Local functional checkpoint cleared; formal acceptance open** | A complete, credible free Growth Audit | Real no-login journey, one coherent plan, useful examples, desktop and mobile HTML, PDF consistency and conversion event |
+| **Now · R2** | The owner can claim the audit and prepare the first safe action | Exact location matched, facts refreshed, owner decision remembered, one approved change carried through to manual handoff |
 | **R3** | Greplio can prove what happened | Authorized test change with read-back where supported, or clearly tracked manual completion. Baseline and follow-up are comparable. |
 | **R4** | Ongoing work saves the owner time | Real review drafts, content and photo workflows connected to the plan, with approval, history and honest delivery states |
 | **R5** | A monthly report and subscription can support a paying pilot | Repeated measurements, evidence of completed work, Stripe test lifecycle and location entitlements verified |
