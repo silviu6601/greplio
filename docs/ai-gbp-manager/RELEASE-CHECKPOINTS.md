@@ -1,0 +1,62 @@
+# Greplio release checkpoints
+
+**Active release R1 · Complete Free Growth Audit · OPEN · 19 December 2026**
+
+[Master roadmap](MASTER-ROADMAP.md) · [Package history](FEATURE-ROADMAP.md) · [Acceptance contract](GROWTH-AUDIT-VNEXT-CONTRACT.md) · [Backlog](BACKLOG.md)
+
+Start here before implementation and before recommending another release. Update this register in the delivery and after independent review. An implementation summary is a list of claims to test. No release advances on the author's own verdict. Use checkpoints within one substantial delivery, without pausing for routine approvals.
+
+## Current decision
+
+Stay on R1. Next proof is a real no-login audit from listing selection to a consistent first priority, prepared work, 30-day plan and working CTA. No R1 candidate has been independently accepted. Package 06 baseline is `d3393764170838b02aa4fae41e60ad95079318ac`. Documentation changes do not constitute a product release.
+
+| Release | State | Decisive evidence required |
+|---|---|---|
+| R1 · Free audit | Open | Complete real public journey and evidence agreement across all report sections |
+| R2 · Connected owner | Queued | Correct location, remembered decision, approved diff and secure manual handoff |
+| R3 · Execution | Queued | Independently observed result and read-back for each promised operation. Manual work tracked separately |
+| R4 · Weekly management | Queued | Real review, draft, photo and alert workflows including quiet and declined cases |
+| R5 · Subscription and results | Queued | Comparable monthly measurements and tested billing, cancellation and access boundaries |
+| R6 · Pilot | Queued | Actual usage, renewal, cost and inquiry denominators |
+| R7 · Expansion | Deferred | Pilot evidence justifies the selected addition |
+
+## Checkpoints for every delivery
+
+| Check | Owner and timing | Required proof | R1 status |
+|---|---|---|---|
+| C0 · Baseline | Implementer before edits | Read roadmap and last decision. Record branch, SHA, DEV version, before artifacts, scope, expected outcomes and held-out cases. | Historical baseline only |
+| C1 · Working journey | Implementer during build | Run the normal application end to end using genuine data. Record inputs, location, time, provider, snapshot and resulting UI. Include a negative case. | Pending |
+| C2 · Delivery | Implementer before handoff | Full evidence manifest, actual tests and failures, measured costs, known gaps, complete HTML, PDF, screenshots, ZIP and checksum. Record deploy status separately. | Pending |
+| C3 · Independent verification | Independent reviewer before recommending next work | Open all supplied links, inspect actual output, recompute key figures and reproduce the primary journey. Record discrepancies and independent scoring. | Pending |
+| C4 · Release decision | Independent reviewer after C3 | Record candidate SHA, reviewed evidence, verdict, blockers, deferred issues and next authorized scope. Update the active release only when accepted. | Pending |
+
+### Independent review procedure
+
+1. Compare the claimed revision with GitHub and the deployed build where available. Inspect affected implementation and test assertions. A branch head alone cannot prove deployment. Re-run relevant checks where accessible, otherwise identify the unverified steps.
+2. Maintain a per-link inventory with artifact ID, expected business, observed content, version, result and reason. Check every supplied link including old comparisons, HTML, images, JSON, prompts, costs and archives. Verify the ZIP digest, extract it safely and inspect contents. An HTTP success, login page, wrong business or demo card cannot verify the intended workflow. Keep sensitive URLs and customer data outside Git.
+3. **Always open the real HTML reports.** Read every submitted report, compare before and after, expand details and inspect screenshots. Reproduce the primary workflow through the browser at 390px and 1440px, check 320px overflow, keyboard use and CTA destination. Distinguish live app, standalone capture, historical replay and fresh run. Never infer visual acceptance from text extraction alone.
+4. Choose independent examples including a previously unseen US business, a healthy or sparse profile and a conflicting case. Recompute decisive claims using permitted source evidence. Match business, intent, period, geographic scope, denominators, plan IDs and timestamps across provider, JSON, HTML, PDF and connected state where applicable. Trace each leading recommendation. Compare generated content against actual inputs. No synthetic evidence for customer acceptance.
+5. Record technical, intelligence, visual and owner-usefulness findings separately. Apply the predefined independent rubric and 90/100 target. Never average away a critical failure. Unavailable proof stays unverified. Keep the existing contract and any stricter gates. No unauthorized writes, messages or charges during testing.
+6. Fix P0/P1 in a consolidated pass, rerun affected checks and preserve unrelated accepted work. Put P2/P3 in BACKLOG.md with examples. For every update state what passed, what failed, what could not be checked and what happens next. Do not start the next release until an independent decision permits it.
+
+## Initial inspection record · 19 December 2026
+
+Historical inspection only. Seventeen stored reports were reopened for HTML content. All had the eight inspected sections including reputation and growth plan. Seven reported no observed post results. No fresh end-to-end R1 run, authenticated reproduction or new visual acceptance is claimed.
+
+| ID | Finding | Check required to close | State |
+|---|---|---|---|
+| A1 | Package 05 Roto-Rooter opening, opportunity list and first week present competing priorities. | Trace one lead action across the report. Explain dependency order. Keep the repair estimate of 320 separate from installation in the historical fixture. Recompute 0/49 and competitor 63.3% from source. | Open R1 |
+| A2 | Lincoln Park Zoo and Art Institute show three opening tasks alongside no high-confidence opportunity. | Distinguish investigations from required decisions. Verify a no-action case without filler. | Open R1 |
+| A3 | Deljo phone mismatch may represent tracking. Roto-Rooter sampled 50 of 8,590 reviews, 45 written. | Verify uncertainty, review denominators and evidence dates. Check no-result posts never become a claim of inactivity. | Regression R1 |
+| A4 | Package 06 selector and opportunity lifecycle/type mismatch identified by source review. | Reproduce eligible and declined cases in authenticated UI. Fix shared impact in R1 and prove the connected path in R2. | Unverified runtime |
+| A5 | Publishing, live profile changes and subscription metrics remain unproven for this release. | Verify authorized operation and read-back separately. Resolve or isolate the ARPU discrepancy before billing analytics are relied on. | R3–R5 |
+
+## Append-only review log
+
+Do not overwrite earlier decisions. Link superseding evidence and identify which prior result changed. Use sanitized evidence references and retain a durable fallback when signed links expire.
+
+| Date / release / checkpoint | Candidate SHA and DEV revision | Reviewer and role | Evidence IDs and checks performed | Observed result and gaps | Decision and next step |
+|---|---|---|---|---|---|
+| 2026-12-19 · R1 · baseline | d3393764 · DEV unverified | ChatGPT · planning review | Historical 17 HTML reports, Package 05 HTML and Package 06 source and demo | A1–A5 above | Open · establish C0 and deliver R1 |
+
+Verdicts are **Awaiting evidence**, **Changes required**, **Blocked** or **Independently accepted**. Only a separate reviewer may issue the final verdict. A fresh delivery starts a new review entry.

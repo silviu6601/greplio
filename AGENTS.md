@@ -1,5 +1,15 @@
 # Greplio Codex Instructions
 
+## Release control
+
+Before Greplio work, read `docs/ai-gbp-manager/MASTER-ROADMAP.md` and
+`docs/ai-gbp-manager/RELEASE-CHECKPOINTS.md`. Follow the active release
+and maintain the checkpoint register. R1–R7 define delivery order. The
+historical package tracker and vNext acceptance contract remain in force.
+Treat implementation summaries as unverified claims. Always inspect actual
+HTML reports and every evidence link, record failures and missing proof,
+and require independent review before advancing. Never self-accept.
+
 Keep token usage low.
 
 ## Canonical roadmap

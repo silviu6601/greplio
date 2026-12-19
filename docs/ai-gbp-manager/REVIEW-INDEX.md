@@ -1,5 +1,9 @@
 # REVIEW-INDEX — Phase 1 through Phase 5
 
+Follow the [master roadmap](MASTER-ROADMAP.md) for release order and the
+[checkpoint register](RELEASE-CHECKPOINTS.md) for the active decision.
+Historical package IDs below retain their original meaning.
+
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
 ## Package 00 — Growth Audit vNext contract and roadmap (2026-12-14)

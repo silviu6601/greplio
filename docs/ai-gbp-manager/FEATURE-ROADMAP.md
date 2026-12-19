@@ -1,5 +1,9 @@
 # Greplio Feature Roadmap
 
+Follow the [master roadmap](MASTER-ROADMAP.md) for release order and the
+[checkpoint register](RELEASE-CHECKPOINTS.md) for the active decision.
+Historical package IDs below retain their original meaning.
+
 Date: 2026-12-14 (vNext update). The Growth Audit vNext workstream is governed
 by `GROWTH-AUDIT-VNEXT-CONTRACT.md`. The six-delivery roadmap below is retained
 as the accepted baseline for already-delivered work; where the two differ, the
