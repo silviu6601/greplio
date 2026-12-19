@@ -61,6 +61,12 @@
       "requirement": "Healthy workflows are not incorrectly rejected",
       "status": "pass",
       "evidence": ["healthy-fixture/qa-evidence-validation/evidence-validation.md"]
+    },
+    {
+      "id": "QA-09",
+      "requirement": "Isolated Mailpit email capture is verified",
+      "status": "pass",
+      "evidence": ["mailpit-demo.md"]
     }
   ]
 }

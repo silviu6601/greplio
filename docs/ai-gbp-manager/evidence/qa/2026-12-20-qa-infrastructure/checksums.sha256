@@ -2,7 +2,7 @@
 48efcf0a6539b7d6895714fb793e064d6a063175930bad8428d44b5656115f30  ./accessibility/authenticated-profile.json
 356ad09f5808fdce7b4dfac383d49b625d783f67b80d846461156795eb8797c4  ./accessibility/public-free-business-analysis.json
 611dbc8ee9b5a3f20bfc61df25a946210597b2a78273fec6c8cd7028bd311d27  ./doctor/qa-doctor.json
-81645f251bc0973e27b153b662f007b407dd94d257f83fa0597d2b438b7b2a2c  ./greplio-qa-infrastructure-2026-12-20.zip.sha256
+7ab9b15cc2569e023bf99c5f9381a3bc1cffcb1665de18ccd3bb6c4b66aa4575  ./greplio-qa-infrastructure-2026-12-20.zip.sha256
 9126a99fb487e3e5c9efe00d06ae1d8e459c9516c729141e1c7b4eed0b53c0d5  ./healthy-fixture/README.md
 76fc2153a5102ec22e54580ca670fffb064e3f0c461743d2a776e782db37e336  ./healthy-fixture/html/healthy-profile.html
 9276f5099292162f72bf0b7677812065a0f140e0832588787ff27698452e97fc  ./healthy-fixture/manifest.json
@@ -14,7 +14,8 @@ e43fa19f643db0611cb43f913fa2bcf0e8585fe47a2a76540375a30526655d3d  ./healthy-fixt
 24874d9cd46498173125bc3f2c79b870d58c78c82798b95348ba02fddb180fda  ./html/content-manager.html
 d83ee971b4eba7038cf03096b2aa773b6723dcd525eca96dc6825975c601fe04  ./html/profile-growth-plan.html
 e0e0b2b36c9829f7abb800fd6fa698ef65205af1fc5b042358f673b64d2bbd75  ./html/public-audit-opening.html
-5477c73160087b783313320f743f0d00bb1cb1a4e73bbda5ba5b7a349f83501a  ./manifest.json
+9c1a7000dbcad7b07a476dc10ac58acb97289d260120c77d286e3eb1f9cc1d46  ./mailpit-demo.md
+a4c2846537c2807fd8965b28301f2ed44677539cd16f84140f1a969078d1ad8b  ./manifest.json
 819c84aaf3164271bb3040df964f87ea64841c13725b011e4f053d628ab08417  ./qa-evidence-validation/evidence-validation.json
 750709a114adaba7259974afface613650307be340e836a286d26dbf3881b4b4  ./qa-evidence-validation/evidence-validation.md
 a6da8344d889558b64bcea187fd7120035d5eddedaa3c69b130d737db41f653b  ./qa-evidence-validation/validation-run.log
