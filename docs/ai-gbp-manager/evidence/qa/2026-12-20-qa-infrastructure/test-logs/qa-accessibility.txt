@@ -1,0 +1,15 @@
+
+> qa:accessibility
+> playwright test tests/e2e/accessibility.spec.ts --project=desktop-chromium
+
+
+Running 2 tests using 1 worker
+
+(node:2907679) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+public-free-business-analysis: 1 violation(s), 0 critical, 24 pass(es)
+  ✓  1 [desktop-chromium] › tests/e2e/accessibility.spec.ts:31:3 › Greplio accessibility › public free-business-analysis has no critical axe violations (2.0s)
+authenticated-profile: 0 violation(s), 0 critical, 27 pass(es)
+  ✓  2 [desktop-chromium] › tests/e2e/accessibility.spec.ts:37:3 › Greplio accessibility › authenticated profile page has no critical axe violations (1.9s)
+
+  2 passed (4.6s)

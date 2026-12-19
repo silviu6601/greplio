@@ -1,0 +1,14 @@
+
+> qa:smoke
+> playwright test tests/e2e/smoke.spec.ts --project=desktop-chromium
+
+
+Running 3 tests using 1 worker
+
+(node:2906840) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop-chromium] › tests/e2e/smoke.spec.ts:10:3 › Greplio QA smoke › public free-business-analysis route loads without page errors (1.3s)
+  ✓  2 [desktop-chromium] › tests/e2e/smoke.spec.ts:22:3 › Greplio QA smoke › authenticated profile page loads and persists after reload (1.9s)
+  ✓  3 [desktop-chromium] › tests/e2e/smoke.spec.ts:46:3 › Greplio QA smoke › @compat public route renders in cross-browser project (517ms)
+
+  3 passed (4.3s)

@@ -1,0 +1,97 @@
+{
+  "generatedAt": "2026-12-19T22:53:41.529Z",
+  "screenshotsDir": "/root/project/greplio/docs/ai-gbp-manager/evidence/qa/2026-12-20-qa-infrastructure/screenshots",
+  "visual_interpreter_available": false,
+  "reviewer_context": "Current environment model cannot accept image input. Observations below are deterministic rendered-text/DOM findings; visual layout interpretation requires a separate vision-capable reviewer.",
+  "rubric": {
+    "functional_correctness": 25,
+    "business_intelligence_accuracy": 20,
+    "recommendation_consistency": 15,
+    "owner_usability": 15,
+    "visual_hierarchy": 10,
+    "mobile_experience": 10,
+    "accessibility": 5,
+    "total": 100,
+    "critical_failures_override": true
+  },
+  "entries": [
+    {
+      "requirement_id": "QA-VIS-05",
+      "screenshot_filename": "desktop_chromium-content-manager.png",
+      "viewport": "1440x1616",
+      "sha256": "ee71228fecc64e71f02ce66d50811b52eef983f776021d780821b70dcbc6a280",
+      "expected_result": "Content manager shows relevant topics with no duplicate recommendations and a clear empty queue.",
+      "observed_result": "Duplicate topics detected in rendered text: 'Why customers choose this business for Water Heater Repair' and 'Why customers choose this business for Water heater repair', both with 'Prepare post'.",
+      "exact_visible_evidence": "Saved HTML contains both cased variants of the same service topic with Prepare post actions.",
+      "severity": "high",
+      "recommended_correction": "Deduplicate content topics case-insensitively and render one topic per confirmed service.",
+      "confidence": "high",
+      "verdict": "defect_confirmed_text"
+    },
+    {
+      "requirement_id": "QA-VIS-03",
+      "screenshot_filename": "desktop_chromium-profile-growth-plan.png",
+      "viewport": "1440x6995",
+      "sha256": "403eed9a59026cdaa5c5e1ac400c1d7d0f1ebe71f1f5ea2525ec0591f07f7a20",
+      "expected_result": "Authenticated profile growth plan shows the connected business, one consistent service decision, and an approve action.",
+      "observed_result": "Rendered text shows 'Add Water Heater Repair / Confirmed service missing from the Google profile' alongside 'Confirm water heater repair / Prepare improvement', and a separate 'Approve this exact change' block.",
+      "exact_visible_evidence": "profile-growth-plan.html contains both a confirmed-service card and a confirm/prepare action for the same offering.",
+      "severity": "high",
+      "recommended_correction": "Reconcile the confirmed/confirm lifecycle and remove duplicate preparation on approved items.",
+      "confidence": "high",
+      "verdict": "defect_confirmed_text"
+    },
+    {
+      "requirement_id": "QA-VIS-01",
+      "screenshot_filename": "desktop_chromium-public-audit-opening.png",
+      "viewport": "1440x1038",
+      "sha256": "276914cddf8110701a6508f26f16fe862e14aa1b8ee4367154efe63914999d7d",
+      "expected_result": "Public free-business-analysis opening renders with business search entry, no errors, and a clear primary action.",
+      "observed_result": "Page rendered successfully with business search entry and primary action; zero page errors and zero critical axe violations.",
+      "exact_visible_evidence": "qa-smoke.txt shows a passing render; qa-accessibility.txt shows 0 critical violations; no pageerror entries.",
+      "severity": "info",
+      "recommended_correction": null,
+      "confidence": "high",
+      "verdict": "awaiting_independent_visual_review"
+    },
+    {
+      "requirement_id": "QA-VIS-06",
+      "screenshot_filename": "mobile_chromium-content-manager.png",
+      "viewport": "390x2186",
+      "sha256": "eddd63e53f8bb538d1d6f4bfbc3f1d985d645a66e7ea6561c4b566aa109cdbcf",
+      "expected_result": "Content manager is usable at 390px with visible topic cards and actions.",
+      "observed_result": "Same duplicate Water Heater Repair / Water heater repair topics present at 390px. Layout and clipping cannot be visually interpreted in this environment.",
+      "exact_visible_evidence": "mobile content-manager.html retains both cased topic variants.",
+      "severity": "high",
+      "recommended_correction": "Deduplicate topics case-insensitively; then re-run visual review for mobile readability.",
+      "confidence": "high for text; low for layout",
+      "verdict": "defect_confirmed_text"
+    },
+    {
+      "requirement_id": "QA-VIS-04",
+      "screenshot_filename": "mobile_chromium-profile-growth-plan.png",
+      "viewport": "390x9027",
+      "sha256": "c209206b09431a81fed1715c1d3765132c34f8dfd5721d72b968f5ef25991d23",
+      "expected_result": "Profile growth plan remains usable at 390px with visible owner actions and no clipped controls.",
+      "observed_result": "Confirmed/confirm conflict persists at 390px. Full-page height is 9027px, indicating a very long mobile page; visual clipping cannot be confirmed without a vision-capable reviewer.",
+      "exact_visible_evidence": "mobile profile-growth-plan.html contains the same conflicting service cards; image dimensions are 390x9027.",
+      "severity": "high",
+      "recommended_correction": "Fix lifecycle conflict first, then run independent visual review for mobile density and clipping.",
+      "confidence": "high for text; low for layout",
+      "verdict": "defect_confirmed_text"
+    },
+    {
+      "requirement_id": "QA-VIS-02",
+      "screenshot_filename": "mobile_chromium-public-audit-opening.png",
+      "viewport": "390x1125",
+      "sha256": "a0b02ccfb753c4eebe1dd056ec59d0e32f2b567879c5a8ff1408f0b77e555673",
+      "expected_result": "Public opening is readable at 390px without horizontal overflow and with the primary action visible.",
+      "observed_result": "Page rendered at 390px with business search entry and primary action; one non-critical axe violation (heading structure). Horizontal overflow and clipping not visually inspectable here.",
+      "exact_visible_evidence": "qa-accessibility.txt lists 1 non-critical public violation; no page errors recorded.",
+      "severity": "info",
+      "recommended_correction": "Request independent visual review to confirm 390px/320px readability and primary-action visibility.",
+      "confidence": "high for text; low for layout",
+      "verdict": "awaiting_independent_visual_review"
+    }
+  ]
+}

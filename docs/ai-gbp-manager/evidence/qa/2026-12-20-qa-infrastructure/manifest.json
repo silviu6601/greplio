@@ -1,0 +1,66 @@
+{
+  "release": "QA infrastructure",
+  "delivery": "2026-12-20-qa-infrastructure",
+  "implementation_revision": "1c644a52cda6c51aaeb6dc30f61d24dd3dd1c65d",
+  "starting_revision": "e57b1857247c08392eae4f35bc39b847d3944b8a",
+  "operator": "automated browser + deterministic scripts",
+  "data_origin": {
+    "application_rendering": "actual Laravel application on local HTTP (127.0.0.1:8010)",
+    "persistence": "local greplio_clean database, dedicated QA account",
+    "connected_location": "simulated R2 location (labelled)",
+    "live_google_oauth": "unavailable"
+  },
+  "allow_identical": [
+    ["screenshots/profile-growth-plan.png", "screenshots/profile-growth-plan-after-reload.png"]
+  ],
+  "requirements": [
+    {
+      "id": "QA-01",
+      "requirement": "Doctor reports tools, versions, skills and app reachability",
+      "status": "pass",
+      "evidence": ["test-logs/qa-doctor.txt", "doctor/qa-doctor.json"]
+    },
+    {
+      "id": "QA-02",
+      "requirement": "Browser can open the app, authenticate, navigate and persist state",
+      "status": "pass",
+      "evidence": ["test-logs/qa-smoke.txt", "screenshots/public-free-business-analysis.png", "screenshots/profile-growth-plan.png", "screenshots/profile-growth-plan-after-reload.png"]
+    },
+    {
+      "id": "QA-03",
+      "requirement": "Visual regression baselines capture desktop and mobile states",
+      "status": "pass",
+      "evidence": ["test-logs/qa-visual.txt", "screenshots/desktop_chromium-public-audit-opening.png", "screenshots/mobile_chromium-public-audit-opening.png", "screenshots/desktop_chromium-profile-growth-plan.png", "screenshots/mobile_chromium-profile-growth-plan.png"]
+    },
+    {
+      "id": "QA-04",
+      "requirement": "Application-generated HTML is captured",
+      "status": "pass",
+      "evidence": ["html/public-audit-opening.html", "html/profile-growth-plan.html", "html/content-manager.html"]
+    },
+    {
+      "id": "QA-05",
+      "requirement": "Automated accessibility scan reports violations",
+      "status": "pass",
+      "evidence": ["test-logs/qa-accessibility.txt", "accessibility/public-free-business-analysis.json", "accessibility/authenticated-profile.json"]
+    },
+    {
+      "id": "QA-06",
+      "requirement": "Visual review schema records findings and the reviewer limitation",
+      "status": "pass",
+      "evidence": ["qa-visual-review/visual-review.json", "qa-visual-review/visual-review.md"]
+    },
+    {
+      "id": "QA-07",
+      "requirement": "Known R2 defects are detected by general checks",
+      "status": "pass",
+      "evidence": ["r2-defect-detection.md", "test-logs/qa-smoke.txt"]
+    },
+    {
+      "id": "QA-08",
+      "requirement": "Healthy workflows are not incorrectly rejected",
+      "status": "pass",
+      "evidence": ["healthy-fixture/qa-evidence-validation/evidence-validation.md"]
+    }
+  ]
+}

@@ -884,3 +884,13 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   requirement rather than a falsely self-accepted result.
 - Prepared `BACKLOG.md` and `GROWTH-OPPORTUNITY-ENGINE-PLAN.md`; the next
   substantial package is 04C — Growth Opportunity Engine.
+
+## QA Infrastructure (2026-12-20)
+
+- Permanent evidence: `docs/ai-gbp-manager/evidence/qa/2026-12-20-qa-infrastructure/`.
+- Documentation: `QA-INFRASTRUCTURE.md`, `QA-COMMANDS.md`, `CODEX-SKILLS.md`,
+  `VISUAL-ACCEPTANCE.md`, `REGRESSION-LIBRARY.md`.
+- Adds browser/visual/accessibility/evidence verification commands and ten
+  repository-level Codex skills. Independent visual acceptance remains open;
+  the current model cannot interpret screenshots, so layout findings await a
+  vision-capable reviewer.

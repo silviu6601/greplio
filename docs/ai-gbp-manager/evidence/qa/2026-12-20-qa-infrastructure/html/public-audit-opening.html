@@ -1,0 +1,397 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth h-full"><head><style>.pac-container{background-color:#fff;position:absolute!important;z-index:1000;border-radius:2px;border-top:1px solid #d9d9d9;font-family:Arial,sans-serif;-webkit-box-shadow:0 2px 6px rgba(0,0,0,.3);box-shadow:0 2px 6px rgba(0,0,0,.3);-webkit-box-sizing:border-box;box-sizing:border-box;overflow:hidden}.pac-logo:after{content:"";padding:1px 1px 1px 0;height:18px;-webkit-box-sizing:border-box;box-sizing:border-box;text-align:right;display:block;background-image:url(https://maps.gstatic.com/mapfiles/api-3/images/powered-by-google-on-white3.png);background-position:100%;background-repeat:no-repeat;-webkit-background-size:120px 14px;background-size:120px 14px}.hdpi.pac-logo:after{background-image:url(https://maps.gstatic.com/mapfiles/api-3/images/powered-by-google-on-white3_hdpi.png)}.pac-item{cursor:default;padding:0 4px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;line-height:30px;text-align:left;border-top:1px solid #e6e6e6;font-size:11px;color:#515151}.pac-item:hover{background-color:#fafafa}.pac-item-selected,.pac-item-selected:hover{background-color:#ebf2fe}.pac-matched{font-weight:700}.pac-item-query{font-size:13px;padding-right:3px;color:#000}.pac-icon{width:15px;height:20px;margin-right:7px;margin-top:6px;display:inline-block;vertical-align:top;background-image:url(https://maps.gstatic.com/mapfiles/api-3/images/autocomplete-icons.png);-webkit-background-size:34px 34px;background-size:34px}.hdpi .pac-icon{background-image:url(https://maps.gstatic.com/mapfiles/api-3/images/autocomplete-icons_hdpi.png)}.pac-icon-search{background-position:-1px -1px}.pac-item-selected .pac-icon-search{background-position:-18px -1px}.pac-icon-marker{background-position:-1px -161px}.pac-item-selected .pac-icon-marker{background-position:-18px -161px}.pac-placeholder{color:gray}sentinel{}
+</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- CSRF Token -->
+    <meta name="csrf-token" content="Znnz1YhMoPq3dNC0JdPDKQQEaVTVd0pCNCJHojXm">
+    <meta name="description" content="Greplio helps multi-location businesses make every location ask for reviews, respond professionally, stay active on Google, and alert HQ before reputation problems grow.">
+
+<link rel="canonical" href="http://127.0.0.1:8010/free-business-analysis">
+
+<title>
+            Free Google Business Profile analysis | Greplio
+    </title>
+
+<link rel="shortcut icon" type="image/x-icon" href="https://dev.greplio.com/images/favicon.ico">
+
+<meta name="twitter:title" content="Free Google Business Profile analysis">
+<meta name="twitter:description" content="Greplio helps multi-location businesses make every location ask for reviews, respond professionally, stay active on Google, and alert HQ before reputation problems grow.">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://dev.greplio.com/images/twitter-card.png">
+    <meta property="og:image" content="https://dev.greplio.com/images/facebook-card.png">
+
+<meta property="og:title" content="Free Google Business Profile analysis">
+<meta property="og:url" content="http://127.0.0.1:8010">
+
+<meta property="og:description" content="Greplio helps multi-location businesses make every location ask for reviews, respond professionally, stay active on Google, and alert HQ before reputation problems grow.">
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&amp;display=swap" rel="stylesheet">
+
+<!-- Scripts -->
+<link rel="preload" as="style" href="https://dev.greplio.com/build/assets/app-DR_CMvUD.css"><link rel="stylesheet" href="https://dev.greplio.com/build/assets/app-DR_CMvUD.css" data-navigate-track="reload">
+
+<!-- Livewire Styles --><style>[wire\:loading][wire\:loading], [wire\:loading\.delay][wire\:loading\.delay], [wire\:loading\.list-item][wire\:loading\.list-item], [wire\:loading\.inline-block][wire\:loading\.inline-block], [wire\:loading\.inline][wire\:loading\.inline], [wire\:loading\.block][wire\:loading\.block], [wire\:loading\.flex][wire\:loading\.flex], [wire\:loading\.table][wire\:loading\.table], [wire\:loading\.grid][wire\:loading\.grid], [wire\:loading\.inline-flex][wire\:loading\.inline-flex] {display: none;}[wire\:loading\.delay\.none][wire\:loading\.delay\.none], [wire\:loading\.delay\.shortest][wire\:loading\.delay\.shortest], [wire\:loading\.delay\.shorter][wire\:loading\.delay\.shorter], [wire\:loading\.delay\.short][wire\:loading\.delay\.short], [wire\:loading\.delay\.default][wire\:loading\.delay\.default], [wire\:loading\.delay\.long][wire\:loading\.delay\.long], [wire\:loading\.delay\.longer][wire\:loading\.delay\.longer], [wire\:loading\.delay\.longest][wire\:loading\.delay\.longest] {display: none;}[wire\:offline][wire\:offline] {display: none;}[wire\:dirty]:not(textarea):not(input):not(select) {display: none;}:root {--livewire-progress-bar-color: #2299dd;}[x-cloak="x-cloak"],[x-cloak=""] {display: none !important;}[wire\:cloak="wire:cloak"],[wire\:cloak=""] {display: none !important;}dialog#livewire-error::backdrop {background-color: rgba(0, 0, 0, .6);}</style>
+<style>/* Make clicks pass-through */
+
+    #nprogress {
+      pointer-events: none;
+
+      /* NProgress fades out by setting opacity here, which creates a stacking context... */
+      position: relative;
+      z-index: 1031;
+    }
+
+    #nprogress .bar {
+      background: var(--livewire-progress-bar-color, #29d);
+
+      position: fixed;
+      z-index: 1031;
+      top: 0;
+      left: 0;
+
+      width: 100%;
+      height: 2px;
+    }
+
+    /* Fancy blur effect */
+    #nprogress .peg {
+      display: block;
+      position: absolute;
+      right: 0px;
+      width: 100px;
+      height: 100%;
+      box-shadow: 0 0 10px var(--livewire-progress-bar-color, #29d), 0 0 5px var(--livewire-progress-bar-color, #29d);
+      opacity: 1.0;
+
+      -webkit-transform: rotate(3deg) translate(0px, -4px);
+          -ms-transform: rotate(3deg) translate(0px, -4px);
+              transform: rotate(3deg) translate(0px, -4px);
+    }
+
+    /* Remove these to get rid of the spinner */
+    #nprogress .spinner {
+      display: block;
+      position: fixed;
+      z-index: 1031;
+      top: 15px;
+      right: 15px;
+    }
+
+    #nprogress .spinner-icon {
+      width: 18px;
+      height: 18px;
+      box-sizing: border-box;
+
+      border: solid 2px transparent;
+      border-top-color: var(--livewire-progress-bar-color, #29d);
+      border-left-color: var(--livewire-progress-bar-color, #29d);
+      border-radius: 50%;
+
+      -webkit-animation: nprogress-spinner 400ms linear infinite;
+              animation: nprogress-spinner 400ms linear infinite;
+    }
+
+    .nprogress-custom-parent {
+      overflow: hidden;
+      position: relative;
+    }
+
+    .nprogress-custom-parent #nprogress .spinner,
+    .nprogress-custom-parent #nprogress .bar {
+      position: absolute;
+    }
+
+    @-webkit-keyframes nprogress-spinner {
+      0%   { -webkit-transform: rotate(0deg); }
+      100% { -webkit-transform: rotate(360deg); }
+    }
+    @keyframes nprogress-spinner {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    </style><script src="https://maps.googleapis.com/maps/api/js?libraries=places&amp;key=AIzaSyBCncewq0Ev5MnA1vWGJHrDaZK9Ba9CtyM&amp;v=weekly&amp;callback=google.maps.__ib__"></script><script src="https://maps.googleapis.com/maps-api-v3/api/js/67/5c/controls.js"></script><script src="https://maps.googleapis.com/maps-api-v3/api/js/67/5c/places.js"></script><script src="https://maps.googleapis.com/maps-api-v3/api/js/67/5c/places_impl.js"></script><script src="https://maps.googleapis.com/maps-api-v3/api/js/67/5c/common.js"></script><script src="https://maps.googleapis.com/maps-api-v3/api/js/67/5c/util.js"></script><script src="https://maps.googleapis.com/maps-api-v3/api/js/67/5c/main.js"></script></head>
+<body class="text-primary-900 flex flex-col min-h-screen" x-data="">
+    <div id="app" class="flex flex-col grow">
+        <nav class="relative bg-primary-500 text-white border-gray-200">
+    <div wire:snapshot="{&quot;data&quot;:{&quot;placement&quot;:null},&quot;memo&quot;:{&quot;id&quot;:&quot;TZDwOA5oxGsRs1P5nuTo&quot;,&quot;name&quot;:&quot;announcement.view&quot;,&quot;filamentPanel&quot;:false,&quot;filamentTenant&quot;:false,&quot;filamentConfiguration&quot;:false,&quot;path&quot;:&quot;free-business-analysis&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;origin&quot;:&quot;http:\/\/127.0.0.1:8010&quot;,&quot;route&quot;:{&quot;uri&quot;:&quot;free-business-analysis&quot;,&quot;domain&quot;:null},&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;lazyLoaded&quot;:true,&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;c6ed2dc0136eff46ab7257feaa118dd67347d1b524b0cca076524c5a289bbea7&quot;}" wire:effects="{&quot;returns&quot;:[null],&quot;partials&quot;:[]}" wire:id="TZDwOA5oxGsRs1P5nuTo" wire:name="announcement.view" x-data="{ isVisible: true }" class="text-sm">
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></div>    <div class="navbar max-w-(--breakpoint-xl) items-center mx-auto">
+        <div class="navbar-start">
+            <div class="dropdown">
+                <div tabindex="0" role="button" class="btn btn-ghost lg:hidden me-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h8m-8 6h16"></path></svg>
+                </div>
+                <ul tabindex="0" class="menu menu-lg dropdown-content mt-3 z-1 p-2 border border-primary-50 shadow-2xl shadow-primary-500/50 bg-primary-500 rounded-box w-52">
+                    <li>
+    <a href="http://127.0.0.1:8010#features" class="text-sm block py-2 px-3 md:p-0 rounded hover:bg-primary-600 md:hover:bg-transparent md:hover:text-white md:dark:hover:text-primary-500 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700 text-primary-50">
+        Features
+    </a>
+</li>
+<li>
+    <a href="http://127.0.0.1:8010#pricing" class="text-sm block py-2 px-3 md:p-0 rounded hover:bg-primary-600 md:hover:bg-transparent md:hover:text-white md:dark:hover:text-primary-500 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700 text-primary-50">
+        Pricing
+    </a>
+</li>
+<li>
+    <a href="http://127.0.0.1:8010#faq" class="text-sm block py-2 px-3 md:p-0 rounded hover:bg-primary-600 md:hover:bg-transparent md:hover:text-white md:dark:hover:text-primary-500 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700 text-primary-50">
+        FAQ
+    </a>
+</li>
+    <li>
+    <a href="http://127.0.0.1:8010/roadmap" class="text-sm block py-2 px-3 md:p-0 rounded hover:bg-primary-600 md:hover:bg-transparent md:hover:text-white md:dark:hover:text-primary-500 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700 text-primary-50">
+        Roadmap
+    </a>
+</li>
+<li>
+    <a href="http://127.0.0.1:8010/blog" class="text-sm block py-2 px-3 md:p-0 rounded hover:bg-primary-600 md:hover:bg-transparent md:hover:text-white md:dark:hover:text-primary-500 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700 text-primary-50">
+        Blog
+    </a>
+</li>
+    <li class="md:hidden">
+    <a href="http://127.0.0.1:8010/login" class="text-sm block py-2 px-3 md:p-0 rounded hover:bg-primary-600 md:hover:bg-transparent md:hover:text-white md:dark:hover:text-primary-500 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700 text-primary-50">
+        Login
+    </a>
+</li>
+                </ul>
+            </div>
+            <a href="/" class="flex justify-center items-center">
+                <img src="https://dev.greplio.com/images/logo-light.png" class="h-6" alt="Logo">
+            </a>
+        </div>
+        <div class="navbar-center hidden lg:flex">
+            <div class="items-center text-base font-light justify-between hidden w-full md:flex md:w-auto md:order-1">
+    <ul class="flex flex-col  p-4 md:p-0 mt-4 border border-gray-100 rounded-lg bg-primary-500 md:space-x-8 rtl:space-x-reverse md:flex-row md:mt-0 md:border-0 md:bg-primary-500 ">
+        <li>
+    <a href="http://127.0.0.1:8010#features" class="text-sm block py-2 px-3 md:p-0 rounded hover:bg-primary-600 md:hover:bg-transparent md:hover:text-white md:dark:hover:text-primary-500 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700 text-primary-50">
+        Features
+    </a>
+</li>
+<li>
+    <a href="http://127.0.0.1:8010#pricing" class="text-sm block py-2 px-3 md:p-0 rounded hover:bg-primary-600 md:hover:bg-transparent md:hover:text-white md:dark:hover:text-primary-500 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700 text-primary-50">
+        Pricing
+    </a>
+</li>
+<li>
+    <a href="http://127.0.0.1:8010#faq" class="text-sm block py-2 px-3 md:p-0 rounded hover:bg-primary-600 md:hover:bg-transparent md:hover:text-white md:dark:hover:text-primary-500 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700 text-primary-50">
+        FAQ
+    </a>
+</li>
+    <li>
+    <a href="http://127.0.0.1:8010/roadmap" class="text-sm block py-2 px-3 md:p-0 rounded hover:bg-primary-600 md:hover:bg-transparent md:hover:text-white md:dark:hover:text-primary-500 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700 text-primary-50">
+        Roadmap
+    </a>
+</li>
+<li>
+    <a href="http://127.0.0.1:8010/blog" class="text-sm block py-2 px-3 md:p-0 rounded hover:bg-primary-600 md:hover:bg-transparent md:hover:text-white md:dark:hover:text-primary-500 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700 text-primary-50">
+        Blog
+    </a>
+</li>
+    <li class="md:hidden">
+    <a href="http://127.0.0.1:8010/login" class="text-sm block py-2 px-3 md:p-0 rounded hover:bg-primary-600 md:hover:bg-transparent md:hover:text-white md:dark:hover:text-primary-500 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700 text-primary-50">
+        Login
+    </a>
+</li>
+    </ul>
+</div>
+        </div>
+        <div class="navbar-end">
+                            <a class="leading-6 text-sm px-4 py-2 text-center hover:opacity-90 hidden md:block text-primary-50" href="http://127.0.0.1:8010/login">
+    Login
+</a>
+                <a class="button-link inline-block drop-shadow-xl cursor-pointer leading-6 focus:ring-4 focus:outline-none focus:ring-secondary-300 rounded-full text-sm font-bold px-4 py-2 text-center transition hover:scale-103  text-secondary-900 bg-secondary-500 hover:bg-secondary-600 focus:ring-secondary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800" href="#pricing">
+    Get started
+</a>
+                    </div>
+    </div>
+</nav>
+
+        <div class="grow">
+            <div class="mx-auto">
+                <div wire:key="lw-1457926965-0" wire:snapshot="{&quot;data&quot;:{&quot;query&quot;:&quot;&quot;,&quot;placeId&quot;:&quot;&quot;,&quot;placeName&quot;:&quot;&quot;,&quot;placeAddress&quot;:&quot;&quot;,&quot;placeCity&quot;:&quot;&quot;,&quot;searchUuid&quot;:null,&quot;listingKey&quot;:&quot;&quot;,&quot;reportId&quot;:null,&quot;shareUrl&quot;:null,&quot;email&quot;:&quot;&quot;,&quot;contactConsent&quot;:false,&quot;marketingConsent&quot;:false,&quot;contactSaved&quot;:false,&quot;feedback&quot;:&quot;&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;WXmdAZBDPbQietP4wEKV&quot;,&quot;name&quot;:&quot;public-prospect-analysis&quot;,&quot;filamentPanel&quot;:false,&quot;filamentTenant&quot;:false,&quot;filamentConfiguration&quot;:false,&quot;path&quot;:&quot;free-business-analysis&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;origin&quot;:&quot;http:\/\/127.0.0.1:8010&quot;,&quot;route&quot;:{&quot;uri&quot;:&quot;free-business-analysis&quot;,&quot;domain&quot;:null},&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;4a619cc4801c634a23683b3fda890643c92864209da983447260f62326d17ee0&quot;}" wire:effects="{&quot;partials&quot;:[]}" wire:id="WXmdAZBDPbQietP4wEKV" wire:name="public-prospect-analysis" class="space-y-8">
+    <div class="w-full mb-8">
+    <div class="bg-primary-500 rounded-b-3xl relative py-12">
+            <div class="mx-auto max-w-3xl px-4 py-10 text-center sm:py-16">
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->            <h1 class="text-5xl md:text-6xl capitalize leading-xxs mt-4 text-primary-50 font-bold">
+    Get your free Google Business Profile audit.
+</h1>
+            <p class="mx-auto mt-4 max-w-xl text-lg text-primary-50/90">Discover what you can improve to attract more local customers.</p>
+
+            <div class="mx-auto mt-8 max-w-xl" x-data="freeAuditSearch()" x-init="initAutocomplete()">
+                <!--[if BLOCK]><![endif]-->                    <label for="prospect-place" class="sr-only">Search for your business</label>
+                    <div class="relative">
+                        <input id="prospect-place" x-ref="placeInput" type="text" autocomplete="off" placeholder="Search for your business by name or address" class="min-h-12 w-full rounded-xl border-0 bg-white px-4 py-3 pr-12 text-base text-gray-900 shadow-lg outline-none ring-1 ring-transparent transition placeholder:text-gray-500 focus:ring-4 focus:ring-primary-200 pac-target-input" aria-describedby="prospect-place-help" style="">
+                        <svg class="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"></path>
+                        </svg>
+                    </div>
+                    <p id="prospect-place-help" class="mt-2 text-sm text-primary-50/80">Start typing your business name, then select the matching location.</p>
+                <!--[if ENDBLOCK]><![endif]-->
+                <input type="hidden" wire:model="placeId" style="">
+                <input type="hidden" wire:model="placeName" style="">
+                <input type="hidden" wire:model="placeAddress" style="">
+                <input type="hidden" wire:model="placeCity" style="">
+
+                <template x-if="selectedName">
+                    <div class="mt-4 rounded-xl border border-white/30 bg-white/10 p-4 text-left text-primary-50">
+                        <p class="font-bold" x-text="selectedName"></p>
+                        <p class="mt-1 text-sm text-primary-50/80" x-text="selectedAddress"></p>
+                    </div>
+                </template>
+
+                <template x-if="initError">
+                    <p class="mt-3 rounded-lg bg-red-100 px-3 py-2 text-sm text-red-800" x-text="initError"></p>
+                </template>
+
+                <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->                <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+                <button type="button" wire:click="search" wire:loading.attr="disabled" wire:target="search" x-bind:disabled="!$wire.placeId" class="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-base font-bold text-primary-600 shadow-lg transition hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto" disabled="disabled">
+                    <span wire:loading.remove="" wire:target="search">Get my free audit</span>
+                    <span wire:loading="" wire:target="search">Analyzing your business…</span>
+                </button>
+
+                <div class="mt-6 flex items-center justify-center gap-3 text-sm text-primary-50/80">
+                    <span class="h-px w-12 bg-white/30" aria-hidden="true"></span>
+                    <span>or</span>
+                    <span class="h-px w-12 bg-white/30" aria-hidden="true"></span>
+                </div>
+
+                <form method="POST" action="http://127.0.0.1:8010/free-audit/google/connect" class="mt-4">
+                    <input type="hidden" name="_token" value="Znnz1YhMoPq3dNC0JdPDKQQEaVTVd0pCNCJHojXm" autocomplete="off" style="">                    <button type="submit" class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white bg-transparent px-6 py-3 text-base font-bold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto">
+                        Connect Google Business Profile
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></div>
+
+<!--[if BLOCK]><![endif]-->    <script>
+        (g => { var h, a, k, p = "The Google Maps JavaScript API", c = "google", l = "importLibrary", q = "__ib__", m = document, b = window; b = b[c] || (b[c] = {}); var d = b.maps || (b.maps = {}), r = new Set, e = new URLSearchParams, u = () => h || (h = new Promise(async (f, n) => { await (a = m.createElement("script")); e.set("libraries", [...r] + ""); for (k in g) e.set(k.replace(/[A-Z]/g, t => "_" + t[0].toLowerCase()), g[k]); e.set("callback", c + ".maps." + q); a.src = `https://maps.${c}apis.com/maps/api/js?` + e; d[q] = f; a.onerror = () => h = n(Error(p + " could not load.")); a.nonce = m.querySelector("script[nonce]")?.nonce || ""; m.head.append(a); })); d[l] ? console.warn(p + " only loads once. Ignoring:", g) : d[l] = (f, ...n) => r.add(f) && u().then(() => d[l](f, ...n)); })({
+            key: "AIzaSyBCncewq0Ev5MnA1vWGJHrDaZK9Ba9CtyM",
+            v: "weekly",
+        });
+
+        window.freeAuditSearch = () => ({
+            autocomplete: null,
+            place: null,
+            selectedName: '',
+            selectedAddress: '',
+            initError: '',
+
+            async initAutocomplete() {
+                const mapsReady = await (async () => {
+                    for (let attempt = 0; attempt < 12; attempt += 1) {
+                        if (window.google?.maps?.importLibrary) {
+                            return true;
+                        }
+                        await new Promise((resolve) => setTimeout(resolve, 500));
+                    }
+
+                    return false;
+                })();
+
+                if (!mapsReady) {
+                    this.initError = 'Business search is unavailable right now.';
+                    return;
+                }
+
+                try {
+                    const { Autocomplete } = await google.maps.importLibrary('places');
+                    this.autocomplete = new Autocomplete(this.$refs.placeInput, {
+                        fields: ['place_id', 'name', 'formatted_address', 'address_components'],
+                    });
+                    this.autocomplete.addListener('place_changed', () => {
+                        const place = this.autocomplete.getPlace();
+                        if (!place?.place_id) {
+                            this.clearPlace();
+                            return;
+                        }
+                        this.place = place;
+                        this.selectedName = place.name || '';
+                        this.selectedAddress = place.formatted_address || '';
+                        const locality = (place.address_components || []).find(
+                            (component) => component.types.includes('locality'),
+                        )?.long_name;
+                        const region = (place.address_components || []).find(
+                            (component) => component.types.includes('administrative_area_level_1'),
+                        )?.long_name;
+                        this.$wire.set('placeId', place.place_id);
+                        this.$wire.set('placeName', place.name || '');
+                        this.$wire.set('placeAddress', place.formatted_address || '');
+                        this.$wire.set('placeCity', locality || region || '');
+                    });
+                } catch (error) {
+                    this.initError = 'Business search could not be loaded.';
+                }
+            },
+
+            clearPlace() {
+                this.place = null;
+                this.selectedName = '';
+                this.selectedAddress = '';
+                this.$wire.set('placeId', '');
+                this.$wire.set('placeName', '');
+                this.$wire.set('placeAddress', '');
+                this.$wire.set('placeCity', '');
+            },
+        });
+    </script>
+<!--[if ENDBLOCK]><![endif]-->
+            </div>
+        </div>
+
+        <footer class="bg-primary-500 text-white mt-12">
+    <div class="mx-auto w-full max-w-(--breakpoint-xl) p-4 py-6 lg:py-8">
+        <div class="md:flex md:justify-between">
+            <div class="mb-6 md:mb-0">
+                <a href="/" class="flex items-center">
+                    <img src="https://dev.greplio.com/images/logo-light.png" class="h-6 me-3" alt="Logo">
+                </a>
+            </div>
+            <ul class="flex flex-wrap gap-6 text-primary-100 dark:text-gray-400 text-sm mt-2">
+                <li class="mb-4">
+                    <a href="http://127.0.0.1:8010/blog" class="text-primary-100 hover:text-primary-50">Blog</a>
+                </li>
+                <li class="mb-4">
+                    <a href="http://127.0.0.1:8010/privacy-policy" class="text-primary-100 hover:text-primary-50">Privacy Policy</a>
+                </li>
+                <li>
+                    <a href="http://127.0.0.1:8010/terms-of-service" class="text-primary-100 hover:hover:text-primary-50">Terms of Service</a>
+                </li>
+            </ul>
+        </div>
+        <hr class="my-6 border-primary-300 sm:mx-auto lg:my-8">
+        <div class="sm:flex sm:items-center sm:justify-between">
+          <span class="text-xs text-primary-100 sm:text-center dark:text-gray-400">© 2026 <a href="/" class="hover:underline text-primary-100">Greplio™</a>. All rights reserved.
+          </span>
+            <div class="flex gap-3 mt-4 sm:justify-center sm:mt-0">
+                                                                                                                            </div>
+        </div>
+    </div>
+</footer>
+
+        <link rel="modulepreload" as="script" href="https://dev.greplio.com/build/assets/app-izXhmdCQ.js"><script type="module" src="https://dev.greplio.com/build/assets/app-izXhmdCQ.js" data-navigate-track="reload"></script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-XXXXX"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+
+            gtag('config', 'G-XXXXX');
+        </script>
+    
+    
+
+
+    
+<script src="http://127.0.0.1:8010/livewire-7ac45295/livewire.min.js?id=eb714c1b" data-csrf="Znnz1YhMoPq3dNC0JdPDKQQEaVTVd0pCNCJHojXm" data-module-url="http://127.0.0.1:8010/livewire-7ac45295" data-update-uri="http://127.0.0.1:8010/livewire-7ac45295/update" data-navigate-once="true"></script>
+    </div>
+    
+
+<div class="pac-container pac-logo" style="display: none; width: 576px; position: absolute; left: 432px; top: 454px;"></div></body></html>

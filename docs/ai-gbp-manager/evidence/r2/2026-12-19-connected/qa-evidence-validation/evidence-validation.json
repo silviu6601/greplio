@@ -1,0 +1,54 @@
+{
+  "generatedAt": "2026-12-19T22:51:33.060Z",
+  "evidenceDir": "docs/ai-gbp-manager/evidence/r2/2026-12-19-connected",
+  "summary": {
+    "pass": 2,
+    "warn": 0,
+    "fail": 3
+  },
+  "checks": [
+    {
+      "id": 1,
+      "name": "checksum_verified",
+      "status": "pass",
+      "detail": "9 files verified against checksums.sha256.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "duplicate_screenshot_bytes",
+      "status": "fail",
+      "detail": "1 exact duplicate screenshot group(s) found. Distinct states must not share identical bytes.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/r2/2026-12-19-connected/02-service-diff-ready-for-approval-1440.jpg",
+        "docs/ai-gbp-manager/evidence/r2/2026-12-19-connected/03-service-diff-manual-handoff-1440.jpg"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "near_identical_screenshots",
+      "status": "fail",
+      "detail": "1 screenshot pair(s) are near-identical (RMSE < 0.01) yet are separate evidence files.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/r2/2026-12-19-connected/02-service-diff-ready-for-approval-1440.jpg",
+        "docs/ai-gbp-manager/evidence/r2/2026-12-19-connected/03-service-diff-manual-handoff-1440.jpg"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "test_count_mismatch",
+      "status": "fail",
+      "detail": "1 claimed test/assertion count(s) do not match any delivered test log.",
+      "files": [
+        "docs/ai-gbp-manager/RELEASE-CHECKPOINTS.md"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "sensitive_content",
+      "status": "pass",
+      "detail": "No obvious credentials, keys or long tokens found in text evidence.",
+      "files": []
+    }
+  ]
+}

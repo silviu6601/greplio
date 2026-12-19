@@ -1,0 +1,53 @@
+{
+  "generatedAt": "2026-12-19T22:56:45.152Z",
+  "evidenceDir": "docs/ai-gbp-manager/evidence/qa/2026-12-20-qa-infrastructure/healthy-fixture",
+  "summary": {
+    "pass": 6,
+    "warn": 0,
+    "fail": 0
+  },
+  "checks": [
+    {
+      "id": 1,
+      "name": "manifest_files_present",
+      "status": "pass",
+      "detail": "3 manifest-referenced evidence file(s) exist.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "checksum_verified",
+      "status": "pass",
+      "detail": "6 files verified against checksums.sha256.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "duplicate_screenshot_bytes",
+      "status": "pass",
+      "detail": "No byte-identical screenshots found.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "near_identical_screenshots",
+      "status": "pass",
+      "detail": "No near-identical screenshot pairs found.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "test_count_mismatch",
+      "status": "pass",
+      "detail": "All claimed test/assertion counts match a delivered log.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "name": "sensitive_content",
+      "status": "pass",
+      "detail": "No obvious credentials, keys or long tokens found in text evidence.",
+      "files": []
+    }
+  ]
+}

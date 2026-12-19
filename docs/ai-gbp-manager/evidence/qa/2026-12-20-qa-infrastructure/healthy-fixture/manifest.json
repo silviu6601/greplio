@@ -1,0 +1,17 @@
+{
+  "release": "qa-healthy-fixture",
+  "requirements": [
+    {
+      "id": "HEALTHY-01",
+      "requirement": "Profile page renders with verified profile and no duplicate preparation",
+      "status": "pass",
+      "evidence": ["screenshots/healthy-after.png", "html/healthy-profile.html"]
+    },
+    {
+      "id": "HEALTHY-02",
+      "requirement": "Delivered test log matches the claimed count",
+      "status": "pass",
+      "evidence": ["test-logs/healthy-targeted.txt"]
+    }
+  ]
+}

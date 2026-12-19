@@ -1,0 +1,85 @@
+{
+  "generatedAt": "2026-12-19T22:58:06.840Z",
+  "evidenceDir": "docs/ai-gbp-manager/evidence/qa/2026-12-20-qa-infrastructure",
+  "summary": {
+    "pass": 4,
+    "warn": 0,
+    "fail": 5
+  },
+  "checks": [
+    {
+      "id": 1,
+      "name": "manifest_files_present",
+      "status": "pass",
+      "detail": "21 manifest-referenced evidence file(s) exist.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "checksum_verified",
+      "status": "pass",
+      "detail": "32 files verified against checksums.sha256.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "duplicate_screenshot_bytes",
+      "status": "pass",
+      "detail": "1 identical screenshot group(s) found and documented as legitimate identical states.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "near_identical_screenshots",
+      "status": "fail",
+      "detail": "1 screenshot pair(s) are near-identical (RMSE < 0.01) yet are separate evidence files.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/qa/2026-12-20-qa-infrastructure/screenshots/profile-growth-plan-after-reload.png",
+        "docs/ai-gbp-manager/evidence/qa/2026-12-20-qa-infrastructure/screenshots/profile-growth-plan.png"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "test_count_mismatch",
+      "status": "fail",
+      "detail": "1 claimed test/assertion count(s) do not match any delivered test log.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/qa/2026-12-20-qa-infrastructure/r2-defect-detection.md"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "duplicate_cased_recommendations",
+      "status": "fail",
+      "detail": "2 recommendation(s) appear in both title-case and sentence-case, indicating duplicate content.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/qa/2026-12-20-qa-infrastructure/html/content-manager.html"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "duplicate_cased_recommendations",
+      "status": "fail",
+      "detail": "3 recommendation(s) appear in both title-case and sentence-case, indicating duplicate content.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/qa/2026-12-20-qa-infrastructure/html/profile-growth-plan.html"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "confirmed_service_asks_confirmation",
+      "status": "fail",
+      "detail": "\"add water heater repair\" is labelled confirmed while a confirmation action is still offered.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/qa/2026-12-20-qa-infrastructure/html/profile-growth-plan.html"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "sensitive_content",
+      "status": "pass",
+      "detail": "No obvious credentials, keys or long tokens found in text evidence.",
+      "files": []
+    }
+  ]
+}
