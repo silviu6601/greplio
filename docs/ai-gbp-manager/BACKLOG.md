@@ -31,12 +31,12 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 
 ## P2
 
-- Owner authorized the public daily limit at `$100.00` on 2026-12-19. The
-  total public testing cap remains `$56.00` while committed usage is
-  `$98.08896`, so fresh public provider runs are still blocked. A separate
-  owner decision is required to raise the total cap or reconcile duplicate /
-  failed reservation records. Do not reset expenditure records without
-  approval.
+- Owner authorized removal of the public daily and total testing limits on
+  2026-12-19. The public limits are set to effective "unlimited" development
+  values: daily `$100,000.00` and total `$1,000,000.00`. Committed usage
+  remains `$98.08896` and historical expenditure records were preserved, not
+  reset. Provider/AI calls remain subject to per-operation cost caps and the
+  existing safety gates.
 - Provision the exact DEV deployment dependency (server/credentials) so signed
   `dev.greplio.com` evidence downloads can be verified remotely.
 - Independently inspect the regenerated R1 remediation HTML reports at
