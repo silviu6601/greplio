@@ -294,6 +294,39 @@ class ProspectIntelligenceTest extends FeatureTest
         $this->assertSame(1, ProspectBudgetReservation::query()->where('category', 'internal_provider')->count());
     }
 
+    public function test_internal_validation_budget_fails_closed_with_its_own_limits_and_messages(): void
+    {
+        config()->set('profile_audit.internal_benchmark.enabled', true);
+        config()->set('profile_audit.internal_benchmark.daily_limit_usd', 0.01);
+        config()->set('profile_audit.internal_benchmark.authorized_total_usd', 1.00);
+        $budget = app(ProspectBudgetService::class);
+
+        $budget->reserve(0.01, 'internal-daily-one', internalValidation: true);
+
+        try {
+            $budget->reserve(0.01, 'internal-daily-two', internalValidation: true);
+            $this->fail('Expected the internal validation daily budget to block the second reservation.');
+        } catch (ProspectIntelligenceException $exception) {
+            $this->assertSame('budget_exceeded', $exception->category);
+            $this->assertStringContainsString('internal validation daily budget', $exception->getMessage());
+        }
+
+        ProspectBudgetReservation::query()->delete();
+        ProspectUsageDay::query()->delete();
+        config()->set('profile_audit.internal_benchmark.daily_limit_usd', 1.00);
+        config()->set('profile_audit.internal_benchmark.authorized_total_usd', 0.01);
+
+        $budget->reserve(0.01, 'internal-total-one', internalValidation: true);
+
+        try {
+            $budget->reserve(0.01, 'internal-total-two', internalValidation: true);
+            $this->fail('Expected the internal validation total budget to block the second reservation.');
+        } catch (ProspectIntelligenceException $exception) {
+            $this->assertSame('total_budget_exceeded', $exception->category);
+            $this->assertStringContainsString('internal validation total budget', $exception->getMessage());
+        }
+    }
+
     public function test_share_link_is_stable_and_anonymous_inline_access_is_session_bound(): void
     {
         $report = $this->completedReport();
