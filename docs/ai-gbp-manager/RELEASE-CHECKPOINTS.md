@@ -1,6 +1,6 @@
 # Greplio release checkpoints
 
-**Active release R1 · Complete Free Growth Audit · OPEN · implementation delivered · awaiting independent review · 19 December 2026**
+**Active release R1 · Complete Free Growth Audit · OPEN · changes required · evidence incomplete · 19 December 2026**
 
 [Master roadmap](MASTER-ROADMAP.md) · [Package history](FEATURE-ROADMAP.md) · [Acceptance contract](GROWTH-AUDIT-VNEXT-CONTRACT.md) · [Backlog](BACKLOG.md)
 
@@ -24,11 +24,11 @@ Stay on R1. Next proof is a real no-login audit from listing selection to a cons
 
 | Check | Owner and timing | Required proof | R1 status |
 |---|---|---|---|
-| C0 · Baseline | Implementer before edits | Read roadmap and last decision. Record branch, SHA, DEV version, before artifacts, scope, expected outcomes and held-out cases. | Established · SHA c4118c47 |
+| C0 · Baseline | Implementer before edits | Read roadmap and last decision. Record branch, SHA, DEV version, before artifacts, scope, expected outcomes and held-out cases. | Reported start 2260651c · candidate c4118c47 · before artifacts pending |
 | C1 · Working journey | Implementer during build | Run the normal application end to end using genuine data. Record inputs, location, time, provider, snapshot and resulting UI. Include a negative case. | Partially validated on retained evidence · fresh provider run blocked by total budget exhaustion |
 | C2 · Delivery | Implementer before handoff | Full evidence manifest, actual tests and failures, measured costs, known gaps, complete HTML, PDF, screenshots, ZIP and checksum. Record deploy status separately. | In progress |
-| C3 · Independent verification | Independent reviewer before recommending next work | Open all supplied links, inspect actual output, recompute key figures and reproduce the primary journey. Record discrepancies and independent scoring. | Pending |
-| C4 · Release decision | Independent reviewer after C3 | Record candidate SHA, reviewed evidence, verdict, blockers, deferred issues and next authorized scope. Update the active release only when accepted. | Pending |
+| C3 · Independent verification | Independent reviewer before recommending next work | Open all supplied links, inspect actual output, recompute key figures and reproduce the primary journey. Record discrepancies and independent scoring. | Partial · code reviewed, rendered results unavailable |
+| C4 · Release decision | Independent reviewer after C3 | Record candidate SHA, reviewed evidence, verdict, blockers, deferred issues and next authorized scope. Update the active release only when accepted. | Changes required · stay on R1 |
 
 ### Independent review procedure
 
@@ -59,5 +59,15 @@ Do not overwrite earlier decisions. Link superseding evidence and identify which
 |---|---|---|---|---|---|
 | 2026-12-19 · R1 · baseline | d3393764 · DEV unverified | ChatGPT · planning review | Historical 17 HTML reports, Package 05 HTML and Package 06 source and demo | A1–A5 above | Open · establish C0 and deliver R1 |
 | 2026-12-19 · R1 · delivery | c4118c47 · DEV unverified | Codex · implementation | Unified Growth Plan service, GOE recommendation_class, presentation integration, retained-evidence replays for Roto-Rooter, Art Institute and Lincoln Park Zoo, targeted tests | Summary, Growth Opportunities and 30-day plan now share GOE opportunity keys; no-action cases contain no filler. Fresh provider run blocked by total public testing budget exhaustion. Visual acceptance not performed by Codex. | Awaiting evidence · independent review and DEV deployment required |
+| 2026-12-19 · R1 · C3/C4 | e6492f94 · DEV unverified | ChatGPT · independent source review | Checked branch, both submitted commits and 2260651c…e6492f94 diff. Reviewed presentation, snapshot, engine, unit tests and Blade. | Findings R1a–R1d below. No score, visual or runtime acceptance. | Changes required · one consolidated R1 follow-up |
 
 Verdicts are **Awaiting evidence**, **Changes required**, **Blocked** or **Independently accepted**. Only a separate reviewer may issue the final verdict. A fresh delivery starts a new review entry.
+
+## R1 review · e6492f94 · 19 December 2026
+
+The public summary and weeks now use UnifiedGrowthPlan. The delivered scope is a partial R1 improvement. Keep R2 queued. These findings come from source inspection, not a fresh provider run.
+
+- **R1a · Action eligibility.** GrowthOpportunityEngine.php lines 803–877 classifies strengths but still selects detected rows for priority slots. A lone strength can become both working and actionable. UnifiedGrowthPlan adds a publication-dependent Maps follow-up for any nonempty priorities. Test strength-only, question-only, measurement-only and actual actionable cases through the engine and rendered public route. Keep optional drafts and connection separate from required changes.
+- **R1b · Calendar.** UnifiedGrowthPlan.php lines 149–178 fills groups of three from week two. Nine pooled actions place remeasurement in week five, one places it in week two despite a week-four label. Bound the plan to weeks 1–4, defer overflow and show relevant success checks and timing. The current HTML week row omits measure and follow_up. Verify mixed and full-capacity cases.
+- **R1c · Existing reports.** ReportSnapshot presentation version remains 9. Unchanged fingerprints reuse the stored body and ProspectReportPresentation returns nonempty stored opportunities verbatim. Prove an existing completed URL upgrades safely without clearing cache manually or rewriting historic evidence. Check legacy rows lacking recommendation_class. The healthy unit test passes states at the wrong nesting level.
+- **R1d · Evidence.** The three submitted links establish Git history only. No accessible R1 archive, HTML, PDF, screenshots, test logs or fresh unseen journey. No GitHub workflow runs returned for either linked SHA. The reported expected ARPU value 0.51 differs from AGENTS.md line 111 (6.67). Compare failing assertions at baseline and candidate before calling it unchanged. Recover and share existing artifacts immediately. Diagnose the public test budget and DEV deployment separately. Preserve caps and credentials. Confirm the full audit scope against MASTER-ROADMAP.md with proof or an explicit gap per item.
