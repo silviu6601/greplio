@@ -4,6 +4,19 @@ Priorities: P0 data corruption/security/incorrect billing/materially false
 customer information; P1 important functional defects; P2 quality and
 noncritical edge cases; P3 cosmetic and optional enhancements.
 
+## R1 unified-plan delivery notes (2026-12-19)
+
+- Fresh unseen-business provider runs are blocked by the exhausted total
+  public testing budget. The implementation was validated on retained real
+  evidence with `greplio:replay-intelligence --presentation-only`; no provider
+  or AI call was made for those replays.
+- Visual acceptance of the new HTML remains awaiting independent ChatGPT
+  review. Programmatic checks (320/390/768/1440 screenshots, zero horizontal
+  overflow) do not substitute for visual inspection.
+- DEV deployment of candidate `a2a77842` is not yet verified. The normal
+  public journey, signed evidence URLs and deployment revision still need to
+  be confirmed before independent review.
+
 ## P1
 
 - Independent AI quality acceptance for competitor intelligence is now evaluated

@@ -1,6 +1,6 @@
 # Greplio release checkpoints
 
-**Active release R1 · Complete Free Growth Audit · OPEN · 19 December 2026**
+**Active release R1 · Complete Free Growth Audit · OPEN · implementation delivered · awaiting independent review · 19 December 2026**
 
 [Master roadmap](MASTER-ROADMAP.md) · [Package history](FEATURE-ROADMAP.md) · [Acceptance contract](GROWTH-AUDIT-VNEXT-CONTRACT.md) · [Backlog](BACKLOG.md)
 
@@ -8,7 +8,7 @@ Start here before implementation and before recommending another release. Update
 
 ## Current decision
 
-Stay on R1. Next proof is a real no-login audit from listing selection to a consistent first priority, prepared work, 30-day plan and working CTA. No R1 candidate has been independently accepted. Package 06 baseline is `d3393764170838b02aa4fae41e60ad95079318ac`. Documentation changes do not constitute a product release.
+Stay on R1. Next proof is a real no-login audit from listing selection to a consistent first priority, prepared work, 30-day plan and working CTA. No R1 candidate has been independently accepted. Package 06 baseline is `d3393764170838b02aa4fae41e60ad95079318ac`; the R1 unified-plan candidate is `a2a77842`. Documentation changes do not constitute a product release.
 
 | Release | State | Decisive evidence required |
 |---|---|---|
@@ -24,9 +24,9 @@ Stay on R1. Next proof is a real no-login audit from listing selection to a cons
 
 | Check | Owner and timing | Required proof | R1 status |
 |---|---|---|---|
-| C0 · Baseline | Implementer before edits | Read roadmap and last decision. Record branch, SHA, DEV version, before artifacts, scope, expected outcomes and held-out cases. | Historical baseline only |
-| C1 · Working journey | Implementer during build | Run the normal application end to end using genuine data. Record inputs, location, time, provider, snapshot and resulting UI. Include a negative case. | Pending |
-| C2 · Delivery | Implementer before handoff | Full evidence manifest, actual tests and failures, measured costs, known gaps, complete HTML, PDF, screenshots, ZIP and checksum. Record deploy status separately. | Pending |
+| C0 · Baseline | Implementer before edits | Read roadmap and last decision. Record branch, SHA, DEV version, before artifacts, scope, expected outcomes and held-out cases. | Established · SHA a2a77842 |
+| C1 · Working journey | Implementer during build | Run the normal application end to end using genuine data. Record inputs, location, time, provider, snapshot and resulting UI. Include a negative case. | Partially validated on retained evidence · fresh provider run blocked by total budget exhaustion |
+| C2 · Delivery | Implementer before handoff | Full evidence manifest, actual tests and failures, measured costs, known gaps, complete HTML, PDF, screenshots, ZIP and checksum. Record deploy status separately. | In progress |
 | C3 · Independent verification | Independent reviewer before recommending next work | Open all supplied links, inspect actual output, recompute key figures and reproduce the primary journey. Record discrepancies and independent scoring. | Pending |
 | C4 · Release decision | Independent reviewer after C3 | Record candidate SHA, reviewed evidence, verdict, blockers, deferred issues and next authorized scope. Update the active release only when accepted. | Pending |
 
@@ -45,10 +45,10 @@ Historical inspection only. Seventeen stored reports were reopened for HTML cont
 
 | ID | Finding | Check required to close | State |
 |---|---|---|---|
-| A1 | Package 05 Roto-Rooter opening, opportunity list and first week present competing priorities. | Trace one lead action across the report. Explain dependency order. Keep the repair estimate of 320 separate from installation in the historical fixture. Recompute 0/49 and competitor 63.3% from source. | Open R1 |
-| A2 | Lincoln Park Zoo and Art Institute show three opening tasks alongside no high-confidence opportunity. | Distinguish investigations from required decisions. Verify a no-action case without filler. | Open R1 |
+| A1 | Package 05 Roto-Rooter opening, opportunity list and first week present competing priorities. | Trace one lead action across the report. Explain dependency order. Keep the repair estimate of 320 separate from installation in the historical fixture. Recompute 0/49 and competitor 63.3% from source. | Fixed in R1 candidate · independent verification pending |
+| A2 | Lincoln Park Zoo and Art Institute show three opening tasks alongside no high-confidence opportunity. | Distinguish investigations from required decisions. Verify a no-action case without filler. | Fixed in R1 candidate · independent verification pending |
 | A3 | Deljo phone mismatch may represent tracking. Roto-Rooter sampled 50 of 8,590 reviews, 45 written. | Verify uncertainty, review denominators and evidence dates. Check no-result posts never become a claim of inactivity. | Regression R1 |
-| A4 | Package 06 selector and opportunity lifecycle/type mismatch identified by source review. | Reproduce eligible and declined cases in authenticated UI. Fix shared impact in R1 and prove the connected path in R2. | Unverified runtime |
+| A4 | Package 06 selector and opportunity lifecycle/type mismatch identified by source review. | Reproduce eligible and declined cases in authenticated UI. Fix shared impact in R1 and prove the connected path in R2. | Verified by targeted tests · connected path remains R2 |
 | A5 | Publishing, live profile changes and subscription metrics remain unproven for this release. | Verify authorized operation and read-back separately. Resolve or isolate the ARPU discrepancy before billing analytics are relied on. | R3–R5 |
 
 ## Append-only review log
@@ -58,5 +58,6 @@ Do not overwrite earlier decisions. Link superseding evidence and identify which
 | Date / release / checkpoint | Candidate SHA and DEV revision | Reviewer and role | Evidence IDs and checks performed | Observed result and gaps | Decision and next step |
 |---|---|---|---|---|---|
 | 2026-12-19 · R1 · baseline | d3393764 · DEV unverified | ChatGPT · planning review | Historical 17 HTML reports, Package 05 HTML and Package 06 source and demo | A1–A5 above | Open · establish C0 and deliver R1 |
+| 2026-12-19 · R1 · delivery | a2a77842 · DEV unverified | Codex · implementation | Unified Growth Plan service, GOE recommendation_class, presentation integration, retained-evidence replays for Roto-Rooter, Art Institute and Lincoln Park Zoo, targeted tests | Summary, Growth Opportunities and 30-day plan now share GOE opportunity keys; no-action cases contain no filler. Fresh provider run blocked by total public testing budget exhaustion. Visual acceptance not performed by Codex. | Awaiting evidence · independent review and DEV deployment required |
 
 Verdicts are **Awaiting evidence**, **Changes required**, **Blocked** or **Independently accepted**. Only a separate reviewer may issue the final verdict. A fresh delivery starts a new review entry.

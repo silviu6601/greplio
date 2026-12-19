@@ -6,6 +6,37 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## R1 unified executive plan — implementation record (2026-12-19)
+
+- Candidate SHA: `a2a77842`. Branch: `refactor/ai-gbp-manager`.
+- Root cause: the public report had three independent priority sources —
+  `GrowthIntelligence::summary()` (opening summary),
+  `GrowthOpportunityEngine::generate()` (Growth Opportunities), and
+  `PreparedWorkReadiness` / `GrowthActionPlanner` (30-day plan). They could
+  legitimately disagree, as observed in the Roto-Rooter, Lincoln Park Zoo and
+  Art Institute historical reports.
+- Implementation: `App\Services\Prospects\UnifiedGrowthPlan` composes the
+  opening summary and the 30-day plan from the same persisted Growth
+  Opportunity Engine snapshot. `GrowthOpportunityEngine` now assigns a stable
+  `recommendation_class` to every opportunity. The public report presentation
+  consumes the unified plan, and the executive summary opportunities also come
+  from the same engine snapshot.
+- Each plan action and summary priority retains the engine's `opportunity_key`
+  so specialist sections, prepared work and the 30-day plan cannot drift apart.
+  No filler actions are created when no high-confidence opportunity exists.
+- Validation: retained-evidence presentation-only replays were generated for
+  Roto-Rooter Plumbing & Water Cleanup, The Art Institute of Chicago and
+  Lincoln Park Zoo. HTML and PDF parity was checked for the shared priority
+  titles. 320/390/768/1440 screenshots were captured with zero horizontal
+  overflow. A fresh unseen-business provider run was attempted but blocked by
+  the exhausted total public testing budget; no provider or AI call was made
+  for that attempt.
+- Targeted tests: `UnifiedGrowthPlanTest` plus the existing Growth Opportunity
+  Engine, Business Growth Intelligence, Prospect Report Parity, Content
+  Manager and Growth Action tests. 70 passed, 0 failed.
+- Visual acceptance is explicitly not claimed by Codex and remains awaiting
+  independent ChatGPT review.
+
 ## Package 00 — Growth Audit vNext contract and roadmap (2026-12-14)
 
 - Governing contract: `GROWTH-AUDIT-VNEXT-CONTRACT.md`.
