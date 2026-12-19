@@ -6,6 +6,8 @@
 **Current branch head:** `aaa5699dc14b70e1d292aa1d3c8c4f4aada7ca06`
 **Prepared:** 19 December 2026
 
+**Latest independent review:** `bb5e191adc69ecff9de53b035460e0ca541ae269` — local functional clearance to advance R2. The matrix below preserves the historical remediation baseline; see the fresh-evidence addendum for superseding observations. Formal quality and DEV acceptance remain open.
+
 This matrix describes what a business owner actually receives through the
 normal public application, not what source files, database columns or test
 assertions exist in isolation. "Implemented and awaiting independent
@@ -81,3 +83,19 @@ Status vocabulary:
 - Focused test files: `tests/Unit/UnifiedGrowthPlanTest.php`, `tests/Feature/GrowthOpportunityEngineTest.php`, `tests/Feature/ProspectReportParityTest.php`, `tests/Feature/ProspectReportRenderingTest.php`, `tests/Feature/ProspectReportRevisionTest.php`, `tests/Unit/ProspectReportPdfTest.php`.
 - Source roots: `app/Services/Prospects`, `app/Http/Controllers`, `app/Livewire/PublicProspectAnalysis.php`, `resources/views/components/prospects`, `resources/views/prospects`.
 
+
+
+## Fresh-evidence addendum · Independent review · 19 December 2026
+
+The fresh-provider source inputs and three final replay HTML/PDF/JSON sets supersede the earlier evidence-only status. Independent ZIP integrity and 134 indexed Git file hashes passed. No fresh calls or application reruns were performed by the reviewer.
+
+| Matrix rows | Latest evidence | Remaining gap |
+|---|---|---|
+| 01–05 | Radiant autocomplete, selected location and report opened; three fresh provider source audits followed by final replays. | Queued/progress screenshot duplicates completed report; distinct commercial keyword selection needs optimization. |
+| 06, 16, 25–27, 32–33 | All three HTML/PDF plan examples agree on priorities and no week five; two no-high-confidence cases and one deterministic fallback with three priorities. | Full independent rubric, runtime and historical regression acceptance remain open. |
+| 12–15 | Fresh measured demand/ranking evidence, scope and missing-demand wording inspected. | Near-duplicate keyword variants, measured-query consistency, competitor edge cases and full raw-point verification remain optimization/acceptance items. |
+| 17–23 | Sections present on fresh reports with actual public observations and prepared work. | No claim that all owner questions, photos or recommendations are fully accepted. Connected work remains R2/R4. |
+| 28–31 | Calculator interaction and standalone registration captured in local browser; desktop/mobile visual samples inspected. | Inline conversion enters provider sign-in; local HTTP does not prove DEV HTTPS, keyboard behavior or actual-owner use. Length/density deferred. |
+| 34–35 | Shared USD 100/day development ceiling active; USD 2.583164 commitment, USD 1.140044 successful accounted usage. | Verify isolated test database/worker, provider rights, and independent live environment before paid connected validation. |
+
+See the [independent decision](RELEASE-CHECKPOINTS.md#independent-r1-fresh-evidence-decision--19-december-2026). Local functional advancement is not formal independent acceptance or release to production.
