@@ -10,6 +10,15 @@ Treat implementation summaries as unverified claims. Always inspect actual
 HTML reports and every evidence link, record failures and missing proof,
 and require independent review before advancing. Never self-accept.
 
+Read `docs/ai-gbp-manager/DELIVERY-PROOF.md` before implementation and
+handoff. Push real sanitized results and a requirement-to-evidence checklist
+to GitHub. Verify remote downloads. A real listing, a browser test and an
+observed owner session are distinct. Independent functional clearance governs
+feature progression. Reserve the 90/100 quality gate for dedicated quality
+review. This delivery rule supersedes older conflicting gate timing only.
+Keep all critical safety checks, existing evidence requirements and the
+active release decision. Never infer approval from a completion report.
+
 Keep token usage low.
 
 ## Canonical roadmap

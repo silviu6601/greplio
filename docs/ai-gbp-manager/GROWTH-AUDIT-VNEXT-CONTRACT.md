@@ -1,5 +1,13 @@
 # Growth Audit vNext — Development and Acceptance Contract
 
+**Delivery rule · 19 December 2026.** Follow [Delivery proof](DELIVERY-PROOF.md)
+for GitHub evidence, checkpoint decisions and timing. During feature construction,
+independent acceptance for progression means verified functional completeness.
+Record quality separately and enforce the 90/100 target in dedicated quality
+review before production readiness. Retain all critical failure gates and
+document missing evidence. This clarification supersedes conflicting timing
+in earlier instructions and checklists. It does not accept any release.
+
 Date: 2026-12-14. Branch: `refactor/ai-gbp-manager`. Status: governing
 contract for the Growth Audit vNext workstream.
 
