@@ -66,6 +66,7 @@ class ProspectReportPresentation
 
         $evidence = app(ReportEvidence::class);
         $presentation['post_drafts'] = $evidence->postDrafts($report, (array) $presentation['prepared_work'], (string) data_get($presentation, 'market.code'), (array) data_get($presentation, 'reviews_activity.insights.positive', []));
+        $presentation['prepared_inventory'] = $evidence->preparedInventory((array) $presentation['prepared_work'], $drafts, (array) $presentation['owner_questions'], $presentation['post_drafts']);
 
         if ($isActionPlan) {
             // The plan is checked against what is prepared now, so every draft has its action.
@@ -81,19 +82,27 @@ class ProspectReportPresentation
                     : $planner->reconcile((array) $report->management_plan, $planner->inventory($business, (array) $presentation['prepared_work'], $measurement, $report->observed_at, $posts)));
         }
 
-        $presentation['growth_plan'] = match (true) {
-            $isActionPlan => $presentation['growth_plan'],
-            $report->audit_mode === 'connected' || $presentation['growth_plan'] === [] => $readiness->growthPlan((array) $presentation['growth_plan'], (array) $presentation['prepared_work']),
-            default => $readiness->publicPlan(
-                (array) $presentation['prepared_work'],
-                array_column((array) $presentation['owner_questions'], 'topic'),
-                (int) data_get($report->business_snapshot, 'reviews_activity.unanswered_count', 0),
-            ),
-        };
+        if ($report->audit_mode === 'public') {
+            $presentation['growth_plan'] = app(UnifiedGrowthPlan::class)->build($report, (array) $presentation['growth_opportunities'], [
+                'states' => $presentation['prepared_states'],
+                'reply_drafts' => count($drafts),
+                'post_drafts' => count($presentation['post_drafts']),
+                'ready' => $presentation['prepared_inventory']['ready'] ?? [],
+            ])['weeks'];
+        } else {
+            $presentation['growth_plan'] = match (true) {
+                $isActionPlan => $presentation['growth_plan'],
+                $report->audit_mode === 'connected' || $presentation['growth_plan'] === [] => $readiness->growthPlan((array) $presentation['growth_plan'], (array) $presentation['prepared_work']),
+                default => $readiness->publicPlan(
+                    (array) $presentation['prepared_work'],
+                    array_column((array) $presentation['owner_questions'], 'topic'),
+                    (int) data_get($report->business_snapshot, 'reviews_activity.unanswered_count', 0),
+                ),
+            };
+        }
         // Plans without an itemised list (earlier formats) render as one block per week.
         $presentation['growth_plan'] = array_map(fn (array $week): array => [...$week, 'actions' => (array) ($week['actions'] ?? [])], $presentation['growth_plan']);
         $presentation['content_overview'] = $evidence->contentOverview($report);
-        $presentation['prepared_inventory'] = $evidence->preparedInventory((array) $presentation['prepared_work'], $drafts, (array) $presentation['owner_questions'], $presentation['post_drafts']);
         $presentation['ai_manager_intro'] = self::CAPABILITY_INTRO;
         $presentation['area_leaders'] = array_map(fn (array $leader): array => [...$leader, 'relevance' => $this->commercialRelevance($report, (string) ($leader['category'] ?? '')), 'category' => $this->categoryInEnglish((string) $leader['category'])], (array) $presentation['area_leaders']);
         $presentation['relevance_note'] = 'Businesses are grouped by what the evidence supports. “Direct competitor” and “offering-specific competitor” come from Greplio’s commercial interpretation of each listing, not from the Google category alone. Search-result appearances are shown separately and are not claimed to be competitors. '
@@ -107,12 +116,12 @@ class ProspectReportPresentation
 
         // Connected audits keep their own summary until their evidence is mapped.
         if ($report->audit_mode === 'public') {
-            $presentation['growth_summary'] = app(GrowthIntelligence::class)->summary($report, [
+            $presentation['growth_summary'] = app(UnifiedGrowthPlan::class)->build($report, (array) $presentation['growth_opportunities'], [
                 'states' => $presentation['prepared_states'],
                 'reply_drafts' => count($drafts),
                 'post_drafts' => count($presentation['post_drafts']),
-                'ready' => $presentation['prepared_inventory']['ready'],
-            ]);
+                'ready' => $presentation['prepared_inventory']['ready'] ?? [],
+            ])['summary'];
             $presentation['recurring'] = app(RecurringManagementPlan::class)->build($report, [
                 'states' => $presentation['prepared_states'],
                 'reply_drafts' => count($drafts),
@@ -704,30 +713,21 @@ class ProspectReportPresentation
      */
     private function executiveOpportunities(ProspectReport $report): array
     {
-        $priority = [
-            'search_relevance' => 0,
-            'trust_reputation' => 1,
-            'customer_decision' => 2,
-            'customer_experience' => 3,
-            'accuracy' => 4,
-            'measurement' => 5,
-        ];
-
-        return collect((array) $report->opportunities)
-            ->sortBy(fn (array $opportunity): array => [
-                $priority[$opportunity['impact_category'] ?? 'customer_experience'] ?? 3,
-                ($opportunity['requires_confirmation'] ?? false) ? 1 : 0,
-            ])
+        $growth = $this->growthOpportunities($report);
+        $rows = collect([...(array) ($growth['priorities'] ?? []), ...(array) ($growth['prepared'] ?? [])])
+            ->unique(fn (array $opportunity): string => (string) ($opportunity['opportunity_key'] ?? $opportunity['title'] ?? ''))
             ->map(fn (array $opportunity): ?array => [
                 'title' => trim((string) ($opportunity['title'] ?? '')),
-                'detail' => trim((string) ($opportunity['why_it_matters'] ?? '')),
+                'detail' => trim((string) ($opportunity['why_it_matters'] ?? $opportunity['summary'] ?? '')),
             ])
             ->filter(fn (?array $opportunity): bool => is_array($opportunity)
                 && $opportunity['title'] !== ''
                 && $opportunity['detail'] !== '')
-            ->take(4)
+            ->take(3)
             ->values()
             ->all();
+
+        return $rows;
     }
 
     /**
@@ -780,6 +780,15 @@ class ProspectReportPresentation
     {
         if ($opportunities === []) {
             return 'No material weakness was verified, so Greplio would focus on monitoring rather than inventing changes.';
+        }
+
+        $first = collect((array) data_get($this->growthOpportunities($report), 'priorities.0'))->first();
+
+        if (is_array($first) && filled($first['title'] ?? null) && filled($first['recommended_improvement'] ?? null)) {
+            $action = trim((string) $first['recommended_improvement']);
+            $action = mb_strtolower(mb_substr($action, 0, 1)).mb_substr($action, 1);
+
+            return 'Start with “'.trim((string) $first['title']).'”: '.$action;
         }
 
         $preparedCount = collect((array) $report->prepared_work)->filter(

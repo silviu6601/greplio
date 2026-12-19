@@ -186,8 +186,9 @@ class GrowthOpportunityEngine
             $candidate['priority'] = $this->priority($candidate['score']);
             $candidate['confidence'] = $this->confidence($candidate);
             $candidate['lifecycle_state'] = $this->lifecycleState($candidate, $decisions);
-            $candidate['opportunity_category'] = $this->opportunityCategory($candidate['type']);
             $candidate['evidence_coverage'] = round((float) ($candidate['score_breakdown']['applicable_weight'] ?? 0), 2);
+            $candidate['recommendation_class'] = $this->recommendationClass($candidate);
+            $candidate['opportunity_category'] = $this->opportunityCategory($candidate['type']);
             $candidate['detected_at'] = now()->toIso8601String();
             $candidate['evidence_freshness'] = $this->evidenceFreshness($candidate, $report);
             $opportunities[] = $candidate;
@@ -813,6 +814,45 @@ class GrowthOpportunityEngine
         }
 
         return 'detected';
+    }
+
+    /**
+     * The single customer-facing classification used by the executive summary,
+     * specialist sections and 30-day plan. It is derived from the opportunity
+     * type and lifecycle, never from model wording.
+     *
+     * @param  array<string, mixed>  $opportunity
+     */
+    private function recommendationClass(array $opportunity): string
+    {
+        if ($opportunity['type'] === self::TYPE_UNCONFIRMED_SERVICE) {
+            return match ($opportunity['lifecycle_state'] ?? 'detected') {
+                'confirmed' => 'confirmed_actionable',
+                'deferred' => 'deferred',
+                'declined' => 'declined',
+                default => 'owner_confirmation_required',
+            };
+        }
+
+        if ($opportunity['type'] === self::TYPE_UNMEASURED_OFFERING) {
+            return 'measurement_required';
+        }
+
+        if ($opportunity['type'] === self::TYPE_STRONG_PERFORMER) {
+            return 'existing_strength';
+        }
+
+        if ($opportunity['type'] === self::TYPE_INCONSISTENCY) {
+            return 'investigation';
+        }
+
+        if (($opportunity['evidence_coverage'] ?? null) !== null
+            && (float) $opportunity['evidence_coverage'] < 0.35
+            && ($opportunity['type'] === self::TYPE_PROFILE_IMPROVEMENT || $opportunity['type'] === self::TYPE_WEBSITE_GAP)) {
+            return 'insufficient_evidence';
+        }
+
+        return 'confirmed_actionable';
     }
 
     /**
