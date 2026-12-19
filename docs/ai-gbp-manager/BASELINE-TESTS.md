@@ -29,8 +29,12 @@ were triggered.
 - Numerous `PaymentProviders/*ControllerTest` webhook tests and `Filament/*ResourceTest::test_list`
   tests appear in the result cache defects (cumulative across runs).
 
-Known unrelated baseline (from AGENTS.md): `MetricServiceTest` ARPU may fail
-(expected 6.67 vs actual 10.0).
+Known unrelated baseline (from AGENTS.md, corrected 2026-12-19):
+`MetricServiceTest::test_average_revenue_per_user` is order-dependent. In the
+full suite it can fail with `Failed asserting that 10.0 matches expected 0.51`
+at the same `assertEquals($result, 10.00)` assertion. In isolation it passes.
+The earlier `6.67` note was a documentation error; the observed assertion
+output is `0.51`.
 
 ## PHPStan
 

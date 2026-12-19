@@ -1,7 +1,9 @@
 # R1 feature coverage matrix
 
 **Release:** R1 Complete Free Growth Audit
-**Candidate:** `b137166c5929713c3c9ec3787070f5a839c9992e`
+**Tested implementation:** `8f070b8c7d707ef11d8f66b821dfc63d922e9a82`
+**Evidence delivery:** `ec1bcea65e8992042073d350e2afef1bde048766`
+**Current branch head:** `ad12fd9f83cd2f8493fd764012af4a0ea5893bd6`
 **Prepared:** 19 December 2026
 
 This matrix describes what a business owner actually receives through the
@@ -59,7 +61,12 @@ Status vocabulary:
 
 ## Evidence references
 
-- Retained public HTML/PDF/JSON/screenshots: `greplio-r1-unified-plan-evidence-v2.zip`, SHA-256 `afdac38bccf6b68b2d35fea5f401849ec562366e5679f9bcb0e082c13d44b2a5`.
+- Current remediation evidence: `greplio-r1-remediation.zip`, SHA-256
+  `2efcdfe5eb56b459ab5811da6879b542591411e34af10cb3442bca0598c084b6`.
+  GitHub release tag `r1-remediation-8f070b8c`.
+- Older recovered archive, preserved for before-and-after comparison:
+  `greplio-r1-unified-plan-evidence-v2.zip`, SHA-256
+  `afdac38bccf6b68b2d35fea5f401849ec562366e5679f9bcb0e082c13d44b2a5`.
 - Focused test files: `tests/Unit/UnifiedGrowthPlanTest.php`, `tests/Feature/GrowthOpportunityEngineTest.php`, `tests/Feature/ProspectReportParityTest.php`, `tests/Feature/ProspectReportRenderingTest.php`, `tests/Feature/ProspectReportRevisionTest.php`, `tests/Unit/ProspectReportPdfTest.php`.
 - Source roots: `app/Services/Prospects`, `app/Http/Controllers`, `app/Livewire/PublicProspectAnalysis.php`, `resources/views/components/prospects`, `resources/views/prospects`.
 
