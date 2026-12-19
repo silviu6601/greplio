@@ -266,6 +266,34 @@ class ProspectIntelligenceTest extends FeatureTest
             ->assertSuccessful();
     }
 
+    public function test_public_and_internal_budget_limits_are_isolated(): void
+    {
+        config()->set('profile_audit.internal_benchmark.enabled', true);
+        $budget = app(ProspectBudgetService::class);
+
+        config()->set('services.prospect_intelligence.daily_cost_limit_usd', 1.00);
+        config()->set('services.prospect_intelligence.total_cost_limit_usd', 1.00);
+        config()->set('profile_audit.internal_benchmark.daily_limit_usd', 0.01);
+        config()->set('profile_audit.internal_benchmark.authorized_total_usd', 0.01);
+
+        $budget->reserve(0.01, 'internal-full', internalValidation: true);
+        $budget->reserve(1.00, 'public-unaffected-by-internal');
+
+        ProspectBudgetReservation::query()->delete();
+        ProspectUsageDay::query()->delete();
+
+        config()->set('services.prospect_intelligence.daily_cost_limit_usd', 0.01);
+        config()->set('services.prospect_intelligence.total_cost_limit_usd', 0.01);
+        config()->set('profile_audit.internal_benchmark.daily_limit_usd', 1.00);
+        config()->set('profile_audit.internal_benchmark.authorized_total_usd', 1.00);
+
+        $budget->reserve(0.01, 'public-full');
+        $budget->reserve(1.00, 'internal-unaffected-by-public', internalValidation: true);
+
+        $this->assertSame(1, ProspectBudgetReservation::query()->where('category', 'provider')->count());
+        $this->assertSame(1, ProspectBudgetReservation::query()->where('category', 'internal_provider')->count());
+    }
+
     public function test_share_link_is_stable_and_anonymous_inline_access_is_session_bound(): void
     {
         $report = $this->completedReport();

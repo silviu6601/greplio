@@ -9,10 +9,12 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - R1a–R1d remediation delivered: eligibility selection, bounded four-week
   calendar, per-action measurement display, legacy snapshot reconciliation and
   recovered prior evidence.
-- Fresh unseen-business provider runs are blocked by the exhausted total
-  public testing budget. Committed usage is `$98.08896` against the configured
-  `$56` total cap. No provider or AI call was made for the failed fresh
-  attempt.
+- Fresh unseen-business provider runs were previously blocked by the exhausted
+  total public testing budget. On 2026-12-19 the owner authorized removal of
+  the public daily and total limits, so the public flow is unblocked. The
+  `ProspectBudgetService` now keeps public and internal validation reservations
+  on separate category limits instead of counting them against one aggregate
+  rollup.
 - Visual acceptance of the new HTML remains awaiting independent ChatGPT
   review. Programmatic checks (320/390/768/1440 screenshots, zero horizontal
   overflow) do not substitute for visual inspection.
@@ -37,6 +39,11 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
   remains `$98.08896` and historical expenditure records were preserved, not
   reset. Provider/AI calls remain subject to per-operation cost caps and the
   existing safety gates.
+- Public and internal validation budget limits are now computed from their own
+  reservation categories. A public reservation no longer consumes the internal
+  validation budget, and an internal reservation no longer consumes the public
+  budget. `ProspectIntelligenceTest::test_public_and_internal_budget_limits_are_isolated`
+  covers both directions.
 - Provision the exact DEV deployment dependency (server/credentials) so signed
   `dev.greplio.com` evidence downloads can be verified remotely.
 - Independently inspect the regenerated R1 remediation HTML reports at

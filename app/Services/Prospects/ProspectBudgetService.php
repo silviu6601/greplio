@@ -93,21 +93,24 @@ class ProspectBudgetService
             $limit = $internalValidation
                 ? (float) config('profile_audit.internal_benchmark.daily_limit_usd', 0)
                 : $this->settings->dailyLimit();
-            $committed = (float) $day->reserved_usd + (float) $day->spent_usd;
+            $committed = $this->reservationCommitted($internalValidation, today()->toDateString());
 
             if ($committed + $amount > $limit + 0.000001) {
-                throw new ProspectIntelligenceException('budget_exceeded', 'The public analysis daily budget is exhausted.');
+                throw new ProspectIntelligenceException('budget_exceeded', $internalValidation
+                    ? 'The internal validation daily budget is exhausted.'
+                    : 'The public analysis daily budget is exhausted.');
             }
 
-            $totalCommitted = (float) ProspectUsageDay::query()->sum('reserved_usd')
-                + (float) ProspectUsageDay::query()->sum('spent_usd');
+            $totalCommitted = $this->reservationCommitted($internalValidation);
 
             $totalLimit = $internalValidation
                 ? (float) config('profile_audit.internal_benchmark.authorized_total_usd', 0)
                 : $this->settings->totalLimit();
 
             if ($totalCommitted + $amount > $totalLimit + 0.000001) {
-                throw new ProspectIntelligenceException('total_budget_exceeded', 'The total public testing budget is exhausted.');
+                throw new ProspectIntelligenceException('total_budget_exceeded', $internalValidation
+                    ? 'The internal validation total budget is exhausted.'
+                    : 'The total public testing budget is exhausted.');
             }
 
             $day->forceFill(['reserved_usd' => (float) $day->reserved_usd + $amount])->save();
@@ -121,6 +124,29 @@ class ProspectBudgetService
 
             return $amount;
         });
+    }
+
+    /**
+     * Committed spend is read from reservation records rather than the
+     * aggregate usage-day rollup. Public and internal validation have separate
+     * limits, so their reservations must never be counted against one another.
+     */
+    private function reservationCommitted(bool $internalValidation, ?string $usageDate = null): float
+    {
+        $query = DB::table('prospect_budget_reservations')
+            ->selectRaw('SUM(CASE WHEN status = ? THEN COALESCE(actual_usd, reserved_usd) ELSE reserved_usd END) as committed', ['settled']);
+
+        if ($usageDate !== null) {
+            $query->where('usage_date', $usageDate);
+        }
+
+        if ($internalValidation) {
+            $query->where('category', 'like', 'internal\_%');
+        } else {
+            $query->where('category', 'not like', 'internal\_%');
+        }
+
+        return (float) $query->value('committed');
     }
 
     public function settle(string $reference, ?float $actualCost, ?ProspectReport $report = null): void
