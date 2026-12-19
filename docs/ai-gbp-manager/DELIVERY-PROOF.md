@@ -40,3 +40,7 @@ After pushing, read back the remote commit, fetch the files using reviewer-equiv
 **Implementation handoff:** tested SHA, environment, operator, business cases, test counts, costs, blockers, deferred backlog IDs and remote verification.
 
 **Independent review only:** reviewed SHA, checks reproduced, evidence gaps, functional decision, quality status, production status and next scope.
+
+## Specific instructions and proof for each feature
+
+As of 20 December 2026, write each implementation prompt with explicit feature requirements, entry route/page, operator action, expected UI result, expected persisted state, relevant negative case and named evidence. See [Remaining delivery plan and proof matrix](REMAINING-DELIVERY-PLAN.md) for the next release scopes. For every materially changed workflow, capture distinct actual browser screenshots before, during the decisive interaction where feasible, after, and after reload for persisted state. Inspect screenshots for errors and mismatched states; compare hashes so a duplicate image cannot be presented as evidence of a separate transition. Use assertions or sanitized before/after state where the UI is legitimately identical. Link the actual application-generated HTML for affected screens and reports, and provide the PDF where applicable. Use genuine data, clearly distinguish simulated connected state from authorized provider operations, and document the expected and observed result per requirement. No additional quality loop for P2/P3 while essential functionality remains unfinished.
