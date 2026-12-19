@@ -1,6 +1,6 @@
 # Greplio release checkpoints
 
-**Active release R1 · Complete Free Growth Audit · OPEN · remediation delivered · awaiting independent review · 19 December 2026**
+**Active release R1 · Complete Free Growth Audit · OPEN · source reviewed · awaiting evidence · 19 December 2026**
 
 [Master roadmap](MASTER-ROADMAP.md) · [Package history](FEATURE-ROADMAP.md) · [Acceptance contract](GROWTH-AUDIT-VNEXT-CONTRACT.md) · [Backlog](BACKLOG.md)
 
@@ -8,7 +8,7 @@ Start here before implementation and before recommending another release. Update
 
 ## Current decision
 
-Stay on R1. The independent review findings R1a–R1d have been remediated in one consolidated package. Next proof remains a real no-login audit from listing selection to a consistent first priority, prepared work, 30-day plan and working CTA. No R1 candidate has been independently accepted. Package 06 baseline is `d3393764170838b02aa4fae41e60ad95079318ac`; the R1 unified-plan candidate is `c4118c47`; the consolidated remediation candidate SHA is recorded in Git history after this delivery.
+Stay on R1. R1a–R1c are addressed in source at `8f070b8c`. R1d remains open for evidence. Next proof remains a real no-login audit from listing selection to a consistent first priority, prepared work, 30-day plan and working CTA. No R1 candidate has been independently accepted. Package 06 baseline is `d3393764170838b02aa4fae41e60ad95079318ac`; the R1 unified-plan candidate is `c4118c47`; the consolidated remediation candidate SHA is recorded in Git history after this delivery.
 
 | Release | State | Decisive evidence required |
 |---|---|---|
@@ -26,9 +26,9 @@ Stay on R1. The independent review findings R1a–R1d have been remediated in on
 |---|---|---|---|
 | C0 · Baseline | Implementer before edits | Read roadmap and last decision. Record branch, SHA, DEV version, before artifacts, scope, expected outcomes and held-out cases. | Reported start 2260651c · review baseline 8f6904b0 · remediation candidate in Git history |
 | C1 · Working journey | Implementer during build | Run the normal application end to end using genuine data. Record inputs, location, time, provider, snapshot and resulting UI. Include a negative case. | Retained-evidence replays regenerated after the fix · fresh provider run remains blocked by total budget exhaustion |
-| C2 · Delivery | Implementer before handoff | Full evidence manifest, actual tests and failures, measured costs, known gaps, complete HTML, PDF, screenshots, ZIP and checksum. Record deploy status separately. | Delivered locally · signed DEV URL blocked by missing DEV deployment credentials |
-| C3 · Independent verification | Independent reviewer before recommending next work | Open all supplied links, inspect actual output, recompute key figures and reproduce the primary journey. Record discrepancies and independent scoring. | Partial · code reviewed, rendered results unavailable |
-| C4 · Release decision | Independent reviewer after C3 | Record candidate SHA, reviewed evidence, verdict, blockers, deferred issues and next authorized scope. Update the active release only when accepted. | Changes required · stay on R1 |
+| C2 · Delivery | Implementer before handoff | Full evidence manifest, actual tests and failures, measured costs, known gaps, complete HTML, PDF, screenshots, ZIP and checksum. Record deploy status separately. | Private release assets confirmed · individually inspectable results and DEV verification pending |
+| C3 · Independent verification | Independent reviewer before recommending next work | Open all supplied links, inspect actual output, recompute key figures and reproduce the primary journey. Record discrepancies and independent scoring. | Partial · reviewed 8f070b8c code, tests and GitHub asset metadata only |
+| C4 · Release decision | Independent reviewer after C3 | Record candidate SHA, reviewed evidence, verdict, blockers, deferred issues and next authorized scope. Update the active release only when accepted. | Awaiting evidence · stay on R1 |
 
 ### Independent review procedure
 
@@ -61,6 +61,7 @@ Do not overwrite earlier decisions. Link superseding evidence and identify which
 | 2026-12-19 · R1 · delivery | c4118c47 · DEV unverified | Codex · implementation | Unified Growth Plan service, GOE recommendation_class, presentation integration, retained-evidence replays for Roto-Rooter, Art Institute and Lincoln Park Zoo, targeted tests | Summary, Growth Opportunities and 30-day plan now share GOE opportunity keys; no-action cases contain no filler. Fresh provider run blocked by total public testing budget exhaustion. Visual acceptance not performed by Codex. | Awaiting evidence · independent review and DEV deployment required |
 | 2026-12-19 · R1 · C3/C4 | e6492f94 · DEV unverified | ChatGPT · independent source review | Checked branch, both submitted commits and 2260651c…e6492f94 diff. Reviewed presentation, snapshot, engine, unit tests and Blade. | Findings R1a–R1d below. No score, visual or runtime acceptance. | Changes required · one consolidated R1 follow-up |
 | 2026-12-19 · R1 · remediation delivery | b137166c · DEV unverified | Codex · implementation | R1a eligibility model, R1b calendar bounds and measurement display, R1c presentation version and legacy reconciliation, R1d evidence recovery and budget/deployment diagnosis. Targeted and report-rendering tests plus regenerated retained-evidence HTML/PDF/screenshots. | Strength-only, question-only and measurement-only cases now select correctly; plan stays in weeks 1–4 and defers overflow; stored presentations upgrade via PRESENTATION_VERSION 10. Fresh unseen provider run still blocked by committed `$98.08896` vs `$56` total cap. DEV deployment credentials and signed URL remain unavailable. Visual acceptance remains with independent reviewer. | Awaiting evidence · independent review required |
+| 2026-12-19 · R1 · C3/C4 | 8f070b8c · delivery ec1bcea6 · DEV unverified | ChatGPT · independent source and metadata review | Release tag resolves to tested SHA. Three later commits are records only. Source and tests address eligibility, four-week calendar, overflow, measurement rendering and version 10 reconciliation. | No independent runtime, full-suite, HTML, PDF or visual verdict. See evidence decision below. | Awaiting evidence · no new feature patch requested |
 
 Verdicts are **Awaiting evidence**, **Changes required**, **Blocked** or **Independently accepted**. Only a separate reviewer may issue the final verdict. A fresh delivery starts a new review entry.
 
@@ -72,3 +73,10 @@ The public summary and weeks now use UnifiedGrowthPlan. The delivered scope is a
 - **R1b · Calendar.** UnifiedGrowthPlan.php lines 149–178 fills groups of three from week two. Nine pooled actions place remeasurement in week five, one places it in week two despite a week-four label. Bound the plan to weeks 1–4, defer overflow and show relevant success checks and timing. The current HTML week row omits measure and follow_up. Verify mixed and full-capacity cases.
 - **R1c · Existing reports.** ReportSnapshot presentation version remains 9. Unchanged fingerprints reuse the stored body and ProspectReportPresentation returns nonempty stored opportunities verbatim. Prove an existing completed URL upgrades safely without clearing cache manually or rewriting historic evidence. Check legacy rows lacking recommendation_class. The healthy unit test passes states at the wrong nesting level.
 - **R1d · Evidence.** The three submitted links establish Git history only. No accessible R1 archive, HTML, PDF, screenshots, test logs or fresh unseen journey. No GitHub workflow runs returned for either linked SHA. The reported expected ARPU value 0.51 differs from AGENTS.md line 111 (6.67). Compare failing assertions at baseline and candidate before calling it unchanged. Recover and share existing artifacts immediately. Diagnose the public test budget and DEV deployment separately. Preserve caps and credentials. Confirm the full audit scope against MASTER-ROADMAP.md with proof or an explicit gap per item.
+
+## Evidence decision · 8f070b8c
+
+- [GitHub release](https://github.com/silviu6601/greplio/releases/tag/r1-remediation-8f070b8c) lists a 75,865,155-byte ZIP. GitHub's published digest matches the pinned manifest and checksum file. The checksum file itself hashes to the sidecar asset digest. The GitHub connector cannot fetch binary release assets and the signed-out browser returned 404. No ZIP contents were inspected. No numerical quality score.
+- Evidence recovery first. Preserve existing ZIP. Commit sanitized, inspectable HTML, screenshot previews, matching PDF and source/test excerpts for the three replays directly under the evidence folder. Link the exact application revision and distinguish the older archive in the coverage matrix. Verify the logged-out navigation and CTA separately. If a fresh run is blocked, record it as such.
+- Coverage matrix records 30 awaiting verification, four partial and one blocked. Defer polish. Reopen implementation only for a demonstrated essential gap.
+- ProspectBudgetService.php lines 83–119 select different limits but count the same usage-day totals. Reconcile public and internal categories, reserved versus settled and actual billed amounts read-only before any owner decision. No spending, cap changes, resets, deployment or credentials authorized by this review.
