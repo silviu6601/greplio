@@ -1,6 +1,6 @@
 # Greplio release checkpoints
 
-**Active release R1 · Complete Free Growth Audit · OPEN · changes required · evidence incomplete · 19 December 2026**
+**Active release R1 · Complete Free Growth Audit · OPEN · remediation delivered · awaiting independent review · 19 December 2026**
 
 [Master roadmap](MASTER-ROADMAP.md) · [Package history](FEATURE-ROADMAP.md) · [Acceptance contract](GROWTH-AUDIT-VNEXT-CONTRACT.md) · [Backlog](BACKLOG.md)
 
@@ -8,7 +8,7 @@ Start here before implementation and before recommending another release. Update
 
 ## Current decision
 
-Stay on R1. Next proof is a real no-login audit from listing selection to a consistent first priority, prepared work, 30-day plan and working CTA. No R1 candidate has been independently accepted. Package 06 baseline is `d3393764170838b02aa4fae41e60ad95079318ac`; the R1 unified-plan candidate is `c4118c47`. Documentation changes do not constitute a product release.
+Stay on R1. The independent review findings R1a–R1d have been remediated in one consolidated package. Next proof remains a real no-login audit from listing selection to a consistent first priority, prepared work, 30-day plan and working CTA. No R1 candidate has been independently accepted. Package 06 baseline is `d3393764170838b02aa4fae41e60ad95079318ac`; the R1 unified-plan candidate is `c4118c47`; the consolidated remediation candidate SHA is recorded in Git history after this delivery.
 
 | Release | State | Decisive evidence required |
 |---|---|---|
@@ -24,9 +24,9 @@ Stay on R1. Next proof is a real no-login audit from listing selection to a cons
 
 | Check | Owner and timing | Required proof | R1 status |
 |---|---|---|---|
-| C0 · Baseline | Implementer before edits | Read roadmap and last decision. Record branch, SHA, DEV version, before artifacts, scope, expected outcomes and held-out cases. | Reported start 2260651c · candidate c4118c47 · before artifacts pending |
-| C1 · Working journey | Implementer during build | Run the normal application end to end using genuine data. Record inputs, location, time, provider, snapshot and resulting UI. Include a negative case. | Partially validated on retained evidence · fresh provider run blocked by total budget exhaustion |
-| C2 · Delivery | Implementer before handoff | Full evidence manifest, actual tests and failures, measured costs, known gaps, complete HTML, PDF, screenshots, ZIP and checksum. Record deploy status separately. | In progress |
+| C0 · Baseline | Implementer before edits | Read roadmap and last decision. Record branch, SHA, DEV version, before artifacts, scope, expected outcomes and held-out cases. | Reported start 2260651c · review baseline 8f6904b0 · remediation candidate in Git history |
+| C1 · Working journey | Implementer during build | Run the normal application end to end using genuine data. Record inputs, location, time, provider, snapshot and resulting UI. Include a negative case. | Retained-evidence replays regenerated after the fix · fresh provider run remains blocked by total budget exhaustion |
+| C2 · Delivery | Implementer before handoff | Full evidence manifest, actual tests and failures, measured costs, known gaps, complete HTML, PDF, screenshots, ZIP and checksum. Record deploy status separately. | Delivered locally · signed DEV URL blocked by missing DEV deployment credentials |
 | C3 · Independent verification | Independent reviewer before recommending next work | Open all supplied links, inspect actual output, recompute key figures and reproduce the primary journey. Record discrepancies and independent scoring. | Partial · code reviewed, rendered results unavailable |
 | C4 · Release decision | Independent reviewer after C3 | Record candidate SHA, reviewed evidence, verdict, blockers, deferred issues and next authorized scope. Update the active release only when accepted. | Changes required · stay on R1 |
 
@@ -60,6 +60,7 @@ Do not overwrite earlier decisions. Link superseding evidence and identify which
 | 2026-12-19 · R1 · baseline | d3393764 · DEV unverified | ChatGPT · planning review | Historical 17 HTML reports, Package 05 HTML and Package 06 source and demo | A1–A5 above | Open · establish C0 and deliver R1 |
 | 2026-12-19 · R1 · delivery | c4118c47 · DEV unverified | Codex · implementation | Unified Growth Plan service, GOE recommendation_class, presentation integration, retained-evidence replays for Roto-Rooter, Art Institute and Lincoln Park Zoo, targeted tests | Summary, Growth Opportunities and 30-day plan now share GOE opportunity keys; no-action cases contain no filler. Fresh provider run blocked by total public testing budget exhaustion. Visual acceptance not performed by Codex. | Awaiting evidence · independent review and DEV deployment required |
 | 2026-12-19 · R1 · C3/C4 | e6492f94 · DEV unverified | ChatGPT · independent source review | Checked branch, both submitted commits and 2260651c…e6492f94 diff. Reviewed presentation, snapshot, engine, unit tests and Blade. | Findings R1a–R1d below. No score, visual or runtime acceptance. | Changes required · one consolidated R1 follow-up |
+| 2026-12-19 · R1 · remediation delivery | remediation SHA in Git history · DEV unverified | Codex · implementation | R1a eligibility model, R1b calendar bounds and measurement display, R1c presentation version and legacy reconciliation, R1d evidence recovery and budget/deployment diagnosis. Targeted and report-rendering tests plus regenerated retained-evidence HTML/PDF/screenshots. | Strength-only, question-only and measurement-only cases now select correctly; plan stays in weeks 1–4 and defers overflow; stored presentations upgrade via PRESENTATION_VERSION 10. Fresh unseen provider run still blocked by committed `$98.08896` vs `$56` total cap. DEV deployment credentials and signed URL remain unavailable. Visual acceptance remains with independent reviewer. | Awaiting evidence · independent review required |
 
 Verdicts are **Awaiting evidence**, **Changes required**, **Blocked** or **Independently accepted**. Only a separate reviewer may issue the final verdict. A fresh delivery starts a new review entry.
 

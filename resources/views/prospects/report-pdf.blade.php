@@ -775,8 +775,14 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                     @else
                         <h3>{{ $t("Week") }} {{ $week['week'] }}</h3>
                         @foreach ($week['actions'] as $action)
-                            <p><strong>{{ $action['title'] }}</strong><br>{{ $action['detail'] }}<br><span class="muted">{{ $t("Who does it") }}: {{ $action['owner'] }} · {{ $t("Needs:") }} {{ $action['requires'] }}</span></p>
+                            <p><strong>{{ $action['title'] }}</strong><br>{{ $action['detail'] }}@if (filled($action['benefit'] ?? null))<br><span class="muted">{{ $t("Why it matters") }}: {{ $action['benefit'] }}</span>@endif<br><span class="muted">{{ $t("Who does it") }}: {{ $action['owner'] }} · {{ $t("Needs:") }} {{ $action['requires'] }}@if (filled($action['measure'] ?? null)) · {{ $t("How we check") }}: {{ $action['measure'] }}@endif @if (filled($action['follow_up'] ?? null)) · {{ $t("Check") }}: {{ $action['follow_up'] }}@endif</span></p>
                         @endforeach
+                        @if (($week['deferred'] ?? []) !== [])
+                            <p class="muted">{{ $t("Carry into the next cycle") }}:</p>
+                            @foreach ($week['deferred'] as $deferred)
+                                <p class="muted">{{ $deferred['title'] }}@if (filled($deferred['detail'] ?? null)) — {{ $deferred['detail'] }}@endif</p>
+                            @endforeach
+                        @endif
                     @endif
                 </div>
                 </div>

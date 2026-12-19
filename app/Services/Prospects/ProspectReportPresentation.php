@@ -2726,7 +2726,7 @@ class ProspectReportPresentation
             return app(GrowthOpportunityEngine::class)->generate($report, null, null, null, false);
         }
 
-        return $stored;
+        return app(GrowthOpportunityEngine::class)->reconcilePresentation($stored, $report);
     }
 
     /**

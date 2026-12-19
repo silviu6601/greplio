@@ -6,14 +6,17 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 
 ## R1 unified-plan delivery notes (2026-12-19)
 
+- R1a–R1d remediation delivered: eligibility selection, bounded four-week
+  calendar, per-action measurement display, legacy snapshot reconciliation and
+  recovered prior evidence.
 - Fresh unseen-business provider runs are blocked by the exhausted total
-  public testing budget. The implementation was validated on retained real
-  evidence with `greplio:replay-intelligence --presentation-only`; no provider
-  or AI call was made for those replays.
+  public testing budget. Committed usage is `$98.08896` against the configured
+  `$56` total cap. No provider or AI call was made for the failed fresh
+  attempt.
 - Visual acceptance of the new HTML remains awaiting independent ChatGPT
   review. Programmatic checks (320/390/768/1440 screenshots, zero horizontal
   overflow) do not substitute for visual inspection.
-- DEV deployment of candidate `c4118c47` is not yet verified. The normal
+- DEV deployment of the remediation candidate is not yet verified. The normal
   public journey, signed evidence URLs and deployment revision still need to
   be confirmed before independent review.
 
@@ -27,6 +30,17 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
   completion remains outstanding. Do not self-accept the implementation.
 
 ## P2
+
+- Resolve the exhausted total public testing budget through explicit owner
+  authorization or reconcile duplicate/failed reservation records. Do not
+  raise caps or reset expenditure records without approval.
+- Provision the exact DEV deployment dependency (server/credentials) so signed
+  `dev.greplio.com` evidence downloads can be verified remotely.
+- Independently inspect the regenerated R1 remediation HTML reports at
+  320/390/768/1440, expandable details, navigation and CTA destination.
+- Re-run one complete fresh unseen-business audit for a US plumber, a US HVAC
+  business and one different industry when provider budget authorization is
+  available.
 
 - Opportunity job-value normalization is currently a coarse category/offering
   heuristic; replace with owner-provided or verified estimates where available

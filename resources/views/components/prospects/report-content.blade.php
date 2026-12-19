@@ -1561,9 +1561,27 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                                     <h3 class="text-base font-semibold text-slate-950">{{ $t("Week") }} {{ $week['week'] }}</h3>
                                     <ul class="mt-2 space-y-3 text-base leading-6 text-slate-800">
                                         @foreach ($week['actions'] as $action)
-                                            <li><strong>{{ $action['title'] }}</strong><span class="block">{{ $action['detail'] }}</span><span class="block text-sm text-slate-600">{{ $t("Who does it") }}: {{ $action['owner'] }} · {{ $t("Needs:") }} {{ $action['requires'] }}</span></li>
+                                            <li>
+                                                <strong>{{ $action['title'] }}</strong>
+                                                <span class="block">{{ $action['detail'] }}</span>
+                                                @if (filled($action['benefit'] ?? null))
+                                                    <span class="block text-sm text-slate-600">{{ $t("Why it matters") }}: {{ $action['benefit'] }}</span>
+                                                @endif
+                                                <span class="block text-sm text-slate-600">{{ $t("Who does it") }}: {{ $action['owner'] }} · {{ $t("Needs:") }} {{ $action['requires'] }}</span>
+                                                @if (filled($action['measure'] ?? null) || filled($action['follow_up'] ?? null))
+                                                    <span class="block text-sm text-slate-600">@if (filled($action['measure'] ?? null)){{ $t("How we check") }}: {{ $action['measure'] }} @endif @if (filled($action['follow_up'] ?? null))· {{ $t("Check") }}: {{ $action['follow_up'] }}@endif</span>
+                                                @endif
+                                            </li>
                                         @endforeach
                                     </ul>
+                                    @if (($week['deferred'] ?? []) !== [])
+                                        <p class="mt-3 text-sm leading-6 text-slate-600"><strong>{{ $t("Carry into the next cycle") }}:</strong></p>
+                                        <ul class="mt-1 list-disc pl-5 text-sm leading-6 text-slate-600">
+                                            @foreach ($week['deferred'] as $deferred)
+                                                <li>{{ $deferred['title'] }}@if (filled($deferred['detail'] ?? null)) — {{ $deferred['detail'] }}@endif</li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
                                 @endif
                             </div>
                         </div>

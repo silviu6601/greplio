@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  */
 class GrowthOpportunityEngine
 {
-    public const RULES_VERSION = 1;
+    public const RULES_VERSION = 2;
 
     public const TYPE_WEAK_VISIBILITY = 'weak_visibility';
 
@@ -187,7 +187,7 @@ class GrowthOpportunityEngine
             $candidate['confidence'] = $this->confidence($candidate);
             $candidate['lifecycle_state'] = $this->lifecycleState($candidate, $decisions);
             $candidate['evidence_coverage'] = round((float) ($candidate['score_breakdown']['applicable_weight'] ?? 0), 2);
-            $candidate['recommendation_class'] = $this->recommendationClass($candidate);
+            $candidate['recommendation_class'] = self::recommendationClass($candidate);
             $candidate['opportunity_category'] = $this->opportunityCategory($candidate['type']);
             $candidate['detected_at'] = now()->toIso8601String();
             $candidate['evidence_freshness'] = $this->evidenceFreshness($candidate, $report);
@@ -823,7 +823,7 @@ class GrowthOpportunityEngine
      *
      * @param  array<string, mixed>  $opportunity
      */
-    private function recommendationClass(array $opportunity): string
+    public static function recommendationClass(array $opportunity): string
     {
         if ($opportunity['type'] === self::TYPE_UNCONFIRMED_SERVICE) {
             return match ($opportunity['lifecycle_state'] ?? 'detected') {
@@ -856,6 +856,104 @@ class GrowthOpportunityEngine
     }
 
     /**
+     * Recompute the customer-facing buckets from the full opportunity list.
+     *
+     * This is the single eligibility model used by fresh generation and by
+     * legacy report reconciliation. It classifies rows that were persisted
+     * before recommendation_class existed and ensures a strength, declined or
+     * deferred row can never become a leading actionable priority.
+     *
+     * @param  array<int, array<string, mixed>>  $opportunities
+     * @return array{priorities: array<int, array<string, mixed>>, questions: array<int, array<string, mixed>>, prepared: array<int, array<string, mixed>>, working: array<int, array<string, mixed>>, additional: array<int, array<string, mixed>>}
+     */
+    public static function selectOpportunities(array $opportunities): array
+    {
+        $rows = collect($opportunities)
+            ->filter(fn (mixed $row): bool => is_array($row))
+            ->map(function (array $row): array {
+                $row['recommendation_class'] = (string) ($row['recommendation_class'] ?? self::recommendationClass($row));
+
+                return $row;
+            })
+            ->values();
+
+        $actionable = ['confirmed_actionable', 'measurement_required'];
+        $priorities = $rows
+            ->filter(fn (array $row): bool => in_array($row['recommendation_class'], $actionable, true))
+            ->take(3)
+            ->values();
+        $priorityKeys = $priorities->pluck('opportunity_key')->map(fn ($key): string => (string) $key)->all();
+
+        $questions = $rows
+            ->filter(fn (array $row): bool => $row['recommendation_class'] === 'owner_confirmation_required')
+            ->take(3)
+            ->values();
+
+        $preparedTypes = [self::TYPE_PROFILE_IMPROVEMENT, self::TYPE_WEBSITE_GAP, self::TYPE_INCONSISTENCY];
+        $prepared = $rows
+            ->filter(fn (array $row): bool => in_array($row['type'] ?? null, $preparedTypes, true)
+                && in_array($row['recommendation_class'], ['confirmed_actionable', 'investigation'], true)
+                && ! in_array((string) ($row['opportunity_key'] ?? ''), $priorityKeys, true))
+            ->take(3)
+            ->values();
+
+        $working = $rows
+            ->filter(fn (array $row): bool => $row['recommendation_class'] === 'existing_strength')
+            ->take(2)
+            ->values();
+
+        $highlightedKeys = collect([...$priorities, ...$questions, ...$prepared, ...$working])
+            ->pluck('opportunity_key')
+            ->map(fn ($key): string => (string) $key);
+        $additional = $rows
+            ->filter(fn (array $row): bool => ! $highlightedKeys->contains((string) ($row['opportunity_key'] ?? '')))
+            ->take(6)
+            ->values();
+
+        return [
+            'priorities' => $priorities->all(),
+            'questions' => $questions->all(),
+            'prepared' => $prepared->all(),
+            'working' => $working->all(),
+            'additional' => $additional->all(),
+        ];
+    }
+
+    /**
+     * Reconcile a persisted opportunity snapshot with the current presentation
+     * rules without touching its historical measurements or evidence.
+     *
+     * @param  array<string, mixed>  $output
+     * @return array<string, mixed>
+     */
+    public function reconcilePresentation(array $output, ?ProspectReport $report = null): array
+    {
+        $opportunities = (array) ($output['opportunities'] ?? []);
+
+        if ($opportunities === []) {
+            return $output;
+        }
+
+        $buckets = self::selectOpportunities($opportunities);
+        $priorities = collect($buckets['priorities']);
+        $questions = collect($buckets['questions']);
+        $working = collect($buckets['working']);
+
+        return [
+            ...$output,
+            ...$buckets,
+            'conclusion' => $this->conclusion($priorities, $questions, $working, $report),
+            'summary' => [
+                'total' => count($opportunities),
+                'high' => collect($opportunities)->where('priority', 'high')->count(),
+                'medium' => collect($opportunities)->where('priority', 'medium')->count(),
+                'low' => collect($opportunities)->where('priority', 'low')->count(),
+                'decisions' => (int) ($output['summary']['decisions'] ?? 0),
+            ],
+        ];
+    }
+
+    /**
      * Build the customer-facing hierarchy from the scored opportunities.
      *
      * @param  array<int, array<string, mixed>>  $opportunities
@@ -863,41 +961,27 @@ class GrowthOpportunityEngine
      */
     private function present(array $opportunities, Collection $decisions, ProspectReport $report): array
     {
-        $opportunities = collect($opportunities);
-        $priorities = $opportunities->whereIn('lifecycle_state', ['detected', 'confirmed'])->take(3)->values();
-        $questions = $opportunities->where('type', self::TYPE_UNCONFIRMED_SERVICE)
-            ->where('lifecycle_state', 'detected')
-            ->where('owner_involvement', 'service_confirmation')
-            ->take(3)
-            ->values();
-        $prepared = $opportunities->whereIn('type', [self::TYPE_PROFILE_IMPROVEMENT, self::TYPE_WEBSITE_GAP, self::TYPE_INCONSISTENCY])
-            ->whereIn('lifecycle_state', ['detected', 'confirmed'])
-            ->take(3)
-            ->values();
-        $working = $opportunities->where('type', self::TYPE_STRONG_PERFORMER)->take(2)->values();
-        $highlightedKeys = collect([...$priorities, ...$questions, ...$prepared, ...$working])->pluck('opportunity_key');
-        $additional = $opportunities->whereNotIn('opportunity_key', $highlightedKeys)->take(6)->values();
+        $buckets = self::selectOpportunities($opportunities);
+        $priorities = collect($buckets['priorities']);
+        $questions = collect($buckets['questions']);
+        $working = collect($buckets['working']);
 
         return [
+            ...$buckets,
             'conclusion' => $this->conclusion($priorities, $questions, $working, $report),
-            'priorities' => $priorities->all(),
-            'questions' => $questions->all(),
-            'prepared' => $prepared->all(),
-            'working' => $working->all(),
-            'additional' => $additional->all(),
             'summary' => [
-                'total' => $opportunities->count(),
-                'high' => $opportunities->where('priority', 'high')->count(),
-                'medium' => $opportunities->where('priority', 'medium')->count(),
-                'low' => $opportunities->where('priority', 'low')->count(),
+                'total' => count($opportunities),
+                'high' => collect($opportunities)->where('priority', 'high')->count(),
+                'medium' => collect($opportunities)->where('priority', 'medium')->count(),
+                'low' => collect($opportunities)->where('priority', 'low')->count(),
                 'decisions' => $decisions->count(),
             ],
         ];
     }
 
-    private function conclusion(Collection $priorities, Collection $questions, Collection $working, ProspectReport $report): array
+    private function conclusion(Collection $priorities, Collection $questions, Collection $working, ?ProspectReport $report): array
     {
-        $name = trim((string) $report->business_name) ?: 'your business';
+        $name = trim((string) $report?->business_name) ?: 'your business';
         $lead = $priorities->isNotEmpty()
             ? 'I found '.$priorities->count().' '.Str::plural('opportunity', $priorities->count()).' worth acting on first for '.$name.'.'
             : 'I found no high-confidence growth opportunity that requires a decision right now for '.$name.'.';

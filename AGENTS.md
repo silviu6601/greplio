@@ -117,7 +117,7 @@ instruction source; `CLAUDE.md` and `CLAUDE.MD` are symlinks to it.
 - Do not expose secrets, API keys, tokens, credentials, or raw `.env` values.
 - No external provider calls in tests.
 - Prefer focused tests over full suite unless the change is broad.
-- Known unrelated baseline: MetricServiceTest ARPU may fail, expected 6.67 vs actual 10.0.
+- Known unrelated baseline (verified 2026-12-19): `MetricServiceTest::test_average_revenue_per_user` is order-dependent. In the full suite it can fail with `Failed asserting that 10.0 matches expected 0.51` at the same `assertEquals($result, 10.00)` assertion. In isolation it passes. The failure is pre-existing, unrelated to Growth Audit work, and billing calculations must not be changed merely to force a green suite.
 ### SaaSykit upstream rules
 - For SaaSykit-owned or SaaSykit-derived flows — auth, login, registration, invitations, tenants/workspaces, teams, billing, subscriptions, orders, payments — inspect SaaSykit docs (https://saasykit.com/docs) and GitHub/upstream code (https://github.com/saasykit) before changing behavior.
 - Do not guess SaaSykit route names, lifecycle hooks, or auth redirect semantics from memory.

@@ -40,6 +40,62 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - Visual acceptance is explicitly not claimed by Codex and remains awaiting
   independent ChatGPT review.
 
+## R1 consolidated remediation record (2026-12-19)
+
+- Review baseline: `8f6904b0cb4c529936372b8bb1db923d783a462f`.
+- Remediation candidate SHA: recorded in Git history after this delivery.
+- R1a fixed by making `GrowthOpportunityEngine::recommendationClass` public and
+  adding `selectOpportunities()` / `reconcilePresentation()`. Strength,
+  declined, deferred, insufficient-evidence and owner-confirmation rows are no
+  longer selected as actionable priorities. The public Growth Opportunities
+  section and `UnifiedGrowthPlan` both consume the same reconciled buckets.
+- R1b fixed in `UnifiedGrowthPlan::weeks()`. Weeks are bounded to 1–4,
+  measurement is shown per action, overflow is deferred into a visible later
+  backlog, and no generic Maps measurement is applied to every action.
+- R1c fixed by bumping `ReportSnapshot::PRESENTATION_VERSION` to 10 and
+  reconciling stored opportunity snapshots on read. Historical measurements
+  and evidence are preserved; only the presentation buckets and conclusion are
+  recomputed.
+- R1d evidence recovered: `greplio-r1-unified-plan-evidence-v2.zip` exists
+  locally and has an intact archive with the reported SHA-256
+  `afdac38bccf6b68b2d35fea5f401849ec562366e5679f9bcb0e082c13d44b2a5`. A new
+  remediation bundle was generated from presentation-only replays of retained
+  Roto-Rooter, Art Institute and Lincoln Park Zoo reports with the corrected
+  code.
+- ARPU correction: the earlier `0.51` reference was not a different test
+  assertion. It is the observed full-suite failure output for the existing
+  `assertEquals($result, 10.00)` assertion. The test passes in isolation but
+  fails in the full suite depending on database state; the failure is
+  pre-existing, unrelated to this work, and must not be forced green by
+  changing billing calculations.
+
+### Test result
+
+- Targeted tests: 21 passed, 66 assertions
+  (`UnifiedGrowthPlanTest`, `GrowthOpportunityEngineTest`).
+- Report rendering/parity/revision/PDF tests: 46 passed, 457 assertions.
+- Full suite: 984 passed, 1 failed (the order-dependent, pre-existing
+  `MetricServiceTest` ARPU assertion), 4377 assertions.
+
+### Validation
+
+- Retained-evidence presentation-only replays: Roto-Rooter Plumbing & Water
+  Cleanup, The Art Institute of Chicago, Lincoln Park Zoo.
+- Roto-Rooter: 3 shared priorities in opening summary and 30-day plan; weeks
+  `[1,2,3,4]`, no week five.
+- Art Institute and Lincoln Park Zoo: zero invented priority actions.
+- 320/390/768/1440 screenshots regenerated with zero horizontal overflow.
+
+### Open items
+
+- Fresh unseen-business provider run remains blocked by the total public
+  testing budget: committed `$98.08896` against the `$56` total cap.
+- DEV deployment credentials and the signed `dev.greplio.com` evidence URL
+  remain unavailable; deployment configuration is not inferred from the
+  placeholder `deploy.php`.
+- Visual and independent acceptance remains with ChatGPT and is not claimed
+  by Codex.
+
 ## Package 00 — Growth Audit vNext contract and roadmap (2026-12-14)
 
 - Governing contract: `GROWTH-AUDIT-VNEXT-CONTRACT.md`.

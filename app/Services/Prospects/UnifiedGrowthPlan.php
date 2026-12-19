@@ -26,6 +26,7 @@ class UnifiedGrowthPlan
      */
     public function build(ProspectReport $report, array $growth, array $work): array
     {
+        $growth = app(GrowthOpportunityEngine::class)->reconcilePresentation($growth, $report);
         $narrative = app(GrowthIntelligence::class)->summary($report, $work);
 
         return [
@@ -45,20 +46,19 @@ class UnifiedGrowthPlan
      */
     private function summary(ProspectReport $report, array $growth, array $narrative, array $work): array
     {
-        $priorities = $this->rows($growth, 'priorities')->take(3)->values();
-        $questions = $this->rows($growth, 'questions')->take(3)->values();
-        $prepared = $this->rows($growth, 'prepared')->take(3)->values();
+        $priorities = $this->actionablePriorities($growth)->take(3)->values();
+        $questions = $this->questions($growth)->take(3)->values();
         $working = $this->rows($growth, 'working')->take(2)->values();
         $additional = $this->rows($growth, 'additional')->take(6)->values();
 
         $summaryPriorities = $priorities
             ->map(fn (array $opportunity): array => $this->summaryPriority($opportunity))
             ->all();
-        $preparedItems = $this->preparedItems($prepared, $work);
+        $preparedItems = $this->preparedItems($work);
 
         return [
             'mode' => 'deterministic',
-            'headline' => $this->headline($report, $priorities, $questions, $working, $growth),
+            'headline' => $this->headline($report, $priorities, $questions, $working),
             'working' => $working->map(fn (array $row): string => (string) ($row['title'] ?? ''))->filter()->values()->all(),
             'priorities' => $summaryPriorities,
             'also' => $additional->map(fn (array $row): string => (string) ($row['title'] ?? ''))->filter()->values()->all(),
@@ -78,8 +78,8 @@ class UnifiedGrowthPlan
      */
     private function weeks(ProspectReport $report, array $growth, array $work): array
     {
-        $priorities = $this->rows($growth, 'priorities')->take(3)->values();
-        $questions = $this->rows($growth, 'questions')->take(3)->values();
+        $priorities = $this->actionablePriorities($growth)->take(3)->values();
+        $questions = $this->questions($growth)->take(3)->values();
         $weeks = [];
 
         $weekOneActions = [];
@@ -120,6 +120,7 @@ class UnifiedGrowthPlan
         $priorityKeys = $priorities->pluck('opportunity_key')->map(fn ($key): string => (string) $key)->all();
         $preparedOpportunityActions = $this->rows($growth, 'prepared')
             ->reject(fn (array $opportunity): bool => in_array((string) ($opportunity['opportunity_key'] ?? ''), $priorityKeys, true))
+            ->filter(fn (array $opportunity): bool => in_array($this->classification($opportunity), ['confirmed_actionable', 'investigation'], true))
             ->map(fn (array $opportunity): array => $this->planAction($opportunity))
             ->all();
         $preparedActions = $this->preparedActions($work);
@@ -144,39 +145,33 @@ class UnifiedGrowthPlan
             return array_values(array_filter($weeks, fn (array $week): bool => $week['actions'] !== []));
         }
 
-        $lastWeek = 1;
+        $weekTwo = array_slice($pool, 0, 3);
+        $weekThree = array_slice($pool, 3, 3);
+        $deferred = array_slice($pool, 6);
 
-        foreach (array_chunk($pool, 3) as $index => $chunk) {
-            $weekNumber = 2 + $index;
-            $lastWeek = $weekNumber;
+        if ($weekTwo !== []) {
             $weeks[] = [
-                'week' => $weekNumber,
-                'title' => $weekNumber === 2
-                    ? ($priorityActions === [] ? 'Use the prepared work' : 'Act on the leading opportunities')
-                    : 'Continue with the next steps',
-                'actions' => array_values($chunk),
+                'week' => 2,
+                'title' => $priorityActions === [] ? 'Use the prepared work' : 'Act on the leading opportunities',
+                'actions' => array_values($weekTwo),
             ];
         }
 
-        if ($priorityActions !== []) {
-            $measureAction = [
-                'id' => 'measure-again',
-                'ref' => 'measure-again',
-                'title' => 'Measure again after the changes are live',
-                'detail' => 'After you approve and publish the changes, repeat the same Google Maps measurement so the before and after are comparable. Ranking monitoring is not running yet.',
-                'owner' => 'You, with Greplio',
-                'requires' => 'Published changes and a new audit.',
-                'measure' => 'The same search, area, language and depth measured again.',
-                'follow_up' => 'Week 4',
+        if ($weekThree !== []) {
+            $weeks[] = [
+                'week' => 3,
+                'title' => 'Continue with the next steps',
+                'actions' => array_values($weekThree),
             ];
-            $last = $weeks[array_key_last($weeks)];
-
-            if (count($last['actions']) < 3) {
-                $weeks[array_key_last($weeks)]['actions'][] = $measureAction;
-            } else {
-                $weeks[] = ['week' => $lastWeek + 1, 'title' => 'Check what changed', 'actions' => [$measureAction]];
-            }
         }
+
+        $scheduled = [...$weekTwo, ...$weekThree];
+        $review = $this->reviewCheck($scheduled);
+        $review['deferred'] = array_map(fn (array $item): array => [
+            'title' => (string) ($item['title'] ?? ''),
+            'detail' => (string) ($item['detail'] ?? ''),
+        ], $deferred);
+        $weeks[] = $review;
 
         return array_values(array_filter($weeks, fn (array $week): bool => $week['actions'] !== []));
     }
@@ -199,10 +194,11 @@ class UnifiedGrowthPlan
                 'artifact' => 'review_reply_drafts',
                 'title' => $replyDrafts === 1 ? 'Reply to the unanswered review' : 'Reply to the '.$replyDrafts.' unanswered reviews',
                 'detail' => 'Edit and publish the '.$replyDrafts.' reply drafts prepared in this report on Google yourself.',
+                'benefit' => 'Answered reviews show customers that the business pays attention.',
                 'owner' => 'You',
                 'requires' => 'Your edits and publishing on Google.',
                 'measure' => 'Reviews with an owner reply.',
-                'follow_up' => 'Week 3',
+                'follow_up' => 'Week 4',
             ];
         }
 
@@ -213,10 +209,11 @@ class UnifiedGrowthPlan
                 'artifact' => 'google_post_drafts',
                 'title' => 'Publish a prepared Google post',
                 'detail' => 'Check the prepared post draft, confirm that what it says is still true, add your own photo and publish it on Google yourself.',
+                'benefit' => 'A current, factual post keeps the profile fresh for customers.',
                 'owner' => 'You',
                 'requires' => 'Your confirmation and a photo.',
                 'measure' => 'A current post shown on Google.',
-                'follow_up' => 'Week 3',
+                'follow_up' => 'Week 4',
             ];
         }
 
@@ -227,10 +224,11 @@ class UnifiedGrowthPlan
                 'artifact' => 'review_invitation',
                 'title' => 'Invite honest reviews',
                 'detail' => 'Add your Google review link to the prepared neutral invitation and send it to every eligible customer, whatever their visit was like.',
+                'benefit' => 'A steady stream of recent, honest reviews helps customers choose.',
                 'owner' => 'You',
                 'requires' => 'Your Google review link.',
                 'measure' => 'Recent reviews that reflect the business as it is now.',
-                'follow_up' => 'Week 3',
+                'follow_up' => 'Week 4',
             ];
         }
 
@@ -241,14 +239,44 @@ class UnifiedGrowthPlan
                 'artifact' => 'photo_shot_list',
                 'title' => 'Add current photos',
                 'detail' => 'Take the photos on the prepared shot list that apply to your business and add them to your Google profile yourself.',
+                'benefit' => 'Authentic, current photos help customers judge the business before they visit.',
                 'owner' => 'You',
                 'requires' => 'Your own authentic photos.',
                 'measure' => 'Recent photos shown on Google.',
-                'follow_up' => 'Week 3',
+                'follow_up' => 'Week 4',
             ];
         }
 
         return $actions;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $scheduled
+     * @return array<string, mixed>
+     */
+    private function reviewCheck(array $scheduled): array
+    {
+        $titles = collect($scheduled)->pluck('title')->map(fn ($title): string => (string) $title)->filter()->all();
+        $measures = collect($scheduled)->pluck('measure')->map(fn ($measure): string => (string) $measure)->filter()->unique()->values()->all();
+        $allGreplio = $scheduled !== [] && collect($scheduled)->every(fn (array $item): bool => ($item['owner'] ?? null) === 'Greplio');
+
+        return [
+            'week' => 4,
+            'title' => 'Check what changed',
+            'actions' => [[
+                'id' => 'check-results',
+                'ref' => 'check-results',
+                'title' => 'Check the results',
+                'detail' => $titles === []
+                    ? 'Confirm that the work is complete and that the supporting evidence is available.'
+                    : 'Review the completed items and confirm each result: '.implode('; ', $titles).'.',
+                'benefit' => 'You know what changed and whether it is working before deciding what comes next.',
+                'owner' => $allGreplio ? 'Greplio' : 'You, with Greplio',
+                'requires' => $allGreplio ? 'Access to the measurement evidence.' : 'Completed items and access to the relevant evidence.',
+                'measure' => $measures === [] ? 'The checks described with each action above.' : implode('; ', $measures),
+                'follow_up' => 'Week 4',
+            ]],
+        ];
     }
 
     /**
@@ -258,6 +286,34 @@ class UnifiedGrowthPlan
     private function rows(array $growth, string $key): Collection
     {
         return collect((array) ($growth[$key] ?? []))->filter(fn (mixed $row): bool => is_array($row));
+    }
+
+    /**
+     * @param  array<string, mixed>  $growth
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function actionablePriorities(array $growth): Collection
+    {
+        return $this->rows($growth, 'priorities')
+            ->filter(fn (array $row): bool => in_array($this->classification($row), ['confirmed_actionable', 'measurement_required'], true));
+    }
+
+    /**
+     * @param  array<string, mixed>  $growth
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function questions(array $growth): Collection
+    {
+        return $this->rows($growth, 'questions')
+            ->filter(fn (array $row): bool => $this->classification($row) === 'owner_confirmation_required');
+    }
+
+    /**
+     * @param  array<string, mixed>  $opportunity
+     */
+    private function classification(array $opportunity): string
+    {
+        return (string) ($opportunity['recommendation_class'] ?? GrowthOpportunityEngine::recommendationClass($opportunity));
     }
 
     /**
@@ -280,7 +336,7 @@ class UnifiedGrowthPlan
             'priority' => $opportunity['priority'] ?? null,
             'confidence' => $opportunity['confidence'] ?? null,
             'evidence_coverage' => $opportunity['evidence_coverage'] ?? null,
-            'recommendation_class' => $opportunity['recommendation_class'] ?? null,
+            'recommendation_class' => $this->classification($opportunity),
         ];
     }
 
@@ -295,10 +351,12 @@ class UnifiedGrowthPlan
             'ref' => (string) ($opportunity['opportunity_key'] ?? ''),
             'title' => (string) ($opportunity['title'] ?? ''),
             'detail' => (string) ($opportunity['recommended_improvement'] ?? $opportunity['summary'] ?? ''),
+            'benefit' => (string) ($opportunity['why_it_matters'] ?? ''),
             'owner' => $this->owner($opportunity),
             'requires' => (string) ($this->needs($opportunity) ?? ''),
             'measure' => $this->measure($opportunity),
-            'follow_up' => $this->later($opportunity),
+            'follow_up' => $this->followUp($opportunity),
+            'recommendation_class' => $this->classification($opportunity),
         ];
     }
 
@@ -354,24 +412,27 @@ class UnifiedGrowthPlan
     }
 
     /**
-     * @param  Collection<int, array<string, mixed>>  $prepared
+     * @param  array<string, mixed>  $opportunity
+     */
+    private function followUp(array $opportunity): string
+    {
+        $description = mb_strtolower((string) data_get($opportunity, 'future_action.description', ''));
+
+        if (preg_match('/week\s*(\d)/u', $description, $matches) === 1) {
+            return 'Week '.max(1, min(4, (int) $matches[1]));
+        }
+
+        return 'Week 4';
+    }
+
+    /**
      * @param  array<string, mixed>  $work
      * @return array<int, string>
      */
-    private function preparedItems(Collection $prepared, array $work): array
+    private function preparedItems(array $work): array
     {
-        $ready = collect((array) ($work['ready'] ?? []))
+        return collect((array) ($work['ready'] ?? []))
             ->map(fn (array $row): string => trim((string) ($row['item'] ?? '').': '.mb_strtolower((string) ($row['state'] ?? ''))))
-            ->filter()
-            ->values()
-            ->all();
-
-        if ($ready !== []) {
-            return $ready;
-        }
-
-        return $prepared
-            ->map(fn (array $row): string => trim((string) ($row['title'] ?? '').': '.$this->lowerFirst((string) ($row['recommended_improvement'] ?? ''))))
             ->filter()
             ->values()
             ->all();
@@ -381,12 +442,11 @@ class UnifiedGrowthPlan
      * @param  Collection<int, array<string, mixed>>  $priorities
      * @param  Collection<int, array<string, mixed>>  $questions
      * @param  Collection<int, array<string, mixed>>  $working
-     * @param  array<string, mixed>  $growth
      */
-    private function headline(ProspectReport $report, Collection $priorities, Collection $questions, Collection $working, array $growth): string
+    private function headline(ProspectReport $report, Collection $priorities, Collection $questions, Collection $working): string
     {
         if ($priorities->isNotEmpty()) {
-            return (string) ($growth['conclusion']['headline'] ?? $this->defaultHeadline($report, $priorities->count()));
+            return $this->defaultHeadline($report, $priorities->count());
         }
 
         if ($questions->isNotEmpty()) {

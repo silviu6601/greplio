@@ -133,6 +133,75 @@ class GrowthOpportunityEngineTest extends TestCase
         $this->assertArrayHasKey('priorities', $presentation['growth_opportunities']);
     }
 
+    public function test_strength_only_report_has_no_actionable_priority(): void
+    {
+        $report = $this->plumbingReport();
+        $report->competitor_intelligence = [
+            'gap_opportunities' => [],
+            'unmeasured_offerings' => [],
+            'strengths' => [
+                ['offering' => 'Water Heater Repair', 'offering_id' => 'water-heater-repair', 'reading' => 'Strong top-three coverage.'],
+            ],
+        ];
+
+        $output = app(GrowthOpportunityEngine::class)->generate($report, persist: false);
+
+        $this->assertSame([], $output['priorities']);
+        $this->assertNotEmpty($output['working']);
+        $this->assertSame(GrowthOpportunityEngine::TYPE_STRONG_PERFORMER, $output['working'][0]['type']);
+    }
+
+    public function test_unconfirmed_service_is_a_question_not_a_priority(): void
+    {
+        $report = $this->plumbingReport();
+        $report->competitor_intelligence = [
+            'gap_opportunities' => [],
+            'unmeasured_offerings' => [],
+            'strengths' => [],
+        ];
+
+        $output = app(GrowthOpportunityEngine::class)->generate($report, persist: false);
+
+        $this->assertTrue(collect($output['priorities'])->every(fn (array $row): bool => $row['type'] !== GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE));
+        $this->assertNotEmpty($output['questions']);
+        $this->assertSame(GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE, $output['questions'][0]['type']);
+    }
+
+    public function test_legacy_snapshot_without_recommendation_class_is_reconciled(): void
+    {
+        $report = $this->plumbingReport();
+        $report->competitor_intelligence = [
+            'gap_opportunities' => [],
+            'unmeasured_offerings' => [],
+            'strengths' => [
+                ['offering' => 'Water Heater Repair', 'offering_id' => 'water-heater-repair', 'reading' => 'Strong top-three coverage.'],
+            ],
+        ];
+        $legacy = app(GrowthOpportunityEngine::class)->generate($report, persist: false);
+        $strength = $legacy['working'][0];
+        unset($strength['recommendation_class']);
+        $legacy['priorities'] = [$strength];
+        $legacy['working'] = [];
+        $legacy['conclusion'] = [
+            'headline' => 'I found 1 opportunity worth acting on first for Test Plumbing.',
+            'top' => ['Keep monitoring Water Heater Repair'],
+            'question_count' => 0,
+            'working_count' => 0,
+        ];
+        $report->growth_opportunities = $legacy;
+        $report->save();
+
+        $presentation = app(ProspectReportPresentation::class)->forReport($report);
+
+        $this->assertSame([], $presentation['growth_opportunities']['priorities']);
+        $this->assertNotEmpty($presentation['growth_opportunities']['working']);
+        $this->assertSame([], $presentation['growth_summary']['priorities']);
+        $planActions = collect($presentation['growth_plan'])->flatMap(fn (array $week): array => $week['actions'])->all();
+        $this->assertContains('connect', array_column($planActions, 'id'));
+        $this->assertNotContains($strength['opportunity_key'], array_column($planActions, 'id'));
+        $this->assertLessThanOrEqual(4, max(collect($presentation['growth_plan'])->pluck('week')->all()));
+    }
+
     public function test_installation_does_not_borrow_repair_demand(): void
     {
         $report = $this->plumbingReport();
