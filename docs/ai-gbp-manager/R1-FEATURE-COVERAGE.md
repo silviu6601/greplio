@@ -1,7 +1,7 @@
 # R1 feature coverage matrix
 
 **Release:** R1 Complete Free Growth Audit
-**Candidate:** `8f6904b0` plus the R1 remediation package in this delivery
+**Candidate:** `8f070b8c7d707ef11d8f66b821dfc63d922e9a82`
 **Prepared:** 19 December 2026
 
 This matrix describes what a business owner actually receives through the

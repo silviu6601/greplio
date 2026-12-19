@@ -43,7 +43,7 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 ## R1 consolidated remediation record (2026-12-19)
 
 - Review baseline: `8f6904b0cb4c529936372b8bb1db923d783a462f`.
-- Remediation candidate SHA: recorded in Git history after this delivery.
+- Remediation candidate SHA: `8f070b8c7d707ef11d8f66b821dfc63d922e9a82`.
 - R1a fixed by making `GrowthOpportunityEngine::recommendationClass` public and
   adding `selectOpportunities()` / `reconcilePresentation()`. Strength,
   declined, deferred, insufficient-evidence and owner-confirmation rows are no
