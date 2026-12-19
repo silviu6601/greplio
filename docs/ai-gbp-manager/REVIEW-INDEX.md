@@ -103,6 +103,24 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - Visual and independent acceptance remains with ChatGPT and is not claimed
   by Codex.
 
+## R1 fresh real-business validation record (2026-12-19)
+
+- Evidence folder:
+  `docs/ai-gbp-manager/evidence/r1/2026-12-19-fresh-validation/`.
+- Three previously unseen businesses completed through the real pipeline:
+  Radiant Plumbing, Air Conditioning, & Electrical (Austin, TX), S & D Plumbing
+  (Giddings, TX), and Terry Black's Barbecue (Austin, TX).
+- DataForSEO spend `$1.065680`; settled AI spend `$0.074364`; combined
+  accounting commitment `$2.583164`.
+- Browser journey passed logged-out search, autocomplete, generation, report
+  opening, evidence expansion, calculator interaction and standalone CTA to
+  `/register`.
+- Radiant and Terry Black's completed with AI. S & D Plumbing used the
+  deterministic fallback after the conservative AI output validator rejected
+  the generated candidate.
+- The shared development `$100` daily ceiling was verified and the AI
+  double-counting defect was fixed.
+
 ## Package 00 — Growth Audit vNext contract and roadmap (2026-12-14)
 
 - Governing contract: `GROWTH-AUDIT-VNEXT-CONTRACT.md`.
