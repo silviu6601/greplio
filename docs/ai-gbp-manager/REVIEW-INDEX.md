@@ -34,6 +34,9 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - Targeted tests: `UnifiedGrowthPlanTest` plus the existing Growth Opportunity
   Engine, Business Growth Intelligence, Prospect Report Parity, Content
   Manager and Growth Action tests. 70 passed, 0 failed.
+- Full suite: 977 passed, 1 failed. The only failure is the known unrelated
+  `MetricServiceTest` ARPU baseline (actual `10.0` vs expected `0.51`),
+  documented in `AGENTS.md`.
 - Visual acceptance is explicitly not claimed by Codex and remains awaiting
   independent ChatGPT review.
 
