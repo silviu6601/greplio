@@ -1,0 +1,286 @@
+
+> qa:full
+> node tests/e2e/support/qa/doctor.mjs && playwright test tests/e2e/smoke.spec.ts tests/e2e/accessibility.spec.ts && node tests/e2e/support/qa/evidence-verify.mjs
+
+{
+  "generatedAt": "2026-12-19T23:00:02.870Z",
+  "projectRoot": "/root/project/greplio",
+  "baseURL": "http://127.0.0.1:8010",
+  "app": {
+    "ok": true,
+    "status": 200
+  },
+  "binaries": {
+    "node": "/usr/bin/node",
+    "npm": "/usr/bin/npm",
+    "php": "/usr/bin/php",
+    "composer": "/usr/local/bin/composer",
+    "codex": "/root/.local/bin/codex",
+    "playwright-cli": "/usr/bin/playwright-cli",
+    "ffmpeg": "/usr/bin/ffmpeg",
+    "magick": "/usr/bin/magick",
+    "pdftotext": "/usr/bin/pdftotext",
+    "jq": "/usr/bin/jq",
+    "gh": "/usr/bin/gh",
+    "tesseract": "/usr/bin/tesseract",
+    "mailpit": "/usr/local/bin/mailpit",
+    "python3": "/usr/bin/python3"
+  },
+  "versions": {
+    "node": "v24.15.0",
+    "npm": "11.12.1",
+    "php": "8.5.4",
+    "composer": "2.10.0 2026-05-28 11:22:08",
+    "codex": "codex-cli 0.179.0",
+    "playwrightCli": "0.1.27",
+    "playwrightTest": "1.62.1",
+    "axePlaywright": "4.14.1",
+    "ffmpeg": null,
+    "imageMagick": "Version: ImageMagick 7.1.2-18 Q16 x86_64 23822 https://imagemagick.org",
+    "poppler": "",
+    "jq": "jq-1.8.1",
+    "gh": "gh version 2.46.0 (2025-12-13 Ubuntu 2.46.0-4)",
+    "tesseract": "tesseract 5.5.0",
+    "mailpit": "mailpit v1.35.1 compiled with go1.27.5 on linux/amd64"
+  },
+  "laravel": {
+    "framework": "Laravel Framework 13.44.1",
+    "appUrl": "app.url ............................................ https://dev.greplio.com",
+    "database": "database.default ..................................................... mysql"
+  },
+  "skills": [
+    "configuring-horizon",
+    "greplio-ai-evaluation",
+    "greplio-browser-qa",
+    "greplio-business-intelligence",
+    "greplio-dataforseo",
+    "greplio-evidence",
+    "greplio-implementation",
+    "greplio-product",
+    "greplio-provider-verification",
+    "greplio-regression",
+    "greplio-visual-review",
+    "laravel-best-practices",
+    "livewire-development",
+    "playwright-cli",
+    "socialite-development",
+    "tailwindcss-development"
+  ],
+  "pythonImaging": {
+    "pillow": "12.1.1",
+    "scikitImage": "0.26.0"
+  }
+}
+
+--- Doctor summary ---
+app reachable (HTTP 200)
+skills: 16 discovered
+required binaries: all present
+
+Running 22 tests using 1 worker
+
+(node:2916700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+public-free-business-analysis: 1 violation(s), 0 critical, 24 pass(es)
+  ✓   1 [desktop-chromium] › tests/e2e/accessibility.spec.ts:31:3 › Greplio accessibility › public free-business-analysis has no critical axe violations (2.2s)
+authenticated-profile: 0 violation(s), 0 critical, 27 pass(es)
+  ✓   2 [desktop-chromium] › tests/e2e/accessibility.spec.ts:37:3 › Greplio accessibility › authenticated profile page has no critical axe violations (1.9s)
+  ✓   3 [desktop-chromium] › tests/e2e/smoke.spec.ts:10:3 › Greplio QA smoke › public free-business-analysis route loads without page errors (1.2s)
+  ✓   4 [desktop-chromium] › tests/e2e/smoke.spec.ts:22:3 › Greplio QA smoke › authenticated profile page loads and persists after reload (1.8s)
+  ✓   5 [desktop-chromium] › tests/e2e/smoke.spec.ts:46:3 › Greplio QA smoke › @compat public route renders in cross-browser project (567ms)
+(node:2916906) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+public-free-business-analysis: 2 violation(s), 0 critical, 27 pass(es)
+  ✓   6 [tablet-chromium] › tests/e2e/accessibility.spec.ts:31:3 › Greplio accessibility › public free-business-analysis has no critical axe violations (2.2s)
+authenticated-profile: 0 violation(s), 0 critical, 27 pass(es)
+  ✓   7 [tablet-chromium] › tests/e2e/accessibility.spec.ts:37:3 › Greplio accessibility › authenticated profile page has no critical axe violations (1.8s)
+  ✓   8 [tablet-chromium] › tests/e2e/smoke.spec.ts:10:3 › Greplio QA smoke › public free-business-analysis route loads without page errors (1.3s)
+  ✓   9 [tablet-chromium] › tests/e2e/smoke.spec.ts:22:3 › Greplio QA smoke › authenticated profile page loads and persists after reload (1.7s)
+  ✓  10 [tablet-chromium] › tests/e2e/smoke.spec.ts:46:3 › Greplio QA smoke › @compat public route renders in cross-browser project (540ms)
+(node:2917178) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+public-free-business-analysis: 2 violation(s), 0 critical, 27 pass(es)
+  ✓  11 [mobile-chromium] › tests/e2e/accessibility.spec.ts:31:3 › Greplio accessibility › public free-business-analysis has no critical axe violations (1.9s)
+authenticated-profile: 0 violation(s), 0 critical, 27 pass(es)
+  ✓  12 [mobile-chromium] › tests/e2e/accessibility.spec.ts:37:3 › Greplio accessibility › authenticated profile page has no critical axe violations (2.0s)
+  ✓  13 [mobile-chromium] › tests/e2e/smoke.spec.ts:10:3 › Greplio QA smoke › public free-business-analysis route loads without page errors (1.2s)
+  ✓  14 [mobile-chromium] › tests/e2e/smoke.spec.ts:22:3 › Greplio QA smoke › authenticated profile page loads and persists after reload (1.9s)
+  ✓  15 [mobile-chromium] › tests/e2e/smoke.spec.ts:46:3 › Greplio QA smoke › @compat public route renders in cross-browser project (444ms)
+(node:2917436) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+public-free-business-analysis: 2 violation(s), 0 critical, 27 pass(es)
+  ✓  16 [narrow-chromium] › tests/e2e/accessibility.spec.ts:31:3 › Greplio accessibility › public free-business-analysis has no critical axe violations (2.5s)
+authenticated-profile: 0 violation(s), 0 critical, 27 pass(es)
+  ✓  17 [narrow-chromium] › tests/e2e/accessibility.spec.ts:37:3 › Greplio accessibility › authenticated profile page has no critical axe violations (1.9s)
+  ✓  18 [narrow-chromium] › tests/e2e/smoke.spec.ts:10:3 › Greplio QA smoke › public free-business-analysis route loads without page errors (1.1s)
+  ✓  19 [narrow-chromium] › tests/e2e/smoke.spec.ts:22:3 › Greplio QA smoke › authenticated profile page loads and persists after reload (1.9s)
+  ✓  20 [narrow-chromium] › tests/e2e/smoke.spec.ts:46:3 › Greplio QA smoke › @compat public route renders in cross-browser project (406ms)
+(node:2917675) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  21 [firefox-compat] › tests/e2e/smoke.spec.ts:46:3 › Greplio QA smoke › @compat public route renders in cross-browser project (1.7s)
+(node:2917918) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  22 [webkit-compat] › tests/e2e/smoke.spec.ts:46:3 › Greplio QA smoke › @compat public route renders in cross-browser project (1.3s)
+
+  22 passed (40.9s)
+{
+  "generatedAt": "2026-12-19T23:01:03.149Z",
+  "evidenceDir": "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2",
+  "summary": {
+    "pass": 5,
+    "warn": 0,
+    "fail": 12
+  },
+  "checks": [
+    {
+      "id": 1,
+      "name": "manifest_files_present",
+      "status": "pass",
+      "detail": "8 manifest-referenced evidence file(s) exist.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "checksum_verified",
+      "status": "pass",
+      "detail": "16 files verified against checksums.sha256.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "duplicate_screenshot_bytes",
+      "status": "pass",
+      "detail": "No byte-identical screenshots found.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "near_identical_screenshots",
+      "status": "pass",
+      "detail": "No near-identical screenshot pairs found.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "test_count_mismatch",
+      "status": "fail",
+      "detail": "1 claimed test/assertion count(s) do not match any delivered test log.",
+      "files": [
+        "docs/ai-gbp-manager/RELEASE-CHECKPOINTS.md"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "failed_read_next_to_current_claims",
+      "status": "fail",
+      "detail": "A failed/unavailable profile read is paired with wording that presents the profile as currently verified.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/sanitized-state.json",
+        "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/html/profile-approved-manual-handoff.html"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "failed_read_next_to_current_claims",
+      "status": "fail",
+      "detail": "A failed/unavailable profile read is paired with wording that presents the profile as currently verified.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/sanitized-state.json",
+        "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/html/profile-ready-for-approval.html"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "failed_read_next_to_current_claims",
+      "status": "fail",
+      "detail": "A failed/unavailable profile read is paired with wording that presents the profile as currently verified.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/sanitized-state.json",
+        "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/html/profile-stale-rejection.html"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "duplicate_cased_recommendations",
+      "status": "fail",
+      "detail": "2 recommendation(s) appear in both title-case and sentence-case, indicating duplicate content.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/html/content-center-eligible.html"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "duplicate_cased_recommendations",
+      "status": "fail",
+      "detail": "3 recommendation(s) appear in both title-case and sentence-case, indicating duplicate content.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/html/profile-approved-manual-handoff.html"
+      ]
+    },
+    {
+      "id": 11,
+      "name": "duplicate_cased_recommendations",
+      "status": "fail",
+      "detail": "3 recommendation(s) appear in both title-case and sentence-case, indicating duplicate content.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/html/profile-ready-for-approval.html"
+      ]
+    },
+    {
+      "id": 12,
+      "name": "duplicate_cased_recommendations",
+      "status": "fail",
+      "detail": "3 recommendation(s) appear in both title-case and sentence-case, indicating duplicate content.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/html/profile-stale-rejection.html"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "confirmed_service_asks_confirmation",
+      "status": "fail",
+      "detail": "\"add water heater repair\" is labelled confirmed while a confirmation action is still offered.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/html/profile-approved-manual-handoff.html"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "confirmed_service_asks_confirmation",
+      "status": "fail",
+      "detail": "\"add water heater repair\" is labelled confirmed while a confirmation action is still offered.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/html/profile-ready-for-approval.html"
+      ]
+    },
+    {
+      "id": 15,
+      "name": "confirmed_service_asks_confirmation",
+      "status": "fail",
+      "detail": "\"add water heater repair\" is labelled confirmed while a confirmation action is still offered.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/html/profile-stale-rejection.html"
+      ]
+    },
+    {
+      "id": 16,
+      "name": "approved_state_offers_preparation",
+      "status": "fail",
+      "detail": "An approved-state page still offers \"Prepare improvement\" actions.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/html/profile-approved-manual-handoff.html"
+      ]
+    },
+    {
+      "id": 17,
+      "name": "sensitive_content",
+      "status": "pass",
+      "detail": "No obvious credentials, keys or long tokens found in text evidence.",
+      "files": []
+    }
+  ]
+}
+
+--- Evidence validation summary ---
+pass=5 warn=0 fail=12
+report written to docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2/qa-evidence-validation/evidence-validation.md

@@ -1,7 +1,8 @@
 6dca42db3b72f6f161a34688dd1097557507ea88f9f1051266ce403b60b7a0b6  ./README.md
-ac81c46ea4904aa9ef63f865eac8e5f03e079235c0cd41f170e1dbacc2e2f2f3  ./accessibility/authenticated-profile.json
-c374699a7301052d3662bfe48cead750b23ab4da9e0aa073501e6b92f8e288c8  ./accessibility/public-free-business-analysis.json
-8f8ac8f9c0e0873bc6faa1d13ee8792b1982729a4487775ea9e48ba507725cb2  ./doctor/qa-doctor.json
+48efcf0a6539b7d6895714fb793e064d6a063175930bad8428d44b5656115f30  ./accessibility/authenticated-profile.json
+356ad09f5808fdce7b4dfac383d49b625d783f67b80d846461156795eb8797c4  ./accessibility/public-free-business-analysis.json
+611dbc8ee9b5a3f20bfc61df25a946210597b2a78273fec6c8cd7028bd311d27  ./doctor/qa-doctor.json
+81645f251bc0973e27b153b662f007b407dd94d257f83fa0597d2b438b7b2a2c  ./greplio-qa-infrastructure-2026-12-20.zip.sha256
 9126a99fb487e3e5c9efe00d06ae1d8e459c9516c729141e1c7b4eed0b53c0d5  ./healthy-fixture/README.md
 76fc2153a5102ec22e54580ca670fffb064e3f0c461743d2a776e782db37e336  ./healthy-fixture/html/healthy-profile.html
 9276f5099292162f72bf0b7677812065a0f140e0832588787ff27698452e97fc  ./healthy-fixture/manifest.json
@@ -26,10 +27,11 @@ ee71228fecc64e71f02ce66d50811b52eef983f776021d780821b70dcbc6a280  ./screenshots/
 eddd63e53f8bb538d1d6f4bfbc3f1d985d645a66e7ea6561c4b566aa109cdbcf  ./screenshots/mobile_chromium-content-manager.png
 c209206b09431a81fed1715c1d3765132c34f8dfd5721d72b968f5ef25991d23  ./screenshots/mobile_chromium-profile-growth-plan.png
 a0b02ccfb753c4eebe1dd056ec59d0e32f2b567879c5a8ff1408f0b77e555673  ./screenshots/mobile_chromium-public-audit-opening.png
-e2ae7bf6be5ebc0a0a98257d92286950b06f282c00149729f2f2803bd1c7d480  ./screenshots/profile-growth-plan-after-reload.png
-e2ae7bf6be5ebc0a0a98257d92286950b06f282c00149729f2f2803bd1c7d480  ./screenshots/profile-growth-plan.png
-a5c10564765cdc87ff2e71f5f03ae964ee409c5b442ede8e8f9d0e11b93edc1b  ./screenshots/public-free-business-analysis.png
+7a81fb6e18cdb000bfc80a293480f8e9b69fcb081929679eaedc10d2fcbc8dd3  ./screenshots/profile-growth-plan-after-reload.png
+7a81fb6e18cdb000bfc80a293480f8e9b69fcb081929679eaedc10d2fcbc8dd3  ./screenshots/profile-growth-plan.png
+0c4b99efb9a57d8d43b9d591fd67b04db403b324734f6212f9c047df4b394545  ./screenshots/public-free-business-analysis.png
 1bd34c39799c973a944881f41051a636b222fb89418f01c613c3e1b01701d500  ./test-logs/qa-accessibility.txt
 c1a0d94ef1f45000cb8a554e072cde56a75960ffa0effe25329f467f18247afb  ./test-logs/qa-doctor.txt
+24c7e82b430b7ef5f8db0cf3736698794207c877de13f0f647f66637276846a2  ./test-logs/qa-full.txt
 491dbcfcc878de2ba8643e04f8332fd61112941aed4bdde202da535c70808b1b  ./test-logs/qa-smoke.txt
 c086bae3ef9e3ef037749bad987f8cb6879638fe0c102bf5ccb44f5c82b7e90e  ./test-logs/qa-visual.txt

@@ -8,12 +8,12 @@
   },
   "testEnvironment": {
     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
-    "windowWidth": 1440,
-    "windowHeight": 1000,
+    "windowWidth": 320,
+    "windowHeight": 568,
     "orientationAngle": 0,
-    "orientationType": "landscape-primary"
+    "orientationType": "portrait-primary"
   },
-  "timestamp": "2026-12-19T22:53:28.019Z",
+  "timestamp": "2026-12-19T23:00:35.037Z",
   "url": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/profile",
   "toolOptions": {
     "runOnly": {
@@ -830,9 +830,9 @@
             }
           ],
           "impact": null,
-          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-y3gmkuf3\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-h1j9t25r\" aria-expanded=\"false\">",
+          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Expand sidebar\" aria-label=\"Expand sidebar\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" x-data=\"{}\" aria-controls=\"fi-main-sidebar\" x-bind:aria-expanded=\"$store.sidebar.isOpe...\" x-show=\"! $store.sidebar.isO...\" ...>",
           "target": [
-            "#fi-dropdown-trigger-y3gmkuf3"
+            ".fi-topbar-open-sidebar-btn"
           ]
         },
         {
@@ -870,89 +870,9 @@
             }
           ],
           "impact": null,
-          "html": "<nav aria-label=\"Sidebar navigation\" class=\"fi-sidebar-nav\">",
+          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-l39u2uap\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-enftr5eh\" aria-expanded=\"false\">",
           "target": [
-            ".fi-sidebar-nav"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-allowed-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attributes are used correctly for the defined role"
-            },
-            {
-              "id": "aria-allowed-attr-elm",
-              "data": null,
-              "relatedNodes": [],
-              "message": "ARIA attributes are allowed for this element",
-              "impact": "critical"
-            },
-            {
-              "id": "aria-no-deprecated-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "No deprecated ARIA attributes are used"
-            }
-          ],
-          "none": [
-            {
-              "id": "aria-unsupported-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute is supported"
-            }
-          ],
-          "impact": null,
-          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Team Management\" aria-label=\"Team Management\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" aria-controls=\"fi-sidebar-group-ite...\" x-bind:aria-expanded=\"! $store.sidebar.gro...\" aria-expanded=\"false\" ...>",
-          "target": [
-            "button[title=\"Team Management\"]"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-allowed-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attributes are used correctly for the defined role"
-            },
-            {
-              "id": "aria-allowed-attr-elm",
-              "data": null,
-              "relatedNodes": [],
-              "message": "ARIA attributes are allowed for this element",
-              "impact": "critical"
-            },
-            {
-              "id": "aria-no-deprecated-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "No deprecated ARIA attributes are used"
-            }
-          ],
-          "none": [
-            {
-              "id": "aria-unsupported-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute is supported"
-            }
-          ],
-          "impact": null,
-          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Billing\" aria-label=\"Billing\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" aria-controls=\"fi-sidebar-group-ite...\" x-bind:aria-expanded=\"! $store.sidebar.gro...\" x-on:click.stop=\"$store.sidebar.toggl...\" ...>",
-          "target": [
-            "button[title=\"Billing\"]"
+            "#fi-dropdown-trigger-l39u2uap"
           ]
         },
         {
@@ -1964,9 +1884,9 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-y3gmkuf3\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-h1j9t25r\" aria-expanded=\"false\">",
+          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Expand sidebar\" aria-label=\"Expand sidebar\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" x-data=\"{}\" aria-controls=\"fi-main-sidebar\" x-bind:aria-expanded=\"$store.sidebar.isOpe...\" x-show=\"! $store.sidebar.isO...\" ...>",
           "target": [
-            "#fi-dropdown-trigger-y3gmkuf3"
+            ".fi-topbar-open-sidebar-btn"
           ]
         },
         {
@@ -1982,45 +1902,9 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<nav aria-label=\"Sidebar navigation\" class=\"fi-sidebar-nav\">",
+          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-l39u2uap\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-enftr5eh\" aria-expanded=\"false\">",
           "target": [
-            ".fi-sidebar-nav"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-conditional-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "ARIA attribute is allowed"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Team Management\" aria-label=\"Team Management\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" aria-controls=\"fi-sidebar-group-ite...\" x-bind:aria-expanded=\"! $store.sidebar.gro...\" aria-expanded=\"false\" ...>",
-          "target": [
-            "button[title=\"Team Management\"]"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-conditional-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "ARIA attribute is allowed"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Billing\" aria-label=\"Billing\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" aria-controls=\"fi-sidebar-group-ite...\" x-bind:aria-expanded=\"! $store.sidebar.gro...\" x-on:click.stop=\"$store.sidebar.toggl...\" ...>",
-          "target": [
-            "button[title=\"Billing\"]"
+            "#fi-dropdown-trigger-l39u2uap"
           ]
         },
         {
@@ -4394,9 +4278,9 @@
             }
           ],
           "impact": null,
-          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-y3gmkuf3\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-h1j9t25r\" aria-expanded=\"false\">",
+          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Expand sidebar\" aria-label=\"Expand sidebar\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" x-data=\"{}\" aria-controls=\"fi-main-sidebar\" x-bind:aria-expanded=\"$store.sidebar.isOpe...\" x-show=\"! $store.sidebar.isO...\" ...>",
           "target": [
-            "#fi-dropdown-trigger-y3gmkuf3"
+            ".fi-topbar-open-sidebar-btn"
           ]
         },
         {
@@ -4412,45 +4296,9 @@
             }
           ],
           "impact": null,
-          "html": "<nav aria-label=\"Sidebar navigation\" class=\"fi-sidebar-nav\">",
+          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-l39u2uap\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-enftr5eh\" aria-expanded=\"false\">",
           "target": [
-            ".fi-sidebar-nav"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "aria-prohibited-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "ARIA attribute is allowed"
-            }
-          ],
-          "impact": null,
-          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Team Management\" aria-label=\"Team Management\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" aria-controls=\"fi-sidebar-group-ite...\" x-bind:aria-expanded=\"! $store.sidebar.gro...\" aria-expanded=\"false\" ...>",
-          "target": [
-            "button[title=\"Team Management\"]"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "aria-prohibited-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "ARIA attribute is allowed"
-            }
-          ],
-          "impact": null,
-          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Billing\" aria-label=\"Billing\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" aria-controls=\"fi-sidebar-group-ite...\" x-bind:aria-expanded=\"! $store.sidebar.gro...\" x-on:click.stop=\"$store.sidebar.toggl...\" ...>",
-          "target": [
-            "button[title=\"Billing\"]"
+            "#fi-dropdown-trigger-l39u2uap"
           ]
         },
         {
@@ -5148,9 +4996,9 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-y3gmkuf3\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-h1j9t25r\" aria-expanded=\"false\">",
+          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Expand sidebar\" aria-label=\"Expand sidebar\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" x-data=\"{}\" aria-controls=\"fi-main-sidebar\" x-bind:aria-expanded=\"$store.sidebar.isOpe...\" x-show=\"! $store.sidebar.isO...\" ...>",
           "target": [
-            "#fi-dropdown-trigger-y3gmkuf3"
+            ".fi-topbar-open-sidebar-btn"
           ]
         },
         {
@@ -5180,73 +5028,9 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<nav aria-label=\"Sidebar navigation\" class=\"fi-sidebar-nav\">",
+          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-l39u2uap\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-enftr5eh\" aria-expanded=\"false\">",
           "target": [
-            ".fi-sidebar-nav"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-valid-attr-value",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute values are valid"
-            },
-            {
-              "id": "aria-errormessage",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-errormessage exists and references elements visible to screen readers that use a supported aria-errormessage technique"
-            },
-            {
-              "id": "aria-level",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-level values are valid"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Team Management\" aria-label=\"Team Management\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" aria-controls=\"fi-sidebar-group-ite...\" x-bind:aria-expanded=\"! $store.sidebar.gro...\" aria-expanded=\"false\" ...>",
-          "target": [
-            "button[title=\"Team Management\"]"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-valid-attr-value",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute values are valid"
-            },
-            {
-              "id": "aria-errormessage",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-errormessage exists and references elements visible to screen readers that use a supported aria-errormessage technique"
-            },
-            {
-              "id": "aria-level",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-level values are valid"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Billing\" aria-label=\"Billing\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" aria-controls=\"fi-sidebar-group-ite...\" x-bind:aria-expanded=\"! $store.sidebar.gro...\" x-on:click.stop=\"$store.sidebar.toggl...\" ...>",
-          "target": [
-            "button[title=\"Billing\"]"
+            "#fi-dropdown-trigger-l39u2uap"
           ]
         },
         {
@@ -6066,9 +5850,9 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-y3gmkuf3\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-h1j9t25r\" aria-expanded=\"false\">",
+          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Expand sidebar\" aria-label=\"Expand sidebar\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" x-data=\"{}\" aria-controls=\"fi-main-sidebar\" x-bind:aria-expanded=\"$store.sidebar.isOpe...\" x-show=\"! $store.sidebar.isO...\" ...>",
           "target": [
-            "#fi-dropdown-trigger-y3gmkuf3"
+            ".fi-topbar-open-sidebar-btn"
           ]
         },
         {
@@ -6084,45 +5868,9 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<nav aria-label=\"Sidebar navigation\" class=\"fi-sidebar-nav\">",
+          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-l39u2uap\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-enftr5eh\" aria-expanded=\"false\">",
           "target": [
-            ".fi-sidebar-nav"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "aria-valid-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute name is valid"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Team Management\" aria-label=\"Team Management\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" aria-controls=\"fi-sidebar-group-ite...\" x-bind:aria-expanded=\"! $store.sidebar.gro...\" aria-expanded=\"false\" ...>",
-          "target": [
-            "button[title=\"Team Management\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "aria-valid-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute name is valid"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Billing\" aria-label=\"Billing\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" aria-controls=\"fi-sidebar-group-ite...\" x-bind:aria-expanded=\"! $store.sidebar.gro...\" x-on:click.stop=\"$store.sidebar.toggl...\" ...>",
-          "target": [
-            "button[title=\"Billing\"]"
+            "#fi-dropdown-trigger-l39u2uap"
           ]
         },
         {
@@ -6632,49 +6380,6 @@
         {
           "any": [
             {
-              "id": "button-has-visible-text",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "Element has inner text that is visible to screen readers"
-            },
-            {
-              "id": "aria-label",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-label attribute exists and is not empty"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-y3gmkuf3\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-h1j9t25r\" aria-expanded=\"false\">",
-          "target": [
-            "#fi-dropdown-trigger-y3gmkuf3"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "button-has-visible-text",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "Element has inner text that is visible to screen readers"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<button type=\"button\" class=\"fi-tenant-menu-trigger\">",
-          "target": [
-            ".fi-tenant-menu-trigger"
-          ]
-        },
-        {
-          "any": [
-            {
               "id": "aria-label",
               "data": null,
               "relatedNodes": [],
@@ -6692,34 +6397,34 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Team Management\" aria-label=\"Team Management\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" aria-controls=\"fi-sidebar-group-ite...\" x-bind:aria-expanded=\"! $store.sidebar.gro...\" aria-expanded=\"false\" ...>",
+          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Expand sidebar\" aria-label=\"Expand sidebar\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" x-data=\"{}\" aria-controls=\"fi-main-sidebar\" x-bind:aria-expanded=\"$store.sidebar.isOpe...\" x-show=\"! $store.sidebar.isO...\" ...>",
           "target": [
-            "button[title=\"Team Management\"]"
+            ".fi-topbar-open-sidebar-btn"
           ]
         },
         {
           "any": [
+            {
+              "id": "button-has-visible-text",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "Element has inner text that is visible to screen readers"
+            },
             {
               "id": "aria-label",
               "data": null,
               "relatedNodes": [],
               "impact": "critical",
               "message": "aria-label attribute exists and is not empty"
-            },
-            {
-              "id": "non-empty-title",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "Element has a title attribute"
             }
           ],
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Billing\" aria-label=\"Billing\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" aria-controls=\"fi-sidebar-group-ite...\" x-bind:aria-expanded=\"! $store.sidebar.gro...\" x-on:click.stop=\"$store.sidebar.toggl...\" ...>",
+          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-l39u2uap\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-enftr5eh\" aria-expanded=\"false\">",
           "target": [
-            "button[title=\"Billing\"]"
+            "#fi-dropdown-trigger-l39u2uap"
           ]
         },
         {
@@ -7411,134 +7116,9 @@
               "id": "color-contrast",
               "data": {
                 "fgColor": "#09090b",
-                "bgColor": "#ffffff",
-                "contrastRatio": 19.89,
-                "fontSize": "15.0pt (20px)",
-                "fontWeight": "bold",
-                "expectedContrastRatio": "3:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 19.89"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<div class=\"fi-logo\">\n            Greplio\n        </div>",
-          "target": [
-            ".fi-topbar-start > a > .fi-logo"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#09090b",
                 "bgColor": "#fafafa",
                 "contrastRatio": 19.06,
-                "fontSize": "10.5pt (14px)",
-                "fontWeight": "bold",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 19.06"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<span class=\"fi-tenant-menu-trigger-tenant-name\">\n                    R2 Validation Workspace\n                </span>",
-          "target": [
-            ".fi-tenant-menu-trigger-tenant-name"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#3f3f46",
-                "bgColor": "#fafafa",
-                "contrastRatio": 10,
-                "fontSize": "10.5pt (14px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 10"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<span class=\"fi-sidebar-item-label\">\n            Dashboard\n        </span>",
-          "target": [
-            "li[x-data=\"{ label: '' }\"] > .fi-sidebar-group-items > .fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn > .fi-sidebar-item-label"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#71717b",
-                "bgColor": "#fafafa",
-                "contrastRatio": 4.62,
-                "fontSize": "10.5pt (14px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 4.62"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<span class=\"fi-sidebar-group-label\">\n                Team Management\n            </span>",
-          "target": [
-            "li[x-data=\"{ label: 'Team Management' }\"] > .fi-sidebar-group-btn > .fi-sidebar-group-label"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#71717b",
-                "bgColor": "#fafafa",
-                "contrastRatio": 4.62,
-                "fontSize": "10.5pt (14px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 4.62"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<span class=\"fi-sidebar-group-label\">\n                Billing\n            </span>",
-          "target": [
-            "li[x-data=\"{ label: 'Billing' }\"] > .fi-sidebar-group-btn > .fi-sidebar-group-label"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#09090b",
-                "bgColor": "#fafafa",
-                "contrastRatio": 19.06,
-                "fontSize": "22.5pt (30px)",
+                "fontSize": "18.0pt (24px)",
                 "fontWeight": "bold",
                 "expectedContrastRatio": "3:1"
               },
@@ -7613,7 +7193,7 @@
                 "fgColor": "#09090b",
                 "bgColor": "#fafafa",
                 "contrastRatio": 19.06,
-                "fontSize": "22.5pt (30px)",
+                "fontSize": "18.0pt (24px)",
                 "fontWeight": "bold",
                 "expectedContrastRatio": "3:1"
               },
@@ -7638,7 +7218,7 @@
                 "fgColor": "#52525c",
                 "bgColor": "#fafafa",
                 "contrastRatio": 7.39,
-                "fontSize": "12.0pt (16px)",
+                "fontSize": "10.5pt (14px)",
                 "fontWeight": "normal",
                 "expectedContrastRatio": "4.5:1"
               },
@@ -8188,7 +7768,7 @@
                 "fgColor": "#52525c",
                 "bgColor": "#fafafa",
                 "contrastRatio": 7.39,
-                "fontSize": "12.0pt (16px)",
+                "fontSize": "10.5pt (14px)",
                 "fontWeight": "normal",
                 "expectedContrastRatio": "4.5:1"
               },
@@ -12998,7 +12578,7 @@
           "any": [
             {
               "id": "duplicate-id-aria",
-              "data": "fi-dropdown-trigger-y3gmkuf3",
+              "data": "fi-dropdown-trigger-l39u2uap",
               "relatedNodes": [],
               "impact": "critical",
               "message": "Document has no elements referenced with ARIA or labels that share the same id attribute"
@@ -13007,16 +12587,16 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-y3gmkuf3\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-h1j9t25r\" aria-expanded=\"false\">",
+          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-l39u2uap\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-enftr5eh\" aria-expanded=\"false\">",
           "target": [
-            "#fi-dropdown-trigger-y3gmkuf3"
+            "#fi-dropdown-trigger-l39u2uap"
           ]
         },
         {
           "any": [
             {
               "id": "duplicate-id-aria",
-              "data": "fi-dropdown-panel-h1j9t25r",
+              "data": "fi-dropdown-panel-enftr5eh",
               "relatedNodes": [],
               "impact": "critical",
               "message": "Document has no elements referenced with ARIA or labels that share the same id attribute"
@@ -13025,9 +12605,9 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<div x-float.placement.bo...=\"{ offset: 8,  }\" x-ref=\"panel\" x-transition:enter-s...=\"fi-opacity-0\" x-transition:leave-e...=\"fi-opacity-0\" role=\"menu\" class=\"fi-dropdown-panel \" style=\"position: fixed; dis...\" id=\"fi-dropdown-panel-h1...\" aria-labelledby=\"fi-dropdown-trigger-...\">",
+          "html": "<div x-float.placement.bo...=\"{ offset: 8,  }\" x-ref=\"panel\" x-transition:enter-s...=\"fi-opacity-0\" x-transition:leave-e...=\"fi-opacity-0\" role=\"menu\" class=\"fi-dropdown-panel \" style=\"position: fixed; dis...\" id=\"fi-dropdown-panel-en...\" aria-labelledby=\"fi-dropdown-trigger-...\">",
           "target": [
-            "#fi-dropdown-panel-h1j9t25r"
+            "#fi-dropdown-panel-enftr5eh"
           ]
         },
         {
@@ -13043,7 +12623,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<div x-data=\"filamentSidebar({\n  ...\" x-bind:class=\"{ 'fi-sidebar-open':...\" x-bind:inert=\"isHidden\" x-effect=\"focusInitialNavigati...\" x-on:keydown.tab=\"handleTab($event)\" x-on:keydown.escape....=\"handleEscape($event)\" id=\"fi-main-sidebar\" class=\"fi-sidebar fi-main-s...\">",
+          "html": "<div x-data=\"filamentSidebar({\n  ...\" x-bind:class=\"{ 'fi-sidebar-open':...\" x-bind:inert=\"isHidden\" x-effect=\"focusInitialNavigati...\" x-on:keydown.tab=\"handleTab($event)\" x-on:keydown.escape....=\"handleEscape($event)\" id=\"fi-main-sidebar\" class=\"fi-sidebar fi-main-s...\" inert=\"inert\">",
           "target": [
             "#fi-main-sidebar"
           ]
@@ -13625,32 +13205,6 @@
           "target": [
             ".fi-circular"
           ]
-        },
-        {
-          "any": [
-            {
-              "id": "has-alt",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "Element has an alt attribute"
-            }
-          ],
-          "all": [],
-          "none": [
-            {
-              "id": "alt-space-value",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "Element has a valid alt attribute value"
-            }
-          ],
-          "impact": null,
-          "html": "<img alt=\"Avatar of R2 Validation Workspace\" class=\"fi-avatar fi-size-md fi-tenant-avatar\" src=\"https://ui-avatars.com/api/?name=R+V+W&amp;format=svg&amp;color=FFFFFF&amp;background=%2309090b\" loading=\"lazy\">",
-          "target": [
-            ".fi-tenant-avatar"
-          ]
         }
       ]
     },
@@ -13702,58 +13256,6 @@
           "target": [
             ".fi-skip-link"
           ]
-        },
-        {
-          "any": [
-            {
-              "id": "has-visible-text",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has text that is visible to screen readers"
-            }
-          ],
-          "all": [],
-          "none": [
-            {
-              "id": "focusable-no-name",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element is not in tab order or has accessible text"
-            }
-          ],
-          "impact": null,
-          "html": "<a href=\"http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1\">",
-          "target": [
-            ".fi-topbar-start > a"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "has-visible-text",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has text that is visible to screen readers"
-            }
-          ],
-          "all": [],
-          "none": [
-            {
-              "id": "focusable-no-name",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element is not in tab order or has accessible text"
-            }
-          ],
-          "impact": null,
-          "html": "<a href=\"http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/dashboard\" x-on:click=\"$store.sidebar.isMobile && $store.sidebar.close()\" class=\"fi-sidebar-item-btn\">",
-          "target": [
-            "li[x-data=\"{ label: '' }\"] > .fi-sidebar-group-items > .fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn"
-          ]
         }
       ]
     },
@@ -13773,42 +13275,6 @@
       "help": "<ul> and <ol> must only directly contain <li>, <script> or <template> elements",
       "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/list?application=playwright",
       "nodes": [
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "only-listitems",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "List element only has direct children that are allowed inside <li> elements"
-            }
-          ],
-          "impact": null,
-          "html": "<ul class=\"fi-sidebar-nav-groups\">",
-          "target": [
-            ".fi-sidebar-nav-groups"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "only-listitems",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "List element only has direct children that are allowed inside <li> elements"
-            }
-          ],
-          "impact": null,
-          "html": "<ul class=\"fi-sidebar-group-items\">",
-          "target": [
-            "li[x-data=\"{ label: '' }\"] > .fi-sidebar-group-items"
-          ]
-        },
         {
           "any": [],
           "all": [],
@@ -13863,78 +13329,6 @@
       "help": "<li> elements must be contained in a <ul> or <ol>",
       "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/listitem?application=playwright",
       "nodes": [
-        {
-          "any": [
-            {
-              "id": "listitem",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "List item has a <ul>, <ol> or role=\"list\" parent element"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<li x-data=\"{ label: '' }\" data-group-label=\"\" x-bind:class=\"{ 'fi-collapsed': $store.sidebar.groupIsCollapsed(label) }\" class=\"fi-sidebar-group fi-collapsible\">",
-          "target": [
-            "li[x-data=\"{ label: '' }\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "listitem",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "List item has a <ul>, <ol> or role=\"list\" parent element"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<li class=\"fi-sidebar-item fi-sidebar-item-has-url\">",
-          "target": [
-            "li[x-data=\"{ label: '' }\"] > .fi-sidebar-group-items > .fi-sidebar-item.fi-sidebar-item-has-url"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "listitem",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "List item has a <ul>, <ol> or role=\"list\" parent element"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<li x-data=\"{ label: 'Team Management' }\" data-group-label=\"Team Management\" x-bind:class=\"{ 'fi-collapsed': $store.sidebar.groupIsCollapsed(label) }\" class=\"fi-sidebar-group fi-collapsible fi-collapsed\">",
-          "target": [
-            "li[x-data=\"{ label: 'Team Management' }\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "listitem",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "List item has a <ul>, <ol> or role=\"list\" parent element"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<li x-data=\"{ label: 'Billing' }\" data-group-label=\"Billing\" x-bind:class=\"{ 'fi-collapsed': $store.sidebar.groupIsCollapsed(label) }\" class=\"fi-sidebar-group fi-collapsible fi-collapsed\">",
-          "target": [
-            "li[x-data=\"{ label: 'Billing' }\"]"
-          ]
-        },
         {
           "any": [
             {
@@ -14041,9 +13435,27 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-y3gmkuf3\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-h1j9t25r\" aria-expanded=\"false\">",
+          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Expand sidebar\" aria-label=\"Expand sidebar\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" x-data=\"{}\" aria-controls=\"fi-main-sidebar\" x-bind:aria-expanded=\"$store.sidebar.isOpe...\" x-show=\"! $store.sidebar.isO...\" ...>",
           "target": [
-            "#fi-dropdown-trigger-y3gmkuf3"
+            ".fi-topbar-open-sidebar-btn"
+          ]
+        },
+        {
+          "any": [
+            {
+              "id": "no-focusable-content",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Element does not have focusable descendants"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<button aria-label=\"User menu\" type=\"button\" class=\"fi-user-menu-trigger\" id=\"fi-dropdown-trigger-l39u2uap\" aria-haspopup=\"menu\" aria-controls=\"fi-dropdown-panel-enftr5eh\" aria-expanded=\"false\">",
+          "target": [
+            "#fi-dropdown-trigger-l39u2uap"
           ]
         },
         {
@@ -14062,78 +13474,6 @@
           "html": "<img alt=\"Avatar of R2 Owner\" class=\"fi-avatar fi-circular fi-size-md fi-user-avatar\" src=\"https://ui-avatars.com/api/?name=R+O&amp;format=svg&amp;color=FFFFFF&amp;background=%2309090b\" loading=\"lazy\">",
           "target": [
             ".fi-circular"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "no-focusable-content",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element does not have focusable descendants"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<button type=\"button\" class=\"fi-tenant-menu-trigger\">",
-          "target": [
-            ".fi-tenant-menu-trigger"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "no-focusable-content",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element does not have focusable descendants"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<img alt=\"Avatar of R2 Validation Workspace\" class=\"fi-avatar fi-size-md fi-tenant-avatar\" src=\"https://ui-avatars.com/api/?name=R+V+W&amp;format=svg&amp;color=FFFFFF&amp;background=%2309090b\" loading=\"lazy\">",
-          "target": [
-            ".fi-tenant-avatar"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "no-focusable-content",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element does not have focusable descendants"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Team Management\" aria-label=\"Team Management\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" aria-controls=\"fi-sidebar-group-ite...\" x-bind:aria-expanded=\"! $store.sidebar.gro...\" aria-expanded=\"false\" ...>",
-          "target": [
-            "button[title=\"Team Management\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "no-focusable-content",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element does not have focusable descendants"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<button class=\"fi-icon-btn fi-size-...\" title=\"Billing\" aria-label=\"Billing\" type=\"button\" wire:loading.attr=\"aria-disabled\" wire:loading.class=\"fi-disabled\" aria-controls=\"fi-sidebar-group-ite...\" x-bind:aria-expanded=\"! $store.sidebar.gro...\" x-on:click.stop=\"$store.sidebar.toggl...\" ...>",
-          "target": [
-            "button[title=\"Billing\"]"
           ]
         },
         {

@@ -8,12 +8,12 @@
   },
   "testEnvironment": {
     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
-    "windowWidth": 1440,
-    "windowHeight": 1000,
+    "windowWidth": 320,
+    "windowHeight": 568,
     "orientationAngle": 0,
-    "orientationType": "landscape-primary"
+    "orientationType": "portrait-primary"
   },
-  "timestamp": "2026-12-19T22:53:26.341Z",
+  "timestamp": "2026-12-19T23:00:33.246Z",
   "url": "http://127.0.0.1:8010/free-business-analysis",
   "toolOptions": {
     "runOnly": {
@@ -65,43 +65,6 @@
       "description": "Ensure aria-braillelabel and aria-brailleroledescription have a non-braille equivalent",
       "help": "aria-braille attributes must have a non-braille equivalent",
       "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-braille-equivalent?application=playwright",
-      "nodes": []
-    },
-    {
-      "id": "aria-command-name",
-      "impact": null,
-      "tags": [
-        "cat.aria",
-        "wcag2a",
-        "wcag412",
-        "TTv5",
-        "TT6.a",
-        "EN-301-549",
-        "EN-9.4.1.2",
-        "ACT",
-        "RGAAv4",
-        "RGAA-11.9.1"
-      ],
-      "description": "Ensure every ARIA button, link and menuitem has an accessible name",
-      "help": "ARIA commands must have an accessible name",
-      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-command-name?application=playwright",
-      "nodes": []
-    },
-    {
-      "id": "aria-deprecated-role",
-      "impact": null,
-      "tags": [
-        "cat.aria",
-        "wcag2a",
-        "wcag412",
-        "EN-301-549",
-        "EN-9.4.1.2",
-        "RGAAv4",
-        "RGAA-7.1.1"
-      ],
-      "description": "Ensure elements do not use deprecated roles",
-      "help": "Deprecated ARIA roles must not be used",
-      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-deprecated-role?application=playwright",
       "nodes": []
     },
     {
@@ -159,23 +122,6 @@
       "nodes": []
     },
     {
-      "id": "aria-required-attr",
-      "impact": null,
-      "tags": [
-        "cat.aria",
-        "wcag2a",
-        "wcag412",
-        "EN-301-549",
-        "EN-9.4.1.2",
-        "RGAAv4",
-        "RGAA-7.1.1"
-      ],
-      "description": "Ensure elements with ARIA roles have all required ARIA attributes",
-      "help": "Required ARIA attributes must be provided",
-      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-required-attr?application=playwright",
-      "nodes": []
-    },
-    {
       "id": "aria-required-children",
       "impact": null,
       "tags": [
@@ -207,23 +153,6 @@
       "description": "Ensure elements with an ARIA role that require parent roles are contained by them",
       "help": "Certain ARIA roles must be contained by particular parents",
       "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-required-parent?application=playwright",
-      "nodes": []
-    },
-    {
-      "id": "aria-roles",
-      "impact": null,
-      "tags": [
-        "cat.aria",
-        "wcag2a",
-        "wcag412",
-        "EN-301-549",
-        "EN-9.4.1.2",
-        "RGAAv4",
-        "RGAA-7.1.1"
-      ],
-      "description": "Ensure all elements with a role attribute use a valid value",
-      "help": "ARIA roles used must conform to valid values",
-      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-roles?application=playwright",
       "nodes": []
     },
     {
@@ -876,6 +805,42 @@
       ]
     },
     {
+      "id": "aria-deprecated-role",
+      "impact": null,
+      "tags": [
+        "cat.aria",
+        "wcag2a",
+        "wcag412",
+        "EN-301-549",
+        "EN-9.4.1.2",
+        "RGAAv4",
+        "RGAA-7.1.1"
+      ],
+      "description": "Ensure elements do not use deprecated roles",
+      "help": "Deprecated ARIA roles must not be used",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-deprecated-role?application=playwright",
+      "nodes": [
+        {
+          "any": [],
+          "all": [],
+          "none": [
+            {
+              "id": "deprecatedrole",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "minor",
+              "message": "ARIA role is not deprecated"
+            }
+          ],
+          "impact": null,
+          "html": "<div tabindex=\"0\" role=\"button\" class=\"btn btn-ghost lg:hidden me-1\">",
+          "target": [
+            ".btn"
+          ]
+        }
+      ]
+    },
+    {
       "id": "aria-hidden-body",
       "impact": null,
       "tags": [
@@ -1061,6 +1026,92 @@
           "html": "<input id=\"prospect-place\" x-ref=\"placeInput\" type=\"text\" autocomplete=\"off\" placeholder=\"Search for your busi...\" class=\"min-h-12 w-full roun...\" aria-describedby=\"prospect-place-help\">",
           "target": [
             "#prospect-place"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aria-required-attr",
+      "impact": null,
+      "tags": [
+        "cat.aria",
+        "wcag2a",
+        "wcag412",
+        "EN-301-549",
+        "EN-9.4.1.2",
+        "RGAAv4",
+        "RGAA-7.1.1"
+      ],
+      "description": "Ensure elements with ARIA roles have all required ARIA attributes",
+      "help": "Required ARIA attributes must be provided",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-required-attr?application=playwright",
+      "nodes": [
+        {
+          "any": [
+            {
+              "id": "aria-required-attr",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "All required ARIA attributes are present"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<div tabindex=\"0\" role=\"button\" class=\"btn btn-ghost lg:hidden me-1\">",
+          "target": [
+            ".btn"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aria-roles",
+      "impact": null,
+      "tags": [
+        "cat.aria",
+        "wcag2a",
+        "wcag412",
+        "EN-301-549",
+        "EN-9.4.1.2",
+        "RGAAv4",
+        "RGAA-7.1.1"
+      ],
+      "description": "Ensure all elements with a role attribute use a valid value",
+      "help": "ARIA roles used must conform to valid values",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-roles?application=playwright",
+      "nodes": [
+        {
+          "any": [],
+          "all": [],
+          "none": [
+            {
+              "id": "invalidrole",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "ARIA role is valid"
+            },
+            {
+              "id": "abstractrole",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "Abstract roles are not used"
+            },
+            {
+              "id": "unsupportedrole",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "critical",
+              "message": "ARIA role is supported"
+            }
+          ],
+          "impact": null,
+          "html": "<div tabindex=\"0\" role=\"button\" class=\"btn btn-ghost lg:hidden me-1\">",
+          "target": [
+            ".btn"
           ]
         }
       ]
@@ -1325,156 +1376,6 @@
             {
               "id": "color-contrast",
               "data": {
-                "fgColor": "#f1e9fc",
-                "bgColor": "#6f27e5",
-                "contrastRatio": 5.74,
-                "fontSize": "10.8pt (14.4px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 5.74"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<a href=\"http://127.0.0.1:801...\" class=\"text-sm block py-2 p...\">",
-          "target": [
-            ".border-gray-100 > li:nth-child(1) > .block.px-3[href$=\"127.0.0.1:8010#features\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#f1e9fc",
-                "bgColor": "#6f27e5",
-                "contrastRatio": 5.74,
-                "fontSize": "10.8pt (14.4px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 5.74"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<a href=\"http://127.0.0.1:801...\" class=\"text-sm block py-2 p...\">",
-          "target": [
-            ".border-gray-100 > li:nth-child(2) > .block.px-3[href$=\"127.0.0.1:8010#pricing\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#f1e9fc",
-                "bgColor": "#6f27e5",
-                "contrastRatio": 5.74,
-                "fontSize": "10.8pt (14.4px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 5.74"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<a href=\"http://127.0.0.1:801...\" class=\"text-sm block py-2 p...\">",
-          "target": [
-            ".border-gray-100 > li:nth-child(3) > .block.px-3[href$=\"127.0.0.1:8010#faq\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#f1e9fc",
-                "bgColor": "#6f27e5",
-                "contrastRatio": 5.74,
-                "fontSize": "10.8pt (14.4px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 5.74"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<a href=\"http://127.0.0.1:801...\" class=\"text-sm block py-2 p...\">",
-          "target": [
-            ".border-gray-100 > li:nth-child(4) > .block.px-3[href$=\"roadmap\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#f1e9fc",
-                "bgColor": "#6f27e5",
-                "contrastRatio": 5.74,
-                "fontSize": "10.8pt (14.4px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 5.74"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<a href=\"http://127.0.0.1:801...\" class=\"text-sm block py-2 p...\">",
-          "target": [
-            ".border-gray-100 > li:nth-child(5) > .block.px-3[href$=\"blog\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#f1e9fc",
-                "bgColor": "#6f27e5",
-                "contrastRatio": 5.74,
-                "fontSize": "10.8pt (14.4px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 5.74"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<a class=\"leading-6 text-sm px-4 py-2 text-center hover:opacity-90 hidden md:block text-primary-50\" href=\"http://127.0.0.1:8010/login\">\n    Login\n</a>",
-          "target": [
-            ".hover\\:opacity-90"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
                 "fgColor": "#3f5d6b",
                 "bgColor": "#97deff",
                 "contrastRatio": 4.75,
@@ -1503,7 +1404,7 @@
                 "fgColor": "#f1e9fc",
                 "bgColor": "#6f27e5",
                 "contrastRatio": 5.74,
-                "fontSize": "41.2pt (54.88px)",
+                "fontSize": "36.0pt (48px)",
                 "fontWeight": "bold",
                 "expectedContrastRatio": "3:1"
               },
@@ -1973,18 +1874,18 @@
         {
           "any": [
             {
-              "id": "link-in-text-block",
+              "id": "link-in-text-block-style",
               "data": null,
               "relatedNodes": [
                 {
-                  "html": "<span class=\"text-xs text-primary-100 sm:text-center dark:text-gray-400\">© 2026 <a href=\"/\" class=\"hover:underline text-primary-100\">Greplio™</a>. All rights reserved.\n          </span>",
+                  "html": "<div class=\"sm:flex sm:items-center sm:justify-between\">",
                   "target": [
-                    ".text-xs"
+                    ".sm\\:flex"
                   ]
                 }
               ],
               "impact": "serious",
-              "message": "Links can be distinguished from surrounding text in some way other than by color"
+              "message": "Links can be distinguished from surrounding text by visual styling"
             }
           ],
           "all": [],
@@ -2044,162 +1945,6 @@
           "html": "<a href=\"/\" class=\"flex justify-center items-center\">\n                <img src=\"https://dev.greplio.com/images/logo-light.png\" class=\"h-6\" alt=\"Logo\">\n            </a>",
           "target": [
             ".justify-center.items-center[href=\"/\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "has-visible-text",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has text that is visible to screen readers"
-            }
-          ],
-          "all": [],
-          "none": [
-            {
-              "id": "focusable-no-name",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element is not in tab order or has accessible text"
-            }
-          ],
-          "impact": null,
-          "html": "<a href=\"http://127.0.0.1:801...\" class=\"text-sm block py-2 p...\">",
-          "target": [
-            ".border-gray-100 > li:nth-child(1) > .block.px-3[href$=\"127.0.0.1:8010#features\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "has-visible-text",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has text that is visible to screen readers"
-            }
-          ],
-          "all": [],
-          "none": [
-            {
-              "id": "focusable-no-name",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element is not in tab order or has accessible text"
-            }
-          ],
-          "impact": null,
-          "html": "<a href=\"http://127.0.0.1:801...\" class=\"text-sm block py-2 p...\">",
-          "target": [
-            ".border-gray-100 > li:nth-child(2) > .block.px-3[href$=\"127.0.0.1:8010#pricing\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "has-visible-text",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has text that is visible to screen readers"
-            }
-          ],
-          "all": [],
-          "none": [
-            {
-              "id": "focusable-no-name",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element is not in tab order or has accessible text"
-            }
-          ],
-          "impact": null,
-          "html": "<a href=\"http://127.0.0.1:801...\" class=\"text-sm block py-2 p...\">",
-          "target": [
-            ".border-gray-100 > li:nth-child(3) > .block.px-3[href$=\"127.0.0.1:8010#faq\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "has-visible-text",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has text that is visible to screen readers"
-            }
-          ],
-          "all": [],
-          "none": [
-            {
-              "id": "focusable-no-name",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element is not in tab order or has accessible text"
-            }
-          ],
-          "impact": null,
-          "html": "<a href=\"http://127.0.0.1:801...\" class=\"text-sm block py-2 p...\">",
-          "target": [
-            ".border-gray-100 > li:nth-child(4) > .block.px-3[href$=\"roadmap\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "has-visible-text",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has text that is visible to screen readers"
-            }
-          ],
-          "all": [],
-          "none": [
-            {
-              "id": "focusable-no-name",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element is not in tab order or has accessible text"
-            }
-          ],
-          "impact": null,
-          "html": "<a href=\"http://127.0.0.1:801...\" class=\"text-sm block py-2 p...\">",
-          "target": [
-            ".border-gray-100 > li:nth-child(5) > .block.px-3[href$=\"blog\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "has-visible-text",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has text that is visible to screen readers"
-            }
-          ],
-          "all": [],
-          "none": [
-            {
-              "id": "focusable-no-name",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element is not in tab order or has accessible text"
-            }
-          ],
-          "impact": null,
-          "html": "<a class=\"leading-6 text-sm px-4 py-2 text-center hover:opacity-90 hidden md:block text-primary-50\" href=\"http://127.0.0.1:8010/login\">\n    Login\n</a>",
-          "target": [
-            ".hover\\:opacity-90"
           ]
         },
         {
@@ -2389,24 +2134,6 @@
             }
           ],
           "impact": null,
-          "html": "<ul class=\"flex flex-col  p-4 md:p-0 mt-4 border border-gray-100 rounded-lg bg-primary-500 md:space-x-8 rtl:space-x-reverse md:flex-row md:mt-0 md:border-0 md:bg-primary-500 \">",
-          "target": [
-            ".border-gray-100"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "only-listitems",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "List element only has direct children that are allowed inside <li> elements"
-            }
-          ],
-          "impact": null,
           "html": "<ul class=\"flex flex-wrap gap-6 text-primary-100 dark:text-gray-400 text-sm mt-2\">",
           "target": [
             ".flex-wrap"
@@ -2430,96 +2157,6 @@
       "help": "<li> elements must be contained in a <ul> or <ol>",
       "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/listitem?application=playwright",
       "nodes": [
-        {
-          "any": [
-            {
-              "id": "listitem",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "List item has a <ul>, <ol> or role=\"list\" parent element"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<li>",
-          "target": [
-            ".border-gray-100 > li:nth-child(1)"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "listitem",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "List item has a <ul>, <ol> or role=\"list\" parent element"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<li>",
-          "target": [
-            ".border-gray-100 > li:nth-child(2)"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "listitem",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "List item has a <ul>, <ol> or role=\"list\" parent element"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<li>",
-          "target": [
-            ".border-gray-100 > li:nth-child(3)"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "listitem",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "List item has a <ul>, <ol> or role=\"list\" parent element"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<li>",
-          "target": [
-            ".border-gray-100 > li:nth-child(4)"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "listitem",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "List item has a <ul>, <ol> or role=\"list\" parent element"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<li>",
-          "target": [
-            ".border-gray-100 > li:nth-child(5)"
-          ]
-        },
         {
           "any": [
             {
@@ -2644,6 +2281,24 @@
           "all": [],
           "none": [],
           "impact": null,
+          "html": "<div tabindex=\"0\" role=\"button\" class=\"btn btn-ghost lg:hidden me-1\">",
+          "target": [
+            ".btn"
+          ]
+        },
+        {
+          "any": [
+            {
+              "id": "no-focusable-content",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Element does not have focusable descendants"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
           "html": "<img src=\"https://dev.greplio.com/images/logo-light.png\" class=\"h-6\" alt=\"Logo\">",
           "target": [
             ".justify-center.items-center[href=\"/\"] > img"
@@ -2726,6 +2381,69 @@
   ],
   "incomplete": [],
   "violations": [
+    {
+      "id": "aria-command-name",
+      "impact": "serious",
+      "tags": [
+        "cat.aria",
+        "wcag2a",
+        "wcag412",
+        "TTv5",
+        "TT6.a",
+        "EN-301-549",
+        "EN-9.4.1.2",
+        "ACT",
+        "RGAAv4",
+        "RGAA-11.9.1"
+      ],
+      "description": "Ensure every ARIA button, link and menuitem has an accessible name",
+      "help": "ARIA commands must have an accessible name",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-command-name?application=playwright",
+      "nodes": [
+        {
+          "any": [
+            {
+              "id": "has-visible-text",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Element does not have text that is visible to screen readers"
+            },
+            {
+              "id": "aria-label",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "aria-label attribute does not exist or is empty"
+            },
+            {
+              "id": "aria-labelledby",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty"
+            },
+            {
+              "id": "non-empty-title",
+              "data": {
+                "messageKey": "noAttr"
+              },
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Element has no title attribute"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<div tabindex=\"0\" role=\"button\" class=\"btn btn-ghost lg:hidden me-1\">",
+          "target": [
+            ".btn"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element does not have text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute"
+        }
+      ]
+    },
     {
       "id": "color-contrast",
       "impact": "serious",
