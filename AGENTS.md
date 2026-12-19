@@ -898,3 +898,26 @@ Use a maximum of two automatic correction passes before reporting unresolved
 critical issues. Record minor nonblocking findings in
 `docs/ai-gbp-manager/BACKLOG.md`. Do not award independent acceptance to your
 own work; independent ChatGPT verification remains mandatory.
+
+## Real customer workflow proof on DEV
+
+Every handoff must state whether real DEV testing was performed. For each
+customer-facing change, test the affected journey with genuine business
+data on https://dev.greplio.com. For authenticated steps use the permanent
+owner-designated DEV QA account through /login and normal dashboard navigation.
+Verify the deployed revision, expected user, tenant and authorized location
+before changing state. Keep account identifiers and credentials in private
+configuration. Never commit secrets, session state or unsanitized private data.
+
+Capture the actual UI before, after and after reload at 1440 and 390 px,
+inspect the rendered screenshots and application HTML, and reconcile with
+persisted state. Include sanitized direct evidence links and data provenance.
+Separate fresh provider data, retained data, simulated connections, live
+provider readback and genuine owner participation. Automated use of a real
+account does not establish human usability. If blocked, record DEV BLOCKED
+with the exact dependency and continue safe local checks. Never substitute
+local success for DEV verification. For inapplicable steps give a reason.
+
+Use isolated reversible QA changes only. Preserve existing customer records.
+No live publishing, external messages, charges or production changes without
+specific authorization. Respect the shared USD 100/day development ceiling.
