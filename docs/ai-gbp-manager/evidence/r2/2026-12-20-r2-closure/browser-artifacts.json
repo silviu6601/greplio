@@ -1,0 +1,25 @@
+{
+  "artifacts": [
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/screenshots/01-login-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/screenshots/01-login-mobile-390.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/html/dev-login.html",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/screenshots/02-dashboard-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/screenshots/02-dashboard-mobile-390.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/html/dev-dashboard.html",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/screenshots/03-location-selection-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/html/dev-location-selection.html",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/screenshots/04-profile-connection-status-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/screenshots/04-profile-connection-status-mobile-390.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/html/dev-profile-status.html",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/dev-console-errors.json",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/screenshots/05-sim-ready-to-prepare-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/screenshots/05-sim-ready-to-prepare-mobile-390.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/html/sim-ready-to-prepare.html",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/screenshots/06-sim-prepared-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/html/sim-prepared.html",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/screenshots/07-sim-approved-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/screenshots/07-sim-approved-mobile-390.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/html/sim-approved.html",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/sim-console-errors.json"
+  ]
+}

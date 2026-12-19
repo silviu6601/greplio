@@ -8,6 +8,7 @@ use App\Models\GrowthOpportunity;
 use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
 use App\Models\User;
+use App\Services\BusinessManager\ServiceIdentity;
 use App\Services\LocationAccessService;
 use App\Services\ProfileOptimization\ProfileOpportunityService;
 use App\Services\ProfileOptimization\ProfileValueFormatter;
@@ -38,6 +39,7 @@ class ContentManagerService
     public function topics(Location $location): Collection
     {
         $topics = collect();
+        $usedServices = [];
         $snapshot = $this->opportunities->snapshot($location);
 
         $opportunities = GrowthOpportunity::query()
@@ -70,16 +72,24 @@ class ContentManagerService
                 continue;
             }
 
+            $serviceKey = ServiceIdentity::canonical((string) $topic['related_service']);
+            if (in_array($serviceKey, $usedServices, true)) {
+                continue;
+            }
+
             $topics->push($topic);
+            if ($serviceKey !== '') {
+                $usedServices[] = $serviceKey;
+            }
         }
 
-        $usedServices = $topics->pluck('related_service')->map(fn (string $service): string => mb_strtolower(trim($service)))->filter()->all();
+        $usedServices = array_values(array_unique($usedServices));
 
         if ($topics->count() < 3 && $snapshot !== null) {
             foreach ((array) data_get($snapshot->normalized, 'service_items', []) as $item) {
                 $service = $this->formatter->serviceName($item);
 
-                if ($service === '' || in_array(mb_strtolower($service), $usedServices, true)) {
+                if ($service === '' || in_array(ServiceIdentity::canonical($service), $usedServices, true)) {
                     continue;
                 }
 
@@ -94,7 +104,7 @@ class ContentManagerService
                     'demand_evidence' => '',
                     'priority' => 'medium',
                 ]);
-                $usedServices[] = mb_strtolower($service);
+                $usedServices[] = ServiceIdentity::canonical($service);
             }
         }
 

@@ -5,6 +5,7 @@ namespace App\Services\Prospects;
 use App\Models\GrowthOpportunity;
 use App\Models\GrowthOpportunityDecision;
 use App\Models\ProspectReport;
+use App\Services\BusinessManager\ServiceIdentity;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -173,6 +174,7 @@ class GrowthOpportunityEngine
             ...$this->strongPerformerOpportunities($report),
             ...$this->inconsistencyOpportunities($report),
         ];
+        $candidates = $this->dedupeCandidates($candidates);
 
         $opportunities = [];
 
@@ -209,6 +211,36 @@ class GrowthOpportunityEngine
     }
 
     /**
+     * Collapse candidates that describe the same service with different
+     * casing into one identity. Different opportunity types remain distinct
+     * because they represent different work.
+     *
+     * @param  array<int, array<string, mixed>>  $candidates
+     * @return array<int, array<string, mixed>>
+     */
+    private function dedupeCandidates(array $candidates): array
+    {
+        $seen = [];
+        $deduped = [];
+
+        foreach ($candidates as $candidate) {
+            $offering = (string) ($candidate['offering'] ?? '');
+            $key = (string) ($candidate['type'] ?? '').'|'.($offering === '' ? '' : ServiceIdentity::canonical($offering));
+
+            if ($offering !== '' && isset($seen[$key])) {
+                continue;
+            }
+
+            if ($offering !== '') {
+                $seen[$key] = true;
+            }
+            $deduped[] = $candidate;
+        }
+
+        return $deduped;
+    }
+
+    /**
      * @param  array<int, array<string, mixed>>  $opportunities
      */
     private function persist(
@@ -221,6 +253,7 @@ class GrowthOpportunityEngine
     ): void {
         $snapshotId = $this->snapshotId($report, $opportunities);
         $evidenceFingerprint = $this->evidenceFingerprint($report);
+        $savedIds = [];
 
         foreach ($opportunities as $opportunity) {
             $row = GrowthOpportunity::query()->firstOrNew([
@@ -260,6 +293,51 @@ class GrowthOpportunityEngine
                 'evidence_freshness_at' => now()->parse($opportunity['evidence_freshness']),
                 'superseded_at' => null,
             ])->save();
+            $savedIds[] = (int) $row->getKey();
+        }
+
+        $this->supersedeServiceDuplicates($savedIds, $businessKey, $tenantId, $locationId, $teamId, $report);
+    }
+
+    /**
+     * Mark older active rows for the same scoped service identity as
+     * superseded. This cleans up historical rows that were persisted before
+     * service identity normalization and keeps one authoritative row per
+     * service and opportunity type.
+     *
+     * @param  array<int, int>  $savedIds
+     */
+    private function supersedeServiceDuplicates(
+        array $savedIds,
+        string $businessKey,
+        ?int $tenantId,
+        ?int $locationId,
+        ?string $teamId,
+        ProspectReport $report,
+    ): void {
+        if ($savedIds === []) {
+            return;
+        }
+
+        $scopeKey = $this->persistenceScopeKey($businessKey, $tenantId, $locationId, $teamId, $report);
+        $rows = GrowthOpportunity::query()
+            ->where('scope_key', $scopeKey)
+            ->whereNull('superseded_at')
+            ->whereIn('id', $savedIds)
+            ->get();
+
+        foreach ($rows as $row) {
+            if (! filled($row->offering)) {
+                continue;
+            }
+
+            GrowthOpportunity::query()
+                ->where('scope_key', $scopeKey)
+                ->where('type', $row->type)
+                ->whereNull('superseded_at')
+                ->where('id', '!=', $row->getKey())
+                ->whereRaw('LOWER(TRIM(offering)) = ?', [ServiceIdentity::canonical((string) $row->offering)])
+                ->update(['superseded_at' => now()]);
         }
     }
 
@@ -404,28 +482,30 @@ class GrowthOpportunityEngine
         $offerings = $candidates
             ->map(function (array $service): array {
                 $name = (string) ($service['name'] ?? '');
+                $display = $name === '' ? '' : ServiceIdentity::display($name);
 
                 return [
-                    'offering' => $name,
-                    'offering_key' => (string) ($service['id'] ?? $this->offeringKey($name)),
+                    'offering' => $display,
+                    'offering_key' => $display === '' ? '' : $this->offeringKey($display),
                     'status' => $service['status'] ?? 'possible_confirmation',
                     'evidence' => (array) ($service['evidence'] ?? []),
                 ];
             })
-            ->filter(fn (array $row): bool => $row['offering'] !== '')
+            ->filter(fn (array $row): bool => $row['offering'] !== '' && $row['offering_key'] !== '')
             ->values()
             ->all();
 
-        $byName = collect($offerings)->keyBy(fn (array $row): string => mb_strtolower((string) $row['offering']));
+        $byName = collect($offerings)->keyBy(fn (array $row): string => ServiceIdentity::canonical((string) $row['offering']));
 
         foreach ($demand as $row) {
             $name = $this->offeringNameFromKeyword((string) ($row['keyword'] ?? ''), $report);
-            $key = mb_strtolower($name);
+            $display = $name === '' ? '' : ServiceIdentity::display($name);
+            $key = ServiceIdentity::canonical($display);
 
-            if ($name !== '' && ! $byName->has($key)) {
+            if ($display !== '' && ! $byName->has($key)) {
                 $offerings[] = [
-                    'offering' => $name,
-                    'offering_key' => $this->offeringKey($name),
+                    'offering' => $display,
+                    'offering_key' => $this->offeringKey($display),
                     'status' => 'market_opportunity',
                     'evidence' => ['search_demand'],
                 ];
@@ -435,7 +515,7 @@ class GrowthOpportunityEngine
 
         return collect($offerings)
             ->map(function (array $offering) use ($report, $decisions): ?array {
-                $name = (string) $offering['offering'];
+                $name = ServiceIdentity::display((string) $offering['offering']);
                 $decision = $this->decisionFor($decisions, 'service', $name);
                 $cluster = $this->clusterForOffering($report, $this->keywordDemand($report), $name);
                 $demandScore = $cluster['demand_score'] ?? null;
@@ -445,8 +525,12 @@ class GrowthOpportunityEngine
                     'offering' => $name,
                     'offering_key' => (string) $offering['offering_key'],
                     'keyword_cluster' => $cluster,
-                    'title' => 'Check whether you offer '.$name,
-                    'summary' => $this->unconfirmedSummary($name, $cluster),
+                    'title' => $decision?->confirmsService() === true
+                        ? 'Add '.$name
+                        : 'Check whether you offer '.$name,
+                    'summary' => $decision?->confirmsService() === true
+                        ? 'Confirmed service missing from the Google profile.'
+                        : $this->unconfirmedSummary($name, $cluster),
                     'why_it_matters' => $this->unconfirmedWhy($name, $cluster),
                     'evidence' => [
                         'offering' => $name,

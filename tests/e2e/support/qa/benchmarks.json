@@ -1,0 +1,20 @@
+{
+  "docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2": {
+    "expected_failures": [
+      "test_count_mismatch",
+      "failed_read_next_to_current_claims",
+      "duplicate_cased_recommendations",
+      "confirmed_service_asks_confirmation",
+      "approved_state_offers_preparation"
+    ]
+  },
+  "docs/ai-gbp-manager/evidence/r2/2026-12-19-connected": {
+    "expected_failures": [
+      "duplicate_screenshot_bytes",
+      "near_identical_screenshots"
+    ]
+  },
+  "docs/ai-gbp-manager/evidence/qa/2026-12-20-qa-infrastructure/healthy-fixture": {
+    "expected_failures": []
+  }
+}

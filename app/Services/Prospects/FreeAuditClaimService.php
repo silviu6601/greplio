@@ -110,6 +110,10 @@ class FreeAuditClaimService
             throw new ProspectIntelligenceException('connection_not_ready', 'This Google connection is not ready to be claimed.');
         }
 
+        if (! $connection->isClaimed() && ! $connection->isUsable()) {
+            throw new ProspectIntelligenceException('connection_expired', 'This Google connection has expired. Please connect Google again.');
+        }
+
         if (blank($connection->team_id) || blank($connection->selected_channel_id)) {
             throw new ProspectIntelligenceException('location_missing', 'Choose a Google location before continuing.');
         }

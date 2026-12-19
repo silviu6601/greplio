@@ -141,3 +141,33 @@ Independent R2 functional acceptance, live Google OAuth, DEV HTTPS and owner obs
 - Approved HTML still offers Add and Confirm Water Heater Repair, both with Prepare improvement. Content Center repeats the same topic and has an empty queue. Unavailable read banner coexists with current assertions. State export reports connection error and no decision rows. Demonstrate one consistent service decision, declined suppression, safe stale history, actual draft and reload from the normal UI.
 - Demonstrate stale regeneration preserving AC Repair. Provide owner-reported manual completion separately from provider verification. Confirm any additional replacement claim or omit it.
 - Targeted log shows 47/167 vs summary 55/198. Recover named logs. Full log shows 1009 passes and the known ARPU failure; inspect assertion order. No broad R1 or cosmetic cycle. Live integration gates remain explicit.
+
+## R2 final functional closure implementation · 20 December 2026
+
+Starting revision: `13d4a3024ab30ded16690d7e2790430a7159fb57`. This consolidated
+pass implements the R2 closure findings. The delivery commit is recorded in the
+release note returned by the implementation agent; this register entry is not an
+acceptance verdict.
+
+- Claim integrity: an unclaimed connection that passed its temporary OAuth
+  window is rejected under the existing lock, while a successfully claimed
+  connection remains idempotent after temporary expiry.
+- Authoritative profile status: the dashboard distinguishes connecting,
+  connected, stale and failed-read states. A failed or unavailable latest read
+  shows a distinct warning and the page never presents stale data as the
+  current Google profile.
+- Service identity: differently cased service names resolve to one identity,
+  so one authoritative opportunity is shown and one content topic is produced.
+- Opportunity lifecycle: confirmed services render as ready-to-prepare, not
+  awaiting confirmation; an opportunity with an open or approved action is not
+  offered again for preparation.
+- Evidence and QA pipeline: historical known-defect benchmarks are separated
+  from current-package acceptance, `qa:verify` requires an explicit evidence
+  folder, archive checksums are split from payload checksums, and reported test
+  counts come from delivered logs.
+
+Real authenticated DEV verification used `tomtoe6600@gmail.com` on
+`https://dev.greplio.com`; the connected `NeoQRcode` location's profile review
+is blocked by the monthly AI budget. The full ready/prepare/approve journey is
+therefore labelled simulated connected profile. Live Google OAuth, DEV HTTPS
+and observed owner acceptance remain open.

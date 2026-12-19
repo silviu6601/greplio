@@ -1,0 +1,222 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- CSRF Token -->
+    <meta name="csrf-token" content="s6Q6VUjOEJgV11yGBDgoDQWRsjxfpa4GbiuxKHEa">
+    <meta name="description" content="Greplio helps multi-location businesses make every location ask for reviews, respond professionally, stay active on Google, and alert HQ before reputation problems grow.">
+
+<link rel="canonical" href="https://dev.greplio.com/login">
+
+<title>
+            Greplio
+    </title>
+
+<link rel="shortcut icon" type="image/x-icon" href="https://dev.greplio.com/images/favicon.ico">
+
+<meta name="twitter:title" content="Greplio">
+<meta name="twitter:description" content="Greplio helps multi-location businesses make every location ask for reviews, respond professionally, stay active on Google, and alert HQ before reputation problems grow.">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://dev.greplio.com/images/twitter-card.png">
+    <meta property="og:image" content="https://dev.greplio.com/images/facebook-card.png">
+
+<meta property="og:title" content="Greplio">
+<meta property="og:url" content="https://dev.greplio.com">
+
+<meta property="og:description" content="Greplio helps multi-location businesses make every location ask for reviews, respond professionally, stay active on Google, and alert HQ before reputation problems grow.">
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&amp;display=swap" rel="stylesheet">
+
+<!-- Scripts -->
+<link rel="preload" as="style" href="https://dev.greplio.com/build/assets/app-DR_CMvUD.css"><link rel="stylesheet" href="https://dev.greplio.com/build/assets/app-DR_CMvUD.css" data-navigate-track="reload">
+
+<!-- Livewire Styles --><style>[wire\:loading][wire\:loading], [wire\:loading\.delay][wire\:loading\.delay], [wire\:loading\.list-item][wire\:loading\.list-item], [wire\:loading\.inline-block][wire\:loading\.inline-block], [wire\:loading\.inline][wire\:loading\.inline], [wire\:loading\.block][wire\:loading\.block], [wire\:loading\.flex][wire\:loading\.flex], [wire\:loading\.table][wire\:loading\.table], [wire\:loading\.grid][wire\:loading\.grid], [wire\:loading\.inline-flex][wire\:loading\.inline-flex] {display: none;}[wire\:loading\.delay\.none][wire\:loading\.delay\.none], [wire\:loading\.delay\.shortest][wire\:loading\.delay\.shortest], [wire\:loading\.delay\.shorter][wire\:loading\.delay\.shorter], [wire\:loading\.delay\.short][wire\:loading\.delay\.short], [wire\:loading\.delay\.default][wire\:loading\.delay\.default], [wire\:loading\.delay\.long][wire\:loading\.delay\.long], [wire\:loading\.delay\.longer][wire\:loading\.delay\.longer], [wire\:loading\.delay\.longest][wire\:loading\.delay\.longest] {display: none;}[wire\:offline][wire\:offline] {display: none;}[wire\:dirty]:not(textarea):not(input):not(select) {display: none;}:root {--livewire-progress-bar-color: #2299dd;}[x-cloak="x-cloak"],[x-cloak=""] {display: none !important;}[wire\:cloak="wire:cloak"],[wire\:cloak=""] {display: none !important;}dialog#livewire-error::backdrop {background-color: rgba(0, 0, 0, .6);}</style>
+<style>/* Make clicks pass-through */
+
+    #nprogress {
+      pointer-events: none;
+
+      /* NProgress fades out by setting opacity here, which creates a stacking context... */
+      position: relative;
+      z-index: 1031;
+    }
+
+    #nprogress .bar {
+      background: var(--livewire-progress-bar-color, #29d);
+
+      position: fixed;
+      z-index: 1031;
+      top: 0;
+      left: 0;
+
+      width: 100%;
+      height: 2px;
+    }
+
+    /* Fancy blur effect */
+    #nprogress .peg {
+      display: block;
+      position: absolute;
+      right: 0px;
+      width: 100px;
+      height: 100%;
+      box-shadow: 0 0 10px var(--livewire-progress-bar-color, #29d), 0 0 5px var(--livewire-progress-bar-color, #29d);
+      opacity: 1.0;
+
+      -webkit-transform: rotate(3deg) translate(0px, -4px);
+          -ms-transform: rotate(3deg) translate(0px, -4px);
+              transform: rotate(3deg) translate(0px, -4px);
+    }
+
+    /* Remove these to get rid of the spinner */
+    #nprogress .spinner {
+      display: block;
+      position: fixed;
+      z-index: 1031;
+      top: 15px;
+      right: 15px;
+    }
+
+    #nprogress .spinner-icon {
+      width: 18px;
+      height: 18px;
+      box-sizing: border-box;
+
+      border: solid 2px transparent;
+      border-top-color: var(--livewire-progress-bar-color, #29d);
+      border-left-color: var(--livewire-progress-bar-color, #29d);
+      border-radius: 50%;
+
+      -webkit-animation: nprogress-spinner 400ms linear infinite;
+              animation: nprogress-spinner 400ms linear infinite;
+    }
+
+    .nprogress-custom-parent {
+      overflow: hidden;
+      position: relative;
+    }
+
+    .nprogress-custom-parent #nprogress .spinner,
+    .nprogress-custom-parent #nprogress .bar {
+      position: absolute;
+    }
+
+    @-webkit-keyframes nprogress-spinner {
+      0%   { -webkit-transform: rotate(0deg); }
+      100% { -webkit-transform: rotate(360deg); }
+    }
+    @keyframes nprogress-spinner {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    </style></head>
+<body class="text-primary-900">
+    <div id="app">
+
+        <div class="w-full">
+            <div class="flex flex-col-reverse flex-wrap md:flex-nowrap md:flex-row">
+                 <div class="md:basis-3/5 flex flex-col">
+                 <div class="hidden md:block">
+                     <a href="https://dev.greplio.com">
+                         <span class="inline-block m-6 text-xl font-bold" style="color: #6f27e5;">Greplio</span>
+                     </a>
+                 </div>
+
+                     <div class="flex flex-col py-2 md:p-10 gap-4 justify-center h-full items-center">
+            <div class="card w-full md:max-w-xl bg-base-100 shadow-xl p-4 md:p-8">
+
+                                    <form method="POST" action="https://dev.greplio.com/login">
+    <input type="hidden" name="_token" value="s6Q6VUjOEJgV11yGBDgoDQWRsjxfpa4GbiuxKHEa" autocomplete="off" style="">
+    <p class="text-xs mt-2 text-end">No account? <a class="text-primary-500 font-bold" href="https://dev.greplio.com/register">Register</a></p>
+
+    <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend font-medium">Email Address</legend>
+        <input type="email" class="input w-full" placeholder="" name="email" required="" autofocus="" autocomplete="email" id="" style="">
+</fieldset>
+    
+    <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend font-medium">Password</legend>
+        <input type="password" class="input w-full" placeholder="" name="password" required="" id="" style="">
+</fieldset>
+
+    
+    
+    <div class="mt-4 mb-4 flex flex-wrap gap-2 justify-between text-sm">
+        <div class="flex gap-2">
+            <input class="checkbox checkbox-sm" type="checkbox" name="remember" id="remember" style="">
+
+            <label class="text-sm" for="remember">
+                Remember Me
+            </label>
+        </div>
+        <div>
+                            <a class="text-primary-500 text-xs" href="https://dev.greplio.com/password/reset">
+                    Forgot Your Password?
+                </a>
+                    </div>
+    </div>
+
+    <button class="button-link inline-block drop-shadow-xl cursor-pointer leading-6 focus:ring-4 focus:outline-none focus:ring-secondary-300 rounded-full text-sm font-bold px-4 py-2 text-center transition hover:scale-103  text-primary-50 bg-primary-500 hover:bg-primary-600 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800 inline-block w-full! my-2" type="submit">
+    Login
+</button>
+
+
+    <div class="">
+    
+    </div>
+
+</form>
+                
+            </div>
+        </div>
+                 </div>
+                <div class="md:basis-2/5 md:min-h-screen md:bg-linear-to-r md:from-primary-400 md:to-primary-700 flex flex-col md:text-white text-primary-900 text-center md:text-left left-shadow">
+                    <div class="flex justify-between md:justify-end">
+                    <div class="md:hidden">
+                        <a href="https://dev.greplio.com">
+                            <span class="inline-block m-6 text-xl font-bold" style="color: #6f27e5;">Greplio</span>
+                        </a>
+                    </div>
+
+                        <div class="self-end text-primary-200 m-4 text-xs">
+                            <a class="leading-6 text-sm px-4 py-2 text-center hover:opacity-90 flex items-center text-primary-100" href="https://dev.greplio.com">
+    &lt; back home
+</a>
+                        </div>
+                    </div>
+
+                    <div class="py-4 md:px-12 md:pt-36 h-full">
+            <h1 class="text-5xl md:text-6xl capitalize leading-xxs text-3xl! md:text-4xl! font-semibold!">
+    Login.
+</h1>
+            <p class="mt-4">
+                It's great to see you back again :)
+            </p>
+        </div>
+                </div>
+            </div>
+        </div>
+
+        <link rel="modulepreload" as="script" href="https://dev.greplio.com/build/assets/app-izXhmdCQ.js"><script type="module" src="https://dev.greplio.com/build/assets/app-izXhmdCQ.js" data-navigate-track="reload"></script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-XXXXX"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+
+            gtag('config', 'G-XXXXX');
+        </script>
+    
+    
+
+
+    
+<script src="https://dev.greplio.com/livewire-7ac45295/livewire.min.js?id=eb714c1b" data-csrf="s6Q6VUjOEJgV11yGBDgoDQWRsjxfpa4GbiuxKHEa" data-module-url="https://dev.greplio.com/livewire-7ac45295" data-update-uri="https://dev.greplio.com/livewire-7ac45295/update" data-navigate-once="true"></script>
+    </div>
+
+
+</body></html>

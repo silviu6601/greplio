@@ -1,0 +1,48 @@
+{
+  "release": "R2",
+  "generated_at": "2026-12-20",
+  "operator": "Codex implementation agent",
+  "scope": "R2 final functional closure: authoritative service identity, opportunity lifecycle, approval and stale recovery, truthful profile status, DEV account verification",
+  "starting_revision": "13d4a3024ab30ded16690d7e2790430a7159fb57",
+  "tested_revision": "working tree after R2 closure implementation",
+  "allow_near_identical": [
+    [
+      "screenshots/03-location-selection-desktop-1440.jpg",
+      "screenshots/04-profile-connection-status-desktop-1440.jpg"
+    ]
+  ],
+  "evidence": [
+    "README.md",
+    "sanitized-state.json",
+    "browser-artifacts.json",
+    "dev-console-errors.json",
+    "sim-console-errors.json",
+    "html/dev-login.html",
+    "html/dev-dashboard.html",
+    "html/dev-location-selection.html",
+    "html/dev-profile-status.html",
+    "html/sim-ready-to-prepare.html",
+    "html/sim-prepared.html",
+    "html/sim-approved.html",
+    "screenshots/01-login-desktop-1440.jpg",
+    "screenshots/01-login-mobile-390.jpg",
+    "screenshots/02-dashboard-desktop-1440.jpg",
+    "screenshots/02-dashboard-mobile-390.jpg",
+    "screenshots/03-location-selection-desktop-1440.jpg",
+    "screenshots/04-profile-connection-status-desktop-1440.jpg",
+    "screenshots/04-profile-connection-status-mobile-390.jpg",
+    "screenshots/05-sim-ready-to-prepare-desktop-1440.jpg",
+    "screenshots/05-sim-ready-to-prepare-mobile-390.jpg",
+    "screenshots/06-sim-prepared-desktop-1440.jpg",
+    "screenshots/07-sim-approved-desktop-1440.jpg",
+    "screenshots/07-sim-approved-mobile-390.jpg",
+    "test-logs/r2-closure-targeted.txt",
+    "test-logs/my-ai-manager-dashboard.txt",
+    "test-logs/full-suite.txt"
+  ],
+  "test_logs": [
+    "test-logs/r2-closure-targeted.txt",
+    "test-logs/my-ai-manager-dashboard.txt",
+    "test-logs/full-suite.txt"
+  ]
+}

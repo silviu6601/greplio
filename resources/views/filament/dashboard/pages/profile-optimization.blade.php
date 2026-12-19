@@ -20,10 +20,21 @@
             </p>
         </header>
 
-        @if (in_array($location->google_connection_status, ['connecting', 'error'], true))
+        @if (in_array($location->google_connection_status, ['connecting', 'error'], true) || $this->profileReadFailed())
             <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300" role="status">
-                <p class="font-semibold">{{ __('Your Google authorization is saved.') }}</p>
-                <p class="mt-1">{{ __("I couldn't read the current profile yet, so I will not present or change stale information. I'll keep your authorization and you can retry the read here.") }}</p>
+                @if (in_array($location->google_connection_status, ['connecting', 'error'], true))
+                    <p class="font-semibold">{{ __('Your Google authorization is saved.') }}</p>
+                    <p class="mt-1">{{ __("I couldn't read the current profile yet, so I will not present or change stale information. I'll keep your authorization and you can retry the read here.") }}</p>
+                @else
+                    <p class="font-semibold">{{ __('The latest profile read failed.') }}</p>
+                    <p class="mt-1">
+                        @if ($lastSuccessful = $this->lastSuccessfulProfileRead())
+                            {{ __('The last successful read was on :date. Nothing below is presented as the current Google profile.', ['date' => $lastSuccessful->captured_at?->isoFormat('LL')]) }}
+                        @else
+                            {{ __('Greplio has not read this profile successfully yet, so nothing below is presented as the current Google profile.') }}
+                        @endif
+                    </p>
+                @endif
                 @if ($this->canManageLocation($location))
                     <x-filament::button wire:click="checkGoogle" color="gray" icon="heroicon-o-arrow-path" class="mt-3 min-h-11">
                         {{ __('Read my Google profile again') }}
@@ -46,10 +57,15 @@
                     </x-filament::button>
                 @endif
             </div>
-        @elseif ($audit && $plan)
+        @elseif ($audit && $plan && ! in_array($location->google_connection_status, ['connecting', 'error'], true) && ! $this->profileReadFailed())
             <section class="space-y-4" aria-labelledby="manager-overview">
                 <h2 id="manager-overview" class="greplio-section-title">{{ __('Your profile at a glance') }}</h2>
                 <p class="text-gray-700 dark:text-gray-300">{{ $audit->summary }}</p>
+                @if ($this->profileReadStale() && ($lastSuccessful = $this->lastSuccessfulProfileRead()))
+                    <p class="text-xs text-amber-700 dark:text-amber-300">
+                        {{ __('Connected, but this is from my last successful read on :date. I will refresh it before preparing any change.', ['date' => $lastSuccessful->captured_at?->isoFormat('LL')]) }}
+                    </p>
+                @endif
             </section>
 
             @if ($actionOpportunities->isNotEmpty())
@@ -65,7 +81,7 @@
                                     <div class="min-w-0">
                                         <div class="flex flex-wrap items-center gap-2">
                                             <x-filament::badge color="{{ $opportunity->priority === 'high' ? 'success' : ($opportunity->priority === 'medium' ? 'warning' : 'gray') }}">
-                                                {{ $this->opportunityCategoryLabel($opportunity->opportunity_category) }}
+                                                {{ $this->opportunityLifecycleLabel($opportunity) }}
                                             </x-filament::badge>
                                             <span class="text-xs text-gray-500">{{ round((float) $opportunity->score) }}/100 · {{ (int) round((float) $opportunity->evidence_coverage * 100) }}% evidence</span>
                                         </div>
@@ -187,6 +203,10 @@
                     </div>
                 </section>
             @endif
+        @elseif ($audit && $plan)
+            <p class="greplio-supporting">
+                {{ __('I have a saved review, but my latest profile read did not succeed. I will not present it as the current Google profile until a fresh read succeeds.') }}
+            </p>
         @else
             <p class="greplio-supporting">
                 {{ __("I'll show what I've discovered, prepared and need from you here after my first review.") }}

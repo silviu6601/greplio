@@ -9,6 +9,7 @@ use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
 use App\Models\ProfileAudit;
 use App\Models\ProfileGuardScan;
+use App\Models\ProfileSnapshot;
 use App\Services\LocationAccessService;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
 use App\Services\ProfileOptimization\GrowthActionBridge;
@@ -144,6 +145,48 @@ class ProfileOptimization extends Page
             ->first();
     }
 
+    public function latestProfileRead(): ?ProfileSnapshot
+    {
+        return $this->location()->profileSnapshots()
+            ->where('provider', 'bundle_social')
+            ->latest('captured_at')
+            ->latest('id')
+            ->first();
+    }
+
+    public function profileReadFailed(): bool
+    {
+        $latest = $this->latestProfileRead();
+
+        return $latest !== null && in_array($latest->status, ['failed', 'unavailable'], true);
+    }
+
+    public function lastSuccessfulProfileRead(): ?ProfileSnapshot
+    {
+        return $this->location()->profileSnapshots()
+            ->where('provider', 'bundle_social')
+            ->whereIn('status', ['completed', 'partial'])
+            ->latest('captured_at')
+            ->latest('id')
+            ->first();
+    }
+
+    public function profileReadStale(): bool
+    {
+        if ($this->location()->google_connection_status !== 'connected') {
+            return false;
+        }
+
+        $latest = $this->location()->profileSnapshots()
+            ->where('provider', 'bundle_social')
+            ->whereIn('status', ['completed', 'partial'])
+            ->latest('captured_at')
+            ->latest('id')
+            ->first();
+
+        return $latest !== null && $latest->expires_at?->isPast() === true;
+    }
+
     public function activePlan(): ?BusinessGrowthPlan
     {
         return $this->location()->businessGrowthPlans()->where('status', 'active')->latest('version')->first();
@@ -276,6 +319,16 @@ class ProfileOptimization extends Page
             'monitoring' => __('Monitoring'),
             'integrity' => __('Data integrity'),
             default => __('Opportunity'),
+        };
+    }
+
+    public function opportunityLifecycleLabel(GrowthOpportunity $opportunity): string
+    {
+        return match ($opportunity->lifecycle_state) {
+            'confirmed' => __('Ready to prepare'),
+            'deferred' => __('Ask again later'),
+            'declined' => __('Declined'),
+            default => $this->opportunityCategoryLabel((string) $opportunity->opportunity_category),
         };
     }
 

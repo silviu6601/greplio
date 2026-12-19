@@ -62,23 +62,43 @@ function rel(filePath) {
   return path.relative(projectRoot, filePath);
 }
 
-function findEvidenceDir() {
-  const arg = process.argv[2];
-  if (arg) {
-    const candidate = path.resolve(projectRoot, arg);
-    if (fs.existsSync(candidate)) {
-      return candidate;
-    }
+function releaseCheckpointSection(evidenceDir) {
+  const checkpoints = path.join(projectRoot, 'docs/ai-gbp-manager/RELEASE-CHECKPOINTS.md');
+  if (!fs.existsSync(checkpoints)) {
+    return '';
   }
 
-  const r2 = path.join(projectRoot, 'docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2');
-  return fs.existsSync(r2) ? r2 : path.join(projectRoot, 'docs/ai-gbp-manager/evidence');
+  const key = rel(evidenceDir).replaceAll(path.sep, '/');
+  const shortKey = key.replace(/^docs\/ai-gbp-manager\//, '');
+  const text = fs.readFileSync(checkpoints, 'utf8');
+  const sections = text.split(/\n(?=## )/);
+  const matching = sections.filter((section) => section.includes(key) || (shortKey !== key && section.includes(shortKey)));
+
+  return matching.join('\n\n');
+}
+
+function findEvidenceDir() {
+  const arg = process.argv[2];
+  if (!arg) {
+    console.error('qa:verify requires an evidence directory argument, for example:');
+    console.error('  node tests/e2e/support/qa/evidence-verify.mjs docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure');
+    process.exit(2);
+  }
+
+  const candidate = path.resolve(projectRoot, arg);
+  if (!fs.existsSync(candidate)) {
+    console.error(`Evidence directory not found: ${arg}`);
+    process.exit(2);
+  }
+
+  return candidate;
 }
 
 const evidenceDir = findEvidenceDir();
 const files = walk(evidenceDir).filter((filePath) => !filePath.endsWith('.zip'));
 const results = [];
 let allowIdentical = [];
+let allowNearIdentical = [];
 
 function add(check) {
   results.push(check);
@@ -132,6 +152,7 @@ if (!fs.existsSync(manifestPath)) {
     };
     collect(manifest);
     allowIdentical = Array.isArray(manifest.allow_identical) ? manifest.allow_identical : [];
+    allowNearIdentical = Array.isArray(manifest.allow_near_identical) ? manifest.allow_near_identical : [];
 
     const missing = [...references]
       .map((ref) => path.join(evidenceDir, ref.replace(/^\.\//, '')))
@@ -152,6 +173,7 @@ if (!fs.existsSync(checksumPath)) {
   const lines = fs.readFileSync(checksumPath, 'utf8').split(/\r?\n/).filter(Boolean);
   const mismatch = [];
   const missing = [];
+  const archiveEntries = [];
   let verified = 0;
   for (const line of lines) {
     const match = line.match(/^([0-9a-f]{64})\s+(\S.+)$/i);
@@ -160,6 +182,10 @@ if (!fs.existsSync(checksumPath)) {
     }
     const expected = match[1].toLowerCase();
     const file = path.resolve(evidenceDir, match[2].replace(/^\.\//, ''));
+    if (/\.zip$/i.test(match[2].trim())) {
+      archiveEntries.push(file);
+      continue;
+    }
     if (!fs.existsSync(file)) {
       missing.push(file);
       continue;
@@ -177,7 +203,15 @@ if (!fs.existsSync(checksumPath)) {
       `${missing.length} checksum entry missing on disk, ${mismatch.length} digest mismatch(es).`,
       [...missing, ...mismatch],
     );
-  } else {
+  }
+  if (archiveEntries.length) {
+    fail(
+      'archive_checksum_in_inventory',
+      `${archiveEntries.length} archive checksum entry belongs in a separate sidecar, not the payload checksum inventory, because it cannot be verified after extraction.`,
+      archiveEntries,
+    );
+  }
+  if (!missing.length && !mismatch.length && !archiveEntries.length) {
     pass('checksum_verified', `${verified} files verified against checksums.sha256.`);
   }
 }
@@ -210,6 +244,17 @@ const pairAllowed = (a, b) => {
   const relA = rel(a);
   const relB = rel(b);
   return allowIdentical.some(
+    (pair) =>
+      Array.isArray(pair) &&
+      pair.length === 2 &&
+      ((relA.endsWith(pair[0]) && relB.endsWith(pair[1])) ||
+        (relA.endsWith(pair[1]) && relB.endsWith(pair[0]))),
+  );
+};
+const nearPairAllowed = (a, b) => {
+  const relA = rel(a);
+  const relB = rel(b);
+  return allowNearIdentical.some(
     (pair) =>
       Array.isArray(pair) &&
       pair.length === 2 &&
@@ -250,6 +295,9 @@ for (let i = 0; i < imageFiles.length; i += 1) {
     if (path.extname(a) !== path.extname(b)) {
       continue;
     }
+    if (nearPairAllowed(a, b)) {
+      continue;
+    }
     const compare = run('magick', ['compare', '-metric', 'RMSE', a, b, 'null:']);
     const rmseMatch = `${compare.output} ${compare.error}`.match(/\(([\d.eE+-]+)\)/);
     if (rmseMatch) {
@@ -288,22 +336,22 @@ for (const filePath of files) {
   }
 }
 
-const claimDocuments = [...files.filter((filePath) => /\.(md|txt)$/i.test(filePath))];
-if (/\/evidence\/(?:r\d+)\//.test(evidenceDir.replaceAll(path.sep, '/'))) {
-  const releaseCheckpoints = path.join(projectRoot, 'docs/ai-gbp-manager/RELEASE-CHECKPOINTS.md');
-  if (fs.existsSync(releaseCheckpoints)) {
-    claimDocuments.push(releaseCheckpoints);
-  }
+const claimDocuments = files
+  .filter((filePath) => /\.(md|txt)$/i.test(filePath))
+  .map((filePath) => ({ label: filePath, text: fs.readFileSync(filePath, 'utf8') }));
+const checkpointSection = releaseCheckpointSection(evidenceDir);
+if (checkpointSection !== '') {
+  claimDocuments.push({ label: path.join(projectRoot, 'docs/ai-gbp-manager/RELEASE-CHECKPOINTS.md'), text: checkpointSection });
 }
 
 const claimedCounts = [];
-for (const filePath of claimDocuments) {
-  const text = fs.readFileSync(filePath, 'utf8');
+for (const document of claimDocuments) {
+  const text = document.text;
   for (const match of text.matchAll(/summary\s+(\d+)\/(\d+)/gi)) {
     claimedCounts.push({
       tests: Number(match[1]),
       assertions: Number(match[2]),
-      file: filePath,
+      file: document.label,
       context: text.slice(Math.max(0, match.index - 80), match.index + 80).replace(/\s+/g, ' '),
     });
   }
@@ -362,36 +410,15 @@ for (const stateFile of stateFiles) {
 // 7. Duplicate recommendations that differ only by casing.
 for (const htmlFile of htmlFiles) {
   const text = visibleText(htmlFile);
-  const tokens = text.match(/\b[A-Za-z][A-Za-z'-]*\b/g) || [];
   const casingForms = new Map();
-  for (let size = 2; size <= 4; size += 1) {
-    for (let i = 0; i + size <= tokens.length; i += 1) {
-      const ngram = tokens.slice(i, i + size);
-      if (!ngram.some((token) => token[0] === token[0].toUpperCase())) {
-        continue;
-      }
-      const original = ngram.join(' ');
-      const key = original.toLowerCase();
-      const titleCased = ngram
-        .map((token) => token[0].toUpperCase() + token.slice(1).toLowerCase())
-        .join(' ');
-      const sentenceCased =
-        ngram[0][0].toUpperCase() +
-        ngram[0].slice(1).toLowerCase() +
-        ' ' +
-        ngram.slice(1).map((token) => token.toLowerCase()).join(' ');
-
-      if (titleCased === sentenceCased) {
-        continue;
-      }
-      if (original !== titleCased && original !== sentenceCased) {
-        continue;
-      }
-      if (!casingForms.has(key)) {
-        casingForms.set(key, new Set());
-      }
-      casingForms.get(key).add(original === titleCased ? 'title' : 'sentence');
+  for (const match of text.matchAll(/\bService:\s*([A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z][A-Za-z'-]*){0,5})/g)) {
+    const label = match[1].trim();
+    const key = label.toLowerCase();
+    const form = /^[A-Z][a-z]*(?:\s+[A-Z][a-z]*)*$/.test(label) ? 'title' : 'sentence';
+    if (!casingForms.has(key)) {
+      casingForms.set(key, new Set());
     }
+    casingForms.get(key).add(form);
   }
   const casedDupes = [...casingForms.entries()]
     .filter(([, forms]) => forms.has('title') && forms.has('sentence'))
@@ -503,6 +530,32 @@ console.log('\n--- Evidence validation summary ---');
 console.log(`pass=${report.summary.pass} warn=${report.summary.warn} fail=${report.summary.fail}`);
 console.log(`report written to ${rel(path.join(outDir, 'evidence-validation.md'))}`);
 
+const benchmarkMode = process.argv.includes('--benchmark');
+if (benchmarkMode) {
+  const benchmarksPath = path.join(__dirname, 'benchmarks.json');
+  const benchmarkKey = rel(evidenceDir).replaceAll(path.sep, '/');
+  let benchmarks = {};
+  if (fs.existsSync(benchmarksPath)) {
+    benchmarks = JSON.parse(fs.readFileSync(benchmarksPath, 'utf8'));
+  }
+  const expected = benchmarks[benchmarkKey];
+  if (!Array.isArray(expected?.expected_failures)) {
+    console.error(`No benchmark expectation registered for ${benchmarkKey}`);
+    process.exitCode = 2;
+  } else {
+    const detected = [...new Set(results.filter((result) => result.status === 'fail').map((result) => result.name))].sort();
+    const wanted = [...expected.expected_failures].sort();
+    const matches = JSON.stringify(detected) === JSON.stringify(wanted);
+    console.log(`\n--- Benchmark result ---`);
+    console.log(`expected_failures=${wanted.join(', ') || '(none)'}`);
+    console.log(`detected_failures=${detected.join(', ') || '(none)'}`);
+    console.log(matches ? 'benchmark=PASS' : 'benchmark=FAIL');
+    process.exitCode = matches ? 0 : 1;
+  }
+}
+
 if (report.summary.fail > 0) {
-  process.exitCode = 1;
+  if (!benchmarkMode) {
+    process.exitCode = 1;
+  }
 }

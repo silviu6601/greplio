@@ -17,10 +17,11 @@
         "qa:visual:update": "playwright test tests/e2e/visual-regression.spec.ts --project=desktop-chromium --project=mobile-chromium --update-snapshots",
         "qa:accessibility": "playwright test tests/e2e/accessibility.spec.ts --project=desktop-chromium",
         "qa:review": "node tests/e2e/support/qa/visual-review.mjs",
-        "qa:evidence": "node tests/e2e/support/qa/evidence-verify.mjs docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2",
+        "qa:evidence": "node tests/e2e/support/qa/evidence-verify.mjs docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2 --benchmark",
+        "qa:benchmark": "node tests/e2e/support/qa/evidence-verify.mjs docs/ai-gbp-manager/evidence/r2/2026-12-20-connected-v2 --benchmark && node tests/e2e/support/qa/evidence-verify.mjs docs/ai-gbp-manager/evidence/r2/2026-12-19-connected --benchmark && node tests/e2e/support/qa/evidence-verify.mjs docs/ai-gbp-manager/evidence/qa/2026-12-20-qa-infrastructure/healthy-fixture --benchmark",
         "qa:verify": "node tests/e2e/support/qa/evidence-verify.mjs",
         "qa:acceptance": "QA_ACCEPTANCE=1 playwright test tests/e2e/smoke.spec.ts tests/e2e/accessibility.spec.ts --project=desktop-chromium --project=mobile-chromium",
-        "qa:full": "node tests/e2e/support/qa/doctor.mjs && playwright test tests/e2e/smoke.spec.ts tests/e2e/accessibility.spec.ts && node tests/e2e/support/qa/evidence-verify.mjs"
+        "qa:full": "node tests/e2e/support/qa/doctor.mjs && playwright test tests/e2e/smoke.spec.ts tests/e2e/accessibility.spec.ts && node tests/e2e/support/qa/evidence-verify.mjs docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure"
     },
     "devDependencies": {
         "@axe-core/playwright": "^4.14.1",

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class GrowthOpportunity extends Model
 {
@@ -73,6 +74,11 @@ class GrowthOpportunity extends Model
     public function prospectReport(): BelongsTo
     {
         return $this->belongsTo(ProspectReport::class);
+    }
+
+    public function businessActions(): HasMany
+    {
+        return $this->hasMany(BusinessAction::class);
     }
 
     public function isActive(): bool

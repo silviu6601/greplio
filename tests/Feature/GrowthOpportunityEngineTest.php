@@ -113,11 +113,15 @@ class GrowthOpportunityEngineTest extends TestCase
     public function test_repeated_generation_does_not_duplicate_persisted_opportunities(): void
     {
         $report = $this->plumbingReport();
+        $report->save();
         app(GrowthOpportunityEngine::class)->generate($report, null, null, null, true);
         app(GrowthOpportunityEngine::class)->generate($report, null, null, null, true);
 
-        $count = GrowthOpportunity::query()->count();
-        $distinct = GrowthOpportunity::query()->distinct()->count(['business_key', 'opportunity_key']);
+        $count = GrowthOpportunity::query()->where('prospect_report_id', $report->getKey())->count();
+        $distinct = GrowthOpportunity::query()
+            ->where('prospect_report_id', $report->getKey())
+            ->distinct()
+            ->count(['business_key', 'opportunity_key']);
 
         $this->assertSame($distinct, $count);
         $this->assertGreaterThan(0, $count);
@@ -165,6 +169,50 @@ class GrowthOpportunityEngineTest extends TestCase
         $this->assertTrue(collect($output['priorities'])->every(fn (array $row): bool => $row['type'] !== GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE));
         $this->assertNotEmpty($output['questions']);
         $this->assertSame(GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE, $output['questions'][0]['type']);
+    }
+
+    public function test_differently_cased_service_names_collapse_to_one_identity(): void
+    {
+        $report = $this->plumbingReport();
+        $report->service_inventory = [
+            'primary_category' => 'Plumber',
+            'candidate_offerings' => [
+                ['id' => 'whr-a', 'name' => 'Water heater repair', 'status' => 'market_opportunity', 'evidence' => ['search_demand']],
+                ['id' => 'whr-b', 'name' => 'Water Heater Repair', 'status' => 'market_opportunity', 'evidence' => ['search_demand']],
+            ],
+        ];
+        $report->search_demand = [
+            'acquisition_keywords' => [
+                ['keyword' => 'water heater repair Chicago', 'intent' => 'commercial', 'search_volume_local' => 120, 'search_volume_national' => null, 'requires_confirmation' => true],
+            ],
+            'service_keyword_intelligence' => [
+                'by_service' => [],
+                'by_keyword' => [
+                    'water heater repair Chicago' => ['offering' => 'Water Heater Repair', 'relation' => 'market_opportunity'],
+                ],
+            ],
+        ];
+
+        $output = app(GrowthOpportunityEngine::class)->generate($report, persist: false);
+        $unconfirmed = collect($output['opportunities'])->filter(fn (array $row): bool => $row['type'] === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE);
+
+        $this->assertSame(1, $unconfirmed->count());
+        $this->assertSame('Water Heater Repair', $unconfirmed->first()['offering']);
+    }
+
+    public function test_confirmed_unconfirmed_service_gets_an_actionable_title(): void
+    {
+        $report = $this->plumbingReport();
+        $engine = app(GrowthOpportunityEngine::class);
+        $engine->recordDecision($report, 'service', 'Tankless Water Heater Installation', 'yes_business_hours', 'business_hours', 7);
+
+        $output = $engine->generate($report, null, null, 7, false);
+        $confirmed = collect($output['opportunities'])->firstWhere('offering', 'Tankless Water Heater Installation');
+
+        $this->assertNotNull($confirmed);
+        $this->assertSame('confirmed', $confirmed['lifecycle_state']);
+        $this->assertSame('Add Tankless Water Heater Installation', $confirmed['title']);
+        $this->assertStringNotContainsString('Check whether', $confirmed['title']);
     }
 
     public function test_legacy_snapshot_without_recommendation_class_is_reconciled(): void

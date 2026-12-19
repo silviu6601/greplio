@@ -894,3 +894,17 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   repository-level Codex skills. Independent visual acceptance remains open;
   the current model cannot interpret screenshots, so layout findings await a
   vision-capable reviewer.
+
+## R2 Final Functional Closure (2026-12-20)
+
+- Permanent evidence: `docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure/`.
+- Resolves the prior R2 review findings: claim expiry under lock, truthful
+  profile status, case-insensitive service identity, confirmed-service
+  lifecycle labels, no duplicate preparation for approved actions, and content
+  topic deduplication.
+- QA pipeline now separates historical defect benchmarks from current-package
+  acceptance and requires an explicit evidence folder for `qa:verify`.
+- Real DEV authentication captured for `tomtoe6600@gmail.com`; the complete
+  action journey is labelled simulated connected profile because the live DEV
+  location's review is blocked by the monthly AI budget.
+- Independent ChatGPT review remains mandatory; no self-acceptance.

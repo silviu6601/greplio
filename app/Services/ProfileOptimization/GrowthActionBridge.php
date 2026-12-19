@@ -9,6 +9,7 @@ use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\BusinessManager\BusinessActionRegistry;
+use App\Services\BusinessManager\ServiceIdentity;
 use App\Services\LocationAccessService;
 use App\Services\Prospects\GrowthOpportunityEngine;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -40,6 +41,26 @@ class GrowthActionBridge
      */
     public function actionable(Location $location): Collection
     {
+        $openStatuses = [
+            'awaiting_approval',
+            'approved',
+            'applying',
+            'submitted_awaiting_google_review',
+            'applied_verified',
+            'applied_verified_simulated',
+        ];
+        $openServiceKeys = GrowthOpportunity::query()
+            ->whereIn('id', BusinessAction::query()
+                ->where('location_id', $location->getKey())
+                ->whereIn('status', $openStatuses)
+                ->whereNotNull('growth_opportunity_id')
+                ->pluck('growth_opportunity_id'))
+            ->get()
+            ->map(fn (GrowthOpportunity $opportunity): string => ServiceIdentity::canonical((string) $opportunity->offering))
+            ->filter()
+            ->unique()
+            ->all();
+
         return GrowthOpportunity::query()
             ->where('location_id', $location->getKey())
             ->whereNull('superseded_at')
@@ -50,7 +71,14 @@ class GrowthActionBridge
                 GrowthOpportunityEngine::TYPE_PROFILE_IMPROVEMENT,
             ])
             ->latest('generated_at')
-            ->get();
+            ->get()
+            ->reject(fn (GrowthOpportunity $opportunity): bool => in_array(
+                ServiceIdentity::canonical((string) $opportunity->offering),
+                $openServiceKeys,
+                true,
+            ))
+            ->unique(fn (GrowthOpportunity $opportunity): string => $opportunity->type.'|'.ServiceIdentity::canonical((string) $opportunity->offering))
+            ->values();
     }
 
     public function prepareService(Location $location, User $user, GrowthOpportunity $opportunity, string $notes = ''): BusinessAction

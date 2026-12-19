@@ -118,6 +118,52 @@ class FreeAuditClaimTest extends FeatureTest
         app(FreeAuditClaimService::class)->claim($user, $tenant);
     }
 
+    public function test_expired_unclaimed_connection_is_rejected_under_lock(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        $this->giveTenantRole($tenant, $user, 'admin');
+        $connection = $this->completedConnection('team_expired_claim', 'Expired Claim HVAC Co.');
+        $connection->forceFill(['expires_at' => now()->subMinute()])->save();
+        $this->completedReport($connection, 'Expired Claim HVAC Co.');
+        $this->putConversion($connection);
+
+        try {
+            app(FreeAuditClaimService::class)->claim($user, $tenant);
+            $this->fail('Expected an expired connection claim to be rejected.');
+        } catch (ProspectIntelligenceException $exception) {
+            $this->assertSame('connection_expired', $exception->category);
+        }
+
+        $this->assertSame(0, $tenant->locations()->count());
+    }
+
+    public function test_already_claimed_connection_survives_expiry(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        $this->giveTenantRole($tenant, $user, 'admin');
+        $connection = $this->completedConnection('team_claimed_expiry', 'Claimed Expiry HVAC Co.');
+        $this->completedReport($connection, 'Claimed Expiry HVAC Co.');
+        $profiles = Mockery::mock(GoogleProfileReadService::class);
+        $profiles->shouldReceive('refresh')->once()->andReturn(new ProfileSnapshot([
+            'uuid' => (string) Str::uuid(),
+            'provider' => 'bundle_social',
+            'status' => 'completed',
+            'normalized' => ['business_name' => 'Claimed Expiry HVAC Co.', 'service_items' => []],
+            'captured_at' => now(),
+        ]));
+        $this->app->instance(GoogleProfileReadService::class, $profiles);
+        $this->putConversion($connection);
+
+        $first = app(FreeAuditClaimService::class)->claim($user, $tenant);
+        $connection->forceFill(['expires_at' => now()->subMinute()])->save();
+        $second = app(FreeAuditClaimService::class)->claim($user, $tenant);
+
+        $this->assertSame($first->getKey(), $second->getKey());
+        $this->assertSame(1, $tenant->locations()->count());
+    }
+
     public function test_cross_tenant_claim_is_rejected(): void
     {
         $tenantA = $this->createTenant();

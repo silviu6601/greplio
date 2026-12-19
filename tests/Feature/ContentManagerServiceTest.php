@@ -334,6 +334,19 @@ class ContentManagerServiceTest extends FeatureTest
         $this->assertFalse(app(ContentManagerService::class)->topics($location)->contains(fn (array $topic): bool => $topic['related_service'] === 'Water Heater Repair'));
     }
 
+    public function test_differently_cased_service_opportunities_produce_one_content_topic(): void
+    {
+        [$location] = $this->scenario();
+        $this->contentOpportunity($location, GrowthOpportunityEngine::TYPE_COMPETITOR_GAP, 'confirmed', 'Water Heater Repair');
+        $this->contentOpportunity($location, GrowthOpportunityEngine::TYPE_COMPETITOR_GAP, 'confirmed', 'Water heater repair');
+
+        $topics = app(ContentManagerService::class)->topics($location);
+        $matching = $topics->filter(fn (array $topic): bool => mb_strtolower(trim((string) $topic['related_service'])) === 'water heater repair');
+
+        $this->assertSame(1, $matching->count());
+        $this->assertSame('Water Heater Repair', $matching->first()['related_service']);
+    }
+
     public function test_approval_schedule_and_disabled_publication_preview(): void
     {
         [$location, $manager] = $this->scenario();

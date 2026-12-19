@@ -1,0 +1,102 @@
+{
+    "generated_at": "2026-12-19T23:45:23+00:00",
+    "label": "R2 closure simulated connected location (actual application state)",
+    "location": {
+        "id": 75,
+        "name": "Radiant Plumbing, Air Conditioning, & Electrical (simulated connection)",
+        "tenant_id": 44,
+        "bundle_team_id": "simulated-team-r2",
+        "connection_status": "connected"
+    },
+    "profile_snapshot": {
+        "id": 10,
+        "status": "completed",
+        "service_items": [
+            {
+                "freeFormServiceItem": {
+                    "label": {
+                        "displayName": "Drain Cleaning"
+                    },
+                    "category": "categories/gcid:hvac_contractor"
+                }
+            },
+            {
+                "freeFormServiceItem": {
+                    "label": {
+                        "displayName": "Emergency Plumbing"
+                    },
+                    "category": "categories/gcid:hvac_contractor"
+                }
+            }
+        ]
+    },
+    "opportunities": [
+        {
+            "id": 210,
+            "offering": "Water heater repair",
+            "lifecycle": "confirmed",
+            "type": "unconfirmed_service",
+            "title": "Confirm water heater repair"
+        },
+        {
+            "id": 211,
+            "offering": "Water Heater Repair",
+            "lifecycle": "confirmed",
+            "type": "unconfirmed_service",
+            "title": "Add Water Heater Repair"
+        }
+    ],
+    "business_action": {
+        "id": 145,
+        "registry_key": "update_service_list",
+        "status": "approved",
+        "execution_status": "approved",
+        "current_value": [
+            {
+                "freeFormServiceItem": {
+                    "label": {
+                        "displayName": "Drain Cleaning"
+                    },
+                    "category": "categories/gcid:hvac_contractor"
+                }
+            },
+            {
+                "freeFormServiceItem": {
+                    "label": {
+                        "displayName": "Emergency Plumbing"
+                    },
+                    "category": "categories/gcid:hvac_contractor"
+                }
+            }
+        ],
+        "proposed_value": {
+            "serviceItems": [
+                {
+                    "freeFormServiceItem": {
+                        "label": {
+                            "displayName": "Drain Cleaning"
+                        },
+                        "category": "categories/gcid:hvac_contractor"
+                    }
+                },
+                {
+                    "freeFormServiceItem": {
+                        "label": {
+                            "displayName": "Emergency Plumbing"
+                        },
+                        "category": "categories/gcid:hvac_contractor"
+                    }
+                },
+                {
+                    "freeFormServiceItem": {
+                        "label": {
+                            "displayName": "Water Heater Repair"
+                        },
+                        "category": "categories/gcid:hvac_contractor"
+                    }
+                }
+            ]
+        },
+        "failure_code": null
+    }
+}

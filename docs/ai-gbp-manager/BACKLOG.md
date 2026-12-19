@@ -118,3 +118,10 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
   factor explanations and per-factor tooltips.
 - Minor competitor-section visual and copy refinements.
 - Optional owner correction UI for individual listings.
+- R2 closure: visual layout of the new DEV dashboard states still needs an
+  independent vision-capable review; DOM checks are not visual acceptance.
+- R2 closure: the real DEV `NeoQRcode` profile review is blocked by the monthly
+  AI budget; record the budget reset/authorization dependency and re-test the
+  live connected journey when the budget is available.
+- R2 closure: the DEV browser console records two resource 404s on the profile
+  page; identify the missing assets during the optimization pass.
