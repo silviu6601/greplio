@@ -144,10 +144,11 @@ Independent R2 functional acceptance, live Google OAuth, DEV HTTPS and owner obs
 
 ## R2 final functional closure implementation · 20 December 2026
 
-Starting revision: `13d4a3024ab30ded16690d7e2790430a7159fb57`. This consolidated
-pass implements the R2 closure findings. The delivery commit is recorded in the
-release note returned by the implementation agent; this register entry is not an
-acceptance verdict.
+Starting revision: `13d4a3024ab30ded16690d7e2790430a7159fb57`. Tested
+implementation revision:
+`db1f86f692f349d5459d2fdf0bc55fcfdc97a39e`. Evidence:
+`evidence/r2/2026-12-20-r2-closure/`. This register entry is not an acceptance
+verdict.
 
 - Claim integrity: an unclaimed connection that passed its temporary OAuth
   window is rejected under the existing lock, while a successfully claimed

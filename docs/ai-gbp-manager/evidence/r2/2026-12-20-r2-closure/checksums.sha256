@@ -1,4 +1,4 @@
-4eb7198e35bfe9dd6b1b2533a983076c1cd3ae8ba8fd11fb6678f9f0112315e6  ./README.md
+ec2d34171ed035a358ab64f5a269b6df74f0285f065b8bf425877fb0d090c044  ./README.md
 cb0634ec4ed5dbd3c74c841ed740263c2eccf61fa55854f0822aa9f75640c5b9  ./browser-artifacts.json
 861f18bcf433cba1e778ffc114e58f280b62a2f21198feeb33e135018efc7ce8  ./dev-console-errors.json
 d63760cb9a85d6143ad234882bd35e0ef3e72ab91e0ed6137bcafabdd5e8a9b1  ./html/dev-dashboard.html
@@ -8,7 +8,7 @@ b51415921a2ed8a99fadd4daee20f74e20cb8f92b3fda99818f432c9cd3feda2  ./html/dev-loc
 fed6c9a758741485adaef6e3a7ce4ccfdf4c6d6728245b6c0b985859a447faf2  ./html/sim-approved.html
 0d99eecf0b975c2e70a9d5f2949ae0a250b6f11c5ee9b45d8788b95fa34add4d  ./html/sim-prepared.html
 766d1cda32770690d544a516b5f0d45061b7a2c1f61b81e564d612b527761b3f  ./html/sim-ready-to-prepare.html
-066055172be44f23c30d489ea7129239efe96b7c4c6db378a5e8fbe7ce0b3ac5  ./manifest.json
+cdf6e56ad56e06fb3c179c813784f140358f9e5593473d1ed43d5c78ecef3ec4  ./manifest.json
 bd918f9a2fb92d3f9e4fd5ed420c6111161f7c78e3b1b553f840490d59d2fa32  ./qa-evidence-validation/evidence-validation.json
 a680f2530d087ae44a0d0cdc321fd6cf6b1414546166c5cd2147a1259256d04e  ./qa-evidence-validation/evidence-validation.md
 ffa06fd1509bd5aaafc31ae5a93a9baa4363a87cd07454f31b954acf56dfe6d7  ./sanitized-state.json

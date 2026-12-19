@@ -6,6 +6,8 @@ This package is the consolidated R2 closure. It does not award acceptance;
 independent ChatGPT review, live Google OAuth, DEV HTTPS, and an observed owner
 session remain the external gates.
 
+Tested implementation revision: `db1f86f692f349d5459d2fdf0bc55fcfdc97a39e`.
+
 ## Data classification
 
 - **REAL AUTHENTICATED DEV**: `tomtoe6600@gmail.com` through
