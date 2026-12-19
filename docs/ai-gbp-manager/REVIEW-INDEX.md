@@ -89,11 +89,17 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
 ### Open items
 
-- Fresh unseen-business provider run remains blocked by the total public
-  testing budget: committed `$98.08896` against the `$56` total cap.
+- Fresh unseen-business provider run was not executed in the evidence-only
+  pass. Public and internal committed usage are now tracked separately:
+  public `$1.229832`, internal validation `$96.879128`. See
+  `docs/ai-gbp-manager/evidence/r1/2026-12-19-8f070b8c/BUDGET-INVESTIGATION.md`.
 - DEV deployment credentials and the signed `dev.greplio.com` evidence URL
   remain unavailable; deployment configuration is not inferred from the
-  placeholder `deploy.php`.
+  placeholder `deploy.php`. See
+  `docs/ai-gbp-manager/evidence/r1/2026-12-19-8f070b8c/DEPLOYMENT-DEPENDENCY.md`.
+- Directly inspectable HTML, PDF, JSON, desktop/mobile/section screenshots,
+  browser journey and test logs are committed under
+  `docs/ai-gbp-manager/evidence/r1/2026-12-19-8f070b8c/`.
 - Visual and independent acceptance remains with ChatGPT and is not claimed
   by Codex.
 

@@ -1,0 +1,110 @@
+[
+    {
+        "week": 1,
+        "owner": "You",
+        "title": "Connect your Google profile",
+        "detail": "Once connected, I can read what your profile already holds, where the connection supports it, so you have fewer questions to answer.",
+        "source": "action_plan",
+        "actions": [
+            {
+                "owner": "You",
+                "title": "Connect your Google profile",
+                "detail": "Once connected, I can read what your profile already holds, where the connection supports it, so you have fewer questions to answer.",
+                "artifact": null,
+                "requires": "Your Google authorization."
+            }
+        ],
+        "benefit": "Connecting the Google profile first lets its existing information be read, so fewer facts need to be asked from the owner.",
+        "ordering": "ai",
+        "requires": "Your Google authorization.",
+        "action_refs": [
+            "connect"
+        ],
+        "prompt_version": 3
+    },
+    {
+        "week": 2,
+        "owner": "You",
+        "title": "Check past complaints",
+        "detail": "Check whether these still happen before changing anything: late arrivals and missed appointments with poor communication (last mentioned Dec 2026); high prices for the work performed (last mentioned Dec 2026).",
+        "source": "action_plan",
+        "actions": [
+            {
+                "owner": "You",
+                "title": "Check past complaints",
+                "detail": "Check whether these still happen before changing anything: late arrivals and missed appointments with poor communication (last mentioned Dec 2026); high prices for the work performed (last mentioned Dec 2026).",
+                "artifact": null,
+                "requires": "A look at current service."
+            }
+        ],
+        "benefit": "Past complaints mention late arrivals and missed appointments with poor communication, and high prices, so checking whether these still happen comes before changing anything that depends on current facts.",
+        "ordering": "ai",
+        "requires": "A look at current service.",
+        "action_refs": [
+            "complaints"
+        ],
+        "prompt_version": 3
+    },
+    {
+        "week": 3,
+        "owner": "You approve and publish; You",
+        "title": "Approve your description · Reply to reviews · Add current photos",
+        "detail": "Review the description draft I prepared and publish the approved wording on Google yourself. Edit and publish the 3 reply drafts in this report, then answer newer reviews as they arrive. Take the photos on the prepared shot list that apply to you and add them to your Google profile yourself.",
+        "source": "action_plan",
+        "actions": [
+            {
+                "owner": "You approve and publish",
+                "title": "Approve your description",
+                "detail": "Review the description draft I prepared and publish the approved wording on Google yourself.",
+                "artifact": "description",
+                "requires": "Your approval of the wording."
+            },
+            {
+                "owner": "You",
+                "title": "Reply to reviews",
+                "detail": "Edit and publish the 3 reply drafts in this report, then answer newer reviews as they arrive.",
+                "artifact": "review_reply_drafts",
+                "requires": "Your edits and publishing on Google."
+            },
+            {
+                "owner": "You",
+                "title": "Add current photos",
+                "detail": "Take the photos on the prepared shot list that apply to you and add them to your Google profile yourself.",
+                "artifact": "photo_shot_list",
+                "requires": "Your own authentic photos."
+            }
+        ],
+        "benefit": "The profile has a 4.7 rating from 8,590 reviews, and approving clear description wording helps customers understand the plumbing and water cleanup services before they call. With 8,590 reviews, publishing the 3 prepared replies and answering newer reviews helps show responsiveness and supports reputation. Current photos help customers see the plumbing and water cleanup work before contacting the business, using the prepared shot list.",
+        "ordering": "ai",
+        "requires": "Your approval of the wording. Your edits and publishing on Google. Your own authentic photos.",
+        "action_refs": [
+            "description",
+            "replies",
+            "photos"
+        ],
+        "prompt_version": 3
+    },
+    {
+        "week": 4,
+        "owner": "You, with Greplio",
+        "title": "Measure again after your changes",
+        "detail": "Once the changes above are published, repeat the same measurement (same search, area, Google language, device and depth) so the positions can be compared. Ranking monitoring is not running yet.",
+        "source": "action_plan",
+        "actions": [
+            {
+                "owner": "You, with Greplio",
+                "title": "Measure again after your changes",
+                "detail": "Once the changes above are published, repeat the same measurement (same search, area, Google language, device and depth) so the positions can be compared. Ranking monitoring is not running yet.",
+                "artifact": null,
+                "requires": "Published changes and a new audit."
+            }
+        ],
+        "benefit": "Sewer repair Chicago already has best position 1, while water heater repair near Chicago has best position 6 and no top-three placement; repeating the same measurement after the other changes lets positions be compared.",
+        "ordering": "ai",
+        "requires": "Published changes and a new audit.",
+        "action_refs": [
+            "measure_again"
+        ],
+        "prompt_version": 3
+    }
+]

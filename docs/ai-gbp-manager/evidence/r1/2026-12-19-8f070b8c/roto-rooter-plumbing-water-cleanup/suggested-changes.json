@@ -1,0 +1,152 @@
+[
+    {
+        "field": "search_visibility",
+        "title": "Improve water-heater search visibility",
+        "observed": "For water heater repair near Chicago, Roto-Rooter appeared in the top three in 0 of 49 sampled points, was found in 27 of 49, and its best observed position was 6.",
+        "action_key": null,
+        "comparison": "For sewer repair Chicago in the same scan, Roto-Rooter reached the top three in 17 of 49 sampled points and had a best observed position of 1.",
+        "confidence": "high",
+        "improvement": "Strengthen the water-heater service presentation with specific repair, replacement, maintenance, and equipment details supplied by the owner, plus relevant photos and service-area information.",
+        "evidence_keys": [
+            "search_visibility.measured.0.query",
+            "search_visibility.measured.0.sampled_points",
+            "search_visibility.measured.0.found",
+            "search_visibility.measured.0.top_three",
+            "search_visibility.measured.0.best_position",
+            "search_visibility.measured.1.query",
+            "search_visibility.measured.1.sampled_points",
+            "search_visibility.measured.1.top_three",
+            "search_visibility.measured.1.best_position"
+        ],
+        "prepared_value": null,
+        "why_it_matters": "Water heater searches show discovery but weak near-top visibility in the sampled points, which can limit customer attention for a confirmed service.",
+        "impact_category": "search_relevance",
+        "greplio_can_help": "Greplio can prepare a water-heater service summary and a profile update packet for authorized publication.",
+        "prepared_products": null,
+        "prepared_services": null,
+        "requires_confirmation": true
+    },
+    {
+        "field": "search_visibility",
+        "title": "Strengthen emergency plumber near-top visibility",
+        "observed": "For emergency plumber in chicago, Roto-Rooter was found in 48 of 49 sampled points, appeared in the top three in 5 of 49, reached the top ten in 39 of 49, and had a best observed position of 2.",
+        "action_key": null,
+        "comparison": "For sewer repair Chicago, the top-three count was 17 of 49 sampled points, so emergency searches show broad discovery but fewer near-top placements.",
+        "confidence": "high",
+        "improvement": "Make emergency availability, response expectations, and after-hours contact details prominent in the profile and service descriptions, using only claims the owner can support.",
+        "evidence_keys": [
+            "search_visibility.measured.2.query",
+            "search_visibility.measured.2.sampled_points",
+            "search_visibility.measured.2.found",
+            "search_visibility.measured.2.top_three",
+            "search_visibility.measured.2.top_ten",
+            "search_visibility.measured.2.best_position",
+            "search_visibility.measured.1.query",
+            "search_visibility.measured.1.sampled_points",
+            "search_visibility.measured.1.top_three"
+        ],
+        "prepared_value": null,
+        "why_it_matters": "Emergency customers often choose from the most visible options, so a strong discovery footprint with fewer near-top placements can reduce attention during urgent searches.",
+        "impact_category": "search_relevance",
+        "greplio_can_help": "Greplio can prepare an emergency-service summary and after-hours messaging for the owner to approve before publication.",
+        "prepared_products": null,
+        "prepared_services": null,
+        "requires_confirmation": true
+    },
+    {
+        "field": "service_list",
+        "title": "Publish a consolidated service list with customer-facing descriptions",
+        "observed": "The public profile lists 20 plumbing services, spanning sewer repair and cleaning, water heater repair and installation, leak detection and repair, toilet repair and installation, drain cleaning, faucet and shower repair and installation, garbage disposal repair and installation, commercial plumbing and drain cleaning, outdoor plumbing repair, and sump pump repair and installation.",
+        "action_key": "confirm_services",
+        "comparison": "The service catalog spans repair and installation work for residential and commercial needs, so customers can understand the full scope in one place.",
+        "confidence": "high",
+        "improvement": "Publish the consolidated service list with each service carrying a clear, customer-facing description.",
+        "evidence_keys": [
+            "public_observation.services"
+        ],
+        "prepared_value": null,
+        "why_it_matters": "Complete, specific service descriptions help customers quickly understand what each service includes and choose the right service for a plumbing problem.",
+        "impact_category": "customer_decision",
+        "greplio_can_help": "Greplio has prepared customer-facing descriptions for all 20 services and can publish them once profile access is authorized.",
+        "prepared_products": null,
+        "prepared_services": [
+            {
+                "name": "Sewer Repair",
+                "description": "Diagnosis and repair of residential and commercial main sewer line problems, including damaged or blocked lines, with repair or replacement options."
+            },
+            {
+                "name": "Water Heater Repair",
+                "description": "Diagnosis and repair for water heater problems, including no-hot-water issues, leaks, and faulty components, with maintenance and replacement guidance."
+            },
+            {
+                "name": "Plumbing Leak Detection",
+                "description": "Professional leak detection to locate hidden water leaks in a home or business and inspection for additional leaks in the plumbing system."
+            },
+            {
+                "name": "Toilet Repair",
+                "description": "Repair for clogged, leaking, running, or otherwise malfunctioning toilets in homes and businesses, including leak repair and replacement options."
+            },
+            {
+                "name": "Water Heater Installation",
+                "description": "Installation and replacement of water heaters, including safe handling of gas, electrical, and other connections."
+            },
+            {
+                "name": "Garbage Disposal Repair",
+                "description": "Repair for jammed or damaged garbage disposals, plus replacement and new disposal installation for homes and commercial kitchens."
+            },
+            {
+                "name": "Commercial Plumbing & Drain Cleaning",
+                "description": "Commercial plumbing and drain cleaning for businesses, including backflow services, excavation, grease traps, water jetting, sewer and drain cleaning."
+            },
+            {
+                "name": "Toilet Installation",
+                "description": "Removal and installation of new toilets, with attention to fit, sealing, and surrounding bathroom repairs."
+            },
+            {
+                "name": "Faucet Repair",
+                "description": "Repair for dripping, leaking, or low-pressure faucets to stop water waste and prevent further damage."
+            },
+            {
+                "name": "Shower Installation",
+                "description": "Installation of shower fixtures and shower systems, including new showerheads and water-saving fixtures, with plumbing setup and maintenance."
+            },
+            {
+                "name": "Sewer Cleaning",
+                "description": "Cleaning for residential and commercial sewer lines using professional equipment to clear blockages and restore flow."
+            },
+            {
+                "name": "Faucet Installation",
+                "description": "Installation of new bathroom or kitchen faucets and sinks with proper plumbing connections to prevent leaks."
+            },
+            {
+                "name": "Drain Cleaning",
+                "description": "Fast drain cleaning for clogged drains using professional cables and cutting equipment to restore proper drainage."
+            },
+            {
+                "name": "Plumbing Pipe Repair",
+                "description": "Repair and replacement for water supply pipes and drainpipes, including damaged, blocked, corroded, off-grade, or root-invaded pipes and work with copper, PVC, iron, concrete, and PEX."
+            },
+            {
+                "name": "Shower Repair",
+                "description": "Repair for dripping showers, drainage problems, and shower fixture issues, including faucets, extra showerheads, steam systems, and water-saving fixtures."
+            },
+            {
+                "name": "Garbage Disposal Installation",
+                "description": "Installation or replacement of garbage disposals with help selecting an efficient unit for the household's needs and budget."
+            },
+            {
+                "name": "Sump Pump Repair",
+                "description": "Repair and replacement for all types of sump pumps, including battery backup systems and emergency sump pump service."
+            },
+            {
+                "name": "Plumbing Leak Repair",
+                "description": "Leak repair for basement leaks, dripping faucets, and other plumbing leaks, available for residential and commercial jobs."
+            },
+            {
+                "name": "Sump Pump Installation",
+                "description": "Installation, replacement, and battery backup setup for sump pumps, with 24/7 emergency service."
+            }
+        ],
+        "requires_confirmation": true
+    }
+]

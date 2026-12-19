@@ -1,0 +1,23 @@
+{
+    "summary": {
+        "low": 0,
+        "high": 0,
+        "total": 0,
+        "medium": 0,
+        "decisions": 0
+    },
+    "working": [],
+    "prepared": [],
+    "questions": [],
+    "additional": [],
+    "conclusion": {
+        "top": [],
+        "headline": "I found no high-confidence growth opportunity that requires a decision right now for The Art Institute of Chicago.",
+        "working_count": 0,
+        "question_count": 0
+    },
+    "priorities": [],
+    "business_key": "9f605b0bddb0594431e69f466f737e09cb7b32e634b2fb50f404011bc142df7d",
+    "opportunities": [],
+    "rules_version": 1
+}

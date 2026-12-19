@@ -1,0 +1,7 @@
+Audit: Lincoln Park Zoo (public)
+ID: ff272176-5245-495a-a6eb-eba997a8b472
+Status: completed (completed_with_ai)
+Observed: 2026-12-18T17:36:17+00:00
+Summary: I compared Lincoln Park Zoo with 3 other public business listing(s). Lincoln Park Zoo's public listing is complete and highly competitive in the sampled evidence. The profile shows a clear primary category, a Chicago address, a public website and phone number, opening hours for every day of the week, a description that covers its free admission and main exhibits, a very large public photo library, and strong review signals. Across the sampled Maps queries the zoo was found at every sampled point and in the top three throughout. No material weaknesses were identified; the remaining gaps are limits of public data rather than of the profile itself.
+Opportunities: 0
+Folder: /root/project/greplio/greplio-r1-remediation-evidence/lincoln-park-zoo/ff272176-5245-495a-a6eb-eba997a8b472

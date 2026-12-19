@@ -1,0 +1,7 @@
+Audit: The Art Institute of Chicago (public)
+ID: ae5927b6-8e86-4a30-b68a-3a40374f1c0d
+Status: completed (completed_with_ai)
+Observed: 2026-12-18T18:05:28+00:00
+Summary: I compared The Art Institute of Chicago with 3 other public business listing(s). The Art Institute of Chicago has a strong public museum profile with a clear category, address, phone, website, opening hours, a detailed public description, and substantial public review trust signals. Sampled Maps visibility is strong across the three measured queries. No supported material weakness was identified; website content quality and public Q&A could not be assessed from the available public evidence.
+Opportunities: 0
+Folder: /root/project/greplio/greplio-r1-remediation-evidence/the-art-institute-of-chicago/ae5927b6-8e86-4a30-b68a-3a40374f1c0d

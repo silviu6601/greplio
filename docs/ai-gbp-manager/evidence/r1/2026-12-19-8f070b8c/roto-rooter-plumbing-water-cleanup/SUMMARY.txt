@@ -1,0 +1,7 @@
+Audit: Roto-Rooter Plumbing & Water Cleanup (public)
+ID: 7c0b7a8a-8e7f-4831-9901-43c2d2b0d9df
+Status: completed (completed_with_ai)
+Observed: 2026-12-18T16:46:51+00:00
+Summary: I compared Roto-Rooter Plumbing & Water Cleanup with 3 other public business listing(s). Roto-Rooter Plumbing & Water Cleanup has a strong and complete public listing in Chicago: a 4.7 rating from 8,590 reviews, 24/7 hours, 528 photos, a detailed description, and 20 services spanning sewer, water heater, drain, leak, fixture, disposal, sump pump, commercial, and outdoor plumbing. The main supported opportunities are measured visibility gaps for water heater repair near Chicago and near-top visibility for emergency plumber searches, plus preparation of a consolidated customer-facing service list.
+Opportunities: 3
+Folder: /root/project/greplio/greplio-r1-remediation-evidence/roto-rooter-plumbing-water-cleanup/7c0b7a8a-8e7f-4831-9901-43c2d2b0d9df

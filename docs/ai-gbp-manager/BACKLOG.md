@@ -35,10 +35,12 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 
 - Owner authorized removal of the public daily and total testing limits on
   2026-12-19. The public limits are set to effective "unlimited" development
-  values: daily `$100,000.00` and total `$1,000,000.00`. Committed usage
-  remains `$98.08896` and historical expenditure records were preserved, not
-  reset. Provider/AI calls remain subject to per-operation cost caps and the
-  existing safety gates.
+  values: daily `$100,000.00` and total `$1,000,000.00`. The historical
+  `$98.08896` figure was the mixed aggregate usage-day rollup. After the
+  category-aware fix, public committed usage is `$1.229832` and internal
+  validation committed usage is `$96.879128`. Historical expenditure records
+  were preserved, not reset. Provider/AI calls remain subject to
+  per-operation cost caps and the existing safety gates.
 - Public and internal validation budget limits are now computed from their own
   reservation categories. A public reservation no longer consumes the internal
   validation budget, and an internal reservation no longer consumes the public
@@ -48,6 +50,8 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
   `dev.greplio.com` evidence downloads can be verified remotely.
 - Independently inspect the regenerated R1 remediation HTML reports at
   320/390/768/1440, expandable details, navigation and CTA destination.
+  Directly inspectable artifacts are now committed under
+  `docs/ai-gbp-manager/evidence/r1/2026-12-19-8f070b8c/`.
 - Re-run one complete fresh unseen-business audit for a US plumber, a US HVAC
   business and one different industry when provider budget authorization is
   available.
