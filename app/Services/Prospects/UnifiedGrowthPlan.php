@@ -117,8 +117,13 @@ class UnifiedGrowthPlan
         $priorityActions = $priorities
             ->map(fn (array $opportunity): array => $this->planAction($opportunity))
             ->all();
+        $priorityKeys = $priorities->pluck('opportunity_key')->map(fn ($key): string => (string) $key)->all();
+        $preparedOpportunityActions = $this->rows($growth, 'prepared')
+            ->reject(fn (array $opportunity): bool => in_array((string) ($opportunity['opportunity_key'] ?? ''), $priorityKeys, true))
+            ->map(fn (array $opportunity): array => $this->planAction($opportunity))
+            ->all();
         $preparedActions = $this->preparedActions($work);
-        $pool = [...array_values($priorityActions), ...$preparedActions];
+        $pool = [...array_values($priorityActions), ...array_values($preparedOpportunityActions), ...$preparedActions];
 
         if ($pool === []) {
             $weeks[] = [
