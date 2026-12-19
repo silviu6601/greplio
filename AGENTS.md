@@ -921,3 +921,27 @@ local success for DEV verification. For inapplicable steps give a reason.
 Use isolated reversible QA changes only. Preserve existing customer records.
 No live publishing, external messages, charges or production changes without
 specific authorization. Respect the shared USD 100/day development ceiling.
+
+## Specific implementation requirements
+
+For every package, before coding, put a short implementation table in the
+existing coverage matrix or package notes. Give each behavior a stable ID.
+Inspect the current branch and name the actual files, methods, routes,
+UI controls and tests affected. Identify the existing source of truth and
+reuse it. Document any necessary schema change, migration and rollback.
+Do not invent repository paths or create parallel implementations.
+
+For each ID specify the actor, tenant and location, starting data, trigger,
+business rule, exact state transition, allowed writes and forbidden side effects.
+Describe what appears, disappears or becomes disabled on each affected screen,
+including relevant loading, empty, error, retry and reload behavior. Define
+how duplicate requests, stale data and authorization failures are handled
+where relevant. Give a concrete input and expected output, a negative case
+and a measurable pass condition. Label illustrative data separately from
+observed results.
+
+Implement and run the plan in the same assignment. Link each ID to the changed
+code, named regression test, expected and observed result, and applicable DEV
+proof above. A passing test count alone cannot close a requirement. Mark missing
+proof as unverified. Keep scope bounded to the requested behavior, fix critical
+blockers and defer polish. No extra planning approval is required.
