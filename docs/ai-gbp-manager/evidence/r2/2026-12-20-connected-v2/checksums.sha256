@@ -1,0 +1,16 @@
+b15e581849078711694b883a02ff022adecfc25969358a9d04528eff14e3d547  ./README.md
+ccdf4b66e96f6fb5f61dda75b8ef2a513b02c898985c919c5501805ded8527e1  ./html/content-center-eligible.html
+e2f7454777d7053018c7bf69643414d9d89f715cb108764a757d05f86ad6f4d7  ./html/profile-approved-manual-handoff.html
+cb0046eaa955c8e502c4b773d836e010cb99f41223554c7830f2584378da353e  ./html/profile-ready-for-approval.html
+8a3af282c2299f65106a4810a35460be2475963ca9dce000ae2f335721fd755e  ./html/profile-stale-rejection.html
+c96f7aae35a04f383f36fd8b266f11df29cb219f624806674b2a6dc65e7e7aea  ./manifest.json
+e8450cb256fd44749faf0f6d8d6bfc31ed6145b4392cb271abdf54cb24e67300  ./sanitized-state.json
+cb3240de4117bf5859cf705aefe74ffa5547caa159794446c07eed52fdb5882d  ./screenshots/01-ready-for-approval-1440.jpg
+90dcf676fdcfc0d2df36171cf008cb9240773782c4300993fec0a0623171bfb5  ./screenshots/02-ready-for-approval-390.jpg
+b6d9aaa24cc6b54fde520e3095e03a2575f984b624ebbe548bd7c8410b069383  ./screenshots/03-approved-manual-handoff-1440.jpg
+1eb0ee97de453c7f1501a893e72786718d2f258e5c02981db57043b52306cbd2  ./screenshots/04-stale-rejection-1440.jpg
+9af5ee48088630a0a0fb35a4f8dd8e56a01c467558c42ce9aea07e720c40ff3d  ./screenshots/05-public-audit-opening-1440.jpg
+d5c999e4a125797bbdb93d49fd132b603610d461a68528cd4c011163d2c9e048  ./screenshots/06-content-center-eligible-1440.jpg
+54fb59f1ef2498c9958da4e825f1e63665c4aedad31b5db8f9f2cbe3cc1fdb64  ./screenshots/07-approved-mobile-390.jpg
+82f44bbbe58e7f462acede67ba0804042551dd645bc479b8c56d50f27e1eaebc  ./test-logs/full-suite.txt
+331e5ba312e014525d00005fc73805bc9d7839333ac797ec855b484dee2218d8  ./test-logs/r2-targeted.txt

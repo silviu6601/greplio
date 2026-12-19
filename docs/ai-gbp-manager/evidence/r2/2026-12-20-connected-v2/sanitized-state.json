@@ -1,0 +1,96 @@
+{
+    "generated_at": "2026-12-19T22:28:33+00:00",
+    "label": "R2 simulated connected location (actual application state)",
+    "location": {
+        "id": 75,
+        "name": "Radiant Plumbing, Air Conditioning, & Electrical (simulated connection)",
+        "tenant_id": 44,
+        "bundle_team_id": "simulated-team-r2",
+        "google_location_id": "locations/r2-demo",
+        "connection_status": "error"
+    },
+    "profile_snapshot": {
+        "id": 10,
+        "status": "completed",
+        "service_items": [
+            {
+                "freeFormServiceItem": {
+                    "label": {
+                        "displayName": "Drain Cleaning"
+                    },
+                    "category": "categories/gcid:hvac_contractor"
+                }
+            },
+            {
+                "freeFormServiceItem": {
+                    "label": {
+                        "displayName": "Emergency Plumbing"
+                    },
+                    "category": "categories/gcid:hvac_contractor"
+                }
+            }
+        ]
+    },
+    "growth_opportunity": {
+        "id": 210,
+        "offering": "Water heater repair",
+        "lifecycle_state": "confirmed",
+        "type": "unconfirmed_service"
+    },
+    "business_action": {
+        "id": 144,
+        "registry_key": "update_service_list",
+        "status": "approved",
+        "execution_status": "approved",
+        "current_value": [
+            {
+                "freeFormServiceItem": {
+                    "label": {
+                        "displayName": "Drain Cleaning"
+                    },
+                    "category": "categories/gcid:hvac_contractor"
+                }
+            },
+            {
+                "freeFormServiceItem": {
+                    "label": {
+                        "displayName": "Emergency Plumbing"
+                    },
+                    "category": "categories/gcid:hvac_contractor"
+                }
+            }
+        ],
+        "proposed_value": {
+            "serviceItems": [
+                {
+                    "freeFormServiceItem": {
+                        "label": {
+                            "displayName": "Drain Cleaning"
+                        },
+                        "category": "categories/gcid:hvac_contractor"
+                    }
+                },
+                {
+                    "freeFormServiceItem": {
+                        "label": {
+                            "displayName": "Emergency Plumbing"
+                        },
+                        "category": "categories/gcid:hvac_contractor"
+                    }
+                },
+                {
+                    "freeFormServiceItem": {
+                        "label": {
+                            "description": "Water heater repair, diagnosis and replacement in Austin.",
+                            "displayName": "Water Heater Repair"
+                        },
+                        "category": "categories/gcid:hvac_contractor"
+                    }
+                }
+            ]
+        },
+        "failure_code": null,
+        "approved_by": 88
+    },
+    "service_decisions": []
+}

@@ -1,0 +1,95 @@
+{
+  "release": "R2",
+  "delivery": "2026-12-20-connected-v2",
+  "implementation_revision": "a7211a9c03bd32a2a70b60770b25172d06b6ad52",
+  "operator": "automated browser + feature tests",
+  "data_origin": {
+    "profile": "simulated managed profile (labelled)",
+    "application_rendering": "actual Laravel application on local HTTP",
+    "persistence": "actual local greplio_clean database",
+    "live_google_oauth": "unavailable"
+  },
+  "requirements": [
+    {
+      "id": "R2-01",
+      "requirement": "Claimed connection survives temporary audit expiry",
+      "status": "implemented_and_tested",
+      "evidence": [
+        "test-logs/r2-targeted.txt"
+      ]
+    },
+    {
+      "id": "R2-02",
+      "requirement": "Secure idempotent claim with exact team/channel/report validation",
+      "status": "implemented_and_tested",
+      "evidence": [
+        "test-logs/r2-targeted.txt"
+      ]
+    },
+    {
+      "id": "R2-03",
+      "requirement": "Registration and login conversion continuity",
+      "status": "implemented_and_tested",
+      "evidence": [
+        "test-logs/r2-targeted.txt"
+      ]
+    },
+    {
+      "id": "R2-04",
+      "requirement": "Truthful connection status on provider read failure",
+      "status": "implemented_and_tested",
+      "evidence": [
+        "test-logs/r2-targeted.txt"
+      ]
+    },
+    {
+      "id": "R2-05",
+      "requirement": "One authoritative confirmed/declined opportunity lifecycle",
+      "status": "implemented_and_tested",
+      "evidence": [
+        "html/content-center-eligible.html",
+        "test-logs/r2-targeted.txt"
+      ]
+    },
+    {
+      "id": "R2-06",
+      "requirement": "Unchanged approval, stale rejection, preserved services and manual handoff",
+      "status": "implemented_and_tested",
+      "evidence": [
+        "html/profile-ready-for-approval.html",
+        "html/profile-approved-manual-handoff.html",
+        "html/profile-stale-rejection.html",
+        "screenshots/03-approved-manual-handoff-1440.jpg",
+        "screenshots/04-stale-rejection-1440.jpg",
+        "test-logs/r2-targeted.txt"
+      ]
+    },
+    {
+      "id": "R2-07",
+      "requirement": "Opportunity-to-content consistency",
+      "status": "implemented_and_tested",
+      "evidence": [
+        "html/content-center-eligible.html",
+        "test-logs/r2-targeted.txt"
+      ]
+    },
+    {
+      "id": "R2-08",
+      "requirement": "External publishing disabled",
+      "status": "implemented",
+      "evidence": [
+        "README.md"
+      ]
+    },
+    {
+      "id": "R2-09",
+      "requirement": "Live Google OAuth and DEV HTTPS",
+      "status": "blocked_externally",
+      "evidence": []
+    }
+  ],
+  "test_commands": {
+    "targeted": "php artisan test --compact tests/Feature/FreeAuditClaimTest.php tests/Feature/FreeAuditCleanupTest.php tests/Feature/ConnectedFreeAuditTest.php tests/Feature/R2ApprovalWorkflowTest.php tests/Feature/R2ConversionContinuityTest.php tests/Feature/GrowthActionEligibilityTest.php tests/Feature/GrowthActionBridgeTest.php tests/Feature/ContentManagerServiceTest.php",
+    "full": "php artisan test --compact"
+  }
+}
