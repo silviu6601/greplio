@@ -2,6 +2,7 @@
     @php
         $location = $this->selectedLocation();
         $audit = $this->latestAudit();
+        $auditAttempt = $this->latestAuditAttempt();
         $plan = $this->activePlan();
         $cards = $this->cards();
         $completed = $this->completedActions();
@@ -43,14 +44,14 @@
             </div>
         @endif
 
-        @if (in_array($audit?->status, ['queued', 'running'], true))
+        @if (in_array($auditAttempt?->status, ['queued', 'running'], true))
             <p role="status" class="greplio-supporting">
                 {{ __("I'm reviewing your Google Business Profile now.") }}
             </p>
-        @elseif ($audit?->status === 'failed')
+        @elseif ($auditAttempt?->status === 'failed')
             <div class="rounded-lg bg-danger-50 p-3 text-sm text-danger-700 dark:bg-danger-500/10 dark:text-danger-300">
                 <p class="font-semibold">{{ __("I couldn't finish the profile review.") }}</p>
-                <p class="mt-1">{{ $audit->error_message }}</p>
+                <p class="mt-1">{{ $auditAttempt->error_message }}</p>
                 @if ($this->canManageLocation($location))
                     <x-filament::button wire:click="retryAudit" color="gray" icon="heroicon-o-arrow-path" class="mt-3 min-h-11">
                         {{ __('Try my review again') }}

@@ -145,6 +145,11 @@ class ProfileOptimization extends Page
             ->first();
     }
 
+    public function latestAuditAttempt(): ?ProfileAudit
+    {
+        return $this->location()->profileAudits()->latest()->first();
+    }
+
     public function latestProfileRead(): ?ProfileSnapshot
     {
         return $this->location()->profileSnapshots()
