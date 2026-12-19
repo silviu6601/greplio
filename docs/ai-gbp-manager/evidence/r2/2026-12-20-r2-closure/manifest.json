@@ -4,7 +4,7 @@
   "operator": "Codex implementation agent",
   "scope": "R2 final functional closure: authoritative service identity, opportunity lifecycle, approval and stale recovery, truthful profile status, DEV account verification",
   "starting_revision": "13d4a3024ab30ded16690d7e2790430a7159fb57",
-  "tested_revision": "db1f86f692f349d5459d2fdf0bc55fcfdc97a39e",
+  "tested_revision": "41762c063e4d3d01c3709c0385955a5e43c1f170",
   "allow_near_identical": [
     [
       "screenshots/03-location-selection-desktop-1440.jpg",

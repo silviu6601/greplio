@@ -146,7 +146,7 @@ Independent R2 functional acceptance, live Google OAuth, DEV HTTPS and owner obs
 
 Starting revision: `13d4a3024ab30ded16690d7e2790430a7159fb57`. Tested
 implementation revision:
-`db1f86f692f349d5459d2fdf0bc55fcfdc97a39e`. Evidence:
+`41762c063e4d3d01c3709c0385955a5e43c1f170` (rebased on `69eccf0a`). Evidence:
 `evidence/r2/2026-12-20-r2-closure/`. This register entry is not an acceptance
 verdict.
 
