@@ -1,0 +1,27 @@
+{
+    "feature": "prospect_intelligence",
+    "research_status": "failed",
+    "approved_sources": [
+        {
+            "url": "https://support.google.com/business/",
+            "title": "Google Business Profile help",
+            "source_type": "support.google.com"
+        },
+        {
+            "url": "https://developers.google.com/my-business",
+            "title": "Google Business Profile APIs",
+            "source_type": "developers.google.com"
+        },
+        {
+            "url": "https://support.google.com/contributionpolicy/answer/7400114",
+            "title": "Google prohibited and restricted content policy",
+            "source_type": "support.google.com"
+        },
+        {
+            "url": "https://docs.dataforseo.com/v3/",
+            "title": "DataForSEO SERP API",
+            "source_type": "docs.dataforseo.com"
+        }
+    ],
+    "last_research_at": "2026-12-12T20:01:36+00:00"
+}

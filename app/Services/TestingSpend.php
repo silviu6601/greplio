@@ -36,8 +36,13 @@ final class TestingSpend
     {
         // Count public and internal reservations together. Keep uncertain costs
         // reserved and conservatively include any overlapping AI ledger entries.
+        // AI reservations also flow through BudgetGuard, so exclude those
+        // prospect-ledger categories here. Counting them again would double
+        // count the same AI operation against the shared development ceiling.
         $audits = DB::table('prospect_budget_reservations')
             ->where('usage_date', today()->toDateString())
+            ->where('category', 'not like', 'ai')
+            ->where('category', 'not like', 'internal\_ai')
             ->selectRaw('SUM(CASE WHEN status = ? THEN COALESCE(actual_usd, reserved_usd) ELSE reserved_usd END) as committed', ['settled'])
             ->value('committed');
 

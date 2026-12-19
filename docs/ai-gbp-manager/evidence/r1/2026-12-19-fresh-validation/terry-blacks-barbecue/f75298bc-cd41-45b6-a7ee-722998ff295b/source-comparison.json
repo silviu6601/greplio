@@ -1,0 +1,131 @@
+{
+    "identity_verification": "place_id_exact",
+    "sources": [
+        {
+            "name": "Google Places autocomplete",
+            "role": "exact business identity",
+            "status": "selected",
+            "business_name": null,
+            "address": null,
+            "city": null,
+            "place_id": "ChIJZSqCDhu1RIYRx1iRoCvCOsA",
+            "source": "google_places_autocomplete",
+            "observed_at": null
+        },
+        {
+            "name": "DataForSEO public profile",
+            "role": "public business evidence and local market research",
+            "status": "collected",
+            "business_name": "Terry Black's Barbecue",
+            "category": "Barbecue restaurant",
+            "address": "1003 Barton Springs Rd, Austin, TX 78704, United States",
+            "rating": 4.7,
+            "review_count": 27986,
+            "website": "https://terryblacksbbq.com/austin",
+            "phone": "+1512-394-5899",
+            "description": "Spacious, casual stop for pit-smoked meats & housemade sides from famous 4th-generation pitmasters.",
+            "work_hours": {
+                "friday": null,
+                "monday": [
+                    {
+                        "open": {
+                            "hour": 10,
+                            "minute": 30
+                        },
+                        "close": {
+                            "hour": 21,
+                            "minute": 30
+                        }
+                    }
+                ],
+                "sunday": [
+                    {
+                        "open": {
+                            "hour": 10,
+                            "minute": 30
+                        },
+                        "close": {
+                            "hour": 21,
+                            "minute": 30
+                        }
+                    }
+                ],
+                "tuesday": [
+                    {
+                        "open": {
+                            "hour": 10,
+                            "minute": 30
+                        },
+                        "close": {
+                            "hour": 21,
+                            "minute": 30
+                        }
+                    }
+                ],
+                "saturday": [
+                    {
+                        "open": {
+                            "hour": 10,
+                            "minute": 30
+                        },
+                        "close": {
+                            "hour": 22,
+                            "minute": 0
+                        }
+                    }
+                ],
+                "thursday": [
+                    {
+                        "open": {
+                            "hour": 9,
+                            "minute": 0
+                        },
+                        "close": {
+                            "hour": 18,
+                            "minute": 0
+                        }
+                    }
+                ],
+                "wednesday": [
+                    {
+                        "open": {
+                            "hour": 10,
+                            "minute": 30
+                        },
+                        "close": {
+                            "hour": 21,
+                            "minute": 30
+                        }
+                    }
+                ]
+            },
+            "services": [],
+            "place_id": "ChIJZSqCDhu1RIYRx1iRoCvCOsA"
+        }
+    ],
+    "google_places_vs_dataforseo": [
+        {
+            "field": "business_name",
+            "public": null,
+            "connected": "Terry Black's Barbecue",
+            "matches": false,
+            "conflict": false
+        },
+        {
+            "field": "address",
+            "public": null,
+            "connected": "1003 Barton Springs Rd, Austin, TX 78704, United States",
+            "matches": false,
+            "conflict": false
+        },
+        {
+            "field": "place_id",
+            "public": "ChIJZSqCDhu1RIYRx1iRoCvCOsA",
+            "connected": "ChIJZSqCDhu1RIYRx1iRoCvCOsA",
+            "matches": true,
+            "conflict": false
+        }
+    ],
+    "public_vs_connected": [],
+    "note": "Collected values are preserved exactly; null means the source did not provide the value rather than a confirmed empty state."
+}

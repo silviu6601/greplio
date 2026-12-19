@@ -1,0 +1,110 @@
+[
+    {
+        "week": 1,
+        "owner": "You",
+        "title": "Connect your Google profile · Confirm what you offer",
+        "detail": "Once connected, I can read what your profile already holds, where the connection supports it, so you have fewer questions to answer. Tell me what you actually serve or sell, so that nothing is described or listed from guesswork.",
+        "source": "action_plan",
+        "actions": [
+            {
+                "owner": "You",
+                "title": "Connect your Google profile",
+                "detail": "Once connected, I can read what your profile already holds, where the connection supports it, so you have fewer questions to answer.",
+                "artifact": null,
+                "requires": "Your Google authorization."
+            },
+            {
+                "owner": "You",
+                "title": "Confirm what you offer",
+                "detail": "Tell me what you actually serve or sell, so that nothing is described or listed from guesswork.",
+                "artifact": null,
+                "requires": "Your answers."
+            }
+        ],
+        "benefit": "Connecting first lets the profile's existing information be read, so fewer facts need to be confirmed and later work can use what is already held. Confirming what the business actually offers comes right after connecting, so missing or unverified facts are corrected before the reputation and photo work.",
+        "ordering": "ai",
+        "requires": "Your Google authorization. Your answers.",
+        "action_refs": [
+            "connect",
+            "offerings"
+        ],
+        "prompt_version": 3
+    },
+    {
+        "week": 2,
+        "owner": "You",
+        "title": "Reply to reviews · Check past complaints",
+        "detail": "Edit and publish the 3 reply drafts in this report, then answer newer reviews as they arrive. Check whether these still happen before changing anything: prices higher than other companies or than advertised (last mentioned Dec 2026); promised follow-up inspection never happened (last mentioned Dec 2026).",
+        "source": "action_plan",
+        "actions": [
+            {
+                "owner": "You",
+                "title": "Reply to reviews",
+                "detail": "Edit and publish the 3 reply drafts in this report, then answer newer reviews as they arrive.",
+                "artifact": "review_reply_drafts",
+                "requires": "Your edits and publishing on Google."
+            },
+            {
+                "owner": "You",
+                "title": "Check past complaints",
+                "detail": "Check whether these still happen before changing anything: prices higher than other companies or than advertised (last mentioned Dec 2026); promised follow-up inspection never happened (last mentioned Dec 2026).",
+                "artifact": null,
+                "requires": "A look at current service."
+            }
+        ],
+        "benefit": "With a 4.8 rating from 18,386 reviews, replying to the 3 drafts and newer reviews supports reputation and answers customers directly. Checking whether the past price and follow-up complaints still happen should come before changing anything, because these issues affect trust and contact decisions.",
+        "ordering": "ai",
+        "requires": "Your edits and publishing on Google. A look at current service.",
+        "action_refs": [
+            "replies",
+            "complaints"
+        ],
+        "prompt_version": 3
+    },
+    {
+        "week": 3,
+        "owner": "You",
+        "title": "Add current photos",
+        "detail": "Take the photos on the prepared shot list that apply to you and add them to your Google profile yourself.",
+        "source": "action_plan",
+        "actions": [
+            {
+                "owner": "You",
+                "title": "Add current photos",
+                "detail": "Take the photos on the prepared shot list that apply to you and add them to your Google profile yourself.",
+                "artifact": "photo_shot_list",
+                "requires": "Your own authentic photos."
+            }
+        ],
+        "benefit": "Current photos from the prepared shot list can help customers see the business, but this follows the missing facts and reputation work.",
+        "ordering": "ai",
+        "requires": "Your own authentic photos.",
+        "action_refs": [
+            "photos"
+        ],
+        "prompt_version": 3
+    },
+    {
+        "week": 4,
+        "owner": "You, with Greplio",
+        "title": "Measure again after your changes",
+        "detail": "Once the changes above are published, repeat the same measurement (same search, area, Google language, device and depth) so the positions can be compared. Ranking monitoring is not running yet.",
+        "source": "action_plan",
+        "actions": [
+            {
+                "owner": "You, with Greplio",
+                "title": "Measure again after your changes",
+                "detail": "Once the changes above are published, repeat the same measurement (same search, area, Google language, device and depth) so the positions can be compared. Ranking monitoring is not running yet.",
+                "artifact": null,
+                "requires": "Published changes and a new audit."
+            }
+        ],
+        "benefit": "After the other changes are published, repeating the same measurement allows positions for the same HVAC searches to be compared; it belongs last as a check rather than as the main customer-facing priority.",
+        "ordering": "ai",
+        "requires": "Published changes and a new audit.",
+        "action_refs": [
+            "measure_again"
+        ],
+        "prompt_version": 3
+    }
+]

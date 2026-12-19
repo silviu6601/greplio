@@ -1,0 +1,47 @@
+{
+    "mode": "adaptive",
+    "model": "deepseek-flash",
+    "provider": "deepseek",
+    "selected": [
+        "Terry Black's Barbecue Austin",
+        "BBQ restaurant in Austin TX",
+        "Texas barbecue restaurant in Austin"
+    ],
+    "prompt_id": 82,
+    "rationale": "The three fallback queries cover the generic category-plus-locality searches, but they miss the branded navigational query that customers use when they already know the restaurant name, and they do not reflect the common abbreviations and state-level phrasing used in Austin. All added queries stay strictly within the validated facts: category restaurant, the barbecue specialty evident in the business name, and locality Austin, United States. No menu items, delivery, catering or other unstated services are referenced.",
+    "candidates": [
+        {
+            "query": "Terry Black's Barbecue Austin",
+            "intent": "Branded navigational-commercial: customer already knows the restaurant and wants location, hours or contact details",
+            "supported_by": [
+                "business_name: Terry Black's Barbecue",
+                "category: restaurant",
+                "locality: Austin"
+            ]
+        },
+        {
+            "query": "BBQ restaurant in Austin TX",
+            "intent": "Commercial discovery with the common 'BBQ' abbreviation and state abbreviation",
+            "supported_by": [
+                "business_name: Terry Black's Barbecue",
+                "category: restaurant",
+                "locality: Austin, United States"
+            ]
+        },
+        {
+            "query": "Texas barbecue restaurant in Austin",
+            "intent": "Commercial discovery using regional cuisine phrasing for barbecue in Austin",
+            "supported_by": [
+                "business_name: Terry Black's Barbecue",
+                "category: restaurant",
+                "locality: Austin, United States"
+            ]
+        }
+    ],
+    "cost_basis": "estimated_from_usage_tokens",
+    "input_tokens": 358,
+    "output_tokens": 675,
+    "estimated_cost": 0.000459,
+    "prompt_version": 1,
+    "knowledge_version": 1
+}

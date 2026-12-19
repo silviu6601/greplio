@@ -114,6 +114,10 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 
 ## P3
 
+- Report length is materially longer than a one-minute owner read; compact
+  the fresh-validation reports during the dedicated optimization stage.
+- Mobile report density remains high; simplify and reduce vertical length at
+  390px and 320px during the dedicated optimization stage.
 - Growth Opportunities section copy and visual refinements, including expanded
   factor explanations and per-factor tooltips.
 - Minor competitor-section visual and copy refinements.

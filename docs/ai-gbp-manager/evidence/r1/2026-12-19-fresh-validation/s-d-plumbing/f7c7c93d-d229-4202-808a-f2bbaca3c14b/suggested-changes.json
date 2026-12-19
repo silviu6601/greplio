@@ -1,0 +1,60 @@
+[
+    {
+        "field": "description",
+        "title": "Add a clear business description",
+        "observed": "A business description was not present in the selected public data.",
+        "action_key": "confirm_business_description",
+        "comparison": "A description was not present in the selected business or in the sampled comparator data.",
+        "improvement": "Confirm the core services and write a concise, factual description within Google’s 750-character limit.",
+        "evidence_keys": [
+            "public_observation.description"
+        ],
+        "why_it_matters": "A clear description helps prospective customers understand the real services and focus of the business.",
+        "greplio_can_help": "After connection, I can draft and validate an owner-approved description.",
+        "requires_confirmation": true
+    },
+    {
+        "field": "regular_hours",
+        "title": "Verify publicly visible opening hours",
+        "observed": "Opening hours were not available in the selected public data.",
+        "action_key": "confirm_opening_hours",
+        "comparison": "Unavailable fields are not treated as proof that the management setting is missing.",
+        "improvement": "Confirm the current regular hours before any update is proposed.",
+        "evidence_keys": [
+            "public_observation.work_hours"
+        ],
+        "why_it_matters": "Accurate hours help customers decide when to visit and reduce avoidable uncertainty.",
+        "greplio_can_help": "After connection, I can compare the authorized profile and request only the minimum confirmation needed.",
+        "requires_confirmation": true
+    },
+    {
+        "field": "reviews",
+        "title": "Strengthen genuine review momentum",
+        "observed": "The business has 4 public reviews in this snapshot.",
+        "action_key": null,
+        "comparison": "The median review count among the selected comparators is 9.",
+        "improvement": "Use a neutral review-request process without gating, incentives or pressure.",
+        "evidence_keys": [
+            "deterministic_comparison.review_count"
+        ],
+        "why_it_matters": "Review count can contribute to customer confidence and profile prominence, but it does not guarantee ranking or revenue.",
+        "greplio_can_help": "A future managed workflow can help the business request reviews fairly from genuine customers.",
+        "requires_confirmation": true
+    },
+    {
+        "field": "media",
+        "title": "Photographs",
+        "observed": "The available media inventory does not show useful interior, team or product imagery.",
+        "action_key": "upload_business_photo",
+        "comparison": "This finding comes from the audited public profile or the business’s own website, not from an unverified competitor assumption.",
+        "confidence": "high",
+        "improvement": "Greplio can investigate the exact opportunity and ask for only the information that cannot be verified safely.",
+        "evidence_keys": [
+            "authorized_profile.media_items"
+        ],
+        "why_it_matters": "Authentic photos help customers recognise the business and understand what to expect. I can ask only for the most useful missing view.",
+        "impact_category": "customer_experience",
+        "greplio_can_help": "After connection, I can validate the authorized profile, prepare the exact change and wait for your approval.",
+        "requires_confirmation": true
+    }
+]

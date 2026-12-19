@@ -1,0 +1,43 @@
+[
+    {
+        "field": "regular_hours",
+        "title": "Add Friday opening hours",
+        "observed": "The opening hours list Monday through Thursday, Saturday and Sunday, while Friday has no opening or closing times.",
+        "action_key": "confirm_opening_hours",
+        "comparison": "Friday is the only day in the observed weekly schedule without posted times.",
+        "confidence": "high",
+        "improvement": "Publish the correct Friday opening and closing times in the regular hours.",
+        "evidence_keys": [
+            "public_observation.work_hours"
+        ],
+        "prepared_value": null,
+        "why_it_matters": "Customers planning a Friday visit cannot see when the restaurant opens or closes, which can reduce confidence and lead to a different choice.",
+        "impact_category": "customer_decision",
+        "greplio_can_help": "Greplio can help confirm the Friday schedule and update the regular hours once the business authorizes the change.",
+        "prepared_products": null,
+        "prepared_services": null,
+        "requires_confirmation": true
+    },
+    {
+        "field": "business_description",
+        "title": "Expand the business description with location context",
+        "observed": "The current description reads: \"Spacious, casual stop for pit-smoked meats & housemade sides from famous 4th-generation pitmasters.\"",
+        "action_key": "confirm_business_description",
+        "comparison": "The current description identifies the food style and pitmaster heritage but does not include the business name or the Austin/Barton Springs location.",
+        "confidence": "medium",
+        "improvement": "Replace the short description with a fuller customer-facing description that opens with the business name and address, then states the pit-smoked meats, housemade sides and pitmaster heritage.",
+        "evidence_keys": [
+            "public_observation.description",
+            "public_observation.business_name",
+            "public_observation.address",
+            "public_observation.category"
+        ],
+        "prepared_value": "Terry Black's Barbecue is a barbecue restaurant at 1003 Barton Springs Rd in Austin, TX. This spacious, casual spot serves pit-smoked meats and housemade sides from 4th-generation pitmasters.",
+        "why_it_matters": "A description that includes the restaurant name, city and street context helps customers searching for barbecue in Austin quickly recognize the right location and offering.",
+        "impact_category": "search_relevance",
+        "greplio_can_help": "Greplio can prepare the complete customer-facing description for approval and publish it when authorized.",
+        "prepared_products": null,
+        "prepared_services": null,
+        "requires_confirmation": false
+    }
+]

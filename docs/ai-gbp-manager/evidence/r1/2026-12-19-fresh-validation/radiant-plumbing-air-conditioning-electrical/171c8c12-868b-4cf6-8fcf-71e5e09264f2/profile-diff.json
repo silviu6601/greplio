@@ -1,0 +1,81 @@
+[
+    {
+        "field": "service_list",
+        "title": "Publish an itemized service list",
+        "current": "The public listing's services field is explicitly empty, while the category is HVAC contractor and the description covers plumbing, air conditioning, and electrical work, including leaky pipes, faulty AC, and electrical panel upgrades. Place topics also show leak repair, leak detection, water heater replacement, water softener installation, and garbage disposal repair work.",
+        "proposed": [
+            {
+                "name": "Air Conditioning Repair",
+                "description": "Diagnosis and repair for air conditioning problems, restoring dependable cooling for your home."
+            },
+            {
+                "name": "Leak Detection and Repair",
+                "description": "Locating plumbing leaks and repairing them to stop the water loss."
+            },
+            {
+                "name": "Water Heater Replacement",
+                "description": "Replacement of an old water heater with a new unit to restore reliable hot water."
+            },
+            {
+                "name": "Water Softener Installation",
+                "description": "Installation of a water softener system to reduce hard water in your home."
+            },
+            {
+                "name": "Garbage Disposal Repair",
+                "description": "Repair of a faulty garbage disposal so it runs properly again."
+            },
+            {
+                "name": "Electrical Panel Upgrade",
+                "description": "Upgrade of the home's electrical panel for safe, efficient power."
+            }
+        ],
+        "operation_type": "confirm_services",
+        "evidence": [
+            "public_observation.services",
+            "public_observation.description",
+            "public_observation.place_topics",
+            "public_observation.category"
+        ],
+        "confirmation_required": true,
+        "why_it_matters": "Customers comparing contractors in search results look for an itemized service list, and service entries give the search surface explicit text about what the business does."
+    },
+    {
+        "field": "search_visibility",
+        "title": "Improve visibility for 'hvac maintenance' searches",
+        "current": "Across 49 sampled Google Maps points for 'hvac maintenance', Radiant appeared in the top three at 2 points (best observed position 3) and in the top ten at 28 points.",
+        "proposed": null,
+        "operation_type": null,
+        "evidence": [
+            "search_visibility.measured.2.query",
+            "search_visibility.measured.2.sampled_points",
+            "search_visibility.measured.2.found",
+            "search_visibility.measured.2.top_three",
+            "search_visibility.measured.2.top_ten",
+            "search_visibility.measured.2.best_position",
+            "search_visibility.measured.1.query",
+            "search_visibility.measured.1.sampled_points",
+            "search_visibility.measured.1.top_three",
+            "search_visibility.measured.1.top_ten",
+            "public_observation.services"
+        ],
+        "confirmation_required": true,
+        "why_it_matters": "Recurring maintenance is a distinct customer intent; narrower top-three coverage on that query means the listing appears less consistently for maintenance-focused customers."
+    },
+    {
+        "field": "business_description",
+        "title": "Strengthen the public business description",
+        "current": "The current public description leads with broad positioning claims such as 'top choice' and repeats affordability, integrity, and customer-satisfaction messages instead of naming the address and the specific services.",
+        "proposed": "Radiant Plumbing, Air Conditioning, & Electrical is an HVAC contractor at 901 Reinli St, Austin, TX 78751, serving homes with plumbing, air conditioning, and electrical services. The team handles leak detection and repair, water heater replacement, water softener installation, garbage disposal repair, air conditioning repair, and electrical panel upgrades. With transparent, competitive pricing and clear upfront expectations, Radiant focuses on reliable workmanship, high-quality materials, and customer satisfaction on every job. Call +1512-690-4935 to schedule service.",
+        "operation_type": "confirm_business_description",
+        "evidence": [
+            "public_observation.description",
+            "public_observation.business_name",
+            "public_observation.address",
+            "public_observation.category",
+            "public_observation.phone",
+            "public_observation.place_topics"
+        ],
+        "confirmation_required": true,
+        "why_it_matters": "A specific description helps customers quickly understand what is offered and where, and reinforces relevance to the plumbing, air conditioning, and electrical services offered."
+    }
+]

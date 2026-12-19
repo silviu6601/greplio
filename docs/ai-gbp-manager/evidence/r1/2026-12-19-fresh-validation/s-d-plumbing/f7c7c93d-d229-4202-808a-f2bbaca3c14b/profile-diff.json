@@ -1,0 +1,50 @@
+[
+    {
+        "field": "description",
+        "title": "Add a clear business description",
+        "current": "A business description was not present in the selected public data.",
+        "proposed": null,
+        "operation_type": "confirm_business_description",
+        "evidence": [
+            "public_observation.description"
+        ],
+        "confirmation_required": true,
+        "why_it_matters": "A clear description helps prospective customers understand the real services and focus of the business."
+    },
+    {
+        "field": "regular_hours",
+        "title": "Verify publicly visible opening hours",
+        "current": "Opening hours were not available in the selected public data.",
+        "proposed": null,
+        "operation_type": "confirm_opening_hours",
+        "evidence": [
+            "public_observation.work_hours"
+        ],
+        "confirmation_required": true,
+        "why_it_matters": "Accurate hours help customers decide when to visit and reduce avoidable uncertainty."
+    },
+    {
+        "field": "reviews",
+        "title": "Strengthen genuine review momentum",
+        "current": "The business has 4 public reviews in this snapshot.",
+        "proposed": null,
+        "operation_type": null,
+        "evidence": [
+            "deterministic_comparison.review_count"
+        ],
+        "confirmation_required": true,
+        "why_it_matters": "Review count can contribute to customer confidence and profile prominence, but it does not guarantee ranking or revenue."
+    },
+    {
+        "field": "media",
+        "title": "Photographs",
+        "current": "The available media inventory does not show useful interior, team or product imagery.",
+        "proposed": null,
+        "operation_type": "upload_business_photo",
+        "evidence": [
+            "authorized_profile.media_items"
+        ],
+        "confirmation_required": true,
+        "why_it_matters": "Authentic photos help customers recognise the business and understand what to expect. I can ask only for the most useful missing view."
+    }
+]

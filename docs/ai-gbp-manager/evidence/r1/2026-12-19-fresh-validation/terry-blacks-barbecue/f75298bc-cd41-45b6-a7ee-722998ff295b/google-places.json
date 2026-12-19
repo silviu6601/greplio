@@ -1,0 +1,8 @@
+{
+    "place_id": "ChIJZSqCDhu1RIYRx1iRoCvCOsA",
+    "cid": "13851597096564644039",
+    "business_name": "Terry Black's Barbecue",
+    "address": "1003 Barton Springs Rd, Austin, TX 78704, United States",
+    "source": "benchmark_input",
+    "note": "Benchmark inputs are the exact business identities supplied for internal validation, not Google Places API observations. Web-generated audits record the actual Google Places autocomplete selection."
+}

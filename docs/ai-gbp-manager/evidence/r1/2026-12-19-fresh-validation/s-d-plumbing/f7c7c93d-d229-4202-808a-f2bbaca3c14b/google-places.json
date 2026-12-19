@@ -1,0 +1,8 @@
+{
+    "place_id": "ChIJu8pdBUJlRIYRSsnf5038b6I",
+    "cid": "11704851368092092746",
+    "business_name": "S & D Plumbing",
+    "address": "Giddings, TX 78942",
+    "source": "benchmark_input",
+    "note": "Benchmark inputs are the exact business identities supplied for internal validation, not Google Places API observations. Web-generated audits record the actual Google Places autocomplete selection."
+}

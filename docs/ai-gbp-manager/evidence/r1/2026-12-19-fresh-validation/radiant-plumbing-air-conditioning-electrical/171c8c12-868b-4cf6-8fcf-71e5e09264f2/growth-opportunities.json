@@ -1,0 +1,32 @@
+{
+    "summary": {
+        "low": 0,
+        "high": 0,
+        "total": 0,
+        "medium": 0,
+        "decisions": 0
+    },
+    "working": [],
+    "prepared": [],
+    "snapshot": {
+        "id": "1d6a3700a8a9dc3d0d961aeb5158bfcab1ce4422138f65226468543a2ebc2b64",
+        "report_id": 658,
+        "report_uuid": "cb8f185f-7514-4277-9a7f-7dc0b68c12e2",
+        "generated_at": "2026-12-19T19:08:27+00:00",
+        "rules_version": 2,
+        "opportunity_count": 0,
+        "evidence_fingerprint": "0d733320f19743c8817cc774ab556191e244209d22c4fd555c185b5b8bbdf411"
+    },
+    "questions": [],
+    "additional": [],
+    "conclusion": {
+        "top": [],
+        "headline": "I found no high-confidence growth opportunity that requires a decision right now for Radiant Plumbing, Air Conditioning, & Electrical.",
+        "working_count": 0,
+        "question_count": 0
+    },
+    "priorities": [],
+    "business_key": "0e4b5e07817c553c48896ea644548cc6044cc8d8bff17b7bcc462c2851844de7",
+    "opportunities": [],
+    "rules_version": 2
+}

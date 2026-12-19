@@ -70,6 +70,11 @@ Status vocabulary:
   JSON, desktop and mobile screenshots, section screenshots, browser-journey
   captures, test logs, budget investigation, deployment dependency and cost
   estimate.
+- Fresh real-business validation:
+  `docs/ai-gbp-manager/evidence/r1/2026-12-19-fresh-validation/`. This folder
+  contains three previously unseen US audits (plumbing, HVAC and another
+  industry) with genuine DataForSEO and AI generation evidence, browser
+  journey captures, budget verification, costs and test logs.
 - Older recovered archive, preserved for before-and-after comparison:
   `greplio-r1-unified-plan-evidence-v2.zip`, SHA-256
   `afdac38bccf6b68b2d35fea5f401849ec562366e5679f9bcb0e082c13d44b2a5`.

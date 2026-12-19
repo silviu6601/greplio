@@ -1,0 +1,42 @@
+{
+  "release": "R1",
+  "validation_type": "fresh_real_business",
+  "generated_at": "2026-12-19",
+  "operator": "Codex implementation agent",
+  "starting_branch_head": "d3d4629b442c7bc53764dfd10aadb07f74ecd5bf",
+  "budget_commit": "5152d672bfe5f84be4651d2900a55f5175fc12f1",
+  "businesses": [
+    {
+      "slug": "radiant-plumbing-air-conditioning-electrical/171c8c12-868b-4cf6-8fcf-71e5e09264f2",
+      "name": "Radiant Plumbing, Air Conditioning, & Electrical",
+      "location": "Austin, TX",
+      "category": "HVAC contractor",
+      "source_report_id": 658,
+      "final_report_id": 661,
+      "analysis_status": "completed_with_ai"
+    },
+    {
+      "slug": "s-d-plumbing/f7c7c93d-d229-4202-808a-f2bbaca3c14b",
+      "name": "S & D Plumbing",
+      "location": "Giddings, TX",
+      "category": "Plumber",
+      "source_report_id": 659,
+      "final_report_id": 662,
+      "analysis_status": "deterministic_fallback"
+    },
+    {
+      "slug": "terry-blacks-barbecue/f75298bc-cd41-45b6-a7ee-722998ff295b",
+      "name": "Terry Black's Barbecue",
+      "location": "Austin, TX",
+      "category": "Barbecue restaurant",
+      "source_report_id": 660,
+      "final_report_id": 663,
+      "analysis_status": "completed_with_ai"
+    }
+  ],
+  "browser_journey": "browser-journey/",
+  "test_logs": [
+    "test-logs/prospect-intelligence.txt",
+    "test-logs/budget-related.txt"
+  ]
+}

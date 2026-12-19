@@ -1,0 +1,72 @@
+{
+    "mode": "adaptive",
+    "model": "deepseek-flash",
+    "provider": "deepseek",
+    "selected": [
+        "drain cleaning in Giddings",
+        "drain cleaning plumber Giddings",
+        "garbage disposal repair in Giddings"
+    ],
+    "prompt_id": 82,
+    "rationale": "The fallback queries cover generic plumber searches in Giddings, but they do not cover the business's two explicit services. Service-specific commercial queries are material because customers often search directly for drain cleaning or garbage disposal repair rather than for a general plumber.",
+    "candidates": [
+        {
+            "query": "drain cleaning in Giddings",
+            "intent": "commercial service search",
+            "supported_by": [
+                "Category: plumber",
+                "Service: Drain cleaning",
+                "Locality: Giddings"
+            ]
+        },
+        {
+            "query": "drain cleaning plumber Giddings",
+            "intent": "commercial service search",
+            "supported_by": [
+                "Category: plumber",
+                "Service: Drain cleaning",
+                "Locality: Giddings"
+            ]
+        },
+        {
+            "query": "garbage disposal repair in Giddings",
+            "intent": "commercial service search",
+            "supported_by": [
+                "Category: plumber",
+                "Service: Garbage disposal repair",
+                "Locality: Giddings"
+            ]
+        },
+        {
+            "query": "garbage disposal repair plumber Giddings",
+            "intent": "commercial service search",
+            "supported_by": [
+                "Category: plumber",
+                "Service: Garbage disposal repair",
+                "Locality: Giddings"
+            ]
+        },
+        {
+            "query": "local drain cleaning Giddings",
+            "intent": "local commercial service search",
+            "supported_by": [
+                "Service: Drain cleaning",
+                "Locality: Giddings"
+            ]
+        },
+        {
+            "query": "local garbage disposal repair Giddings",
+            "intent": "local commercial service search",
+            "supported_by": [
+                "Service: Garbage disposal repair",
+                "Locality: Giddings"
+            ]
+        }
+    ],
+    "cost_basis": "estimated_from_usage_tokens",
+    "input_tokens": 366,
+    "output_tokens": 600,
+    "estimated_cost": 0.000415,
+    "prompt_version": 1,
+    "knowledge_version": 1
+}

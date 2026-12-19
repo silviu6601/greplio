@@ -1,0 +1,3744 @@
+{
+    "summary": {
+        "low": 0,
+        "high": 5,
+        "total": 28,
+        "medium": 23,
+        "decisions": 0
+    },
+    "working": [],
+    "prepared": [
+        {
+            "type": "profile_improvement",
+            "score": 82.9,
+            "title": "Add a clear business description",
+            "factors": {
+                "job_value": null,
+                "feasibility": 65,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": null,
+                "business_relevance": 90
+            },
+            "summary": "A business description was not present in the selected public data.",
+            "evidence": {
+                "field": "description",
+                "source": "public_google",
+                "observed": "A business description was not present in the selected public data.",
+                "proposed": "Confirm the core services and write a concise, factual description within Google’s 750-character limit."
+            },
+            "offering": null,
+            "priority": "high",
+            "confidence": 55,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "profile:description",
+            "future_action": {
+                "type": "profile_update",
+                "description": "Prepare the exact profile change for owner approval (Package 05)."
+            },
+            "why_it_matters": "A clear description helps prospective customers understand the real services and focus of the business.",
+            "keyword_cluster": null,
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "commercial_intent",
+                "job_value",
+                "visibility_gap"
+            ],
+            "opportunity_key": "1dcfef4a722b29288e6a36041e2f9d03a3280149b8fdd8247417f7436d731941",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": null,
+                    "feasibility": 65,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": null,
+                    "business_relevance": 90
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 82.9,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 29,
+                "missing_factors": [
+                    "local_demand",
+                    "commercial_intent",
+                    "job_value",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.35
+            },
+            "service_evidence": null,
+            "evidence_coverage": 0.35,
+            "owner_involvement": "additional_info",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "The profile field is corrected and verified after publication."
+            ],
+            "opportunity_category": "profile_completeness",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Confirm the core services and write a concise, factual description within Google’s 750-character limit."
+        },
+        {
+            "type": "profile_improvement",
+            "score": 82.9,
+            "title": "Verify publicly visible opening hours",
+            "factors": {
+                "job_value": null,
+                "feasibility": 65,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": null,
+                "business_relevance": 90
+            },
+            "summary": "Opening hours were not available in the selected public data.",
+            "evidence": {
+                "field": "regular_hours",
+                "source": "public_google",
+                "observed": "Opening hours were not available in the selected public data.",
+                "proposed": "Confirm the current regular hours before any update is proposed."
+            },
+            "offering": null,
+            "priority": "high",
+            "confidence": 55,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "profile:regular_hours",
+            "future_action": {
+                "type": "profile_update",
+                "description": "Prepare the exact profile change for owner approval (Package 05)."
+            },
+            "why_it_matters": "Accurate hours help customers decide when to visit and reduce avoidable uncertainty.",
+            "keyword_cluster": null,
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "commercial_intent",
+                "job_value",
+                "visibility_gap"
+            ],
+            "opportunity_key": "f477eb033d47f7c1c5421c104b77c57eb716e2967763fb2170c0ae09788af6ab",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": null,
+                    "feasibility": 65,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": null,
+                    "business_relevance": 90
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 82.9,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 29,
+                "missing_factors": [
+                    "local_demand",
+                    "commercial_intent",
+                    "job_value",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.35
+            },
+            "service_evidence": null,
+            "evidence_coverage": 0.35,
+            "owner_involvement": "additional_info",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "The profile field is corrected and verified after publication."
+            ],
+            "opportunity_category": "profile_completeness",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Confirm the current regular hours before any update is proposed."
+        },
+        {
+            "type": "profile_improvement",
+            "score": 82.9,
+            "title": "Strengthen genuine review momentum",
+            "factors": {
+                "job_value": null,
+                "feasibility": 65,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": null,
+                "business_relevance": 90
+            },
+            "summary": "The business has 4 public reviews in this snapshot.",
+            "evidence": {
+                "field": "reviews",
+                "source": "public_google",
+                "observed": "The business has 4 public reviews in this snapshot.",
+                "proposed": "Use a neutral review-request process without gating, incentives or pressure."
+            },
+            "offering": null,
+            "priority": "high",
+            "confidence": 55,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "profile:reviews",
+            "future_action": {
+                "type": "profile_update",
+                "description": "Prepare the exact profile change for owner approval (Package 05)."
+            },
+            "why_it_matters": "Review count can contribute to customer confidence and profile prominence, but it does not guarantee ranking or revenue.",
+            "keyword_cluster": null,
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "commercial_intent",
+                "job_value",
+                "visibility_gap"
+            ],
+            "opportunity_key": "1a5fe8915a3107b47de090120ef74434d7049106abf8483e4d3d1156a4584b5a",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": null,
+                    "feasibility": 65,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": null,
+                    "business_relevance": 90
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 82.9,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 29,
+                "missing_factors": [
+                    "local_demand",
+                    "commercial_intent",
+                    "job_value",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.35
+            },
+            "service_evidence": null,
+            "evidence_coverage": 0.35,
+            "owner_involvement": "additional_info",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "The profile field is corrected and verified after publication."
+            ],
+            "opportunity_category": "profile_completeness",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Use a neutral review-request process without gating, incentives or pressure."
+        }
+    ],
+    "snapshot": {
+        "id": "62e47f8762842499d9d69dd2c45c31f797dda6290a82c8ddfb21a5653440384e",
+        "report_id": 659,
+        "report_uuid": "311f2dd6-5ab7-4ad9-a454-7c2c155f987d",
+        "generated_at": "2026-12-19T19:12:57+00:00",
+        "rules_version": 2,
+        "opportunity_count": 28,
+        "evidence_fingerprint": "ae344a6d854f3b6d50e220f85b648de95570317379f24d93937959b421e96437"
+    },
+    "questions": [],
+    "additional": [
+        {
+            "type": "measurement_needed",
+            "score": 76.8,
+            "title": "Measure visibility for Sump Pump Repair & Installation",
+            "factors": {
+                "job_value": 85,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Sump Pump Repair & Installation is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Sump Pump Repair & Installation",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Sump Pump Repair & Installation",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "installation-pump-repair-sump",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "sump-pump-repair-installation",
+                "label": "Sump Pump Repair & Installation",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "7216479145cabf1d92cc0fb666fc57fd668a5f95cfd3d3c8d7209689fb794219",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 85,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 76.8,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 53.8,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 76.8,
+            "title": "Measure visibility for Tunnel Drain Replacement",
+            "factors": {
+                "job_value": 85,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Tunnel Drain Replacement is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Tunnel Drain Replacement",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Tunnel Drain Replacement",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "drain-replacement-tunnel",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "tunnel-drain-replacement",
+                "label": "Tunnel Drain Replacement",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "425ebbb998d3b5ec9c4a21c4aa433e304e8c2325365c39140c62971820762068",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 85,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 76.8,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 53.8,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 76.8,
+            "title": "Measure visibility for Water Softener Installation",
+            "factors": {
+                "job_value": 85,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Water Softener Installation is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Water Softener Installation",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Water Softener Installation",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "installation-softener-water",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "water-softener-installation",
+                "label": "Water Softener Installation",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "4b1480a15488148b8676a289f03c5acab42079d11d7b492fc5c59d51eb3f6f37",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 85,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 76.8,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 53.8,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Plumbing pipe repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Plumbing pipe repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Plumbing pipe repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Plumbing pipe repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "pipe-plumbing-repair",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "plumbing-pipe-repair",
+                "label": "Plumbing pipe repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "7e2d5d3d554fec1e2a4cc6a7b63bac477869bfc531735441cebfe0033a3d7c34",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Toilet repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Toilet repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Toilet repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Toilet repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "repair-toilet",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "toilet-repair",
+                "label": "Toilet repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "6f13da49b727a57865e4136d2b09f8ae543ac717540c561df2d6aa385f7d9057",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Water heater repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Water heater repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Water heater repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Water heater repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "heater-repair-water",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "water-heater-repair",
+                "label": "Water heater repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "8357e92e5eb0c54e72e15a84b3f955a3870cbf45d9848ddf4b9f7667878d992f",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        }
+    ],
+    "conclusion": {
+        "top": [
+            "Improve visibility for Garbage disposal repair",
+            "Measure visibility for Fixture Installation & Repair",
+            "Measure visibility for Installation Water Filtration"
+        ],
+        "headline": "I found 3 opportunities worth acting on first for S & D Plumbing.",
+        "working_count": 0,
+        "question_count": 0
+    },
+    "priorities": [
+        {
+            "type": "competitor_gap",
+            "score": 84.1,
+            "title": "Improve visibility for Garbage disposal repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 85,
+                "local_demand": null,
+                "visibility_gap": 53,
+                "commercial_intent": 90,
+                "business_relevance": 100
+            },
+            "summary": "Prioritise \"plumber for garbage disposal repair\" for this confirmed offering. Doug The Plumber was in the top three in 100% of sampled points versus 46.9% for this business.",
+            "evidence": {
+                "gaps": [
+                    {
+                        "keyword": "plumber for garbage disposal repair",
+                        "reading": "Doug The Plumber appeared in the top three for \"plumber for garbage disposal repair\" in 100% of sampled points compared with 46.9% for this business (53.1 percentage points more).",
+                        "evidence": {
+                            "sampled_keyword": "plumber for garbage disposal repair",
+                            "verified_offering": "disposal-garbage-repair",
+                            "competitor_place_id": "ChIJbeXMya-ERIYR25s2Bn11vBc"
+                        },
+                        "offering": "Garbage disposal repair",
+                        "competitor": "Doug The Plumber",
+                        "offering_id": "disposal-garbage-repair",
+                        "target_top_three_share": 46.9,
+                        "competitor_relationship": "direct",
+                        "competitor_top_three_share": 100
+                    }
+                ],
+                "offering": "Garbage disposal repair",
+                "strongest_keyword": "plumber for garbage disposal repair",
+                "measurement_status": "measured",
+                "strongest_competitor": "Doug The Plumber",
+                "target_top_three_share": 46.9,
+                "competitor_top_three_share": 100
+            },
+            "offering": "Garbage disposal repair",
+            "priority": "high",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "disposal-garbage-repair",
+            "future_action": {
+                "type": "monitor_geo_performance",
+                "description": "Re-measure the strongest keyword and prepare an eligible profile or content improvement for owner approval."
+            },
+            "why_it_matters": "Garbage disposal repair is confirmed on the profile but is not appearing in the top Google Maps results as often as a relevant competitor. The measured top competitor was in the top three in 100.0% of sampled points versus 46.9% for this business.",
+            "keyword_cluster": {
+                "key": "garbage-disposal-repair",
+                "label": "Garbage disposal repair",
+                "keywords": [
+                    "garbage disposal repair in giddings",
+                    "plumber for garbage disposal repair",
+                    "garbage disposal not working"
+                ],
+                "demand_score": null,
+                "intent_score": 90,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": 27100
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand"
+            ],
+            "opportunity_key": "9dd2cf8c8d4bf1d8dca5692b087749293c032856df39cb07a7342b53e78a91f4",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 85,
+                    "local_demand": null,
+                    "visibility_gap": 53,
+                    "commercial_intent": 90,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 84.1,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 67.3,
+                "missing_factors": [
+                    "local_demand"
+                ],
+                "applicable_weight": 0.8
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.8,
+            "owner_involvement": "approval",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "Re-measure the same keyword from the same points and compare the top-three share over time."
+            ],
+            "opportunity_category": "market",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Investigate and prepare improvements that strengthen this confirmed service for the measured search."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 76.8,
+            "title": "Measure visibility for Fixture Installation & Repair",
+            "factors": {
+                "job_value": 85,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Fixture Installation & Repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Fixture Installation & Repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Fixture Installation & Repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "fixture-installation-repair",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "fixture-installation-repair",
+                "label": "Fixture Installation & Repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "ac97aad93189e8d0f5d7fdb9e4cb2b6f466d495b2e5c37d239d329e66ac292c0",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 85,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 76.8,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 53.8,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 76.8,
+            "title": "Measure visibility for Installation Water Filtration",
+            "factors": {
+                "job_value": 85,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Installation Water Filtration is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Installation Water Filtration",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Installation Water Filtration",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "filtration-installation-water",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "installation-water-filtration",
+                "label": "Installation Water Filtration",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "3a1cc363b35000d0ba1f4c023ffd89ff976995505bd2095161b43ab8e0a7edfc",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 85,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 76.8,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 53.8,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        }
+    ],
+    "business_key": "b4c37a52546a5b80f7d3f90e353108c4a2247546e06b866517040a069ad60675",
+    "opportunities": [
+        {
+            "type": "competitor_gap",
+            "score": 84.1,
+            "title": "Improve visibility for Garbage disposal repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 85,
+                "local_demand": null,
+                "visibility_gap": 53,
+                "commercial_intent": 90,
+                "business_relevance": 100
+            },
+            "summary": "Prioritise \"plumber for garbage disposal repair\" for this confirmed offering. Doug The Plumber was in the top three in 100% of sampled points versus 46.9% for this business.",
+            "evidence": {
+                "gaps": [
+                    {
+                        "keyword": "plumber for garbage disposal repair",
+                        "reading": "Doug The Plumber appeared in the top three for \"plumber for garbage disposal repair\" in 100% of sampled points compared with 46.9% for this business (53.1 percentage points more).",
+                        "evidence": {
+                            "sampled_keyword": "plumber for garbage disposal repair",
+                            "verified_offering": "disposal-garbage-repair",
+                            "competitor_place_id": "ChIJbeXMya-ERIYR25s2Bn11vBc"
+                        },
+                        "offering": "Garbage disposal repair",
+                        "competitor": "Doug The Plumber",
+                        "offering_id": "disposal-garbage-repair",
+                        "target_top_three_share": 46.9,
+                        "competitor_relationship": "direct",
+                        "competitor_top_three_share": 100
+                    }
+                ],
+                "offering": "Garbage disposal repair",
+                "strongest_keyword": "plumber for garbage disposal repair",
+                "measurement_status": "measured",
+                "strongest_competitor": "Doug The Plumber",
+                "target_top_three_share": 46.9,
+                "competitor_top_three_share": 100
+            },
+            "offering": "Garbage disposal repair",
+            "priority": "high",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "disposal-garbage-repair",
+            "future_action": {
+                "type": "monitor_geo_performance",
+                "description": "Re-measure the strongest keyword and prepare an eligible profile or content improvement for owner approval."
+            },
+            "why_it_matters": "Garbage disposal repair is confirmed on the profile but is not appearing in the top Google Maps results as often as a relevant competitor. The measured top competitor was in the top three in 100.0% of sampled points versus 46.9% for this business.",
+            "keyword_cluster": {
+                "key": "garbage-disposal-repair",
+                "label": "Garbage disposal repair",
+                "keywords": [
+                    "garbage disposal repair in giddings",
+                    "plumber for garbage disposal repair",
+                    "garbage disposal not working"
+                ],
+                "demand_score": null,
+                "intent_score": 90,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": 27100
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand"
+            ],
+            "opportunity_key": "9dd2cf8c8d4bf1d8dca5692b087749293c032856df39cb07a7342b53e78a91f4",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 85,
+                    "local_demand": null,
+                    "visibility_gap": 53,
+                    "commercial_intent": 90,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 84.1,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 67.3,
+                "missing_factors": [
+                    "local_demand"
+                ],
+                "applicable_weight": 0.8
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.8,
+            "owner_involvement": "approval",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "Re-measure the same keyword from the same points and compare the top-three share over time."
+            ],
+            "opportunity_category": "market",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Investigate and prepare improvements that strengthen this confirmed service for the measured search."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 76.8,
+            "title": "Measure visibility for Fixture Installation & Repair",
+            "factors": {
+                "job_value": 85,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Fixture Installation & Repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Fixture Installation & Repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Fixture Installation & Repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "fixture-installation-repair",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "fixture-installation-repair",
+                "label": "Fixture Installation & Repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "ac97aad93189e8d0f5d7fdb9e4cb2b6f466d495b2e5c37d239d329e66ac292c0",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 85,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 76.8,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 53.8,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 76.8,
+            "title": "Measure visibility for Installation Water Filtration",
+            "factors": {
+                "job_value": 85,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Installation Water Filtration is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Installation Water Filtration",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Installation Water Filtration",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "filtration-installation-water",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "installation-water-filtration",
+                "label": "Installation Water Filtration",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "3a1cc363b35000d0ba1f4c023ffd89ff976995505bd2095161b43ab8e0a7edfc",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 85,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 76.8,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 53.8,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 76.8,
+            "title": "Measure visibility for Sump Pump Repair & Installation",
+            "factors": {
+                "job_value": 85,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Sump Pump Repair & Installation is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Sump Pump Repair & Installation",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Sump Pump Repair & Installation",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "installation-pump-repair-sump",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "sump-pump-repair-installation",
+                "label": "Sump Pump Repair & Installation",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "7216479145cabf1d92cc0fb666fc57fd668a5f95cfd3d3c8d7209689fb794219",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 85,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 76.8,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 53.8,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 76.8,
+            "title": "Measure visibility for Tunnel Drain Replacement",
+            "factors": {
+                "job_value": 85,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Tunnel Drain Replacement is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Tunnel Drain Replacement",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Tunnel Drain Replacement",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "drain-replacement-tunnel",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "tunnel-drain-replacement",
+                "label": "Tunnel Drain Replacement",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "425ebbb998d3b5ec9c4a21c4aa433e304e8c2325365c39140c62971820762068",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 85,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 76.8,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 53.8,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 76.8,
+            "title": "Measure visibility for Water Softener Installation",
+            "factors": {
+                "job_value": 85,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Water Softener Installation is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Water Softener Installation",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Water Softener Installation",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "installation-softener-water",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "water-softener-installation",
+                "label": "Water Softener Installation",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "4b1480a15488148b8676a289f03c5acab42079d11d7b492fc5c59d51eb3f6f37",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 85,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 76.8,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 53.8,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Plumbing pipe repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Plumbing pipe repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Plumbing pipe repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Plumbing pipe repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "pipe-plumbing-repair",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "plumbing-pipe-repair",
+                "label": "Plumbing pipe repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "7e2d5d3d554fec1e2a4cc6a7b63bac477869bfc531735441cebfe0033a3d7c34",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Toilet repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Toilet repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Toilet repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Toilet repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "repair-toilet",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "toilet-repair",
+                "label": "Toilet repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "6f13da49b727a57865e4136d2b09f8ae543ac717540c561df2d6aa385f7d9057",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Water heater repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Water heater repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Water heater repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Water heater repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "heater-repair-water",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "water-heater-repair",
+                "label": "Water heater repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "8357e92e5eb0c54e72e15a84b3f955a3870cbf45d9848ddf4b9f7667878d992f",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Any Plumbing Repairs",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Any Plumbing Repairs is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Any Plumbing Repairs",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Any Plumbing Repairs",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "any-plumbing-repairs",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "any-plumbing-repairs",
+                "label": "Any Plumbing Repairs",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "d147818f2d4436216d613a45d2e67deac02bb6d600b56f9fb16ab0a599f055b8",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Drain Cleaning Hydro Jetting",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Drain Cleaning Hydro Jetting is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Drain Cleaning Hydro Jetting",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Drain Cleaning Hydro Jetting",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "cleaning-drain-hydro-jetting",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "drain-cleaning-hydro-jetting",
+                "label": "Drain Cleaning Hydro Jetting",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "4208cbc2ff3e25fa604f83227b14446e1cb43538a7d0aa3d0d7cd381bb55e159",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Gas Leak Detection & Repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Gas Leak Detection & Repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Gas Leak Detection & Repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Gas Leak Detection & Repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "detection-gas-leak-repair",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "gas-leak-detection-repair",
+                "label": "Gas Leak Detection & Repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "4d8ce9a3abc1f8015e7aff35b103ab89c6a3d19cb9aeb924710e0b14286d37a8",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Gas Line Repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Gas Line Repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Gas Line Repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Gas Line Repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "gas-line-repair",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "gas-line-repair",
+                "label": "Gas Line Repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "72fa7e2ec4ff57ee2163530b81762edc96112c99a9f098b4174870a977a4d80c",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Home Repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Home Repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Home Repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Home Repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "home-repair",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "home-repair",
+                "label": "Home Repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "2d2587d370d87279b70bae40ddf88cf5eaebd664788e02fcc2cc046e3f841cc3",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Plumbing Emergencies",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Plumbing Emergencies is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Plumbing Emergencies",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Plumbing Emergencies",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "emergencies-plumbing",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "plumbing-emergencies",
+                "label": "Plumbing Emergencies",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "085d6f5981bfde3f34d24c9e46b561fcccc18bce46fa0e4d49f1a3793fabb8c7",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Plumbing Fixture Repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Plumbing Fixture Repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Plumbing Fixture Repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Plumbing Fixture Repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "fixture-plumbing-repair",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "plumbing-fixture-repair",
+                "label": "Plumbing Fixture Repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "f0c7a31b6a55df520ddb179d5a68e101bfaf98c1ab90496376cc469fc5c943be",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Plumbing Plumbing",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Plumbing Plumbing is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Plumbing Plumbing",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Plumbing Plumbing",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "plumbing-plumbing",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "plumbing-plumbing",
+                "label": "Plumbing Plumbing",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "56f15b0691062d602b4b0fc54498db32c46a6e0b25397e509db54e6367005342",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Plumbing Repair Work",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Plumbing Repair Work is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Plumbing Repair Work",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Plumbing Repair Work",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "plumbing-repair-work",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "plumbing-repair-work",
+                "label": "Plumbing Repair Work",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "e5b23d40ad1c0535dd5152f416ba917d7ee2a40c52ceb4d9ea7b091be06033fc",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Repair And Maintenance",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Repair And Maintenance is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Repair And Maintenance",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Repair And Maintenance",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "and-maintenance-repair",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "repair-and-maintenance",
+                "label": "Repair And Maintenance",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "6695f816ad37e43993ccfaaac5b5978d7c1e257f8fba9b97d6c0878d9125865f",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Residential Drain",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Residential Drain is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Residential Drain",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Residential Drain",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "drain-residential",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "residential-drain",
+                "label": "Residential Drain",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "4586193ca066527feeff162e982b32fc7c807511c3a2c3058ce458d0159b52ea",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Slab Leak Location & Repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Slab Leak Location & Repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Slab Leak Location & Repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Slab Leak Location & Repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "leak-location-repair-slab",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "slab-leak-location-repair",
+                "label": "Slab Leak Location & Repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "9ee855dce1e98046803d28411769291c1267f7f37b5f457813d48e8ba2b154ca",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Trenchless Water Line Repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Trenchless Water Line Repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Trenchless Water Line Repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Trenchless Water Line Repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "line-repair-trenchless-water",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "trenchless-water-line-repair",
+                "label": "Trenchless Water Line Repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "7d5ba723bca939c42a01bf9d2c24fb39e9e5f186e04147bf11f8cccc2167c227",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Water Filtration System Repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Water Filtration System Repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Water Filtration System Repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Water Filtration System Repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "filtration-repair-system-water",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "water-filtration-system-repair",
+                "label": "Water Filtration System Repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "637c47793889e45b4f86f20a1dea1531ba02963bf3087e3fc69341500b4fba8a",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "measurement_needed",
+            "score": 73.6,
+            "title": "Measure visibility for Water Softener Repair",
+            "factors": {
+                "job_value": 70,
+                "feasibility": 60,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": 50,
+                "business_relevance": 100
+            },
+            "summary": "Water Softener Repair is confirmed on the business profile but has no ranking measurement yet.",
+            "evidence": {
+                "offering": "Water Softener Repair",
+                "measurement": "lacking_keyword_evidence",
+                "service_mapping": {
+                    "offered": "confirmed",
+                    "evidence": [
+                        "authorized_profile.service_items"
+                    ],
+                    "profile_presence": "present",
+                    "website_presence": "unknown"
+                }
+            },
+            "offering": "Water Softener Repair",
+            "priority": "medium",
+            "confidence": 75,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "repair-softener-water",
+            "future_action": {
+                "type": "measure_untracked_keyword",
+                "description": "Run a bounded Google Maps coordinate scan for the most relevant keyword for this service."
+            },
+            "why_it_matters": "Without a measurement, Greplio cannot tell whether this service is visible to nearby customers or where to improve.",
+            "keyword_cluster": {
+                "key": "water-softener-repair",
+                "label": "Water Softener Repair",
+                "keywords": [],
+                "demand_score": null,
+                "intent_score": 50,
+                "max_local_volume": null,
+                "search_volume_local": null,
+                "search_volume_national": null
+            },
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "visibility_gap"
+            ],
+            "opportunity_key": "46dc56894357cd4f78119e0720715c2804c6097978144ea71c9ad054c49b9cb9",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": 70,
+                    "feasibility": 60,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": 50,
+                    "business_relevance": 100
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 73.6,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 51.5,
+                "missing_factors": [
+                    "local_demand",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.7
+            },
+            "service_evidence": {
+                "offered": "confirmed",
+                "evidence": [
+                    "authorized_profile.service_items"
+                ],
+                "profile_presence": "present",
+                "website_presence": "unknown"
+            },
+            "evidence_coverage": 0.7,
+            "owner_involvement": "none",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "A valid sampled ranking measurement exists for this service and is shown on the next report."
+            ],
+            "opportunity_category": "measurement",
+            "recommendation_class": "measurement_required",
+            "recommended_improvement": "Schedule a bounded geographic ranking measurement for this confirmed service."
+        },
+        {
+            "type": "profile_improvement",
+            "score": 82.9,
+            "title": "Add a clear business description",
+            "factors": {
+                "job_value": null,
+                "feasibility": 65,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": null,
+                "business_relevance": 90
+            },
+            "summary": "A business description was not present in the selected public data.",
+            "evidence": {
+                "field": "description",
+                "source": "public_google",
+                "observed": "A business description was not present in the selected public data.",
+                "proposed": "Confirm the core services and write a concise, factual description within Google’s 750-character limit."
+            },
+            "offering": null,
+            "priority": "high",
+            "confidence": 55,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "profile:description",
+            "future_action": {
+                "type": "profile_update",
+                "description": "Prepare the exact profile change for owner approval (Package 05)."
+            },
+            "why_it_matters": "A clear description helps prospective customers understand the real services and focus of the business.",
+            "keyword_cluster": null,
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "commercial_intent",
+                "job_value",
+                "visibility_gap"
+            ],
+            "opportunity_key": "1dcfef4a722b29288e6a36041e2f9d03a3280149b8fdd8247417f7436d731941",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": null,
+                    "feasibility": 65,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": null,
+                    "business_relevance": 90
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 82.9,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 29,
+                "missing_factors": [
+                    "local_demand",
+                    "commercial_intent",
+                    "job_value",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.35
+            },
+            "service_evidence": null,
+            "evidence_coverage": 0.35,
+            "owner_involvement": "additional_info",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "The profile field is corrected and verified after publication."
+            ],
+            "opportunity_category": "profile_completeness",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Confirm the core services and write a concise, factual description within Google’s 750-character limit."
+        },
+        {
+            "type": "profile_improvement",
+            "score": 82.9,
+            "title": "Verify publicly visible opening hours",
+            "factors": {
+                "job_value": null,
+                "feasibility": 65,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": null,
+                "business_relevance": 90
+            },
+            "summary": "Opening hours were not available in the selected public data.",
+            "evidence": {
+                "field": "regular_hours",
+                "source": "public_google",
+                "observed": "Opening hours were not available in the selected public data.",
+                "proposed": "Confirm the current regular hours before any update is proposed."
+            },
+            "offering": null,
+            "priority": "high",
+            "confidence": 55,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "profile:regular_hours",
+            "future_action": {
+                "type": "profile_update",
+                "description": "Prepare the exact profile change for owner approval (Package 05)."
+            },
+            "why_it_matters": "Accurate hours help customers decide when to visit and reduce avoidable uncertainty.",
+            "keyword_cluster": null,
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "commercial_intent",
+                "job_value",
+                "visibility_gap"
+            ],
+            "opportunity_key": "f477eb033d47f7c1c5421c104b77c57eb716e2967763fb2170c0ae09788af6ab",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": null,
+                    "feasibility": 65,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": null,
+                    "business_relevance": 90
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 82.9,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 29,
+                "missing_factors": [
+                    "local_demand",
+                    "commercial_intent",
+                    "job_value",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.35
+            },
+            "service_evidence": null,
+            "evidence_coverage": 0.35,
+            "owner_involvement": "additional_info",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "The profile field is corrected and verified after publication."
+            ],
+            "opportunity_category": "profile_completeness",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Confirm the current regular hours before any update is proposed."
+        },
+        {
+            "type": "profile_improvement",
+            "score": 82.9,
+            "title": "Strengthen genuine review momentum",
+            "factors": {
+                "job_value": null,
+                "feasibility": 65,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": null,
+                "business_relevance": 90
+            },
+            "summary": "The business has 4 public reviews in this snapshot.",
+            "evidence": {
+                "field": "reviews",
+                "source": "public_google",
+                "observed": "The business has 4 public reviews in this snapshot.",
+                "proposed": "Use a neutral review-request process without gating, incentives or pressure."
+            },
+            "offering": null,
+            "priority": "high",
+            "confidence": 55,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "profile:reviews",
+            "future_action": {
+                "type": "profile_update",
+                "description": "Prepare the exact profile change for owner approval (Package 05)."
+            },
+            "why_it_matters": "Review count can contribute to customer confidence and profile prominence, but it does not guarantee ranking or revenue.",
+            "keyword_cluster": null,
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "commercial_intent",
+                "job_value",
+                "visibility_gap"
+            ],
+            "opportunity_key": "1a5fe8915a3107b47de090120ef74434d7049106abf8483e4d3d1156a4584b5a",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": null,
+                    "feasibility": 65,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": null,
+                    "business_relevance": 90
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 82.9,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 29,
+                "missing_factors": [
+                    "local_demand",
+                    "commercial_intent",
+                    "job_value",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.35
+            },
+            "service_evidence": null,
+            "evidence_coverage": 0.35,
+            "owner_involvement": "additional_info",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "The profile field is corrected and verified after publication."
+            ],
+            "opportunity_category": "profile_completeness",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Use a neutral review-request process without gating, incentives or pressure."
+        },
+        {
+            "type": "profile_improvement",
+            "score": 82.9,
+            "title": "Photographs",
+            "factors": {
+                "job_value": null,
+                "feasibility": 65,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": null,
+                "business_relevance": 90
+            },
+            "summary": "The available media inventory does not show useful interior, team or product imagery.",
+            "evidence": {
+                "field": "media",
+                "source": "public_google",
+                "observed": "The available media inventory does not show useful interior, team or product imagery.",
+                "proposed": "Greplio can investigate the exact opportunity and ask for only the information that cannot be verified safely."
+            },
+            "offering": null,
+            "priority": "high",
+            "confidence": 55,
+            "detected_at": "2026-12-19T19:12:57+00:00",
+            "offering_key": "profile:media",
+            "future_action": {
+                "type": "profile_update",
+                "description": "Prepare the exact profile change for owner approval (Package 05)."
+            },
+            "why_it_matters": "Authentic photos help customers recognise the business and understand what to expect. I can ask only for the most useful missing view.",
+            "keyword_cluster": null,
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "commercial_intent",
+                "job_value",
+                "visibility_gap"
+            ],
+            "opportunity_key": "6d39f76c1ceda62a1d08b11ed5ac7544bef80050be56c845bcd0503742ab35ec",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": null,
+                    "feasibility": 65,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": null,
+                    "business_relevance": 90
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 82.9,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 29,
+                "missing_factors": [
+                    "local_demand",
+                    "commercial_intent",
+                    "job_value",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.35
+            },
+            "service_evidence": null,
+            "evidence_coverage": 0.35,
+            "owner_involvement": "additional_info",
+            "evidence_freshness": "2026-12-19T19:12:41+00:00",
+            "success_measurement": [
+                "The profile field is corrected and verified after publication."
+            ],
+            "opportunity_category": "profile_completeness",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Greplio can investigate the exact opportunity and ask for only the information that cannot be verified safely."
+        }
+    ],
+    "rules_version": 2
+}

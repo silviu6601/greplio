@@ -1,0 +1,32 @@
+{
+    "summary": {
+        "low": 0,
+        "high": 0,
+        "total": 0,
+        "medium": 0,
+        "decisions": 0
+    },
+    "working": [],
+    "prepared": [],
+    "snapshot": {
+        "id": "f26145d5ecd2242a3fa948f351710c8450f510e303e2e7e7c14596ae182d84d9",
+        "report_id": 660,
+        "report_uuid": "7b1d5c4c-77ed-4b83-b2ad-93740ba812ee",
+        "generated_at": "2026-12-19T19:16:10+00:00",
+        "rules_version": 2,
+        "opportunity_count": 0,
+        "evidence_fingerprint": "011a39b37d40efa22b5aad068c1462a482f7a659c5dfef5ce2008a934d7dbfe9"
+    },
+    "questions": [],
+    "additional": [],
+    "conclusion": {
+        "top": [],
+        "headline": "I found no high-confidence growth opportunity that requires a decision right now for Terry Black's Barbecue.",
+        "working_count": 0,
+        "question_count": 0
+    },
+    "priorities": [],
+    "business_key": "f2fbdf89a4705e5a8306c16ba9a5cb950d0135d701ca820f59a8a99a1f8a7198",
+    "opportunities": [],
+    "rules_version": 2
+}

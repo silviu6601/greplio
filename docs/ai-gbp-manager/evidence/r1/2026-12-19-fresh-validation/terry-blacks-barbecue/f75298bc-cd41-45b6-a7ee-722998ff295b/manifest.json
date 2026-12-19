@@ -1,0 +1,21 @@
+{
+    "audit_id": "f75298bc-cd41-45b6-a7ee-722998ff295b",
+    "business": "Terry Black's Barbecue",
+    "mode": "public",
+    "status": "completed",
+    "analysis_status": "completed_with_ai",
+    "place_id": "ChIJZSqCDhu1RIYRx1iRoCvCOsA",
+    "cid": "13851597096564644039",
+    "observed_at": "2026-12-19T19:16:07+00:00",
+    "identity_verification": "place_id_exact",
+    "prompt_id": 134,
+    "prompt_version": 6,
+    "knowledge_version": null,
+    "readiness_score": 92,
+    "readiness_methodology_version": 8,
+    "visibility_score": 100,
+    "evidence_coverage": 0.8333333333333334,
+    "search_demand_status": "partially_assessed",
+    "search_intelligence_mode": "adaptive",
+    "management_plan_weeks": 4
+}

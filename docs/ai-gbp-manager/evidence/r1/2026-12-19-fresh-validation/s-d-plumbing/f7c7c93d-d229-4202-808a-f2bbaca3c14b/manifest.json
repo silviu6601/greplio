@@ -1,0 +1,21 @@
+{
+    "audit_id": "f7c7c93d-d229-4202-808a-f2bbaca3c14b",
+    "business": "S & D Plumbing",
+    "mode": "public",
+    "status": "completed",
+    "analysis_status": "deterministic_fallback",
+    "place_id": "ChIJu8pdBUJlRIYRSsnf5038b6I",
+    "cid": "11704851368092092746",
+    "observed_at": "2026-12-19T19:12:41+00:00",
+    "identity_verification": "place_id_exact",
+    "prompt_id": null,
+    "prompt_version": null,
+    "knowledge_version": null,
+    "readiness_score": 68,
+    "readiness_methodology_version": 8,
+    "visibility_score": 82,
+    "evidence_coverage": 0.8333333333333334,
+    "search_demand_status": "partially_assessed",
+    "search_intelligence_mode": "adaptive",
+    "management_plan_weeks": 4
+}

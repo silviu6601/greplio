@@ -1,0 +1,7 @@
+Audit: Radiant Plumbing, Air Conditioning, & Electrical (public)
+ID: 171c8c12-868b-4cf6-8fcf-71e5e09264f2
+Status: completed (completed_with_ai)
+Observed: 2026-12-19T19:08:17+00:00
+Summary: I compared Radiant Plumbing, Air Conditioning, & Electrical with 3 other public business listing(s). Radiant Plumbing, Air Conditioning, & Electrical is a claimed HVAC contractor listing in Austin with a 4.8 rating across 18,386 reviews, 417 profile photos, and strong sampled Google Maps visibility for 'hvac contractor near me' and 'hvac repair' searches. The clearest gaps are an explicitly empty services list and much weaker sampled top-three visibility for 'hvac maintenance'. The business website could not be read safely, so website content is not assessed.
+Opportunities: 3
+Folder: docs/ai-gbp-manager/evidence/r1/2026-12-19-fresh-validation/radiant-plumbing-air-conditioning-electrical/171c8c12-868b-4cf6-8fcf-71e5e09264f2

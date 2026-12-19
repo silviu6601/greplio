@@ -1,0 +1,208 @@
+{
+    "identity_verification": "place_id_exact",
+    "sources": [
+        {
+            "name": "Google Places autocomplete",
+            "role": "exact business identity",
+            "status": "selected",
+            "business_name": null,
+            "address": null,
+            "city": null,
+            "place_id": "ChIJu8pdBUJlRIYRSsnf5038b6I",
+            "source": "google_places_autocomplete",
+            "observed_at": null
+        },
+        {
+            "name": "DataForSEO public profile",
+            "role": "public business evidence and local market research",
+            "status": "collected",
+            "business_name": "S & D Plumbing",
+            "category": "Plumber",
+            "address": "Giddings, TX 78942",
+            "rating": 2.8,
+            "review_count": 4,
+            "website": null,
+            "phone": "+1979-542-9900",
+            "description": null,
+            "work_hours": null,
+            "services": [
+                {
+                    "price": null,
+                    "title": "Drain cleaning",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Garbage disposal repair",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Plumbing pipe repair",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Toilet repair",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Water heater repair",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Any Plumbing Repairs",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Drain Cleaning Hydro Jetting",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Fixture Installation & Repair",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Gas Leak Detection & Repair",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Gas Line Repair",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Home Repair",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Installation Water Filtration",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Plumbing Emergencies",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Plumbing Fixture Repair",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Plumbing Plumbing",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Plumbing Repair Work",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Repair And Maintenance",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Residential Drain",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Slab Leak Location & Repair",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Sump Pump Repair & Installation",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Trenchless Water Line Repair",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Tunnel Drain Replacement",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Water Filtration System Repair",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Water Softener Installation",
+                    "snippet": null,
+                    "category": "Plumber"
+                },
+                {
+                    "price": null,
+                    "title": "Water Softener Repair",
+                    "snippet": null,
+                    "category": "Plumber"
+                }
+            ],
+            "place_id": "ChIJu8pdBUJlRIYRSsnf5038b6I"
+        }
+    ],
+    "google_places_vs_dataforseo": [
+        {
+            "field": "business_name",
+            "public": null,
+            "connected": "S & D Plumbing",
+            "matches": false,
+            "conflict": false
+        },
+        {
+            "field": "address",
+            "public": null,
+            "connected": "Giddings, TX 78942",
+            "matches": false,
+            "conflict": false
+        },
+        {
+            "field": "place_id",
+            "public": "ChIJu8pdBUJlRIYRSsnf5038b6I",
+            "connected": "ChIJu8pdBUJlRIYRSsnf5038b6I",
+            "matches": true,
+            "conflict": false
+        }
+    ],
+    "public_vs_connected": [],
+    "note": "Collected values are preserved exactly; null means the source did not provide the value rather than a confirmed empty state."
+}

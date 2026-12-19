@@ -1,0 +1,7 @@
+Audit: S & D Plumbing (public)
+ID: f7c7c93d-d229-4202-808a-f2bbaca3c14b
+Status: completed (deterministic_fallback)
+Observed: 2026-12-19T19:12:41+00:00
+Summary: I compared S & D Plumbing with 3 other public business listing(s). I found evidence-backed profile opportunities to review.
+Opportunities: 4
+Folder: docs/ai-gbp-manager/evidence/r1/2026-12-19-fresh-validation/s-d-plumbing/f7c7c93d-d229-4202-808a-f2bbaca3c14b

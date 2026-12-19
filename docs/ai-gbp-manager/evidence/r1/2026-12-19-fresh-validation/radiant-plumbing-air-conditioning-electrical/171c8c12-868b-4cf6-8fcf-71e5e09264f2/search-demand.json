@@ -1,0 +1,2216 @@
+{
+    "scope": "Relevant commercial keyword candidates with separately measured country and city demand.",
+    "status": "partially_assessed",
+    "country": "United States",
+    "keywords": [
+        {
+            "intent": "commercial",
+            "keyword": "hvac contractor austin texas",
+            "priority": 1,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac contractor austin tx",
+            "priority": 2,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac contractor austin",
+            "priority": 4,
+            "relevance": "relevant",
+            "query_type": "geographic",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "unknown",
+            "keyword": "hvac contractor near me",
+            "priority": 7,
+            "relevance": "relevant",
+            "query_type": "proximity",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer searching near me wants an HVAC contractor close to their location to handle a heating or cooling need.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "water heater repair",
+            "priority": 8,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "additional_category:plumber",
+                "description"
+            ],
+            "customer_need": "water heater repair",
+            "classification": "acquisition",
+            "why_it_matters": "A homeowner searching for water heater repair needs a plumber to fix a broken or failing water heater.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 90500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac repair",
+            "priority": 9,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "description"
+            ],
+            "customer_need": "hvac repair",
+            "classification": "acquisition",
+            "why_it_matters": "A customer with a heating or cooling problem is looking for HVAC repair service.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 74000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac company",
+            "priority": 10,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer is looking for an HVAC company to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 74000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "plumber for water heater repair",
+            "priority": 11,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "additional_category:plumber",
+                "description"
+            ],
+            "customer_need": "water heater repair",
+            "classification": "acquisition",
+            "why_it_matters": "A customer with a water heater problem is looking for a plumber to repair it.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 60500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "electrical contractors",
+            "priority": 12,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "additional_category:electrician",
+                "description"
+            ],
+            "customer_need": "electrical contractor",
+            "classification": "acquisition",
+            "why_it_matters": "Customers searching for electrical contractors are looking to hire a licensed electrician for electrical work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 49500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "hvac maintenance",
+            "priority": 13,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "additional_category:air-conditioning-contractor",
+                "additional_category:heating-contractor"
+            ],
+            "customer_need": "hvac maintenance",
+            "classification": "acquisition",
+            "why_it_matters": "Homeowners searching for HVAC maintenance want a contractor to service or tune up their heating and cooling system.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 40500,
+            "classification_provenance": "ai"
+        }
+    ],
+    "language": "en",
+    "research": {
+        "seeds": [
+            "HVAC contractor Austin",
+            "HVAC contractor",
+            "Air conditioning contractor",
+            "Electrician",
+            "Heating contractor",
+            "Plumber"
+        ],
+        "requests": [
+            {
+                "results": 40,
+                "cost_usd": 0.0168,
+                "endpoint": "dataforseo_labs/google/keyword_ideas",
+                "parameters": {
+                    "limit": 40,
+                    "country": "United States",
+                    "keywords": [
+                        "HVAC contractor Austin",
+                        "HVAC contractor",
+                        "Air conditioning contractor",
+                        "Electrician",
+                        "Heating contractor",
+                        "Plumber"
+                    ],
+                    "language": "en"
+                }
+            },
+            {
+                "results": 4,
+                "cost_usd": 0.01248,
+                "endpoint": "dataforseo_labs/google/keyword_suggestions",
+                "parameters": {
+                    "limit": 30,
+                    "country": "United States",
+                    "keyword": "hvac contractor austin",
+                    "language": "en"
+                }
+            },
+            {
+                "results": 6,
+                "cost_usd": 0.01272,
+                "endpoint": "dataforseo_labs/google/related_keywords",
+                "parameters": {
+                    "depth": 1,
+                    "limit": 40,
+                    "country": "United States",
+                    "keyword": "hvac contractor Austin",
+                    "language": "en"
+                }
+            },
+            {
+                "results": 0,
+                "cost_usd": null,
+                "endpoint": "keywords_data/google_ads/search_volume",
+                "parameters": {
+                    "city": "Austin",
+                    "error": "Public business observation could not be completed: Invalid Field: 'keywords'. Keyword text has invalid characters or symbols: 'Radiant Plumbing, Air Conditioni"
+                }
+            }
+        ],
+        "observed_at": "2026-12-19T19:04:46+00:00",
+        "local_candidates": [
+            "hvac contractor in austin",
+            "hvac contractor near me"
+        ],
+        "provider_cost_usd": 0.042
+    },
+    "tracking": {
+        "keywords": [
+            "hvac contractor near me",
+            "hvac repair",
+            "hvac maintenance"
+        ],
+        "frozen_at": "2026-12-19T19:05:28+00:00",
+        "configurations": [
+            {
+                "os": "windows",
+                "cid": "2775625716630810184",
+                "depth": 20,
+                "device": "desktop",
+                "points": 49,
+                "country": "US",
+                "keyword": "hvac contractor near me",
+                "results": "organic only",
+                "language": "en",
+                "latitude": 30.319506,
+                "map_zoom": 10,
+                "place_id": "ChIJgaWi-H21RIYRSO43JeIAhSY",
+                "grid_rows": 7,
+                "longitude": -97.710867,
+                "rank_field": "rank_group",
+                "fingerprint": "2c2cc41563cb659c688deccd31618831b83f67cf112e1447d67bb5d9745fec94",
+                "grid_columns": 7,
+                "radius_meters": 5000,
+                "search_places": true,
+                "identity_match": "place_id, then cid, then exact name and address",
+                "search_this_area": true,
+                "measurement_version": 2
+            },
+            {
+                "os": "windows",
+                "cid": "2775625716630810184",
+                "depth": 20,
+                "device": "desktop",
+                "points": 49,
+                "country": "US",
+                "keyword": "hvac repair",
+                "results": "organic only",
+                "language": "en",
+                "latitude": 30.319506,
+                "map_zoom": 10,
+                "place_id": "ChIJgaWi-H21RIYRSO43JeIAhSY",
+                "grid_rows": 7,
+                "longitude": -97.710867,
+                "rank_field": "rank_group",
+                "fingerprint": "7711f7dff03fe43b426c4a69a15f84ae99d19807c0b489a2676b489830e24383",
+                "grid_columns": 7,
+                "radius_meters": 5000,
+                "search_places": true,
+                "identity_match": "place_id, then cid, then exact name and address",
+                "search_this_area": true,
+                "measurement_version": 2
+            },
+            {
+                "os": "windows",
+                "cid": "2775625716630810184",
+                "depth": 20,
+                "device": "desktop",
+                "points": 49,
+                "country": "US",
+                "keyword": "hvac maintenance",
+                "results": "organic only",
+                "language": "en",
+                "latitude": 30.319506,
+                "map_zoom": 10,
+                "place_id": "ChIJgaWi-H21RIYRSO43JeIAhSY",
+                "grid_rows": 7,
+                "longitude": -97.710867,
+                "rank_field": "rank_group",
+                "fingerprint": "500941ecd3d0e50ad1233298b3623c92426484cc9a1050da0e1c90a555882c7b",
+                "grid_columns": 7,
+                "radius_meters": 5000,
+                "search_places": true,
+                "identity_match": "place_id, then cid, then exact name and address",
+                "search_this_area": true,
+                "measurement_version": 2
+            }
+        ]
+    },
+    "limitations": [
+        "Demand is an estimate from Google keyword datasets, not actual Google Business Profile impressions, clicks or guaranteed customers.",
+        "Country-level estimates come from the DataForSEO Labs keyword dataset; city-level estimates come from Google Ads keyword data where available."
+    ],
+    "intelligence": {
+        "ids": {
+            "k1": "hvac contractor in austin",
+            "k2": "hvac contractor near me",
+            "k3": "hvac contractor austin",
+            "k4": "austin hvac contractor",
+            "k5": "hvac contractor austin texas",
+            "k6": "hvac contractor austin tx",
+            "k7": "best hvac companies in austin texas",
+            "k8": "hvac",
+            "k9": "d&m air conditioning",
+            "k10": "d m air conditioning",
+            "k11": "dm air conditioning",
+            "k12": "hvac repair",
+            "k13": "hvac company",
+            "k14": "air conditioning",
+            "k15": "plumber for water heater repair",
+            "k16": "hvac&r meaning",
+            "k17": "hvac technician",
+            "k18": "ferguson hvac supply",
+            "k19": "hvac apprenticeship",
+            "k20": "hvac system",
+            "k21": "air conditioning unit",
+            "k22": "hvac maintenance",
+            "k23": "hvac services",
+            "k24": "top rated portable air conditioning units",
+            "k25": "what is hvac",
+            "k26": "electric heating pad",
+            "k27": "hvac school",
+            "k28": "hvac direct",
+            "k29": "what does hvac stand for",
+            "k30": "hvac training",
+            "k31": "hvac software workiz",
+            "k32": "portable air conditioner",
+            "k33": "air conditioner",
+            "k34": "ac repair technician",
+            "k35": "water heater repair",
+            "k36": "midea air conditioner",
+            "k37": "midea duo map14s1tbl portable air conditioner",
+            "k38": "electrical contractors",
+            "k39": "best portable air conditioner",
+            "k40": "air conditioner portable"
+        },
+        "mode": "adaptive",
+        "model": "deepseek-flash",
+        "provider": "deepseek",
+        "prompt_id": 113,
+        "missing_ids": [],
+        "input_tokens": 4819,
+        "invented_ids": 0,
+        "duplicate_ids": [],
+        "output_tokens": 3549,
+        "estimated_cost": 0.002288,
+        "failed_batches": [],
+        "prompt_version": 11,
+        "classifications": [
+            {
+                "id": "k1",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor hire",
+                "classification": "acquisition",
+                "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k2",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor hire",
+                "classification": "acquisition",
+                "why_it_matters": "A customer searching near me wants an HVAC contractor close to their location to handle a heating or cooling need.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k3",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor hire",
+                "classification": "acquisition",
+                "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k4",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor hire",
+                "classification": "acquisition",
+                "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k5",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor hire",
+                "classification": "acquisition",
+                "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k6",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor hire",
+                "classification": "acquisition",
+                "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k7",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor hire",
+                "classification": "acquisition",
+                "why_it_matters": "A customer in Austin is comparing HVAC companies to choose one to hire for heating or cooling work.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k8",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC industry research",
+                "classification": "unrelated",
+                "why_it_matters": "A single broad industry term does not show a customer is looking to hire a local HVAC contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k9",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "Competitor brand search",
+                "classification": "competitor_brand",
+                "why_it_matters": "The search names another air conditioning company rather than Radiant.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k10",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "Competitor brand search",
+                "classification": "competitor_brand",
+                "why_it_matters": "The search names another air conditioning company rather than Radiant.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k11",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "Competitor brand search",
+                "classification": "competitor_brand",
+                "why_it_matters": "The search names another air conditioning company rather than Radiant.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k12",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "description"
+                ],
+                "customer_need": "HVAC repair",
+                "classification": "acquisition",
+                "why_it_matters": "A customer with a heating or cooling problem is looking for HVAC repair service.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k13",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category"
+                ],
+                "customer_need": "HVAC contractor hire",
+                "classification": "acquisition",
+                "why_it_matters": "A customer is looking for an HVAC company to hire for heating or cooling work.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k14",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "Air conditioning research",
+                "classification": "unrelated",
+                "why_it_matters": "A broad category term alone does not show a customer is looking to hire a local air conditioning contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k15",
+                "relevance": "relevant",
+                "supported_by": [
+                    "additional_category:plumber",
+                    "description"
+                ],
+                "customer_need": "Water heater repair",
+                "classification": "acquisition",
+                "why_it_matters": "A customer with a water heater problem is looking for a plumber to repair it.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k16",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC acronym definition",
+                "classification": "unrelated",
+                "why_it_matters": "This is a generic definition question about an industry acronym, not a customer seeking Radiant's services.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k17",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC technician research",
+                "classification": "unrelated",
+                "why_it_matters": "A generic term for a trade worker does not show a customer is looking to hire a local HVAC contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k18",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC supplier search",
+                "classification": "competitor_brand",
+                "why_it_matters": "The search names a separate HVAC supply company, not Radiant.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k19",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC apprenticeship",
+                "classification": "employment",
+                "why_it_matters": "Someone searching for an apprenticeship is seeking training or work, not hiring Radiant for a service.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k20",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC system research",
+                "classification": "unrelated",
+                "why_it_matters": "A generic term for heating and cooling equipment does not show a customer is looking to hire a local contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k21",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "buy air conditioning unit",
+                "classification": "product",
+                "why_it_matters": "Shoppers searching for an air conditioning unit are looking to buy equipment, not to book a contractor's installation or repair service.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k22",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "additional_category:air-conditioning-contractor",
+                    "additional_category:heating-contractor"
+                ],
+                "customer_need": "HVAC maintenance",
+                "classification": "acquisition",
+                "why_it_matters": "Homeowners searching for HVAC maintenance want a contractor to service or tune up their heating and cooling system.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k23",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "additional_category:air-conditioning-contractor",
+                    "additional_category:heating-contractor"
+                ],
+                "customer_need": "HVAC services",
+                "classification": "acquisition",
+                "why_it_matters": "Customers searching for HVAC services are looking for a heating and cooling contractor to handle their system needs.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k24",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "buy portable air conditioner",
+                "classification": "product",
+                "why_it_matters": "Shoppers comparing top-rated portable air conditioning units are looking to purchase a retail appliance, not hire a contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k25",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC definition",
+                "classification": "unrelated",
+                "why_it_matters": "This is a generic definition question about what HVAC means, not a question a customer asks while hiring this contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k26",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "buy heating pad",
+                "classification": "unrelated",
+                "why_it_matters": "An electric heating pad is a personal retail product unrelated to the contractor's heating, plumbing or electrical services.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k27",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC training",
+                "classification": "employment",
+                "why_it_matters": "Someone searching for an HVAC school is seeking training or education, not a contractor to service their home.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k28",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC Direct brand",
+                "classification": "competitor_brand",
+                "why_it_matters": "HVAC Direct is a separate retailer or brand, so this search is for another company rather than Radiant.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k29",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC acronym",
+                "classification": "unrelated",
+                "why_it_matters": "This is a generic acronym question about what HVAC stands for, not a customer question about hiring this contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k30",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC training",
+                "classification": "employment",
+                "why_it_matters": "Someone searching for HVAC training is seeking education or a career path, not a contractor to perform work in their home.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k31",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC software",
+                "classification": "navigational",
+                "why_it_matters": "This search is for Workiz HVAC software, a business software product, not for a contractor's services.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k32",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "buy portable air conditioner",
+                "classification": "product",
+                "why_it_matters": "Shoppers searching for a portable air conditioner want to buy a retail appliance rather than book a contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k33",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "buy air conditioner",
+                "classification": "product",
+                "why_it_matters": "A search for an air conditioner is an equipment purchase query, not a request for installation or repair service.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k34",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "additional_category:air-conditioning-contractor"
+                ],
+                "customer_need": "AC repair technician",
+                "classification": "informational",
+                "why_it_matters": "A homeowner asking about an AC repair technician likely wants to understand who to call or what the role involves when their cooling system fails.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k35",
+                "relevance": "relevant",
+                "supported_by": [
+                    "additional_category:plumber",
+                    "description"
+                ],
+                "customer_need": "water heater repair",
+                "classification": "acquisition",
+                "why_it_matters": "A homeowner searching for water heater repair needs a plumber to fix a broken or failing water heater.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k36",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "Midea air conditioner",
+                "classification": "competitor_brand",
+                "why_it_matters": "Midea is an appliance manufacturer, so this search names another brand rather than Radiant's services.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k37",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "Midea portable air conditioner",
+                "classification": "competitor_brand",
+                "why_it_matters": "This search names a specific Midea portable air conditioner model, a retail appliance brand rather than this contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k38",
+                "relevance": "relevant",
+                "supported_by": [
+                    "additional_category:electrician",
+                    "description"
+                ],
+                "customer_need": "electrical contractor",
+                "classification": "acquisition",
+                "why_it_matters": "Customers searching for electrical contractors are looking to hire a licensed electrician for electrical work.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k39",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "buy portable air conditioner",
+                "classification": "product",
+                "why_it_matters": "Shoppers comparing the best portable air conditioner are looking to buy an appliance, not hire a contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k40",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "buy portable air conditioner",
+                "classification": "product",
+                "why_it_matters": "This is a retail appliance purchase query for a portable air conditioner, not a request for contractor services.",
+                "requires_confirmation": false
+            }
+        ],
+        "pricing_version": "deepseek-v4.1-flash-1017",
+        "cache_hit_tokens": 3840,
+        "reasoning_tokens": 0,
+        "cache_miss_tokens": 979,
+        "cost_limit_reached": false,
+        "total_cost_limit_usd": 0.05
+    },
+    "candidate_services": [],
+    "own_brand_keywords": [
+        {
+            "keyword": "Radiant Plumbing, Air Conditioning, & Electrical Austin",
+            "demand_scope": "unavailable",
+            "classification": "own_brand",
+            "added_from_listing": true,
+            "search_volume_local": null,
+            "search_volume_national": null
+        }
+    ],
+    "rejected_candidates": [
+        {
+            "intent": "commercial",
+            "reason": "unrelated",
+            "keyword": "hvac",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "transactional",
+            "reason": "product",
+            "keyword": "portable air conditioner",
+            "relevance": "irrelevant",
+            "classification": "product"
+        },
+        {
+            "intent": "transactional",
+            "reason": "product",
+            "keyword": "air conditioner",
+            "relevance": "irrelevant",
+            "classification": "product"
+        },
+        {
+            "intent": "navigational",
+            "reason": "navigational",
+            "keyword": "hvac software workiz",
+            "relevance": "irrelevant",
+            "classification": "navigational"
+        },
+        {
+            "intent": "informational",
+            "reason": "unrelated",
+            "keyword": "air conditioning",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "informational",
+            "reason": "unrelated",
+            "keyword": "hvac technician",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "informational",
+            "reason": "unrelated",
+            "keyword": "what is hvac",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "informational",
+            "reason": "employment",
+            "keyword": "hvac apprenticeship",
+            "relevance": "irrelevant",
+            "classification": "employment"
+        },
+        {
+            "intent": "commercial",
+            "reason": "unrelated",
+            "keyword": "hvac system",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "transactional",
+            "reason": "product",
+            "keyword": "air conditioning unit",
+            "relevance": "irrelevant",
+            "classification": "product"
+        },
+        {
+            "intent": "commercial",
+            "reason": "product",
+            "keyword": "best portable air conditioner",
+            "relevance": "irrelevant",
+            "classification": "product"
+        },
+        {
+            "intent": "informational",
+            "reason": "employment",
+            "keyword": "hvac school",
+            "relevance": "irrelevant",
+            "classification": "employment"
+        },
+        {
+            "intent": "informational",
+            "reason": "unrelated",
+            "keyword": "hvac&r meaning",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "transactional",
+            "reason": "product",
+            "keyword": "air conditioner portable",
+            "relevance": "irrelevant",
+            "classification": "product"
+        },
+        {
+            "intent": "informational",
+            "reason": "unrelated",
+            "keyword": "what does hvac stand for",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "transactional",
+            "reason": "unrelated",
+            "keyword": "mini split air conditioner",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "transactional",
+            "reason": "classification_set_limit",
+            "keyword": "midea u shaped air conditioner",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "commercial",
+            "reason": "product",
+            "keyword": "top rated portable air conditioning units",
+            "relevance": "irrelevant",
+            "classification": "product"
+        },
+        {
+            "intent": "transactional",
+            "reason": "classification_set_limit",
+            "keyword": "u shaped air conditioner",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "transactional",
+            "reason": "unrelated",
+            "keyword": "electric heating pad",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "transactional",
+            "reason": "classification_set_limit",
+            "keyword": "ductless air conditioner",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "transactional",
+            "reason": "classification_set_limit",
+            "keyword": "walmart air conditioner",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "transactional",
+            "reason": "classification_set_limit",
+            "keyword": "room air conditioner",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "informational",
+            "reason": "employment",
+            "keyword": "hvac training",
+            "relevance": "irrelevant",
+            "classification": "employment"
+        },
+        {
+            "intent": "transactional",
+            "reason": "classification_set_limit",
+            "keyword": "air cooler",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "informational",
+            "reason": "employment",
+            "keyword": "hvac jobs austin",
+            "relevance": "irrelevant",
+            "classification": "employment"
+        },
+        {
+            "reason": "duplicate_wording",
+            "keyword": "best hvac companies in austin texas",
+            "relevance": "relevant",
+            "classification": "acquisition"
+        },
+        {
+            "reason": "duplicate_wording",
+            "keyword": "austin hvac contractor",
+            "relevance": "relevant",
+            "classification": "acquisition"
+        },
+        {
+            "reason": "duplicate_wording",
+            "keyword": "hvac contractor in austin",
+            "relevance": "relevant",
+            "classification": "acquisition"
+        },
+        {
+            "reason": "duplicate_wording",
+            "keyword": "hvac services",
+            "relevance": "relevant",
+            "classification": "acquisition"
+        }
+    ],
+    "research_candidates": [
+        {
+            "intent": "unknown",
+            "keyword": "hvac contractor in austin",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "unknown",
+            "keyword": "hvac contractor near me",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer searching near me wants an HVAC contractor close to their location to handle a heating or cooling need.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac industry research",
+            "classification": "unrelated",
+            "why_it_matters": "A single broad industry term does not show a customer is looking to hire a local HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 450000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional",
+            "keyword": "portable air conditioner",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "buy portable air conditioner",
+            "classification": "product",
+            "why_it_matters": "Shoppers searching for a portable air conditioner want to buy a retail appliance rather than book a contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 450000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional",
+            "keyword": "air conditioner",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "buy air conditioner",
+            "classification": "product",
+            "why_it_matters": "A search for an air conditioner is an equipment purchase query, not a request for installation or repair service.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 201000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "d&m air conditioning",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand search",
+            "classification": "competitor_brand",
+            "why_it_matters": "The search names another air conditioning company rather than Radiant.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 246000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "d m air conditioning",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand search",
+            "classification": "competitor_brand",
+            "why_it_matters": "The search names another air conditioning company rather than Radiant.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 246000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "dm air conditioning",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand search",
+            "classification": "competitor_brand",
+            "why_it_matters": "The search names another air conditioning company rather than Radiant.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 246000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "hvac software workiz",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac software",
+            "classification": "navigational",
+            "why_it_matters": "This search is for Workiz HVAC software, a business software product, not for a contractor's services.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 880,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "air conditioning",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "air conditioning research",
+            "classification": "unrelated",
+            "why_it_matters": "A broad category term alone does not show a customer is looking to hire a local air conditioning contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 60500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "ac repair technician",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "additional_category:air-conditioning-contractor"
+            ],
+            "customer_need": "ac repair technician",
+            "classification": "informational",
+            "why_it_matters": "A homeowner asking about an AC repair technician likely wants to understand who to call or what the role involves when their cooling system fails.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 110000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional",
+            "keyword": "midea air conditioner",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "midea air conditioner",
+            "classification": "competitor_brand",
+            "why_it_matters": "Midea is an appliance manufacturer, so this search names another brand rather than Radiant's services.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 60500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "hvac technician",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac technician research",
+            "classification": "unrelated",
+            "why_it_matters": "A generic term for a trade worker does not show a customer is looking to hire a local HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 49500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "what is hvac",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac definition",
+            "classification": "unrelated",
+            "why_it_matters": "This is a generic definition question about what HVAC means, not a question a customer asks while hiring this contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 33100,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "hvac apprenticeship",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac apprenticeship",
+            "classification": "employment",
+            "why_it_matters": "Someone searching for an apprenticeship is seeking training or work, not hiring Radiant for a service.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 40500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "water heater repair",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "additional_category:plumber",
+                "description"
+            ],
+            "customer_need": "water heater repair",
+            "classification": "acquisition",
+            "why_it_matters": "A homeowner searching for water heater repair needs a plumber to fix a broken or failing water heater.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 90500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac repair",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "description"
+            ],
+            "customer_need": "hvac repair",
+            "classification": "acquisition",
+            "why_it_matters": "A customer with a heating or cooling problem is looking for HVAC repair service.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 74000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "hvac direct",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac direct brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "HVAC Direct is a separate retailer or brand, so this search is for another company rather than Radiant.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 22200,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac system",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac system research",
+            "classification": "unrelated",
+            "why_it_matters": "A generic term for heating and cooling equipment does not show a customer is looking to hire a local contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 40500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac company",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer is looking for an HVAC company to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 74000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional",
+            "keyword": "air conditioning unit",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "buy air conditioning unit",
+            "classification": "product",
+            "why_it_matters": "Shoppers searching for an air conditioning unit are looking to buy equipment, not to book a contractor's installation or repair service.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 40500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "best portable air conditioner",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "buy portable air conditioner",
+            "classification": "product",
+            "why_it_matters": "Shoppers comparing the best portable air conditioner are looking to buy an appliance, not hire a contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 40500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "plumber for water heater repair",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "additional_category:plumber",
+                "description"
+            ],
+            "customer_need": "water heater repair",
+            "classification": "acquisition",
+            "why_it_matters": "A customer with a water heater problem is looking for a plumber to repair it.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 60500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "hvac school",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac training",
+            "classification": "employment",
+            "why_it_matters": "Someone searching for an HVAC school is seeking training or education, not a contractor to service their home.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 27100,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "hvac&r meaning",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac acronym definition",
+            "classification": "unrelated",
+            "why_it_matters": "This is a generic definition question about an industry acronym, not a customer seeking Radiant's services.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 60500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "midea duo map14s1tbl portable air conditioner",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "midea portable air conditioner",
+            "classification": "competitor_brand",
+            "why_it_matters": "This search names a specific Midea portable air conditioner model, a retail appliance brand rather than this contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 60500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "electrical contractors",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "additional_category:electrician",
+                "description"
+            ],
+            "customer_need": "electrical contractor",
+            "classification": "acquisition",
+            "why_it_matters": "Customers searching for electrical contractors are looking to hire a licensed electrician for electrical work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 49500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional",
+            "keyword": "air conditioner portable",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "buy portable air conditioner",
+            "classification": "product",
+            "why_it_matters": "This is a retail appliance purchase query for a portable air conditioner, not a request for contractor services.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 33100,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "ferguson hvac supply",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac supplier search",
+            "classification": "competitor_brand",
+            "why_it_matters": "The search names a separate HVAC supply company, not Radiant.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 49500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "what does hvac stand for",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac acronym",
+            "classification": "unrelated",
+            "why_it_matters": "This is a generic acronym question about what HVAC stands for, not a customer question about hiring this contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 22200,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "hvac maintenance",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "additional_category:air-conditioning-contractor",
+                "additional_category:heating-contractor"
+            ],
+            "customer_need": "hvac maintenance",
+            "classification": "acquisition",
+            "why_it_matters": "Homeowners searching for HVAC maintenance want a contractor to service or tune up their heating and cooling system.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 40500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional",
+            "keyword": "mini split air conditioner",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unrelated",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 18100,
+            "classification_provenance": "deterministic"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac services",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "additional_category:air-conditioning-contractor",
+                "additional_category:heating-contractor"
+            ],
+            "customer_need": "hvac services",
+            "classification": "acquisition",
+            "why_it_matters": "Customers searching for HVAC services are looking for a heating and cooling contractor to handle their system needs.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 40500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional",
+            "keyword": "midea u shaped air conditioner",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 22200,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "top rated portable air conditioning units",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "buy portable air conditioner",
+            "classification": "product",
+            "why_it_matters": "Shoppers comparing top-rated portable air conditioning units are looking to purchase a retail appliance, not hire a contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 40500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional",
+            "keyword": "u shaped air conditioner",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 22200,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "transactional",
+            "keyword": "electric heating pad",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "buy heating pad",
+            "classification": "unrelated",
+            "why_it_matters": "An electric heating pad is a personal retail product unrelated to the contractor's heating, plumbing or electrical services.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 33100,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional",
+            "keyword": "ductless air conditioner",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 27100,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "transactional",
+            "keyword": "walmart air conditioner",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 33100,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "transactional",
+            "keyword": "room air conditioner",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 27100,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "informational",
+            "keyword": "hvac training",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac training",
+            "classification": "employment",
+            "why_it_matters": "Someone searching for HVAC training is seeking education or a career path, not a contractor to perform work in their home.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 18100,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional",
+            "keyword": "air cooler",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 8100,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac contractor austin",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "austin hvac contractor",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac contractor austin texas",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac contractor austin tx",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "hvac jobs austin",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "employment",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 480,
+            "classification_provenance": "deterministic"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "best hvac companies in austin texas",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is comparing HVAC companies to choose one to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 70,
+            "classification_provenance": "ai"
+        }
+    ],
+    "acquisition_keywords": [
+        {
+            "intent": "commercial",
+            "keyword": "hvac contractor austin texas",
+            "priority": 1,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac contractor austin tx",
+            "priority": 2,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac contractor austin",
+            "priority": 4,
+            "relevance": "relevant",
+            "query_type": "geographic",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "unknown",
+            "keyword": "hvac contractor near me",
+            "priority": 7,
+            "relevance": "relevant",
+            "query_type": "proximity",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer searching near me wants an HVAC contractor close to their location to handle a heating or cooling need.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "water heater repair",
+            "priority": 8,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "additional_category:plumber",
+                "description"
+            ],
+            "customer_need": "water heater repair",
+            "classification": "acquisition",
+            "why_it_matters": "A homeowner searching for water heater repair needs a plumber to fix a broken or failing water heater.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 90500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac repair",
+            "priority": 9,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "description"
+            ],
+            "customer_need": "hvac repair",
+            "classification": "acquisition",
+            "why_it_matters": "A customer with a heating or cooling problem is looking for HVAC repair service.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 74000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac company",
+            "priority": 10,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer is looking for an HVAC company to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 74000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "plumber for water heater repair",
+            "priority": 11,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "additional_category:plumber",
+                "description"
+            ],
+            "customer_need": "water heater repair",
+            "classification": "acquisition",
+            "why_it_matters": "A customer with a water heater problem is looking for a plumber to repair it.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 60500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "electrical contractors",
+            "priority": 12,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "additional_category:electrician",
+                "description"
+            ],
+            "customer_need": "electrical contractor",
+            "classification": "acquisition",
+            "why_it_matters": "Customers searching for electrical contractors are looking to hire a licensed electrician for electrical work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 49500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "hvac maintenance",
+            "priority": 13,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "additional_category:air-conditioning-contractor",
+                "additional_category:heating-contractor"
+            ],
+            "customer_need": "hvac maintenance",
+            "classification": "acquisition",
+            "why_it_matters": "Homeowners searching for HVAC maintenance want a contractor to service or tune up their heating and cooling system.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 40500,
+            "classification_provenance": "ai"
+        }
+    ],
+    "informational_topics": [
+        {
+            "intent": "informational",
+            "keyword": "ac repair technician",
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "additional_category:air-conditioning-contractor"
+            ],
+            "customer_need": "ac repair technician",
+            "classification": "informational",
+            "why_it_matters": "A homeowner asking about an AC repair technician likely wants to understand who to call or what the role involves when their cooling system fails.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 110000,
+            "classification_provenance": "ai"
+        }
+    ],
+    "geo_tracking_candidates": [
+        {
+            "intent": "unknown",
+            "keyword": "hvac contractor near me",
+            "priority": 7,
+            "relevance": "relevant",
+            "query_type": "proximity",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor hire",
+            "classification": "acquisition",
+            "why_it_matters": "A customer searching near me wants an HVAC contractor close to their location to handle a heating or cooling need.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac repair",
+            "priority": 9,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "description"
+            ],
+            "customer_need": "hvac repair",
+            "classification": "acquisition",
+            "why_it_matters": "A customer with a heating or cooling problem is looking for HVAC repair service.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 74000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "hvac maintenance",
+            "priority": 13,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "additional_category:air-conditioning-contractor",
+                "additional_category:heating-contractor"
+            ],
+            "customer_need": "hvac maintenance",
+            "classification": "acquisition",
+            "why_it_matters": "Homeowners searching for HVAC maintenance want a contractor to service or tune up their heating and cooling system.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 40500,
+            "classification_provenance": "ai"
+        }
+    ],
+    "competitor_brand_keywords": [
+        {
+            "intent": "navigational",
+            "keyword": "d&m air conditioning",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand search",
+            "classification": "competitor_brand",
+            "why_it_matters": "The search names another air conditioning company rather than Radiant.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 246000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "d m air conditioning",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand search",
+            "classification": "competitor_brand",
+            "why_it_matters": "The search names another air conditioning company rather than Radiant.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 246000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "dm air conditioning",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand search",
+            "classification": "competitor_brand",
+            "why_it_matters": "The search names another air conditioning company rather than Radiant.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 246000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional",
+            "keyword": "midea air conditioner",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "midea air conditioner",
+            "classification": "competitor_brand",
+            "why_it_matters": "Midea is an appliance manufacturer, so this search names another brand rather than Radiant's services.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 60500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "hvac direct",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac direct brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "HVAC Direct is a separate retailer or brand, so this search is for another company rather than Radiant.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 22200,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "midea duo map14s1tbl portable air conditioner",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "midea portable air conditioner",
+            "classification": "competitor_brand",
+            "why_it_matters": "This search names a specific Midea portable air conditioner model, a retail appliance brand rather than this contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 60500,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "ferguson hvac supply",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac supplier search",
+            "classification": "competitor_brand",
+            "why_it_matters": "The search names a separate HVAC supply company, not Radiant.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 49500,
+            "classification_provenance": "ai"
+        }
+    ],
+    "future_tracking_candidates": [],
+    "service_keyword_intelligence": {
+        "by_keyword": {
+            "hvac repair": {
+                "keyword": "hvac repair",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "hvac company": {
+                "keyword": "hvac company",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "hvac maintenance": {
+                "keyword": "hvac maintenance",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "water heater repair": {
+                "keyword": "water heater repair",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "ac repair technician": {
+                "keyword": "ac repair technician",
+                "offering": null,
+                "relation": "informational",
+                "service_key": null,
+                "classification": "informational"
+            },
+            "electrical contractors": {
+                "keyword": "electrical contractors",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "hvac contractor austin": {
+                "keyword": "hvac contractor austin",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "hvac contractor near me": {
+                "keyword": "hvac contractor near me",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "hvac contractor austin tx": {
+                "keyword": "hvac contractor austin tx",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "hvac contractor austin texas": {
+                "keyword": "hvac contractor austin texas",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "plumber for water heater repair": {
+                "keyword": "plumber for water heater repair",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            }
+        },
+        "by_service": []
+    }
+}

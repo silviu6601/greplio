@@ -1,0 +1,19 @@
+{
+    "mode": "fallback",
+    "model": "deepseek-flash",
+    "provider": "deepseek",
+    "selected": [
+        "HVAC contractor in Austin",
+        "best HVAC contractor in Austin",
+        "HVAC contractor near Austin"
+    ],
+    "prompt_id": 82,
+    "rationale": "The validated profile supplies only the category \"hvac contractor\" and locality \"Austin\" with an empty services list, so no service-specific or brand-agnostic commercial modifiers can be justified without inventing offerings. The deterministic fallback queries already cover the core commercial intents for this category and locality (generic service search, \"best\" comparison, and proximity search), leaving no material uncovered search terms.",
+    "candidates": [],
+    "cost_basis": "estimated_from_usage_tokens",
+    "input_tokens": 358,
+    "output_tokens": 261,
+    "estimated_cost": 0.00021,
+    "prompt_version": 1,
+    "knowledge_version": 1
+}

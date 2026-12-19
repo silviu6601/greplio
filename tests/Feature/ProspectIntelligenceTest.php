@@ -7,6 +7,8 @@ use App\Filament\Admin\Pages\ProspectDesk;
 use App\Filament\Admin\Pages\ProspectIntelligenceSettings;
 use App\Livewire\PublicProspectAnalysis;
 use App\Models\AiBrainFeature;
+use App\Models\AiCostReservation;
+use App\Models\AiEvaluation;
 use App\Models\AiExecution;
 use App\Models\AiResearchRun;
 use App\Models\BusinessAction;
@@ -23,8 +25,10 @@ use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
 use App\Models\ProspectUsageDay;
 use App\Models\ProviderCostEvent;
+use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\EvaluationService;
 use App\Services\AiBrain\EvaluationSpecRegistry;
 use App\Services\AiBrain\IntelligenceLifecycleService;
@@ -72,6 +76,9 @@ class ProspectIntelligenceTest extends FeatureTest
         ProspectReport::query()->delete();
         ProspectSearch::query()->delete();
         Config::query()->where('key', 'like', 'services.prospect_intelligence.%')->delete();
+        AiCostReservation::query()->delete();
+        AiResearchRun::query()->delete();
+        AiEvaluation::query()->delete();
         ProfileAudit::query()->delete();
         BusinessAction::query()->delete();
         BusinessGrowthPlan::query()->delete();
@@ -286,9 +293,9 @@ class ProspectIntelligenceTest extends FeatureTest
         }
 
         try {
-            app(\App\Services\AiBrain\BudgetGuard::class)->assertWithinGlobalBudget(0.01);
+            app(BudgetGuard::class)->assertWithinGlobalBudget(0.01);
             $this->fail('AI must also respect the same daily ceiling.');
-        } catch (\App\Services\AiBrain\AiBrainException $exception) {
+        } catch (AiBrainException $exception) {
             $this->assertSame('budget_exceeded', $exception->category);
         }
 

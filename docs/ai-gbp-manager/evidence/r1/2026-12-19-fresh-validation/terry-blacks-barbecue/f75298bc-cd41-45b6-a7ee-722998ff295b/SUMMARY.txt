@@ -1,0 +1,7 @@
+Audit: Terry Black's Barbecue (public)
+ID: f75298bc-cd41-45b6-a7ee-722998ff295b
+Status: completed (completed_with_ai)
+Observed: 2026-12-19T19:16:07+00:00
+Summary: I compared Terry Black's Barbecue with 3 other public business listing(s). Terry Black's Barbecue is a barbecue restaurant in Austin with a 4.7 rating from 27,986 reviews, 35,992 photos, and strong sampled Google Maps visibility: found on all 49 sampled points and in the top three on all 49. The profile has a clear category, address, phone, website, and opening hours for Monday through Thursday, Saturday and Sunday; Friday hours are not posted. The public description is short and omits the business name and Austin location.
+Opportunities: 2
+Folder: docs/ai-gbp-manager/evidence/r1/2026-12-19-fresh-validation/terry-blacks-barbecue/f75298bc-cd41-45b6-a7ee-722998ff295b
