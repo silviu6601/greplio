@@ -2,7 +2,7 @@
 
 Date: 20 December 2026
 
-Implementation revision: `a7211a9c03bd32a2a70b60770b25172d06b6ad52`
+Implementation revision: `c208f150`
 
 This folder contains actual application-generated, sanitized evidence for the
 R2 connected-owner follow-up. Live Google OAuth and a real DEV HTTPS
