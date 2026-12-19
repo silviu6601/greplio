@@ -6,6 +6,7 @@ use App\Models\AiBrainFeature;
 use App\Models\ProfileSnapshot;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
+use App\Services\AiBrain\PromptRegistryService;
 use Throwable;
 
 /**
@@ -15,30 +16,37 @@ use Throwable;
  */
 class ServiceDescriptionDrafter
 {
-    private const PROMPT = <<<'TXT'
-Write one Google Business Profile service description for the supplied service.
-Use only the supplied facts. Do not invent prices, guarantees, response times,
-certifications, awards, service areas, 24/7 availability or other claims.
-Do not stuff keywords, repeat the service name, or use promotional superlatives.
-Write naturally in the requested language, at most 300 characters.
-TXT;
-
     public function __construct(
         private readonly AiProviderRouter $router,
         private readonly BudgetGuard $budgets,
+        private readonly PromptRegistryService $prompts,
     ) {}
 
     public function draft(ProfileSnapshot $snapshot, string $serviceName, string $notes = ''): ?string
     {
         $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->first();
 
-        if ($feature === null || ! config('services.ai_brain.enabled', true)) {
+        $prompt = $feature !== null ? $this->prompts->activeFor($feature, 'service_description_draft') : null;
+
+        if ($feature === null || $prompt === null || ! config('services.ai_brain.enabled', true)) {
             return null;
         }
 
         $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
         $model = config('services.ai_brain.generation_model');
         $reservation = null;
+        $parts = $this->prompts->composeParts($prompt, [
+            'language' => data_get($snapshot->normalized, 'address.regionCode') === 'RO' ? 'Romanian' : 'American English',
+            'business_name' => (string) data_get($snapshot->normalized, 'business_name', ''),
+            'category' => (string) data_get($snapshot->normalized, 'primary_category.displayName', ''),
+            'city' => (string) data_get($snapshot->normalized, 'address.locality', ''),
+            'service' => $serviceName,
+            'sibling_services' => implode(', ', array_values(array_filter(array_map(
+                fn (mixed $item): ?string => data_get($item, 'freeFormServiceItem.label.displayName'),
+                (array) data_get($snapshot->normalized, 'service_items', []),
+            )))),
+            'owner_notes' => trim($notes) ?: 'None',
+        ]);
 
         try {
             $reservation = $this->budgets->reserveOperation(
@@ -51,19 +59,8 @@ TXT;
                 operationCap: 0.02,
             );
             $result = $this->router->run($provider, is_string($model) ? $model : null, [
-                'instructions' => self::PROMPT,
-                'prompt' => json_encode([
-                    'language' => data_get($snapshot->normalized, 'address.regionCode') === 'RO' ? 'Romanian' : 'American English',
-                    'business_name' => data_get($snapshot->normalized, 'business_name'),
-                    'category' => data_get($snapshot->normalized, 'primary_category.displayName'),
-                    'city' => data_get($snapshot->normalized, 'address.locality'),
-                    'service' => $serviceName,
-                    'sibling_services' => array_values(array_filter(array_map(
-                        fn (mixed $item): ?string => data_get($item, 'freeFormServiceItem.label.displayName'),
-                        (array) data_get($snapshot->normalized, 'service_items', []),
-                    ))),
-                    'owner_notes' => trim($notes) ?: null,
-                ], JSON_UNESCAPED_UNICODE),
+                'instructions' => $parts['system'],
+                'prompt' => $parts['user'],
             ], [
                 'schema' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['description'], 'properties' => ['description' => ['type' => 'string']]],
                 'schema_name' => 'service_description_draft',

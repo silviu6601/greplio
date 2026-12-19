@@ -74,7 +74,7 @@ class GrowthActionBridgeTest extends FeatureTest
             'title' => 'Add Water Heater Installation',
             'summary' => 'Confirmed service missing from the profile.',
             'why_it_matters' => 'Customers searching for installation cannot see it.',
-            'evidence' => ['offering' => 'Water Heater Installation'],
+            'evidence' => ['offering' => 'Water Heater Installation', 'service_available' => true],
             'score' => 82,
             'score_breakdown' => ['factors' => [], 'weights' => [], 'weighted_total' => 0, 'applicable_weight' => 0.5, 'missing_factors' => [], 'raw_score' => 82],
             'confidence' => 75,

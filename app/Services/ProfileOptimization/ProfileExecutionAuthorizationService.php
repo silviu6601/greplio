@@ -3,6 +3,7 @@
 namespace App\Services\ProfileOptimization;
 
 use App\Models\BusinessAction;
+use App\Models\GrowthOpportunity;
 use App\Models\User;
 use App\Services\LocationAccessService;
 use LogicException;
@@ -58,6 +59,8 @@ class ProfileExecutionAuthorizationService
                 'The approved proposal changed and must be reviewed again.',
             );
         }
+
+        $this->assertSourceOpportunityCurrent($action);
     }
 
     public function fingerprint(BusinessAction $action): string
@@ -72,9 +75,32 @@ class ProfileExecutionAuthorizationService
             'proposal_version' => (int) ($action->proposal_version ?? 1),
             'approver_id' => $action->approved_by,
             'approved_at' => $action->authorized_at?->toIso8601String(),
+            'source_opportunity_version' => (string) $action->source_opportunity_version,
+            'source_evidence_fingerprint' => (string) $action->source_evidence_fingerprint,
         ];
 
         return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
+    }
+
+    private function assertSourceOpportunityCurrent(BusinessAction $action): void
+    {
+        if ($action->growth_opportunity_id === null) {
+            return;
+        }
+
+        $opportunity = GrowthOpportunity::query()->find($action->growth_opportunity_id);
+
+        if (! $opportunity instanceof GrowthOpportunity
+            || ! $opportunity->isActive()
+            || (int) $opportunity->tenant_id !== (int) $action->tenant_id
+            || (int) $opportunity->location_id !== (int) $action->location_id
+            || (string) $opportunity->snapshot_id !== (string) $action->source_opportunity_version
+            || (string) $opportunity->evidence_fingerprint !== (string) $action->source_evidence_fingerprint) {
+            throw new ProfileOptimizationException(
+                'source_opportunity_stale',
+                'The growth opportunity that justified this action has changed. Please prepare a fresh proposal.',
+            );
+        }
     }
 
     private function canonicalize(mixed $value): mixed

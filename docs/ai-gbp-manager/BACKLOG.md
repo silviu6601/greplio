@@ -10,6 +10,8 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
   through the integrated Growth Opportunity Engine output. The standalone
   competitor section score remains a retained reference, not the acceptance
   gate.
+- Independent acceptance of Package 06 content quality and the Action Engine
+  completion remains outstanding. Do not self-accept the implementation.
 
 ## P2
 
@@ -36,6 +38,14 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - Recurring intelligence activation (scheduled keyword, ranking, competitor,
   website and profile checks) remains disabled by default pending Package 05/06;
   the opportunity lifecycle already deduplicates repeated runs.
+- Content calendar generation is not yet scheduled automatically. The Content
+  Center can prepare and schedule individual approved items; recurring topic
+  planning remains disabled until an authorized publishing capability and a
+  dedicated test location are available.
+- External Google Business Profile post, offer and event publishing is
+  unimplemented and unverified because the configured provider does not expose
+  those operations. Keep public-publishing switches off until an authorized
+  provider capability is added and validated.
 - Ask-later decisions use one configured follow-up interval; add per-question
   follow-up configuration when real usage justifies it.
 - Complete cost reconciliation between aggregate development spend and

@@ -1,0 +1,33 @@
+{
+  "generated_at": "2026-12-19T00:00:00Z",
+  "providers": {
+    "bundle_social": {
+      "google_business_profile_read": "implemented",
+      "service_list_update": "implemented_but_externally_unverified",
+      "business_description_update": "implemented_but_externally_unverified",
+      "category_update": "implemented_but_externally_unverified",
+      "regular_hours_update": "implemented_but_externally_unverified",
+      "special_hours_update": "implemented_but_externally_unverified",
+      "attribute_update": "implemented_but_externally_unverified",
+      "media_upload": "implemented_but_externally_unverified",
+      "place_action_link": "implemented_but_externally_unverified",
+      "google_business_post_publish": "unsupported",
+      "offer_publish": "unsupported",
+      "event_publish": "unsupported",
+      "post_retrieval": "unsupported",
+      "post_modification": "unsupported",
+      "post_deletion": "unsupported",
+      "performance_metrics": "unsupported"
+    },
+    "google_business_profile_api": {
+      "local_posts": "requires_additional_authorization",
+      "offers": "requires_additional_authorization",
+      "events": "requires_additional_authorization",
+      "native_execution_in_this_package": "not_implemented"
+    }
+  },
+  "external_publishing": {
+    "enabled": false,
+    "reason": "No authorized provider capability is configured for local-post publishing in DEV, and public profile mutation must not be claimed without verification."
+  }
+}

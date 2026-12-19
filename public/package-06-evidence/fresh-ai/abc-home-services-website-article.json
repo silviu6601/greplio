@@ -1,0 +1,28 @@
+{
+  "evidence_type": "fresh_ai_generation",
+  "business": "ABC Home & Commercial Services",
+  "category": "Plumber",
+  "city": "Austin",
+  "language": "American English",
+  "prompt_key": "website_article_draft",
+  "prompt_version": 1,
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "input_tokens": 273,
+  "output_tokens": 1479,
+  "cost_usd": 0.000928,
+  "draft": {
+    "title": "How Often Should a Water Heater Be Serviced in Austin?",
+    "summary": "There is no single water heater service interval that fits every Austin home. The right approach is to follow the manufacturer's guidance for your specific unit and contact a plumber when you are unsure about service frequency or notice changes in performance. ABC Home & Commercial Services provides plumbing, water heater repair, and drain cleaning in Austin.",
+    "outline": [
+      "Why there is no one-size-fits-all water heater service schedule",
+      "What Austin homeowners should check before choosing a service interval",
+      "When to contact ABC Home & Commercial Services for water heater service"
+    ],
+    "article": "For Austin homeowners, the useful answer is that water heater service frequency is not one-size-fits-all. The right schedule depends on the specific water heater, its manufacturer's recommendations, and how the unit is performing. A general article should not replace the water heater's manual or a plumber's assessment of your equipment.\n\nBefore assuming that a water heater should be serviced on a fixed annual schedule or any other set interval, check the manufacturer's guidance for your unit. If that guidance is unavailable or unclear, ask a plumber to help you determine what makes sense for your water heater. Useful topics to discuss include the heater type, its age, how it is used, where it is installed, and whether it has shown any performance changes. These details help frame the conversation, but they do not replace professional evaluation.\n\nContact ABC Home & Commercial Services when you are unsure when your water heater was last serviced, when the manufacturer's recommended service is due, or when you notice changes such as leaks, no hot water, inconsistent water temperature, unusual noises, or discolored or rusty water. ABC Home & Commercial Services provides plumbing, water heater repair, and drain cleaning in Austin. If you need water heater service or repair, contact ABC to schedule service and discuss the right service frequency for your unit."
+  },
+  "validation": {
+    "passed": true,
+    "minimum_article_characters": 400
+  }
+}

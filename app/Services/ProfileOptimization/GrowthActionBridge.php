@@ -5,6 +5,7 @@ namespace App\Services\ProfileOptimization;
 use App\Models\BusinessAction;
 use App\Models\BusinessGrowthPlan;
 use App\Models\GrowthOpportunity;
+use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\BusinessManager\BusinessActionRegistry;
@@ -57,6 +58,7 @@ class GrowthActionBridge
     {
         $this->authorizeManager($location, $user);
         $this->assertServiceEligible($location, $opportunity);
+        $this->assertNoConflictingDecision($location, $opportunity);
 
         $snapshot = $this->opportunities->snapshot($location);
         $plan = $this->activePlan($location);
@@ -73,6 +75,17 @@ class GrowthActionBridge
             throw new ProfileOptimizationException('already_listed', 'That service is already on the Google profile.');
         }
 
+        $dedupeKey = hash('sha256', $location->getKey().'|update_service_list|'.$opportunity->getKey().'|'.$plan->getKey());
+        $pending = $location->businessActions()->where('dedupe_key', $dedupeKey)->first();
+
+        if ($pending instanceof BusinessAction) {
+            if (in_array($pending->status, ['declined', 'failed', 'needs_confirmation'], true)) {
+                throw new ProfileOptimizationException('duplicate_action', 'This improvement was already reviewed. Please prepare it again only when the evidence changes.');
+            }
+
+            return $pending;
+        }
+
         $description = $this->drafter->draft($snapshot, $name, $notes);
         $primary = (string) data_get($snapshot->normalized, 'primary_category.name');
         $newItem = ['freeFormServiceItem' => ['category' => $primary, 'label' => array_filter([
@@ -81,26 +94,33 @@ class GrowthActionBridge
         ])]];
         $proposed = ['serviceItems' => [...$existing->values()->all(), $newItem]];
 
-        return $this->store(
+        $action = $this->newAction(
             $location,
             $plan,
             $opportunity,
             'update_service_list',
             $proposed,
             $snapshot->normalized['service_items'] ?? [],
+            $dedupeKey,
         );
+        $this->validator->validate($action);
+        $action->save();
+
+        return $action;
     }
 
-    private function store(
+    private function newAction(
         Location $location,
         BusinessGrowthPlan $plan,
         GrowthOpportunity $opportunity,
         string $registryKey,
         array $proposed,
         mixed $current,
+        string $dedupeKey,
     ): BusinessAction {
         $definition = $this->registry->get($registryKey);
-        $action = new BusinessAction([
+
+        return new BusinessAction([
             'uuid' => (string) Str::uuid(),
             'tenant_id' => $location->tenant_id,
             'location_id' => $location->getKey(),
@@ -133,17 +153,18 @@ class GrowthActionBridge
             'expected_result' => $definition['expected_result'],
             'completion_criteria' => $definition['completion_criteria'],
             'failure_handling' => $definition['failure_handling'],
-            'dedupe_key' => hash('sha256', $location->getKey().'|'.$registryKey.'|'.$opportunity->getKey().'|'.$plan->getKey()),
+            'dedupe_key' => $dedupeKey,
             'retention_expires_at' => now()->addDays(max(1, (int) config('services.profile_optimization.provider_content_retention_days', 30))),
         ]);
-        $this->validator->validate($action);
-        $action->save();
-
-        return $action;
     }
 
     private function assertServiceEligible(Location $location, GrowthOpportunity $opportunity): void
     {
+        if ((int) $opportunity->location_id !== (int) $location->getKey()
+            || (int) $opportunity->tenant_id !== (int) $location->tenant_id) {
+            throw new ProfileOptimizationException('tenant_scope_error', 'This opportunity belongs to another location.');
+        }
+
         if (! $location->isGoogleConnected() || blank($location->bundle_team_id)) {
             throw new ProfileOptimizationException('location_disconnected', 'The Google business is not connected.');
         }
@@ -157,17 +178,42 @@ class GrowthActionBridge
             throw new ProfileOptimizationException('unsupported_opportunity', 'This opportunity is not a service improvement.');
         }
 
-        if (! in_array($opportunity->lifecycle_state, ['detected', 'confirmed'], true)) {
+        if (! $opportunity->isActive()) {
+            throw new ProfileOptimizationException('superseded_opportunity', 'This opportunity was superseded by newer evidence.');
+        }
+
+        if ($opportunity->lifecycle_state !== 'confirmed') {
             throw new ProfileOptimizationException('unsupported_opportunity', 'This opportunity is no longer eligible for preparation.');
         }
 
-        if ($opportunity->type === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE
-            && $opportunity->lifecycle_state !== 'confirmed') {
-            throw new ProfileOptimizationException('service_unconfirmed', 'Greplio needs the owner to confirm this service before preparing it.');
+        $evidence = (array) $opportunity->evidence;
+        $positiveEvidence = ($evidence['service_available'] ?? false) === true
+            || ($evidence['decision'] ?? null) === GrowthOpportunityDecision::YES
+            || ($evidence['decision'] ?? null) === GrowthOpportunityDecision::YES_BUSINESS_HOURS
+            || ($evidence['decision'] ?? null) === GrowthOpportunityDecision::YES_247;
+
+        if (! $positiveEvidence && $opportunity->type === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE) {
+            throw new ProfileOptimizationException('service_unconfirmed', 'Greplio needs positive owner confirmation before preparing this service.');
         }
 
         if (blank($opportunity->offering)) {
             throw new ProfileOptimizationException('unsupported_opportunity', 'This opportunity has no service to prepare.');
+        }
+    }
+
+    private function assertNoConflictingDecision(Location $location, GrowthOpportunity $opportunity): void
+    {
+        $decision = GrowthOpportunityDecision::query()
+            ->where('location_id', $location->getKey())
+            ->where('tenant_id', $location->tenant_id)
+            ->where('subject_type', 'service')
+            ->whereNull('superseded_at')
+            ->whereRaw('LOWER(subject_key) = ?', [mb_strtolower((string) $opportunity->offering)])
+            ->latest('decided_at')
+            ->first();
+
+        if ($decision !== null && $decision->declinesService()) {
+            throw new ProfileOptimizationException('service_declined', 'The owner declined this service, so Greplio will not prepare it again.');
         }
     }
 

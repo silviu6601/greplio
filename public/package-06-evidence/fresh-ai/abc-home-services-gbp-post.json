@@ -1,0 +1,23 @@
+{
+  "evidence_type": "fresh_ai_generation",
+  "business": "ABC Home & Commercial Services",
+  "category": "Plumber",
+  "city": "Austin",
+  "language": "American English",
+  "prompt_key": "gbp_post_draft",
+  "prompt_version": 1,
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "input_tokens": 338,
+  "output_tokens": 878,
+  "cost_usd": 0.000578,
+  "draft": {
+    "headline": "When to Call a Plumber for Water Heater Repair",
+    "body": "If your water heater isn't delivering consistent hot water, makes rumbling or popping noises, or shows signs of a leak, it's a good time to call a plumber. A professional can assess the issue and help you understand your options for water heater repair. For Austin homeowners, addressing these signs early is a practical step.",
+    "call_to_action": "Call ABC Home & Commercial Services to schedule water heater repair."
+  },
+  "validation": {
+    "passed": true,
+    "unsupported_claims": []
+  }
+}

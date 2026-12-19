@@ -269,6 +269,13 @@
                                                         >
                                                             {{ __('Profile Guard') }}
                                                         </x-filament::dropdown.list.item>
+                                                        <x-filament::dropdown.list.item
+                                                            tag="a"
+                                                            icon="heroicon-o-document-text"
+                                                            :href="\App\Filament\Dashboard\Pages\ContentManager::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
+                                                        >
+                                                            {{ __('Content manager') }}
+                                                        </x-filament::dropdown.list.item>
                                                     @endif
 
                                                     @if ($this->canManageAssignments())
