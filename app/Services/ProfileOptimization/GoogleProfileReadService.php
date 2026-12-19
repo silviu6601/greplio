@@ -58,16 +58,29 @@ class GoogleProfileReadService
             }
         }
 
-        return $this->refresh($location);
+        return $this->refresh($location, force: true);
     }
 
-    public function refresh(Location $location): ProfileSnapshot
+    public function refresh(Location $location, bool $force = false): ProfileSnapshot
     {
-        if (! $location->isGoogleConnected() || ! filled($location->bundle_team_id)) {
+        if (! filled($location->bundle_team_id) || ! filled($location->google_location_id)) {
             throw new ProfileOptimizationException(
                 'location_disconnected',
                 'The Google business is not connected.',
             );
+        }
+
+        if (! $force) {
+            $cached = $location->profileSnapshots()
+                ->where('provider', 'bundle_social')
+                ->where('status', '!=', 'failed')
+                ->where('expires_at', '>', now())
+                ->latest('captured_at')
+                ->first();
+
+            if ($cached instanceof ProfileSnapshot) {
+                return $cached;
+            }
         }
 
         $lock = Cache::lock('profile-read:'.$location->getKey(), 60);

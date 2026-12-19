@@ -40,7 +40,7 @@ class ConnectedFreeAuditReportController extends Controller
 
         $connection = FreeAuditConnection::query()
             ->where('uuid', $connectionUuid)
-            ->where('expires_at', '>', now())
+            ->whereIn('status', ['selected', 'connected', 'completed'])
             ->first();
 
         abort_unless($connection instanceof FreeAuditConnection, 404);

@@ -1025,6 +1025,54 @@ class GrowthOpportunityEngine
     }
 
     /**
+     * Move pre-claim service decisions recorded against the temporary
+     * bundle.social team onto the claimed tenant location so they are never
+     * lost when the anonymous free audit is converted into a managed account.
+     */
+    public function adoptTeamDecisions(
+        ProspectReport $report,
+        string $teamId,
+        int $tenantId,
+        int $locationId,
+    ): int {
+        $teamScope = 'team:'.$teamId;
+        $locationScope = 'location:'.$locationId;
+        $businessKey = $this->businessKey($report);
+        $adopted = 0;
+
+        $rows = GrowthOpportunityDecision::query()
+            ->where('scope_key', $teamScope)
+            ->where('business_key', $businessKey)
+            ->whereNull('superseded_at')
+            ->get();
+
+        foreach ($rows as $row) {
+            GrowthOpportunityDecision::query()->updateOrCreate(
+                [
+                    'scope_key' => $locationScope,
+                    'business_key' => $businessKey,
+                    'subject_type' => $row->subject_type,
+                    'subject_key' => $row->subject_key,
+                ],
+                [
+                    'tenant_id' => $tenantId,
+                    'location_id' => $locationId,
+                    'team_id' => $teamId,
+                    'decision' => $row->decision,
+                    'availability' => $row->availability,
+                    'note' => $row->note,
+                    'decided_at' => $row->decided_at,
+                    'follow_up_after' => $row->follow_up_after,
+                    'superseded_at' => null,
+                ],
+            );
+            $adopted++;
+        }
+
+        return $adopted;
+    }
+
+    /**
      * Record an owner decision that survives page refresh, logout and recurring
      * intelligence runs. Decisions are scoped to the connected account and the
      * exact business.

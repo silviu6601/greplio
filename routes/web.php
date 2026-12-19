@@ -13,6 +13,7 @@ use App\Http\Controllers\NotificationPreferenceController;
 use App\Http\Controllers\PaymentProviders\PaddleController;
 use App\Http\Controllers\ProductCheckoutController;
 use App\Http\Controllers\ProspectAccessController;
+use App\Http\Controllers\ProspectClaimController;
 use App\Http\Controllers\ProspectReportController;
 use App\Http\Controllers\RoadmapController;
 use App\Http\Controllers\SubscriptionCheckoutController;
@@ -66,6 +67,10 @@ Route::get('/free-audit/google/callback/{state}', [FreeAuditConnectionController
 Route::get('/free-audit/connected', fn () => view('prospects.connected'))
     ->middleware(['throttle:30,1', EnsureProspectAccess::class])
     ->name('free-audit.connected');
+
+Route::get('/prospect/connect', [ProspectClaimController::class, 'show'])
+    ->middleware('auth')
+    ->name('prospect-connect.show');
 
 Route::get('/free-audit/connected/{connection}/pdf/{report}', [ConnectedFreeAuditReportController::class, 'pdf'])
     ->middleware('throttle:60,1')

@@ -241,6 +241,37 @@ class ConnectedFreeAuditTest extends FeatureTest
             ->assertSee('Connect Google for your free audit');
     }
 
+    public function test_completed_connection_can_be_activated_after_the_temporary_oauth_window_expires(): void
+    {
+        $connection = FreeAuditConnection::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'team_id' => 'team_expired_completed',
+            'state_hash' => hash('sha256', Str::random(64)),
+            'status' => 'completed',
+            'selected_channel_id' => 'locations/expired-completed',
+            'selected_channel_name' => 'Expired Completed HVAC Co.',
+            'expires_at' => now()->subMinute(),
+        ]);
+        ProspectReport::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'prospect_search_id' => null,
+            'listing_key' => 'connected:'.$connection->uuid,
+            'business_name' => 'Expired Completed HVAC Co.',
+            'category' => 'HVAC contractor',
+            'identity_verification' => 'authorized_google',
+            'audit_mode' => 'connected',
+            'connection_id' => $connection->getKey(),
+            'status' => 'completed',
+            'summary' => 'Authorized review.',
+            'public_token_hash' => hash('sha256', Str::random(64)),
+            'expires_at' => now()->addDays(1),
+        ]);
+
+        $this->withSession(['free_audit_connection_uuid' => $connection->uuid])
+            ->get(route('free-audit.activate', ['connection' => $connection->uuid]))
+            ->assertRedirect(route('plan.start'));
+    }
+
     public function test_build_reuses_public_research_for_a_connected_audit(): void
     {
         $connection = FreeAuditConnection::query()->create([

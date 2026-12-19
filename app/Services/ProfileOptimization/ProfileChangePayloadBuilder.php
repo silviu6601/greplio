@@ -124,12 +124,12 @@ class ProfileChangePayloadBuilder
             'primary_phone' => data_get($snapshot->normalized, 'primary_phone'),
             'website' => data_get($snapshot->normalized, 'website'),
             'address' => data_get($snapshot->normalized, 'address'),
-            'service_items' => data_get($snapshot->normalized, 'service_items'),
-            'regular_hours' => data_get($snapshot->normalized, 'regular_hours'),
-            'attributes' => data_get($snapshot->normalized, 'current_attributes'),
-            'secondary_categories' => data_get($snapshot->normalized, 'secondary_categories'),
-            'special_hours' => data_get($snapshot->normalized, 'special_hours'),
-            'place_actions' => data_get($snapshot->normalized, 'place_actions'),
+            'service_items' => data_get($snapshot->normalized, 'service_items', []),
+            'regular_hours' => data_get($snapshot->normalized, 'regular_hours', []),
+            'attributes' => data_get($snapshot->normalized, 'current_attributes', []),
+            'secondary_categories' => data_get($snapshot->normalized, 'secondary_categories', []),
+            'special_hours' => data_get($snapshot->normalized, 'special_hours', []),
+            'place_actions' => data_get($snapshot->normalized, 'place_actions', []),
             // Adding a photo replaces nothing, so there is no value that can go stale.
             'photo_target' => null,
             default => throw new ProfileOptimizationException(

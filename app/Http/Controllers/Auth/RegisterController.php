@@ -56,6 +56,10 @@ class RegisterController extends Controller
             ]);
         }
 
+        if ($user && is_array(session('prospect_conversion')) && filled(session('prospect_conversion.report_uuid'))) {
+            return route('prospect-connect.show');
+        }
+
         $intended = Redirect::getIntendedUrl();
 
         // Preserve invitation_uuid from the intended URL so the user lands on the highlighted invitation

@@ -75,6 +75,18 @@
             <p class="text-sm text-gray-600 dark:text-gray-400">{{ __($card['execution']) }}</p>
             @if ($card['verification'])<p class="text-sm text-gray-600 dark:text-gray-400">{{ $card['verification'] }}</p>@endif
 
+            @if ($card['state'] === 'approved' && $card['proposed'] !== [])
+                <details class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                    <summary class="cursor-pointer font-semibold text-gray-950 dark:text-white">{{ __('Manual handoff steps') }}</summary>
+                    <div class="mt-3 space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                        <p>{{ __('Open Google Business Profile for') }} <span class="font-semibold">{{ $location->name }}</span>.</p>
+                        <p>{{ __('Keep every current service. Add or change only this prepared text:') }}</p>
+                        <textarea readonly rows="4" class="w-full rounded-lg border border-gray-300 p-2 text-sm text-gray-950 dark:border-white/10 dark:bg-white/5 dark:text-white" aria-label="{{ __('Prepared change to copy') }}">{{ implode("\n", $card['proposed']) }}</textarea>
+                        <p>{{ __('After you make the change in Google, press “Check Google again” above. Greplio will read the profile back and only mark it verified when Google shows the change. Your report is not provider-verified automatically.') }}</p>
+                    </div>
+                </details>
+            @endif
+
             @if ($canManage && ($editing !== $card['key'] || $card['uid'] !== $card['key']))
                 <div class="flex flex-col gap-2 sm:flex-row">
                     @if ($card['state'] === 'ready_for_approval')

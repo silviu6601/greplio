@@ -54,4 +54,16 @@ class FreeAuditConnection extends Model
         return $this->expires_at !== null
             && $this->expires_at->isFuture();
     }
+
+    public function isClaimed(): bool
+    {
+        return $this->location_id !== null;
+    }
+
+    public function hasCompletedReport(): bool
+    {
+        return $this->reports()
+            ->whereIn('status', ['completed', 'completed_partial'])
+            ->exists();
+    }
 }

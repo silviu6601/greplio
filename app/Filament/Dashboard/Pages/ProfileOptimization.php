@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Pages;
 use App\Models\BusinessAction;
 use App\Models\BusinessGrowthPlan;
 use App\Models\GrowthOpportunity;
+use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
 use App\Models\ProfileAudit;
 use App\Models\ProfileGuardScan;
@@ -88,7 +89,22 @@ class ProfileOptimization extends Page
         abort_unless($this->canManageLocation($location), 403);
 
         try {
-            app(GoogleProfileReadService::class)->refresh($location);
+            $snapshot = app(GoogleProfileReadService::class)->refresh($location, force: true);
+
+            if ($snapshot->status === 'failed') {
+                $location->forceFill([
+                    'google_connection_status' => 'connecting',
+                    'google_connected_at' => null,
+                ])->save();
+                Notification::make()->title(__("I couldn't read your profile from Google just now."))->danger()->send();
+
+                return;
+            }
+
+            $location->forceFill([
+                'google_connection_status' => 'connected',
+                'google_connected_at' => now(),
+            ])->save();
         } catch (ProfileOptimizationException) {
             Notification::make()->title(__("I couldn't read your profile from Google just now."))->danger()->send();
 
@@ -122,7 +138,10 @@ class ProfileOptimization extends Page
 
     public function latestAudit(): ?ProfileAudit
     {
-        return $this->location()->profileAudits()->latest()->first();
+        return $this->location()->profileAudits()
+            ->whereIn('status', ['completed', 'completed_partial'])
+            ->latest()
+            ->first();
     }
 
     public function activePlan(): ?BusinessGrowthPlan
@@ -171,6 +190,22 @@ class ProfileOptimization extends Page
             $action->failure_code === null => __('You asked for changes. Nothing was sent to Google.'),
             default => __('Not applied. I need a fresh approval.'),
         };
+    }
+
+    /**
+     * Service decisions recorded from the connected audit. These are the
+     * authoritative yes/no/deferred answers and stay visible after a refresh.
+     */
+    public function serviceDecisions(): Collection
+    {
+        return GrowthOpportunityDecision::query()
+            ->where('tenant_id', $this->location()->tenant_id)
+            ->where('location_id', $this->location()->getKey())
+            ->where('subject_type', 'service')
+            ->whereNull('superseded_at')
+            ->latest('decided_at')
+            ->limit(8)
+            ->get();
     }
 
     public function monitoringScan(): ?ProfileGuardScan

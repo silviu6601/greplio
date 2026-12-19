@@ -230,9 +230,16 @@ class ConnectedFreeAudit extends Component
             return null;
         }
 
-        return FreeAuditConnection::query()
+        $connection = FreeAuditConnection::query()
             ->where('uuid', $uuid)
             ->first();
+
+        if ($connection instanceof FreeAuditConnection
+            && ($connection->isUsable() || ($connection->status === 'completed' && $connection->hasCompletedReport()))) {
+            return $connection;
+        }
+
+        return null;
     }
 
     private function connectionOrFail(): FreeAuditConnection

@@ -7,6 +7,7 @@
         $completed = $this->completedActions();
         $monitoring = $this->monitoringScan();
         $openHistory = $this->openHistory();
+        $serviceDecisions = $this->serviceDecisions();
         $actionOpportunities = $this->actionOpportunities();
     @endphp
 
@@ -18,6 +19,18 @@
                 {{ __("I keep your Google Business Profile accurate and growing. Here is what I've found, prepared and finished — and where I need your one quick decision.") }}
             </p>
         </header>
+
+        @if (in_array($location->google_connection_status, ['connecting', 'error'], true))
+            <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300" role="status">
+                <p class="font-semibold">{{ __('Your Google authorization is saved.') }}</p>
+                <p class="mt-1">{{ __("I couldn't read the current profile yet, so I will not present or change stale information. I'll keep your authorization and you can retry the read here.") }}</p>
+                @if ($this->canManageLocation($location))
+                    <x-filament::button wire:click="checkGoogle" color="gray" icon="heroicon-o-arrow-path" class="mt-3 min-h-11">
+                        {{ __('Read my Google profile again') }}
+                    </x-filament::button>
+                @endif
+            </div>
+        @endif
 
         @if (in_array($audit?->status, ['queued', 'running'], true))
             <p role="status" class="greplio-supporting">
@@ -90,6 +103,31 @@
                                 <p class="font-semibold text-gray-950 dark:text-white">{{ $action->title }}</p>
                                 <p class="text-sm text-gray-600 dark:text-gray-400">{{ $this->historyNote($action) }}</p>
                                 <p class="text-xs text-gray-500">{{ $action->updated_at->isoFormat('LL') }}</p>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
+            @if ($serviceDecisions->isNotEmpty())
+                <section class="space-y-3" aria-labelledby="manager-service-decisions">
+                    <h2 id="manager-service-decisions" class="greplio-section-title">{{ __('Your service answers') }}</h2>
+                    <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
+                        @foreach ($serviceDecisions as $decision)
+                            <li wire:key="service-decision-{{ $decision->id }}" class="py-3">
+                                <p class="font-semibold text-gray-950 dark:text-white">{{ $decision->subject_key }}</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">
+                                    @if ($decision->declinesService())
+                                        {{ __('You declined this service. Greplio will not prepare it.') }}
+                                    @elseif ($decision->isDeferred())
+                                        {{ __('You asked Greplio to ask again later.') }}
+                                    @elseif ($decision->confirmsService())
+                                        {{ __('You confirmed this service. Greplio can prepare a change when needed.') }}
+                                    @else
+                                        {{ __('No decision recorded.') }}
+                                    @endif
+                                </p>
+                                <p class="text-xs text-gray-500">{{ $decision->decided_at?->isoFormat('LL') }}</p>
                             </li>
                         @endforeach
                     </ul>

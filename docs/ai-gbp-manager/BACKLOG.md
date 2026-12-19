@@ -23,6 +23,12 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 
 ## P2
 
+- R2 claim, cleanup, approval, decision adoption and content eligibility fixes are implemented with regression tests. Live Google OAuth, exact DEV HTTPS, a real owner observation and independent R2 functional acceptance remain open. See [RELEASE-CHECKPOINTS.md](RELEASE-CHECKPOINTS.md).
+- The public standalone report conversion now lands on an authenticated Google connection step, but it does not yet automatically pre-select or verify the audited listing against the public report identity. Keep this as a P2 continuity improvement rather than a blocker.
+- Approved profile changes render a manual handoff with copyable proposed content, but there is no in-app “I did this in Google” reporting button yet. Manual completion is currently reported by pressing “Check Google again”; a dedicated owner-reported state is deferred.
+- Concurrent claim/cleanup ordering is protected by row locking and a claim cache lock, but no stress test exercises both operations at high contention. Add an integration test or queue worker test during the next hardening pass.
+- Work through existing GoogleProfileReadService mocks only if profile refresh caching behavior changes; the current approval path intentionally reuses a recent snapshot to avoid unnecessary provider calls.
+
 - R2 claim flow is implemented with a simulated connected location for browser
   evidence. Live Google OAuth, exact DEV HTTPS and actual-owner acceptance
   remain open. Do not claim a real connected customer journey until those are
@@ -100,6 +106,9 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
   local inline fonts and image assets.
 
 ## P3
+
+- The authenticated profile page can still be long on mobile; defer density and visual simplification to the dedicated optimization stage.
+- Service decision history renders as a simple list; a more visual confirmed/declined/deferred timeline is optional polish.
 
 - Report length is materially longer than a one-minute owner read; compact
   the fresh-validation reports during the dedicated optimization stage.

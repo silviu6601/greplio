@@ -251,6 +251,89 @@ class ContentManagerServiceTest extends FeatureTest
         app(ContentManagerService::class)->generateDraft($location, $manager);
     }
 
+    public function test_confirmed_service_is_eligible_for_content_topics(): void
+    {
+        [$location] = $this->scenario();
+        $this->contentOpportunity(
+            $location,
+            GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE,
+            'confirmed',
+            'Water Heater Repair',
+        );
+        GrowthOpportunityDecision::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'team_id' => $location->bundle_team_id,
+            'scope_key' => 'location:'.$location->getKey(),
+            'business_key' => 'business-1',
+            'subject_type' => 'service',
+            'subject_key' => 'Water Heater Repair',
+            'decision' => GrowthOpportunityDecision::YES,
+            'decided_at' => now(),
+        ]);
+
+        $topics = app(ContentManagerService::class)->topics($location);
+
+        $this->assertTrue($topics->contains(fn (array $topic): bool => $topic['related_service'] === 'Water Heater Repair'));
+    }
+
+    public function test_declined_service_is_suppressed_from_content_topics(): void
+    {
+        [$location] = $this->scenario();
+        $this->contentOpportunity($location, 'competitor_gap', 'confirmed', 'Water Heater Repair');
+        GrowthOpportunityDecision::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'team_id' => $location->bundle_team_id,
+            'scope_key' => 'location:'.$location->getKey(),
+            'business_key' => 'business-1',
+            'subject_type' => 'service',
+            'subject_key' => 'Water Heater Repair',
+            'decision' => GrowthOpportunityDecision::NO,
+            'decided_at' => now(),
+        ]);
+
+        $topics = app(ContentManagerService::class)->topics($location);
+
+        $this->assertFalse($topics->contains(fn (array $topic): bool => $topic['related_service'] === 'Water Heater Repair'));
+    }
+
+    public function test_updated_owner_decision_changes_future_content_topics(): void
+    {
+        [$location] = $this->scenario();
+        $this->contentOpportunity(
+            $location,
+            GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE,
+            'confirmed',
+            'Water Heater Repair',
+        );
+        $attributes = [
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'team_id' => $location->bundle_team_id,
+            'scope_key' => 'location:'.$location->getKey(),
+            'business_key' => 'business-1',
+            'subject_type' => 'service',
+            'subject_key' => 'Water Heater Repair',
+        ];
+        GrowthOpportunityDecision::query()->create([...$attributes, 'decision' => GrowthOpportunityDecision::YES, 'decided_at' => now()]);
+
+        $this->assertTrue(app(ContentManagerService::class)->topics($location)->contains(fn (array $topic): bool => $topic['related_service'] === 'Water Heater Repair'));
+
+        GrowthOpportunityDecision::query()->updateOrCreate([
+            'scope_key' => 'location:'.$location->getKey(),
+            'business_key' => 'business-1',
+            'subject_type' => 'service',
+            'subject_key' => 'Water Heater Repair',
+        ], [
+            ...$attributes,
+            'decision' => GrowthOpportunityDecision::NO,
+            'decided_at' => now()->addSecond(),
+        ]);
+
+        $this->assertFalse(app(ContentManagerService::class)->topics($location)->contains(fn (array $topic): bool => $topic['related_service'] === 'Water Heater Repair'));
+    }
+
     public function test_approval_schedule_and_disabled_publication_preview(): void
     {
         [$location, $manager] = $this->scenario();
@@ -350,5 +433,34 @@ class ContentManagerServiceTest extends FeatureTest
         ]);
 
         return [$location, $manager];
+    }
+
+    private function contentOpportunity(Location $location, string $type, string $lifecycle, string $offering): GrowthOpportunity
+    {
+        return GrowthOpportunity::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'scope_key' => 'location:'.$location->getKey(),
+            'business_key' => 'business-1',
+            'opportunity_key' => 'opportunity-'.Str::uuid(),
+            'snapshot_id' => 'snapshot-1',
+            'rules_version' => 1,
+            'generated_at' => now(),
+            'evidence_fingerprint' => 'fingerprint-1',
+            'type' => $type,
+            'opportunity_category' => $type === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE ? 'confirmation' : 'market',
+            'offering' => $offering,
+            'title' => 'Improve '.$offering,
+            'summary' => 'Content topic opportunity.',
+            'why_it_matters' => 'Local customers search for this service.',
+            'evidence' => ['offering' => $offering, 'service_available' => true],
+            'score' => 70,
+            'score_breakdown' => ['factors' => [], 'weights' => [], 'weighted_total' => 0, 'applicable_weight' => 0.5, 'missing_factors' => [], 'raw_score' => 70],
+            'confidence' => 70,
+            'priority' => 'medium',
+            'lifecycle_state' => $lifecycle,
+            'detected_at' => now(),
+        ]);
     }
 }

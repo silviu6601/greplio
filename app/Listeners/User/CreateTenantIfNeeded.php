@@ -49,8 +49,8 @@ class CreateTenantIfNeeded
             if ($tenant !== null) {
                 try {
                     $this->freeAuditClaims->claim($event->user, $tenant);
-                } catch (ProspectIntelligenceException) {
-                    // The user can retry activation from the connected report.
+                } catch (ProspectIntelligenceException $exception) {
+                    session()->flash('free_audit_error', $exception->getMessage());
                 }
             }
         }

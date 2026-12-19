@@ -43,10 +43,9 @@ class GrowthActionBridge
         return GrowthOpportunity::query()
             ->where('location_id', $location->getKey())
             ->whereNull('superseded_at')
-            ->whereIn('lifecycle_state', ['detected', 'confirmed'])
+            ->where('lifecycle_state', 'confirmed')
             ->whereIn('type', [
                 GrowthOpportunityEngine::TYPE_COMPETITOR_GAP,
-                GrowthOpportunityEngine::TYPE_UNMEASURED_OFFERING,
                 GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE,
                 GrowthOpportunityEngine::TYPE_PROFILE_IMPROVEMENT,
             ])
@@ -171,7 +170,6 @@ class GrowthActionBridge
 
         if (! in_array($opportunity->type, [
             GrowthOpportunityEngine::TYPE_COMPETITOR_GAP,
-            GrowthOpportunityEngine::TYPE_UNMEASURED_OFFERING,
             GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE,
             GrowthOpportunityEngine::TYPE_PROFILE_IMPROVEMENT,
         ], true)) {

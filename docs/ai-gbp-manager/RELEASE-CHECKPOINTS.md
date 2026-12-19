@@ -117,3 +117,16 @@ The ZIP passes integrity testing and matches the sidecar (SHA-256 `ad2cc2fcb60ba
 2. **Claim integrity.** Verify explicit workspace authorization, completed and current matching report, channel, team and existing claim before assigning access. Make the transaction exclusive and retries idempotent. Guard against rebinding or channel changes. Handle failed provider reads truthfully. The new test seeds a session, mocks a disconnected refresh and expects connected. Prove actual registration and existing login paths from both public entry points, including prospect_conversion and free_audit_conversion continuity.
 3. **Owner outcome.** Image 01 calls water heater repair confirmed and also requests confirmation. Image 02 shows an empty current list. Image 03 is byte-identical to 02. Image 04 shows an approval rejection after a value change. Preserve stale protection and demonstrate a separate unchanged approval, durable manual handoff and preserved existing services. Verify decline, correction, defer, refresh, resolved gaps and eligible/declined Content Center behavior.
 4. **Next delivery.** Use real retained or fresh public observations with distinct labels for simulated managed state. Provide sanitized app-rendered HTML, distinct screenshots, before/after state, test results, costs and pinned release evidence. No external mutations. Keep live OAuth and DEV verification open if unavailable. Defer cosmetic work.
+
+## R2 follow-up implementation · 20 December 2026
+
+One consolidated R2 follow-up after the `165af1c9` review. Candidate implementation is recorded in the delivery commit; this register entry is not an acceptance verdict.
+
+- Cleanup now excludes claimed rows and defends against disconnecting a team used by a managed location. Claimed connections survive the temporary OAuth window; abandoned unclaimed teams are still disconnected.
+- FreeAuditClaimService validates current user, workspace access, exact team, exact channel, completed report, matching business identity and existing claim ownership under an exclusive lock. Repeated claims are idempotent. Team-scoped service decisions are adopted onto the managed location.
+- Registration and login both retry a pending connected-audit claim. The public standalone conversion route continues into an authenticated Google connection step instead of being discarded.
+- Provider read failures keep a valid authorization in the connecting state; an unverified or stale profile is never presented as current.
+- Service eligibility, question rendering and content topics now share confirmed/declined lifecycle state. Measurement-only opportunities are excluded from service-list preparation.
+- Approval now uses a recent cached profile read when available and still rejects stale evidence. Tests cover unchanged approval, stale rejection, preservation of existing services, manual handoff rendering and decision persistence.
+
+Independent R2 functional acceptance, live Google OAuth, DEV HTTPS and owner observation remain open. Do not advance to R3 without a separate review decision.

@@ -3,6 +3,7 @@
 namespace App\Services\Prospects;
 
 use App\Models\FreeAuditConnection;
+use App\Models\Location;
 use App\Services\GoogleBusiness\BundleSocialClient;
 use App\Services\GoogleBusiness\BundleSocialException;
 use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
@@ -218,17 +219,43 @@ class FreeAuditConnectionService
 
     public function cleanupExpired(): int
     {
-        $expired = FreeAuditConnection::query()
-            ->where('expires_at', '<=', now())
-            ->whereNotIn('status', ['cleaned_up'])
-            ->get();
+        return DB::transaction(function (): int {
+            $expired = FreeAuditConnection::query()
+                ->where('expires_at', '<=', now())
+                ->whereNotIn('status', ['cleaned_up'])
+                ->whereNull('location_id')
+                ->whereNull('tenant_id')
+                ->lockForUpdate()
+                ->get();
 
-        foreach ($expired as $connection) {
-            $this->disconnectTeam($connection);
-            $connection->forceFill(['status' => 'cleaned_up'])->save();
+            $cleaned = 0;
+
+            foreach ($expired as $connection) {
+                if ($this->teamBelongsToManagedLocation((string) $connection->team_id)) {
+                    // The temporary connection was claimed into a managed
+                    // location. Keep the provider team alive and mark the
+                    // temporary row as consumed without disconnecting anything.
+                    $connection->forceFill(['status' => 'cleaned_up'])->save();
+
+                    continue;
+                }
+
+                $this->disconnectTeam($connection);
+                $connection->forceFill(['status' => 'cleaned_up'])->save();
+                $cleaned++;
+            }
+
+            return $cleaned;
+        });
+    }
+
+    private function teamBelongsToManagedLocation(string $teamId): bool
+    {
+        if (blank($teamId)) {
+            return false;
         }
 
-        return $expired->count();
+        return Location::query()->where('bundle_team_id', $teamId)->exists();
     }
 
     private function disconnectTeam(FreeAuditConnection $connection): void

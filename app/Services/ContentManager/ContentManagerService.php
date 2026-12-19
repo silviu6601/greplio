@@ -734,7 +734,9 @@ class ContentManagerService
             ->filter()
             ->all();
 
-        if ($services !== [] && ! in_array(mb_strtolower(trim((string) $opportunity->offering)), $services, true)) {
+        if ($services !== []
+            && $opportunity->lifecycle_state !== 'confirmed'
+            && ! in_array(mb_strtolower(trim((string) $opportunity->offering)), $services, true)) {
             return false;
         }
 

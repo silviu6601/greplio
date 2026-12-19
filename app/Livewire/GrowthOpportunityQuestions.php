@@ -6,6 +6,7 @@ use App\Models\FreeAuditConnection;
 use App\Models\ProspectReport;
 use App\Services\Prospects\GrowthOpportunityEngine;
 use App\Services\Prospects\ProspectIntelligenceException;
+use App\Services\Prospects\ProspectReportService;
 use Illuminate\Support\Collection;
 use Livewire\Component;
 
@@ -67,6 +68,12 @@ class GrowthOpportunityQuestions extends Component
                 $subjectKey,
                 $decision,
                 $availability,
+                (string) $this->connection()->team_id,
+            );
+            app(ProspectReportService::class)->refreshGrowthOpportunities(
+                $report,
+                null,
+                null,
                 (string) $this->connection()->team_id,
             );
             $this->savedId = $subjectKey;

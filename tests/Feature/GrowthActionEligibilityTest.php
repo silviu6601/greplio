@@ -104,6 +104,16 @@ class GrowthActionEligibilityTest extends FeatureTest
         app(GrowthActionBridge::class)->prepareService($location, $manager, $opportunity);
     }
 
+    public function test_measurement_needed_opportunity_is_not_prepared_as_a_service_change(): void
+    {
+        [$location, $manager] = $this->scenario(lifecycleState: 'confirmed');
+        $opportunity = $this->makeOpportunity($location, 'confirmed', 'measurement_needed');
+
+        $this->expectException(ProfileOptimizationException::class);
+
+        app(GrowthActionBridge::class)->prepareService($location, $manager, $opportunity);
+    }
+
     public function test_execution_authorization_rejects_changed_opportunity_evidence(): void
     {
         [$location, $manager, $opportunity] = $this->scenario(lifecycleState: 'confirmed');
@@ -182,7 +192,7 @@ class GrowthActionEligibilityTest extends FeatureTest
         return $location;
     }
 
-    private function makeOpportunity(Location $location, string $lifecycleState): GrowthOpportunity
+    private function makeOpportunity(Location $location, string $lifecycleState, string $type = 'unconfirmed_service'): GrowthOpportunity
     {
         return GrowthOpportunity::query()->create([
             'uuid' => (string) Str::uuid(),
@@ -195,8 +205,8 @@ class GrowthActionEligibilityTest extends FeatureTest
             'rules_version' => 1,
             'generated_at' => now(),
             'evidence_fingerprint' => 'fingerprint-1',
-            'type' => 'unconfirmed_service',
-            'opportunity_category' => 'confirmation',
+            'type' => $type,
+            'opportunity_category' => $type === 'measurement_needed' ? 'measurement' : 'confirmation',
             'offering' => 'Water Heater Installation',
             'title' => 'Add Water Heater Installation',
             'summary' => 'Confirmed service missing from the profile.',
