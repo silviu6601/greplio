@@ -1,9 +1,9 @@
-669d43cf24c5222221c6a2096eb04456c5d9ba06b93f92d49e564da1617823a3  ./README.md
+ec2128e7b60600734f663938b43ff1d71a8e16ccc19d22e4bc77f87a05136186  ./README.md
 ccdf4b66e96f6fb5f61dda75b8ef2a513b02c898985c919c5501805ded8527e1  ./html/content-center-eligible.html
 e2f7454777d7053018c7bf69643414d9d89f715cb108764a757d05f86ad6f4d7  ./html/profile-approved-manual-handoff.html
 cb0046eaa955c8e502c4b773d836e010cb99f41223554c7830f2584378da353e  ./html/profile-ready-for-approval.html
 8a3af282c2299f65106a4810a35460be2475963ca9dce000ae2f335721fd755e  ./html/profile-stale-rejection.html
-c3446c61168f446bbcf8cc1ff4ece12a496747fc6e9573fccab2f1f3d6f61e88  ./manifest.json
+8b60588106d96111273fccd4fb70b40327fa16b3a03969e6a7994d406e8b8c15  ./manifest.json
 e8450cb256fd44749faf0f6d8d6bfc31ed6145b4392cb271abdf54cb24e67300  ./sanitized-state.json
 cb3240de4117bf5859cf705aefe74ffa5547caa159794446c07eed52fdb5882d  ./screenshots/01-ready-for-approval-1440.jpg
 90dcf676fdcfc0d2df36171cf008cb9240773782c4300993fec0a0623171bfb5  ./screenshots/02-ready-for-approval-390.jpg

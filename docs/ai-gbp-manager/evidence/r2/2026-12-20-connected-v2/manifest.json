@@ -1,7 +1,7 @@
 {
   "release": "R2",
   "delivery": "2026-12-20-connected-v2",
-  "implementation_revision": "c208f150",
+  "implementation_revision": "4b6daaa5",
   "operator": "automated browser + feature tests",
   "data_origin": {
     "profile": "simulated managed profile (labelled)",
