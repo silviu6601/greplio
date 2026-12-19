@@ -24,6 +24,7 @@ workflows, and produce reproducible evidence before requesting independent revie
 | Playwright CLI | 0.1.27 (global, user scope) |
 | @axe-core/playwright | 4.14.1 (project-local) |
 | Chromium | installed (project Playwright cache + Chrome for Testing) |
+| Firefox / WebKit | installed with system dependencies for optional compat checks |
 | FFmpeg / ImageMagick / Poppler / jq / gh / Tesseract | already present |
 | Mailpit | 1.35.1 (installed to /usr/local/bin) |
 | Pillow / scikit-image | 12.1.1 / 0.26.0 (apt) |
@@ -42,6 +43,8 @@ audits are preserved and are not replaced by this package.
 - `@axe-core/playwright` and `dotenv` as project dev dependencies.
 - Mailpit binary (user/system scope, no production mail changes).
 - `python3-pil` and `python3-skimage` via apt for image analysis.
+- Firefox and WebKit Playwright browsers with their system dependencies for
+  optional cross-browser compatibility checks.
 
 ## Application runtime
 
