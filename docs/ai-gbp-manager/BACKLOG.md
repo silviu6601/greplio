@@ -9,18 +9,8 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - R1a–R1d remediation delivered: eligibility selection, bounded four-week
   calendar, per-action measurement display, legacy snapshot reconciliation and
   recovered prior evidence.
-- Fresh unseen-business provider runs were previously blocked by the exhausted
-  total public testing budget. On 2026-12-19 the owner authorized removal of
-  the public daily and total limits, so the public flow is unblocked. The
-  `ProspectBudgetService` now keeps public and internal validation reservations
-  on separate category limits instead of counting them against one aggregate
-  rollup.
-- Visual acceptance of the new HTML remains awaiting independent ChatGPT
-  review. Programmatic checks (320/390/768/1440 screenshots, zero horizontal
-  overflow) do not substitute for visual inspection.
-- DEV deployment of the remediation candidate is not yet verified. The normal
-  public journey, signed evidence URLs and deployment revision still need to
-  be confirmed before independent review.
+- Fresh unseen-business runs and local browser journey evidence were delivered at `bb5e191a`. The current owner-authorized testing ceiling is **USD 100 per application day**, shared across audit and AI reservations in development environments. Historical ledger rows are preserved; production budget policy is separate.
+- Independent artifact review cleared R1 to advance to R2 locally. The complete independent quality rubric, live reproduction, actual-owner proof and DEV HTTPS verification remain open. See [RELEASE-CHECKPOINTS.md](RELEASE-CHECKPOINTS.md#independent-r1-fresh-evidence-decision--19-december-2026).
 
 ## P1
 
@@ -33,14 +23,7 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 
 ## P2
 
-- Owner authorized removal of the public daily and total testing limits on
-  2026-12-19. The public limits are set to effective "unlimited" development
-  values: daily `$100,000.00` and total `$1,000,000.00`. The historical
-  `$98.08896` figure was the mixed aggregate usage-day rollup. After the
-  category-aware fix, public committed usage is `$1.229832` and internal
-  validation committed usage is `$96.879128`. Historical expenditure records
-  were preserved, not reset. Provider/AI calls remain subject to
-  per-operation cost caps and the existing safety gates.
+- Historical database overrides ($100,000 daily and $1,000,000 total) do not supersede the shared $100/day development ceiling when TestingSpend is active. Preserve production policy, historical accounting and operation guards. Verify isolated database and worker environment before R2 testing; do not use production for uncontrolled test writes.
 - Public and internal validation budget limits are now computed from their own
   reservation categories. A public reservation no longer consumes the internal
   validation budget, and an internal reservation no longer consumes the public
@@ -52,9 +35,8 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
   320/390/768/1440, expandable details, navigation and CTA destination.
   Directly inspectable artifacts are now committed under
   `docs/ai-gbp-manager/evidence/r1/2026-12-19-8f070b8c/`.
-- Re-run one complete fresh unseen-business audit for a US plumber, a US HVAC
-  business and one different industry when provider budget authorization is
-  available.
+- Three such source audits are now delivered; final HTML replays the fresh inputs. During R2 regression capture the actual queued/progress screen: fresh screenshots 05 and 06 have identical bytes. Reproduce the full journey independently when DEV is available.
+- R1 quality optimization: Radiant's near-duplicate HVAC keyword variants; reconcile selected versus measured searches, including Terry Black's single grid; S & D deterministic fallback and sparse local evidence. Improve meaningful commercial diversity without fabricating data. Preserve strict competitor relevance gates and the 90/100 acceptance target. No separate polishing cycle before R2.
 
 - Opportunity job-value normalization is currently a coarse category/offering
   heuristic; replace with owner-provided or verified estimates where available
