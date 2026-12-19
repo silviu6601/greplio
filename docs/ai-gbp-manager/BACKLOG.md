@@ -31,9 +31,12 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 
 ## P2
 
-- Resolve the exhausted total public testing budget through explicit owner
-  authorization or reconcile duplicate/failed reservation records. Do not
-  raise caps or reset expenditure records without approval.
+- Owner authorized the public daily limit at `$100.00` on 2026-12-19. The
+  total public testing cap remains `$56.00` while committed usage is
+  `$98.08896`, so fresh public provider runs are still blocked. A separate
+  owner decision is required to raise the total cap or reconcile duplicate /
+  failed reservation records. Do not reset expenditure records without
+  approval.
 - Provision the exact DEV deployment dependency (server/credentials) so signed
   `dev.greplio.com` evidence downloads can be verified remotely.
 - Independently inspect the regenerated R1 remediation HTML reports at
