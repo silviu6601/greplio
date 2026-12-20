@@ -561,3 +561,31 @@ and delivery gate before the next batch.
 
 No live Google write, publication, customer message or charge was performed.
 Independent acceptance remains pending; no batch is started.
+
+## J1 public homepage and audit journey UX reset — delivery record
+
+21 December 2026 — implementation record, not an acceptance verdict. Tested
+application revision `87cc9b07345501e7ac785460c9e1376c2db94985`; evidence
+`docs/ai-gbp-manager/evidence/j1/2026-12-21-87cc9b07/`.
+
+- Replaced the generic SaaSykit homepage with Greplio-specific positioning and
+  two acquisition actions; added a direct Google-connection entry page.
+- Reworked the public audit into four clear steps with a single primary step
+  and one primary action per screen, including compact business identity,
+  change-business, back/refresh persistence and no duplicated confirmation.
+- Added `ProspectAuditDraft` and `DiscoverSearchFocusJob` so step 2 discovers
+  real DataForSEO demand and AI-classified commercial searches asynchronously;
+  owners can accept, remove, add and adjust keywords and the search area.
+- The full report build reuses the preliminary keyword/demand portfolio instead
+  of paying twice, and now persists honest stage-based progress (no timers).
+- Added report copy-link alongside the existing PDF download.
+- Automated browser evidence: genuine retained Radiant identity through the
+  full journey at 1440/390/320/768, zero console errors, application-generated
+  HTML/PDF/JSON, and checksummed full + quick-review ZIPs verified on the remote
+  branch. Provider cost for the verified run USD 0.6648 plus settled AI.
+- Tests: `ProspectAuditJourneyTest` 4 passed; `ProspectIntelligenceTest` 26
+  passed (165 assertions).
+
+Remaining gates: independent visual and functional review (no self-acceptance),
+DEV deployment/signed HTTPS delivery, live Google OAuth connected flow, and a
+fresh previously-unseen business run.
