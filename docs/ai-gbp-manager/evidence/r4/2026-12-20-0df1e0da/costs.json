@@ -1,0 +1,8 @@
+{
+    "development_ceiling_usd_per_day": 100,
+    "provider_reported_spend_usd": 0,
+    "settled_ai_cost_usd": 0,
+    "failed_reservations_usd": 0,
+    "total_development_commitment_usd": 0,
+    "notes": "No paid provider or AI calls were made for this pass. Ranking comparison reused retained provider evidence. Feature proofs used isolated test fixtures."
+}

@@ -946,3 +946,16 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   DataForSEO Maps scans of Radiant Plumbing are included.
 - Live Google write, provider read-back and observed owner acceptance remain
   external gates; no self-acceptance.
+
+## R4 weekly management (2026-12-20)
+
+- Tested implementation: `0df1e0daf757ab6ba79e00c61c436ae74f03a305`.
+- Permanent evidence:
+  `docs/ai-gbp-manager/evidence/r4/2026-12-20-0df1e0da/`.
+- R3 entry fixes: simulation provenance labels and stable one-to-one ranking
+  cell pairing (49 matched / 28 changed on retained evidence).
+- Adopts 10x10 as the canonical full ranking grid and adds review growth
+  materials, Profile Guard finding resolution and a deterministic weekly
+  manager cycle.
+- Real authenticated DEV browser, two genuine 10x10 DataForSEO scans and live
+  provider operations remain external gates; no self-acceptance.

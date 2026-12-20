@@ -1,0 +1,25 @@
+{
+    "release": "R4",
+    "implementation_sha": "0df1e0daf757ab6ba79e00c61c436ae74f03a305",
+    "date": "2026-12-20",
+    "branch": "refactor/ai-gbp-manager",
+    "artifacts": [
+        "README.md",
+        "index.html",
+        "requirement-matrix.md",
+        "manifest.json",
+        "checksums.sha256",
+        "costs.json",
+        "limitations.md",
+        "browser-journey.md",
+        "json/ranking-comparison-corrected.json",
+        "test-logs/r4-targeted.txt",
+        "test-logs/full-suite.txt",
+        "greplio-r4-quick-review.zip",
+        "greplio-r4-full-evidence.zip",
+        "zip-checksums.sha256"
+    ],
+    "external_operations": "none",
+    "live_google_writes": 0,
+    "live_provider_reads_this_pass": 0
+}

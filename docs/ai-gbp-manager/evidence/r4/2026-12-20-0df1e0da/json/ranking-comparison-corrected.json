@@ -1,0 +1,306 @@
+{
+    "requirement": "R3-P1-02 / R4 entry fix",
+    "implementation_sha": "0df1e0daf757ab6ba79e00c61c436ae74f03a305",
+    "data_classification": "RETAINED GENUINE PROVIDER EVIDENCE",
+    "baseline_observed_at": "2026-12-19T19:05:28+00:00",
+    "follow_up_observed_at": "2026-12-20T13:11:35+00:00",
+    "comparison": {
+        "comparable": true,
+        "incompatibility_reasons": [],
+        "baseline": {
+            "observed_at": "2026-12-19T19:05:28+00:00",
+            "configuration_fingerprint": "2c2cc41563cb659c688deccd31618831b83f67cf112e1447d67bb5d9745fec94",
+            "valid_observations": 49,
+            "provider_failures": 0,
+            "found_observations": 49,
+            "not_found_within_sampled_depth": 0,
+            "top_three_observations": 21,
+            "top_ten_observations": 40,
+            "visibility_percent": 43,
+            "best_position": 1,
+            "average_observed_rank": 5.73,
+            "search_depth": 20
+        },
+        "follow_up": {
+            "observed_at": "2026-12-20T13:11:35+00:00",
+            "configuration_fingerprint": "2c2cc41563cb659c688deccd31618831b83f67cf112e1447d67bb5d9745fec94",
+            "valid_observations": 49,
+            "provider_failures": 0,
+            "found_observations": 49,
+            "not_found_within_sampled_depth": 0,
+            "top_three_observations": 24,
+            "top_ten_observations": 44,
+            "visibility_percent": 49,
+            "best_position": 1,
+            "average_observed_rank": 4.82,
+            "search_depth": 20
+        },
+        "movement": {
+            "visibility_points_delta": 6,
+            "top_three_observations_delta": 3,
+            "top_ten_observations_delta": 4,
+            "found_observations_delta": 0,
+            "average_rank_delta": -0.91,
+            "best_position_delta": 0,
+            "matched_cells": 49,
+            "unmatched_baseline_cells": [],
+            "unmatched_follow_up_cells": [],
+            "duplicate_baseline_cells": [],
+            "duplicate_follow_up_cells": [],
+            "changed_cells": 28,
+            "cell_changes": [
+                {
+                    "cell": "30.36442,-97.76290",
+                    "baseline_lat": 30.364421,
+                    "baseline_lng": -97.762899,
+                    "follow_up_lat": 30.364422,
+                    "follow_up_lng": -97.762899,
+                    "baseline_position": 9,
+                    "follow_up_position": 8,
+                    "delta": -1
+                },
+                {
+                    "cell": "30.36442,-97.74556",
+                    "baseline_lat": 30.364421,
+                    "baseline_lng": -97.745555,
+                    "follow_up_lat": 30.364422,
+                    "follow_up_lng": -97.745555,
+                    "baseline_position": 11,
+                    "follow_up_position": 9,
+                    "delta": -2
+                },
+                {
+                    "cell": "30.36442,-97.72821",
+                    "baseline_lat": 30.364421,
+                    "baseline_lng": -97.728211,
+                    "follow_up_lat": 30.364422,
+                    "follow_up_lng": -97.728211,
+                    "baseline_position": 11,
+                    "follow_up_position": 9,
+                    "delta": -2
+                },
+                {
+                    "cell": "30.36442,-97.71087",
+                    "baseline_lat": 30.364421,
+                    "baseline_lng": -97.710867,
+                    "follow_up_lat": 30.364422,
+                    "follow_up_lng": -97.710867,
+                    "baseline_position": 11,
+                    "follow_up_position": 6,
+                    "delta": -5
+                },
+                {
+                    "cell": "30.36442,-97.69352",
+                    "baseline_lat": 30.364421,
+                    "baseline_lng": -97.693523,
+                    "follow_up_lat": 30.364422,
+                    "follow_up_lng": -97.693523,
+                    "baseline_position": 13,
+                    "follow_up_position": 12,
+                    "delta": -1
+                },
+                {
+                    "cell": "30.36442,-97.67618",
+                    "baseline_lat": 30.364421,
+                    "baseline_lng": -97.676179,
+                    "follow_up_lat": 30.364422,
+                    "follow_up_lng": -97.676179,
+                    "baseline_position": 14,
+                    "follow_up_position": 12,
+                    "delta": -2
+                },
+                {
+                    "cell": "30.36442,-97.65884",
+                    "baseline_lat": 30.364421,
+                    "baseline_lng": -97.658835,
+                    "follow_up_lat": 30.364422,
+                    "follow_up_lng": -97.658835,
+                    "baseline_position": 10,
+                    "follow_up_position": 11,
+                    "delta": 1
+                },
+                {
+                    "cell": "30.34945,-97.76290",
+                    "baseline_lat": 30.349449,
+                    "baseline_lng": -97.762899,
+                    "follow_up_lat": 30.34945,
+                    "follow_up_lng": -97.762899,
+                    "baseline_position": 11,
+                    "follow_up_position": 12,
+                    "delta": 1
+                },
+                {
+                    "cell": "30.34945,-97.74556",
+                    "baseline_lat": 30.349449,
+                    "baseline_lng": -97.745555,
+                    "follow_up_lat": 30.34945,
+                    "follow_up_lng": -97.745555,
+                    "baseline_position": 9,
+                    "follow_up_position": 8,
+                    "delta": -1
+                },
+                {
+                    "cell": "30.34945,-97.72821",
+                    "baseline_lat": 30.349449,
+                    "baseline_lng": -97.728211,
+                    "follow_up_lat": 30.34945,
+                    "follow_up_lng": -97.728211,
+                    "baseline_position": 7,
+                    "follow_up_position": 6,
+                    "delta": -1
+                },
+                {
+                    "cell": "30.34945,-97.71087",
+                    "baseline_lat": 30.349449,
+                    "baseline_lng": -97.710867,
+                    "follow_up_lat": 30.34945,
+                    "follow_up_lng": -97.710867,
+                    "baseline_position": 7,
+                    "follow_up_position": 5,
+                    "delta": -2
+                },
+                {
+                    "cell": "30.34945,-97.69352",
+                    "baseline_lat": 30.349449,
+                    "baseline_lng": -97.693523,
+                    "follow_up_lat": 30.34945,
+                    "follow_up_lng": -97.693523,
+                    "baseline_position": 7,
+                    "follow_up_position": 5,
+                    "delta": -2
+                },
+                {
+                    "cell": "30.34945,-97.65884",
+                    "baseline_lat": 30.349449,
+                    "baseline_lng": -97.658835,
+                    "follow_up_lat": 30.34945,
+                    "follow_up_lng": -97.658835,
+                    "baseline_position": 11,
+                    "follow_up_position": 9,
+                    "delta": -2
+                },
+                {
+                    "cell": "30.33448,-97.74556",
+                    "baseline_lat": 30.334477,
+                    "baseline_lng": -97.745555,
+                    "follow_up_lat": 30.334478,
+                    "follow_up_lng": -97.745555,
+                    "baseline_position": 8,
+                    "follow_up_position": 6,
+                    "delta": -2
+                },
+                {
+                    "cell": "30.33448,-97.72821",
+                    "baseline_lat": 30.334477,
+                    "baseline_lng": -97.728211,
+                    "follow_up_lat": 30.334478,
+                    "follow_up_lng": -97.728211,
+                    "baseline_position": 3,
+                    "follow_up_position": 2,
+                    "delta": -1
+                },
+                {
+                    "cell": "30.31951,-97.76290",
+                    "baseline_lat": 30.319506,
+                    "baseline_lng": -97.762899,
+                    "follow_up_lat": 30.319506,
+                    "follow_up_lng": -97.762899,
+                    "baseline_position": 6,
+                    "follow_up_position": 4,
+                    "delta": -2
+                },
+                {
+                    "cell": "30.31951,-97.74556",
+                    "baseline_lat": 30.319506,
+                    "baseline_lng": -97.745555,
+                    "follow_up_lat": 30.319506,
+                    "follow_up_lng": -97.745555,
+                    "baseline_position": 4,
+                    "follow_up_position": 5,
+                    "delta": 1
+                },
+                {
+                    "cell": "30.31951,-97.71087",
+                    "baseline_lat": 30.319506,
+                    "baseline_lng": -97.710867,
+                    "follow_up_lat": 30.319506,
+                    "follow_up_lng": -97.710867,
+                    "baseline_position": 2,
+                    "follow_up_position": 4,
+                    "delta": 2
+                },
+                {
+                    "cell": "30.30453,-97.76290",
+                    "baseline_lat": 30.304534,
+                    "baseline_lng": -97.762899,
+                    "follow_up_lat": 30.304534,
+                    "follow_up_lng": -97.762899,
+                    "baseline_position": 5,
+                    "follow_up_position": 3,
+                    "delta": -2
+                },
+                {
+                    "cell": "30.30453,-97.74556",
+                    "baseline_lat": 30.304534,
+                    "baseline_lng": -97.745555,
+                    "follow_up_lat": 30.304534,
+                    "follow_up_lng": -97.745555,
+                    "baseline_position": 4,
+                    "follow_up_position": 3,
+                    "delta": -1
+                },
+                {
+                    "cell": "30.30453,-97.72821",
+                    "baseline_lat": 30.304534,
+                    "baseline_lng": -97.728211,
+                    "follow_up_lat": 30.304534,
+                    "follow_up_lng": -97.728211,
+                    "baseline_position": 4,
+                    "follow_up_position": 1,
+                    "delta": -3
+                },
+                {
+                    "cell": "30.28956,-97.76290",
+                    "baseline_lat": 30.289562,
+                    "baseline_lng": -97.762899,
+                    "follow_up_lat": 30.289562,
+                    "follow_up_lng": -97.762899,
+                    "baseline_position": 5,
+                    "follow_up_position": 2,
+                    "delta": -3
+                },
+                {
+                    "cell": "30.28956,-97.74556",
+                    "baseline_lat": 30.289562,
+                    "baseline_lng": -97.745555,
+                    "follow_up_lat": 30.289562,
+                    "follow_up_lng": -97.745555,
+                    "baseline_position": 3,
+                    "follow_up_position": 2,
+                    "delta": -1
+                },
+                {
+                    "cell": "30.28956,-97.71087",
+                    "baseline_lat": 30.289562,
+                    "baseline_lng": -97.710867,
+                    "follow_up_lat": 30.289562,
+                    "follow_up_lng": -97.710867,
+                    "baseline_position": 1,
+                    "follow_up_position": 2,
+                    "delta": 1
+                },
+                {
+                    "cell": "30.27459,-97.76290",
+                    "baseline_lat": 30.27459,
+                    "baseline_lng": -97.762899,
+                    "follow_up_lat": 30.27459,
+                    "follow_up_lng": -97.762899,
+                    "baseline_position": 15,
+                    "follow_up_position": 9,
+                    "delta": -6
+                }
+            ],
+            "interpretation_guard": "Movement describes a repeat measurement, not proof that any profile change caused the difference."
+        }
+    }
+}

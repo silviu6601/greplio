@@ -1,0 +1,19 @@
+# R4 requirement matrix · implementation `0df1e0da`
+
+Date: 20 December 2026 · Branch: `refactor/ai-gbp-manager`
+
+Status vocabulary: `IMPLEMENTED AND VERIFIED IN SIMULATION`, `IMPLEMENTED BUT PARTIALLY VERIFIED`, `EXTERNALLY BLOCKED`, `FAILED`, `NOT IMPLEMENTED`, `NOT APPLICABLE`.
+
+| Requirement | Expected behavior | Implementation files | Automated tests | Actual observed result | Evidence classification | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R3-P1-01 | Simulation must never claim a real Google change | `app/Filament/Dashboard/Pages/ProfileOptimization.php` | `ProfileChangeExecutionServiceTest`, `R2SimulatedCommandsGuardTest` | `atAGlanceSummary()` now derives wording from authoritative `execution_status`; simulated result reads “A simulated change was applied and verified within the simulation. Google was not changed.” | SIMULATED CONNECTED PROFILE | IMPLEMENTED BUT PARTIALLY VERIFIED (browser render pending independent review) |
+| R3-P1-02 | Stable one-to-one ranking cell pairing | `app/Services/Prospects/RankingComparisonService.php` | `RankingComparisonServiceTest` | Retained 7x7 evidence reconciles 49/49 pairs and 28 changed cells via bounded 1e-6 coordinate rounding; unmatched and duplicate cells reported | RETAINED GENUINE PROVIDER EVIDENCE | IMPLEMENTED AND VERIFIED IN SIMULATION (retained data replay) |
+| R4-GRID-01 | 10x10 is the canonical full grid | `config/services.php`, `app/Services/Prospects/LocalVisibilityService.php`, `app/Services/Prospects/GeographicRankingScanService.php`, `app/Console/Commands/ScanGeoRankings.php` | `GeographicRankingScanServiceTest`, `LocalVisibilityServiceTest` | Scan with 10 columns/rows yields 100 unique row/column points; config default and scan profile now 10 | SYNTHETIC QA FIXTURE | IMPLEMENTED BUT PARTIALLY VERIFIED (real DataForSEO 10x10 scans pending budget) |
+| R4-01 Review intelligence | Ingest, themes, drafts, sensitive handling | Existing `ReviewCenter`, `ReviewManager` services | `ReviewCenterPageTest`, `ReviewIntelligenceTest`, `TypedAdaptiveReviewTest` | Existing review center and draft lifecycle pass | REAL AI GENERATION (existing) | IMPLEMENTED BUT PARTIALLY VERIFIED (new live reviews not ingested this pass) |
+| R4-02 Review growth | Neutral materials, QR, scan/reminder separation | `ReviewGrowthService`, `ReviewGrowth` page, migration, route | `ReviewGrowthServiceTest` | Materials generate QR PNG + PDF, scan dedupe and reminder snooze/complete persist | SYNTHETIC QA FIXTURE | IMPLEMENTED AND VERIFIED IN SIMULATION |
+| R4-03 Content and local marketing | GBP posts, articles, offers/events, approval invalidation | Existing `ContentManager` | `ContentManagerPageTest`, `ContentManagerServiceTest` | Existing topics/generation/approval paths pass | REAL AI GENERATION (existing) | IMPLEMENTED BUT PARTIALLY VERIFIED (new AI generation not run this pass) |
+| R4-04 Authentic photos | Photo request, secure upload, consent | Existing `ContentManager::requestPhoto` | `ContentManagerPageTest` | Photo request persists as a pending content item | SYNTHETIC QA FIXTURE | IMPLEMENTED BUT PARTIALLY VERIFIED (secure mobile upload link/expiry not yet implemented) |
+| R4-05 Profile Guard | Material change alerts with resolve/snooze/dismiss | `ProfileGuardService`, `ProfileGuard` page, migration | `ProfileGuardTest` | Findings resolve/snooze/dismiss persist to `resolutions` | SYNTHETIC QA FIXTURE | IMPLEMENTED AND VERIFIED IN SIMULATION |
+| R4-06 Weekly manager | One deterministic quiet/attention cycle | `WeeklyManagerService`, `RunWeeklyManagerCycle`, `WeeklySummary` page | `WeeklyManagerServiceTest` | Manual cycle dedupes, reports open decisions, quiet case makes no provider calls | SYNTHETIC QA FIXTURE | IMPLEMENTED AND VERIFIED IN SIMULATION |
+
+External provider operations remain gated: no live Google write, review reply, post, offer, event, photo publication or customer communication was performed.

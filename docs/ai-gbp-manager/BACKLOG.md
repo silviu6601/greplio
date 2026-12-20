@@ -170,3 +170,15 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - P3 · Consider moving the isolated simulated QA fixture into a seeder now that
   `r2:reset-simulated` and the R3 simulated-execution path depend on the same
   allowlist and team prefix.
+
+## R4 implementation notes (2026-12-20)
+
+- P1 · R4-04 secure scoped photo upload link (expiry, authorization, file
+  validation) is not implemented yet; `requestPhoto` only persists the
+  request.
+- P2 · No customer-facing ranking-comparison page or heatmap PDF parity yet;
+  deterministic JSON exists and the 10x10 geometry is covered by fixtures.
+- P2 · Weekly manager is manually triggered and deterministic only; it does
+  not yet dispatch the scheduled weekly job or emit the digest email preview.
+- P3 · Review material PNG is the QR asset; a fully laid-out branded PNG card
+  per material type can be added when the brand asset pack is approved.

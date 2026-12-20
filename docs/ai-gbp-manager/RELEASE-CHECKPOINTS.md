@@ -342,3 +342,29 @@ R3-01/04 partial, service execution evidenced only in simulation; R3-03 broader 
 ## R4 entry addendum — full ranking grid (owner decision)
 
 Use a 10×10 grid (100 unique points per keyword) for new full rankings, with explicit extent, exact persisted coordinate plan, row/column IDs and comparison fingerprint. Keep 7×7 history and replay the P1 correction; do not compare 49 against 100 as growth. Two genuine 100-point scans with identical configuration, independent aggregate/cell recomputation, desktop/mobile heatmap, HTML/JSON evidence and honest repeatability label required at R4 entry. Preserve lightweight clearly labelled same-scope checks and budget boundaries. No new external writes authorized. Continue R4-01–06 in the same package.
+
+
+## R4 implementation · 20 December 2026
+
+Tested implementation `0df1e0da`. Entry fixes landed with the full-grid change:
+
+- **R3-P1-01.** `ProfileOptimization::atAGlanceSummary()` now derives wording
+  from authoritative `execution_status`, so a simulated result can never say
+  it was verified on Google.
+- **R3-P1-02.** `RankingComparisonService` pairs cells by explicit row/column
+  identity when present and by a documented bounded one-to-one coordinate
+  reconciliation for retained data. It reports matched, unmatched and
+  duplicate cells. Replaying retained Radiant 7x7 evidence yields 49 matched
+  cells and 28 changed ranking cells.
+- **R4-GRID-01.** 10x10 (100 unique row/column points) is the canonical full
+  grid across config, scan profile and the scan command; rectangular points
+  now persist `row`/`column`.
+- **R4-02/05/06.** Added review growth materials with QR/PDF and scan/reminder
+  separation, Profile Guard finding resolution and a deterministic weekly
+  manager cycle.
+
+Targeted tests: 60 passed (232 assertions). Full suite: 1045 passed, 1 known
+unrelated `MetricServiceTest` ARPU baseline failure (4585 assertions). No live
+provider write, review reply, post, offer, event, photo publication or
+customer message was performed. Real authenticated DEV browser and two genuine
+10x10 DataForSEO scans remain external gates.
