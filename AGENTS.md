@@ -2,6 +2,15 @@
 
 ## Release control
 
+**Mandatory feature inventory and executable delivery control:** read
+`docs/ai-gbp-manager/FEATURE-DELIVERY-CONTROL.md` before feature work. Do not
+start the next customer-feature batch until the baseline inventory and gate
+setup have been delivered and reviewed. Freeze mandatory feature IDs and
+acceptance checks, prove actual browser outcomes, report missing/partial work
+and separate external blockers. Use the existing roadmap and QA tooling; a
+passing test or evidence gate is not independent acceptance. Billing changes
+remain excluded by the current owner scope decision.
+
 Before Greplio work, read `docs/ai-gbp-manager/MASTER-ROADMAP.md` and
 `docs/ai-gbp-manager/RELEASE-CHECKPOINTS.md`. Follow the active release
 and maintain the checkpoint register. R1–R7 define delivery order. The
