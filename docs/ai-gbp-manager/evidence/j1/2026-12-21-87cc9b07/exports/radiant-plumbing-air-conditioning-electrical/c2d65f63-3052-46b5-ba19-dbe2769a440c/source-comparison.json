@@ -1,0 +1,142 @@
+{
+    "identity_verification": "place_id_exact",
+    "sources": [
+        {
+            "name": "Google Places autocomplete",
+            "role": "exact business identity",
+            "status": "selected",
+            "business_name": "Radiant Plumbing, Air Conditioning, & Electrical",
+            "address": "901 Reinli St, Austin, TX 78751, United States",
+            "city": "Austin",
+            "place_id": "ChIJgaWi-H21RIYRSO43JeIAhSY",
+            "source": "google_places_autocomplete",
+            "observed_at": "2026-12-20T21:46:58+00:00"
+        },
+        {
+            "name": "DataForSEO public profile",
+            "role": "public business evidence and local market research",
+            "status": "collected",
+            "business_name": "Radiant Plumbing, Air Conditioning, & Electrical",
+            "category": "HVAC contractor",
+            "address": "901 Reinli St, Austin, TX 78751, United States",
+            "rating": 4.8,
+            "review_count": 18394,
+            "website": "https://radiantplumbing.com/austin/?utm_source=google&utm_medium=businesslisting&utm_campaign=atx-brand_gmb_1023&utm_content=atx-brand",
+            "phone": "+1512-690-4935",
+            "description": "Radiant Austin is your top choice for plumbing, air conditioning, and electrical services in Austin. We are committed to affordability, integrity, and customer satisfaction, providing transparent and competitive pricing. Our skilled technicians handle every job with precision and attention to detail. At Radiant, customer satisfaction is our priority. We use high-quality materials and deliver reliable plumbing, HVAC, and electrical solutions. Whether it’s a leaky pipe, a faulty AC, or an electrical panel upgrade, we conduct business with honesty, offering clear pricing and upfront expectations. We provide affordable, top-quality service with transparent communication. Call us today to keep your home safe, comfortable, and efficient.",
+            "work_hours": {
+                "friday": [
+                    {
+                        "open": {
+                            "hour": 0,
+                            "minute": 0
+                        },
+                        "close": {
+                            "hour": 24,
+                            "minute": 0
+                        }
+                    }
+                ],
+                "monday": [
+                    {
+                        "open": {
+                            "hour": 0,
+                            "minute": 0
+                        },
+                        "close": {
+                            "hour": 24,
+                            "minute": 0
+                        }
+                    }
+                ],
+                "sunday": [
+                    {
+                        "open": {
+                            "hour": 0,
+                            "minute": 0
+                        },
+                        "close": {
+                            "hour": 24,
+                            "minute": 0
+                        }
+                    }
+                ],
+                "tuesday": [
+                    {
+                        "open": {
+                            "hour": 0,
+                            "minute": 0
+                        },
+                        "close": {
+                            "hour": 24,
+                            "minute": 0
+                        }
+                    }
+                ],
+                "saturday": [
+                    {
+                        "open": {
+                            "hour": 0,
+                            "minute": 0
+                        },
+                        "close": {
+                            "hour": 24,
+                            "minute": 0
+                        }
+                    }
+                ],
+                "thursday": [
+                    {
+                        "open": {
+                            "hour": 0,
+                            "minute": 0
+                        },
+                        "close": {
+                            "hour": 24,
+                            "minute": 0
+                        }
+                    }
+                ],
+                "wednesday": [
+                    {
+                        "open": {
+                            "hour": 0,
+                            "minute": 0
+                        },
+                        "close": {
+                            "hour": 24,
+                            "minute": 0
+                        }
+                    }
+                ]
+            },
+            "services": [],
+            "place_id": "ChIJgaWi-H21RIYRSO43JeIAhSY"
+        }
+    ],
+    "google_places_vs_dataforseo": [
+        {
+            "field": "business_name",
+            "public": "Radiant Plumbing, Air Conditioning, & Electrical",
+            "connected": "Radiant Plumbing, Air Conditioning, & Electrical",
+            "matches": true,
+            "conflict": false
+        },
+        {
+            "field": "address",
+            "public": "901 Reinli St, Austin, TX 78751, United States",
+            "connected": "901 Reinli St, Austin, TX 78751, United States",
+            "matches": true,
+            "conflict": false
+        },
+        {
+            "field": "place_id",
+            "public": "ChIJgaWi-H21RIYRSO43JeIAhSY",
+            "connected": "ChIJgaWi-H21RIYRSO43JeIAhSY",
+            "matches": true,
+            "conflict": false
+        }
+    ],
+    "public_vs_connected": [],
+    "note": "Collected values are preserved exactly; null means the source did not provide the value rather than a confirmed empty state."
+}

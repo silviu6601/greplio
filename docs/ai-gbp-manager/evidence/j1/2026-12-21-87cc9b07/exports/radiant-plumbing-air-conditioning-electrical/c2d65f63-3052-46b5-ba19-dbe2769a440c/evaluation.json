@@ -1,0 +1,130 @@
+{
+    "feature": "prospect_intelligence",
+    "feature_evaluation_status": "passed",
+    "feature_research_status": "failed",
+    "execution": {
+        "status": "success",
+        "operation": "prospect_opportunity_prioritization",
+        "provider": "deepseek",
+        "model": "deepseek-flash",
+        "output_summary": {
+            "summary": "Radiant has strong public trust signals, photos and sampled Maps presence, but its public services list is empty and top-three visibility varies by query. The business description spans plumbing, air conditioning and electrical work, so the main supported opportunities are to publish specific services, refine categories for those trades and strengthen relevance for AC repair searches. The comparison covers sampled HVAC-intent queries and does not establish ownership, private settings or a universal ranking.",
+            "strengths": [
+                "Strong trust signal: 4.8 rating across 18,394 reviews.",
+                "417 photos are present.",
+                "Phone, website and regular hours are visible.",
+                "The listing appeared in all sampled points for each of the three sampled queries; best sampled position was 1 for each.",
+                "The primary category and description support a multi-trade plumbing, HVAC and electrical business."
+            ],
+            "limitations": [
+                "The business website could not be read safely, so website-based improvements were not assessed.",
+                "This is a public-data snapshot and cannot confirm private profile settings or ownership.",
+                "Google Maps positions vary by location, language, device and time.",
+                "Public Q&A and website evidence are unknown or unsupported.",
+                "The available comparison covers sampled HVAC-intent queries only."
+            ],
+            "opportunities": [
+                {
+                    "field": "services",
+                    "title": "Publish a complete service list",
+                    "observed": "No service items are listed; the business description covers plumbing, air conditioning and electrical services, and customer topics include leak repair, leak detection, water heater replacement, water softener installation and garbage disposal repair.",
+                    "action_key": null,
+                    "comparison": "The description names plumbing, air conditioning and electrical services, while the services list is empty.",
+                    "confidence": "medium",
+                    "improvement": "Add the consolidated service list to the public profile after confirming the offerings.",
+                    "evidence_keys": [
+                        "public_observation.services",
+                        "public_observation.description",
+                        "public_observation.place_topics",
+                        "public_observation.category"
+                    ],
+                    "why_it_matters": "Customers looking for a specific repair can see the relevant offering immediately, and the listing can better match service-specific search intent.",
+                    "impact_category": "customer_decision",
+                    "greplio_can_help": "Greplio can prepare the consolidated service list for publishing after authorization.",
+                    "prepared_services": [
+                        {
+                            "name": "Plumbing repair",
+                            "description": "Repairs for leaking pipes, fixtures and everyday plumbing problems, with clear diagnosis and repair options."
+                        },
+                        {
+                            "name": "Leak repair",
+                            "description": "Repair service for plumbing leaks to help stop water loss and damage."
+                        },
+                        {
+                            "name": "Leak detection",
+                            "description": "Locating hidden or suspected plumbing leaks so repairs can be targeted."
+                        },
+                        {
+                            "name": "Water heater replacement",
+                            "description": "Water heater replacement service for homes needing a new water heating system."
+                        },
+                        {
+                            "name": "Water softener installation",
+                            "description": "Installation of water softener systems to treat hard water in the home."
+                        },
+                        {
+                            "name": "Garbage disposal repair",
+                            "description": "Repair service for garbage disposals that are jammed, leaking or not draining properly."
+                        },
+                        {
+                            "name": "Air conditioning repair and HVAC service",
+                            "description": "Repair and service for air conditioning and HVAC systems, including diagnosis of faulty cooling equipment."
+                        },
+                        {
+                            "name": "Electrical services and panel upgrades",
+                            "description": "Electrical services for home electrical needs, including electrical panel upgrades for safer, more reliable power."
+                        }
+                    ],
+                    "requires_confirmation": true
+                },
+                {
+                    "field": "search_visibility",
+                    "title": "Improve top-three visibility for AC repair searches",
+                    "observed": "Across 100 sampled points per query, top-three presence was 73 for hvac austin, 44 for hvac companies near and 30 for ac repair austin.",
+                    "action_key": null,
+                    "comparison": "Within the same scan, ac repair austin top-three presence (30 of 100) is lower than hvac austin (73 of 100).",
+                    "confidence": "high",
+                    "improvement": "Strengthen service-specific content and category relevance for AC repair intent, then remeasure the same sampled queries after changes.",
+                    "evidence_keys": [
+                        "search_visibility.measured.0.query",
+                        "search_visibility.measured.0.sampled_points",
+                        "search_visibility.measured.0.top_three",
+                        "search_visibility.measured.1.query",
+                        "search_visibility.measured.1.sampled_points",
+                        "search_visibility.measured.1.top_three",
+                        "search_visibility.measured.2.query",
+                        "search_visibility.measured.2.sampled_points",
+                        "search_visibility.measured.2.top_three"
+                    ],
+                    "why_it_matters": "Lower top-three presence on AC repair intent can reduce discovery for customers who are actively looking for that service.",
+                    "impact_category": "search_relevance",
+                    "greplio_can_help": "Greplio can connect the service list and category updates to the sampled query set and recheck visibility after authorization.",
+                    "requires_confirmation": true
+                },
+                {
+                    "field": "categories",
+                    "title": "Add secondary categories for plumbing and electrical",
+                    "observed": "The visible category is HVAC contractor, with no additional categories visible beyond that; the business description covers plumbing, air conditioning and electrical services.",
+                    "action_key": null,
+                    "comparison": "The primary category is HVAC contractor, while the description names plumbing, air conditioning and electrical services.",
+                    "confidence": "medium",
+                    "improvement": "Add relevant secondary categories for the plumbing and electrical trades after confirming the appropriate category names.",
+                    "evidence_keys": [
+                        "public_observation.category",
+                        "public_observation.category_ids",
+                        "public_observation.description"
+                    ],
+                    "why_it_matters": "Secondary categories can help the listing match customers searching specifically for plumbing or electrical work rather than HVAC alone.",
+                    "impact_category": "search_relevance",
+                    "greplio_can_help": "Greplio can prepare category additions for review and publication after authorization.",
+                    "requires_confirmation": true
+                }
+            ],
+            "no_material_weakness": false
+        },
+        "input_tokens": 24354,
+        "output_tokens": 7644,
+        "estimated_cost": "0.008108"
+    },
+    "evaluation": null
+}

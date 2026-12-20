@@ -1,0 +1,71 @@
+{
+    "mode": "adaptive",
+    "model": "deepseek-flash",
+    "provider": "deepseek",
+    "selected": [
+        "AC repair in Austin",
+        "air conditioning installation Austin",
+        "emergency HVAC repair Austin"
+    ],
+    "prompt_id": 82,
+    "rationale": "The deterministic fallback set covers only generic 'HVAC contractor' head terms with locational modifiers. The validated profile supports additional commercially distinct HVAC intents (repair, installation/replacement, emergency, heating, maintenance) via the category 'hvac contractor' and the 'Air Conditioning' component of the registered business name, all scoped to Austin. Queries for plumbing and electrical work were deliberately excluded because the services list is empty and the validated category is HVAC contractor, so those trades are not confirmed offerings.",
+    "candidates": [
+        {
+            "query": "AC repair in Austin",
+            "intent": "transactional — customer with a broken cooling system looking to book a repair visit",
+            "supported_by": [
+                "category: hvac contractor",
+                "business name: Radiant Plumbing, Air Conditioning, & Electrical",
+                "locality: Austin"
+            ]
+        },
+        {
+            "query": "air conditioning installation Austin",
+            "intent": "transactional — homeowner or property manager seeking a new AC unit or replacement install",
+            "supported_by": [
+                "category: hvac contractor",
+                "business name: Radiant Plumbing, Air Conditioning, & Electrical",
+                "locality: Austin"
+            ]
+        },
+        {
+            "query": "emergency HVAC repair Austin",
+            "intent": "urgent transactional — same-day or after-hours breakdown assistance",
+            "supported_by": [
+                "category: hvac contractor",
+                "locality: Austin"
+            ]
+        },
+        {
+            "query": "heating repair Austin",
+            "intent": "transactional — customer with a failing furnace or heat pump needing service",
+            "supported_by": [
+                "category: hvac contractor",
+                "locality: Austin"
+            ]
+        },
+        {
+            "query": "HVAC maintenance and tune-up Austin",
+            "intent": "scheduled service — seasonal maintenance booking",
+            "supported_by": [
+                "category: hvac contractor",
+                "locality: Austin"
+            ]
+        },
+        {
+            "query": "air conditioner replacement estimate Austin",
+            "intent": "commercial research — price comparison and quote request before purchase",
+            "supported_by": [
+                "category: hvac contractor",
+                "business name: Radiant Plumbing, Air Conditioning, & Electrical",
+                "locality: Austin"
+            ]
+        }
+    ],
+    "cost_basis": "estimated_from_usage_tokens",
+    "input_tokens": 358,
+    "output_tokens": 966,
+    "estimated_cost": 0.000614,
+    "prompt_version": 1,
+    "knowledge_version": 1
+}

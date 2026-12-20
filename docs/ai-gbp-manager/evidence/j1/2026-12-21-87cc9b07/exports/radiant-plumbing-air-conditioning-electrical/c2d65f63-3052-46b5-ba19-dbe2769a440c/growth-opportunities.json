@@ -1,0 +1,500 @@
+{
+    "summary": {
+        "low": 0,
+        "high": 3,
+        "total": 3,
+        "medium": 0,
+        "decisions": 0
+    },
+    "working": [],
+    "prepared": [],
+    "snapshot": {
+        "id": "e4399302e40b54b1dcb0f8beb8d2d71f655ac22cfe5c9525670244cae15f0640",
+        "report_id": 666,
+        "report_uuid": "c2d65f63-3052-46b5-ba19-dbe2769a440c",
+        "generated_at": "2026-12-20T21:56:04+00:00",
+        "rules_version": 2,
+        "opportunity_count": 3,
+        "evidence_fingerprint": "4dd1f6a5f04a70de236a2bcf336681c24fed5db9fe0c389720a64ea18dbc101f"
+    },
+    "questions": [],
+    "additional": [],
+    "conclusion": {
+        "top": [
+            "Publish a complete service list",
+            "Improve top-three visibility for AC repair searches",
+            "Add secondary categories for plumbing and electrical"
+        ],
+        "headline": "I found 3 opportunities worth acting on first for Radiant Plumbing, Air Conditioning, & Electrical.",
+        "working_count": 0,
+        "question_count": 0
+    },
+    "priorities": [
+        {
+            "type": "profile_improvement",
+            "score": 82.9,
+            "title": "Publish a complete service list",
+            "factors": {
+                "job_value": null,
+                "feasibility": 65,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": null,
+                "business_relevance": 90
+            },
+            "summary": "No service items are listed; the business description covers plumbing, air conditioning and electrical services, and customer topics include leak repair, leak detection, water heater replacement, water softener installation and garbage disposal repair.",
+            "evidence": {
+                "field": "service_list",
+                "source": "public_google",
+                "observed": "No service items are listed; the business description covers plumbing, air conditioning and electrical services, and customer topics include leak repair, leak detection, water heater replacement, water softener installation and garbage disposal repair.",
+                "proposed": "Add the consolidated service list to the public profile after confirming the offerings."
+            },
+            "offering": null,
+            "priority": "high",
+            "confidence": 55,
+            "detected_at": "2026-12-20T21:56:04+00:00",
+            "offering_key": "profile:service_list",
+            "future_action": {
+                "type": "profile_update",
+                "description": "Prepare the exact profile change for owner approval (Package 05)."
+            },
+            "why_it_matters": "Customers looking for a specific repair can see the relevant offering immediately, and the listing can better match service-specific search intent.",
+            "keyword_cluster": null,
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "commercial_intent",
+                "job_value",
+                "visibility_gap"
+            ],
+            "opportunity_key": "d09208b781a730b865b054d81aaa9905d92287bc2f909f7cdd207f06bff313d1",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": null,
+                    "feasibility": 65,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": null,
+                    "business_relevance": 90
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 82.9,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 29,
+                "missing_factors": [
+                    "local_demand",
+                    "commercial_intent",
+                    "job_value",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.35
+            },
+            "service_evidence": null,
+            "evidence_coverage": 0.35,
+            "owner_involvement": "additional_info",
+            "evidence_freshness": "2026-12-20T21:55:50+00:00",
+            "success_measurement": [
+                "The profile field is corrected and verified after publication."
+            ],
+            "opportunity_category": "profile_completeness",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Add the consolidated service list to the public profile after confirming the offerings."
+        },
+        {
+            "type": "profile_improvement",
+            "score": 82.9,
+            "title": "Improve top-three visibility for AC repair searches",
+            "factors": {
+                "job_value": null,
+                "feasibility": 65,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": null,
+                "business_relevance": 90
+            },
+            "summary": "Across 100 sampled points per query, top-three presence was 73 for hvac austin, 44 for hvac companies near and 30 for ac repair austin.",
+            "evidence": {
+                "field": "search_visibility",
+                "source": "public_google",
+                "observed": "Across 100 sampled points per query, top-three presence was 73 for hvac austin, 44 for hvac companies near and 30 for ac repair austin.",
+                "proposed": "Strengthen service-specific content and category relevance for AC repair intent, then remeasure the same sampled queries after changes."
+            },
+            "offering": null,
+            "priority": "high",
+            "confidence": 55,
+            "detected_at": "2026-12-20T21:56:04+00:00",
+            "offering_key": "profile:search_visibility",
+            "future_action": {
+                "type": "profile_update",
+                "description": "Prepare the exact profile change for owner approval (Package 05)."
+            },
+            "why_it_matters": "Lower top-three presence on AC repair intent can reduce discovery for customers who are actively looking for that service.",
+            "keyword_cluster": null,
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "commercial_intent",
+                "job_value",
+                "visibility_gap"
+            ],
+            "opportunity_key": "29880648ec53bf98e8317ad8f84cf0d23d0f09fff2b41c305801666563ea08c5",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": null,
+                    "feasibility": 65,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": null,
+                    "business_relevance": 90
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 82.9,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 29,
+                "missing_factors": [
+                    "local_demand",
+                    "commercial_intent",
+                    "job_value",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.35
+            },
+            "service_evidence": null,
+            "evidence_coverage": 0.35,
+            "owner_involvement": "additional_info",
+            "evidence_freshness": "2026-12-20T21:55:50+00:00",
+            "success_measurement": [
+                "The profile field is corrected and verified after publication."
+            ],
+            "opportunity_category": "profile_completeness",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Strengthen service-specific content and category relevance for AC repair intent, then remeasure the same sampled queries after changes."
+        },
+        {
+            "type": "profile_improvement",
+            "score": 82.9,
+            "title": "Add secondary categories for plumbing and electrical",
+            "factors": {
+                "job_value": null,
+                "feasibility": 65,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": null,
+                "business_relevance": 90
+            },
+            "summary": "The visible category is HVAC contractor, with no additional categories visible beyond that; the business description covers plumbing, air conditioning and electrical services.",
+            "evidence": {
+                "field": "public_profile",
+                "source": "public_google",
+                "observed": "The visible category is HVAC contractor, with no additional categories visible beyond that; the business description covers plumbing, air conditioning and electrical services.",
+                "proposed": "Add relevant secondary categories for the plumbing and electrical trades after confirming the appropriate category names."
+            },
+            "offering": null,
+            "priority": "high",
+            "confidence": 55,
+            "detected_at": "2026-12-20T21:56:04+00:00",
+            "offering_key": "profile:public_profile",
+            "future_action": {
+                "type": "profile_update",
+                "description": "Prepare the exact profile change for owner approval (Package 05)."
+            },
+            "why_it_matters": "Secondary categories can help the listing match customers searching specifically for plumbing or electrical work rather than HVAC alone.",
+            "keyword_cluster": null,
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "commercial_intent",
+                "job_value",
+                "visibility_gap"
+            ],
+            "opportunity_key": "d4663390f20ebcece8c2bfa9fac5840e0ae30127975e18fe71fcb1695d7422ce",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": null,
+                    "feasibility": 65,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": null,
+                    "business_relevance": 90
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 82.9,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 29,
+                "missing_factors": [
+                    "local_demand",
+                    "commercial_intent",
+                    "job_value",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.35
+            },
+            "service_evidence": null,
+            "evidence_coverage": 0.35,
+            "owner_involvement": "additional_info",
+            "evidence_freshness": "2026-12-20T21:55:50+00:00",
+            "success_measurement": [
+                "The profile field is corrected and verified after publication."
+            ],
+            "opportunity_category": "profile_completeness",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Add relevant secondary categories for the plumbing and electrical trades after confirming the appropriate category names."
+        }
+    ],
+    "business_key": "0e4b5e07817c553c48896ea644548cc6044cc8d8bff17b7bcc462c2851844de7",
+    "opportunities": [
+        {
+            "type": "profile_improvement",
+            "score": 82.9,
+            "title": "Publish a complete service list",
+            "factors": {
+                "job_value": null,
+                "feasibility": 65,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": null,
+                "business_relevance": 90
+            },
+            "summary": "No service items are listed; the business description covers plumbing, air conditioning and electrical services, and customer topics include leak repair, leak detection, water heater replacement, water softener installation and garbage disposal repair.",
+            "evidence": {
+                "field": "service_list",
+                "source": "public_google",
+                "observed": "No service items are listed; the business description covers plumbing, air conditioning and electrical services, and customer topics include leak repair, leak detection, water heater replacement, water softener installation and garbage disposal repair.",
+                "proposed": "Add the consolidated service list to the public profile after confirming the offerings."
+            },
+            "offering": null,
+            "priority": "high",
+            "confidence": 55,
+            "detected_at": "2026-12-20T21:56:04+00:00",
+            "offering_key": "profile:service_list",
+            "future_action": {
+                "type": "profile_update",
+                "description": "Prepare the exact profile change for owner approval (Package 05)."
+            },
+            "why_it_matters": "Customers looking for a specific repair can see the relevant offering immediately, and the listing can better match service-specific search intent.",
+            "keyword_cluster": null,
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "commercial_intent",
+                "job_value",
+                "visibility_gap"
+            ],
+            "opportunity_key": "d09208b781a730b865b054d81aaa9905d92287bc2f909f7cdd207f06bff313d1",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": null,
+                    "feasibility": 65,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": null,
+                    "business_relevance": 90
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 82.9,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 29,
+                "missing_factors": [
+                    "local_demand",
+                    "commercial_intent",
+                    "job_value",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.35
+            },
+            "service_evidence": null,
+            "evidence_coverage": 0.35,
+            "owner_involvement": "additional_info",
+            "evidence_freshness": "2026-12-20T21:55:50+00:00",
+            "success_measurement": [
+                "The profile field is corrected and verified after publication."
+            ],
+            "opportunity_category": "profile_completeness",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Add the consolidated service list to the public profile after confirming the offerings."
+        },
+        {
+            "type": "profile_improvement",
+            "score": 82.9,
+            "title": "Improve top-three visibility for AC repair searches",
+            "factors": {
+                "job_value": null,
+                "feasibility": 65,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": null,
+                "business_relevance": 90
+            },
+            "summary": "Across 100 sampled points per query, top-three presence was 73 for hvac austin, 44 for hvac companies near and 30 for ac repair austin.",
+            "evidence": {
+                "field": "search_visibility",
+                "source": "public_google",
+                "observed": "Across 100 sampled points per query, top-three presence was 73 for hvac austin, 44 for hvac companies near and 30 for ac repair austin.",
+                "proposed": "Strengthen service-specific content and category relevance for AC repair intent, then remeasure the same sampled queries after changes."
+            },
+            "offering": null,
+            "priority": "high",
+            "confidence": 55,
+            "detected_at": "2026-12-20T21:56:04+00:00",
+            "offering_key": "profile:search_visibility",
+            "future_action": {
+                "type": "profile_update",
+                "description": "Prepare the exact profile change for owner approval (Package 05)."
+            },
+            "why_it_matters": "Lower top-three presence on AC repair intent can reduce discovery for customers who are actively looking for that service.",
+            "keyword_cluster": null,
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "commercial_intent",
+                "job_value",
+                "visibility_gap"
+            ],
+            "opportunity_key": "29880648ec53bf98e8317ad8f84cf0d23d0f09fff2b41c305801666563ea08c5",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": null,
+                    "feasibility": 65,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": null,
+                    "business_relevance": 90
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 82.9,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 29,
+                "missing_factors": [
+                    "local_demand",
+                    "commercial_intent",
+                    "job_value",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.35
+            },
+            "service_evidence": null,
+            "evidence_coverage": 0.35,
+            "owner_involvement": "additional_info",
+            "evidence_freshness": "2026-12-20T21:55:50+00:00",
+            "success_measurement": [
+                "The profile field is corrected and verified after publication."
+            ],
+            "opportunity_category": "profile_completeness",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Strengthen service-specific content and category relevance for AC repair intent, then remeasure the same sampled queries after changes."
+        },
+        {
+            "type": "profile_improvement",
+            "score": 82.9,
+            "title": "Add secondary categories for plumbing and electrical",
+            "factors": {
+                "job_value": null,
+                "feasibility": 65,
+                "local_demand": null,
+                "visibility_gap": null,
+                "commercial_intent": null,
+                "business_relevance": 90
+            },
+            "summary": "The visible category is HVAC contractor, with no additional categories visible beyond that; the business description covers plumbing, air conditioning and electrical services.",
+            "evidence": {
+                "field": "public_profile",
+                "source": "public_google",
+                "observed": "The visible category is HVAC contractor, with no additional categories visible beyond that; the business description covers plumbing, air conditioning and electrical services.",
+                "proposed": "Add relevant secondary categories for the plumbing and electrical trades after confirming the appropriate category names."
+            },
+            "offering": null,
+            "priority": "high",
+            "confidence": 55,
+            "detected_at": "2026-12-20T21:56:04+00:00",
+            "offering_key": "profile:public_profile",
+            "future_action": {
+                "type": "profile_update",
+                "description": "Prepare the exact profile change for owner approval (Package 05)."
+            },
+            "why_it_matters": "Secondary categories can help the listing match customers searching specifically for plumbing or electrical work rather than HVAC alone.",
+            "keyword_cluster": null,
+            "lifecycle_state": "detected",
+            "missing_factors": [
+                "local_demand",
+                "commercial_intent",
+                "job_value",
+                "visibility_gap"
+            ],
+            "opportunity_key": "d4663390f20ebcece8c2bfa9fac5840e0ae30127975e18fe71fcb1695d7422ce",
+            "score_breakdown": {
+                "factors": {
+                    "job_value": null,
+                    "feasibility": 65,
+                    "local_demand": null,
+                    "visibility_gap": null,
+                    "commercial_intent": null,
+                    "business_relevance": 90
+                },
+                "weights": {
+                    "job_value": 0.15,
+                    "feasibility": 0.1,
+                    "local_demand": 0.2,
+                    "visibility_gap": 0.1,
+                    "commercial_intent": 0.2,
+                    "business_relevance": 0.25
+                },
+                "raw_score": 82.9,
+                "methodology": "Weighted average of available normalized factors; missing factors are excluded and lower confidence.",
+                "weighted_total": 29,
+                "missing_factors": [
+                    "local_demand",
+                    "commercial_intent",
+                    "job_value",
+                    "visibility_gap"
+                ],
+                "applicable_weight": 0.35
+            },
+            "service_evidence": null,
+            "evidence_coverage": 0.35,
+            "owner_involvement": "additional_info",
+            "evidence_freshness": "2026-12-20T21:55:50+00:00",
+            "success_measurement": [
+                "The profile field is corrected and verified after publication."
+            ],
+            "opportunity_category": "profile_completeness",
+            "recommendation_class": "confirmed_actionable",
+            "recommended_improvement": "Add relevant secondary categories for the plumbing and electrical trades after confirming the appropriate category names."
+        }
+    ],
+    "rules_version": 2
+}

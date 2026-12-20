@@ -1,0 +1,84 @@
+[
+    {
+        "field": "service_list",
+        "title": "Publish a complete service list",
+        "current": "No service items are listed; the business description covers plumbing, air conditioning and electrical services, and customer topics include leak repair, leak detection, water heater replacement, water softener installation and garbage disposal repair.",
+        "proposed": [
+            {
+                "name": "Plumbing repair",
+                "description": "Repairs for leaking pipes, fixtures and everyday plumbing problems, with clear diagnosis and repair options."
+            },
+            {
+                "name": "Leak repair",
+                "description": "Repair service for plumbing leaks to help stop water loss and damage."
+            },
+            {
+                "name": "Leak detection",
+                "description": "Locating hidden or suspected plumbing leaks so repairs can be targeted."
+            },
+            {
+                "name": "Water heater replacement",
+                "description": "Water heater replacement service for homes needing a new water heating system."
+            },
+            {
+                "name": "Water softener installation",
+                "description": "Installation of water softener systems to treat hard water in the home."
+            },
+            {
+                "name": "Garbage disposal repair",
+                "description": "Repair service for garbage disposals that are jammed, leaking or not draining properly."
+            },
+            {
+                "name": "Air conditioning repair and HVAC service",
+                "description": "Repair and service for air conditioning and HVAC systems, including diagnosis of faulty cooling equipment."
+            },
+            {
+                "name": "Electrical services and panel upgrades",
+                "description": "Electrical services for home electrical needs, including electrical panel upgrades for safer, more reliable power."
+            }
+        ],
+        "operation_type": "confirm_services",
+        "evidence": [
+            "public_observation.services",
+            "public_observation.description",
+            "public_observation.place_topics",
+            "public_observation.category"
+        ],
+        "confirmation_required": true,
+        "why_it_matters": "Customers looking for a specific repair can see the relevant offering immediately, and the listing can better match service-specific search intent."
+    },
+    {
+        "field": "search_visibility",
+        "title": "Improve top-three visibility for AC repair searches",
+        "current": "Across 100 sampled points per query, top-three presence was 73 for hvac austin, 44 for hvac companies near and 30 for ac repair austin.",
+        "proposed": null,
+        "operation_type": null,
+        "evidence": [
+            "search_visibility.measured.0.query",
+            "search_visibility.measured.0.sampled_points",
+            "search_visibility.measured.0.top_three",
+            "search_visibility.measured.1.query",
+            "search_visibility.measured.1.sampled_points",
+            "search_visibility.measured.1.top_three",
+            "search_visibility.measured.2.query",
+            "search_visibility.measured.2.sampled_points",
+            "search_visibility.measured.2.top_three"
+        ],
+        "confirmation_required": true,
+        "why_it_matters": "Lower top-three presence on AC repair intent can reduce discovery for customers who are actively looking for that service."
+    },
+    {
+        "field": "public_profile",
+        "title": "Add secondary categories for plumbing and electrical",
+        "current": "The visible category is HVAC contractor, with no additional categories visible beyond that; the business description covers plumbing, air conditioning and electrical services.",
+        "proposed": null,
+        "operation_type": null,
+        "evidence": [
+            "public_observation.category",
+            "public_observation.category_ids",
+            "public_observation.description"
+        ],
+        "confirmation_required": true,
+        "why_it_matters": "Secondary categories can help the listing match customers searching specifically for plumbing or electrical work rather than HVAC alone."
+    }
+]

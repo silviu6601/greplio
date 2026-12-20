@@ -1,0 +1,18 @@
+{
+  "release": "j1",
+  "date": "2026-12-21",
+  "tested_sha": "87cc9b07345501e7ac785460c9e1376c2db94985",
+  "branch": "refactor/ai-gbp-manager",
+  "operator": "automated-browser",
+  "environment": "local",
+  "business": "Radiant Plumbing, Air Conditioning, & Electrical",
+  "place_id": "ChIJgaWi-H21RIYRSO43JeIAhSY",
+  "artifacts": {
+    "design": "docs/ai-gbp-manager/j1-ux-reset/DESIGN.md",
+    "prototype": "docs/ai-gbp-manager/j1-ux-reset/prototype.html",
+    "screenshots": "docs/ai-gbp-manager/evidence/j1/2026-12-21-87cc9b07/screenshots/",
+    "report_html": "docs/ai-gbp-manager/evidence/j1/2026-12-21-87cc9b07/exports/radiant-plumbing-air-conditioning-electrical/c2d65f63-3052-46b5-ba19-dbe2769a440c/report.html",
+    "report_pdf": "docs/ai-gbp-manager/evidence/j1/2026-12-21-87cc9b07/exports/radiant-plumbing-air-conditioning-electrical/c2d65f63-3052-46b5-ba19-dbe2769a440c/report.pdf",
+    "report_json": "docs/ai-gbp-manager/evidence/j1/2026-12-21-87cc9b07/exports/radiant-plumbing-air-conditioning-electrical/c2d65f63-3052-46b5-ba19-dbe2769a440c/"
+  }
+}

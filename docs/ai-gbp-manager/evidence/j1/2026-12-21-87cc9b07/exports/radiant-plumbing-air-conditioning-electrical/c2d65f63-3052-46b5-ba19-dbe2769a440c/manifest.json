@@ -1,0 +1,21 @@
+{
+    "audit_id": "c2d65f63-3052-46b5-ba19-dbe2769a440c",
+    "business": "Radiant Plumbing, Air Conditioning, & Electrical",
+    "mode": "public",
+    "status": "completed",
+    "analysis_status": "completed_with_ai",
+    "place_id": "ChIJgaWi-H21RIYRSO43JeIAhSY",
+    "cid": "2775625716630810184",
+    "observed_at": "2026-12-20T21:55:50+00:00",
+    "identity_verification": "place_id_exact",
+    "prompt_id": 134,
+    "prompt_version": 6,
+    "knowledge_version": 1,
+    "readiness_score": 87,
+    "readiness_methodology_version": 8,
+    "visibility_score": 49,
+    "evidence_coverage": 0.8333333333333334,
+    "search_demand_status": "partially_assessed",
+    "search_intelligence_mode": "adaptive",
+    "management_plan_weeks": 4
+}

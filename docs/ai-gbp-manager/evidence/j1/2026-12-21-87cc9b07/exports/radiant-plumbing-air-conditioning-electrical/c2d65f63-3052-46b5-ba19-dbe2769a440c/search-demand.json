@@ -1,0 +1,2360 @@
+{
+    "scope": "Relevant commercial keyword candidates with separately measured country and city demand.",
+    "status": "partially_assessed",
+    "country": "United States",
+    "keywords": [
+        {
+            "intent": "commercial",
+            "keyword": "ac repair austin",
+            "priority": 1,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "ac repair in austin",
+            "classification": "acquisition",
+            "why_it_matters": "A customer searching for AC repair in Austin wants a local HVAC contractor to fix an air conditioning problem.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1900,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac companies near",
+            "priority": 4,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor near me",
+            "classification": "acquisition",
+            "why_it_matters": "A customer searching for HVAC companies near them wants a local contractor to contact for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 140,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac austin",
+            "priority": 6,
+            "relevance": "relevant",
+            "query_type": "geographic",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is searching for HVAC services or a contractor to handle heating and cooling needs.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1900,
+            "classification_provenance": "ai"
+        }
+    ],
+    "language": "en",
+    "research": {
+        "seeds": [
+            "AC repair in Austin",
+            "air conditioning installation Austin",
+            "emergency HVAC repair Austin",
+            "heating repair Austin",
+            "HVAC maintenance and tune-up Austin",
+            "air conditioner replacement estimate Austin",
+            "HVAC contractor Austin",
+            "HVAC contractor"
+        ],
+        "requests": [
+            {
+                "results": 40,
+                "cost_usd": 0.0168,
+                "endpoint": "dataforseo_labs/google/keyword_ideas",
+                "parameters": {
+                    "limit": 40,
+                    "country": "United States",
+                    "keywords": [
+                        "AC repair in Austin",
+                        "air conditioning installation Austin",
+                        "emergency HVAC repair Austin",
+                        "heating repair Austin",
+                        "HVAC maintenance and tune-up Austin",
+                        "air conditioner replacement estimate Austin",
+                        "HVAC contractor Austin",
+                        "HVAC contractor"
+                    ],
+                    "language": "en"
+                }
+            },
+            {
+                "results": 4,
+                "cost_usd": 0.01248,
+                "endpoint": "dataforseo_labs/google/keyword_suggestions",
+                "parameters": {
+                    "limit": 30,
+                    "country": "United States",
+                    "keyword": "hvac contractor austin",
+                    "language": "en"
+                }
+            },
+            {
+                "results": 6,
+                "cost_usd": 0.01272,
+                "endpoint": "dataforseo_labs/google/related_keywords",
+                "parameters": {
+                    "depth": 1,
+                    "limit": 40,
+                    "country": "United States",
+                    "keyword": "hvac contractor Austin",
+                    "language": "en"
+                }
+            },
+            {
+                "results": 0,
+                "cost_usd": null,
+                "endpoint": "keywords_data/google_ads/search_volume",
+                "parameters": {
+                    "city": "Austin",
+                    "error": "Public business observation could not be completed: Invalid Field: 'keywords'. Keyword text has invalid characters or symbols: 'Radiant Plumbing, Air Conditioni"
+                }
+            }
+        ],
+        "observed_at": "2026-12-20T21:47:16+00:00",
+        "local_candidates": [
+            "hvac contractor in austin",
+            "hvac contractor near me"
+        ],
+        "provider_cost_usd": 0.042
+    },
+    "tracking": {
+        "keywords": [
+            "hvac austin",
+            "hvac companies near",
+            "ac repair austin"
+        ],
+        "frozen_at": "2026-12-20T21:50:51+00:00",
+        "configurations": [
+            {
+                "os": "windows",
+                "cid": "2775625716630810184",
+                "depth": 20,
+                "device": "desktop",
+                "points": 100,
+                "country": "US",
+                "keyword": "hvac austin",
+                "results": "organic only",
+                "language": "en",
+                "latitude": 30.319506,
+                "map_zoom": 10,
+                "place_id": "ChIJgaWi-H21RIYRSO43JeIAhSY",
+                "grid_rows": 10,
+                "longitude": -97.710867,
+                "rank_field": "rank_group",
+                "fingerprint": "17f3f4c3b13fa940a187ebe5d9a6a088df475149dde3c75ae6d472274166cef6",
+                "grid_columns": 10,
+                "radius_meters": 5000,
+                "search_places": true,
+                "identity_match": "place_id, then cid, then exact name and address",
+                "search_this_area": true,
+                "measurement_version": 2
+            },
+            {
+                "os": "windows",
+                "cid": "2775625716630810184",
+                "depth": 20,
+                "device": "desktop",
+                "points": 100,
+                "country": "US",
+                "keyword": "hvac companies near",
+                "results": "organic only",
+                "language": "en",
+                "latitude": 30.319506,
+                "map_zoom": 10,
+                "place_id": "ChIJgaWi-H21RIYRSO43JeIAhSY",
+                "grid_rows": 10,
+                "longitude": -97.710867,
+                "rank_field": "rank_group",
+                "fingerprint": "2b27ace1d33299bd0ddaeccfedf8b02e7af072bfde650e543a95465b9565c897",
+                "grid_columns": 10,
+                "radius_meters": 5000,
+                "search_places": true,
+                "identity_match": "place_id, then cid, then exact name and address",
+                "search_this_area": true,
+                "measurement_version": 2
+            },
+            {
+                "os": "windows",
+                "cid": "2775625716630810184",
+                "depth": 20,
+                "device": "desktop",
+                "points": 100,
+                "country": "US",
+                "keyword": "ac repair austin",
+                "results": "organic only",
+                "language": "en",
+                "latitude": 30.319506,
+                "map_zoom": 10,
+                "place_id": "ChIJgaWi-H21RIYRSO43JeIAhSY",
+                "grid_rows": 10,
+                "longitude": -97.710867,
+                "rank_field": "rank_group",
+                "fingerprint": "bac6e3d64b67dd198402355a4aa45818096254a668a9c381a8f86eaacf7436fb",
+                "grid_columns": 10,
+                "radius_meters": 5000,
+                "search_places": true,
+                "identity_match": "place_id, then cid, then exact name and address",
+                "search_this_area": true,
+                "measurement_version": 2
+            }
+        ]
+    },
+    "limitations": [
+        "Demand is an estimate from Google keyword datasets, not actual Google Business Profile impressions, clicks or guaranteed customers.",
+        "Country-level estimates come from the DataForSEO Labs keyword dataset; city-level estimates come from Google Ads keyword data where available."
+    ],
+    "intelligence": {
+        "ids": {
+            "k1": "emergency hvac repair austin",
+            "k2": "hvac maintenance and tune-up austin",
+            "k3": "hvac contractor in austin",
+            "k4": "hvac contractor near me",
+            "k5": "ac repair in austin",
+            "k6": "air conditioning installation austin",
+            "k7": "heating repair austin",
+            "k8": "air conditioner replacement estimate austin",
+            "k9": "hvac austin",
+            "k10": "hvac contractor austin",
+            "k11": "austin hvac contractor",
+            "k12": "hvac contractor austin texas",
+            "k13": "hvac contractor austin tx",
+            "k14": "best hvac companies in austin texas",
+            "k15": "united rental power and hvac",
+            "k16": "century hvac distributing",
+            "k17": "commercial hvac contractors",
+            "k18": "local hvac companies",
+            "k19": "johnson hvac distribution",
+            "k20": "hvac houston",
+            "k21": "hvac philadelphia",
+            "k22": "commercial hvac companies",
+            "k23": "hvac san antonio",
+            "k24": "hvac denver",
+            "k25": "nashville hvac",
+            "k26": "hvac companies atlanta",
+            "k27": "hvac in texas",
+            "k28": "hvac companies near",
+            "k29": "ac repair austin",
+            "k30": "hiller plumbing heating cooling & electrical",
+            "k31": "edelman heating cooling plumbing electric & solar",
+            "k32": "heating and cooling companies",
+            "k33": "ac repair phoenix",
+            "k34": "ac repair tampa",
+            "k35": "green energy ac heating & plumbing repair",
+            "k36": "len the plumber heating & air llc",
+            "k37": "ac repair san antonio",
+            "k38": "ac repair houston",
+            "k39": "greenwood heating and home services",
+            "k40": "heating and air conditioning companies"
+        },
+        "mode": "adaptive",
+        "model": "deepseek-flash",
+        "provider": "deepseek",
+        "prompt_id": 113,
+        "missing_ids": [],
+        "input_tokens": 4531,
+        "invented_ids": 0,
+        "duplicate_ids": [],
+        "output_tokens": 3522,
+        "estimated_cost": 0.002379,
+        "failed_batches": [],
+        "prompt_version": 11,
+        "classifications": [
+            {
+                "id": "k1",
+                "relevance": "candidate",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "emergency HVAC repair",
+                "classification": "candidate_service",
+                "why_it_matters": "A customer in Austin with a broken heating or cooling system wants urgent, same-day or after-hours repair help.",
+                "requires_confirmation": true
+            },
+            {
+                "id": "k2",
+                "relevance": "candidate",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC maintenance tune-up",
+                "classification": "candidate_service",
+                "why_it_matters": "An Austin homeowner wants to book a scheduled seasonal maintenance or tune-up visit for their HVAC system.",
+                "requires_confirmation": true
+            },
+            {
+                "id": "k3",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor",
+                "classification": "acquisition",
+                "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k4",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor",
+                "classification": "acquisition",
+                "why_it_matters": "A customer searching near their location wants to find and hire a nearby HVAC contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k5",
+                "relevance": "candidate",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "AC repair",
+                "classification": "candidate_service",
+                "why_it_matters": "An Austin customer with a broken cooling system wants to book an air conditioning repair visit.",
+                "requires_confirmation": true
+            },
+            {
+                "id": "k6",
+                "relevance": "candidate",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "AC installation",
+                "classification": "candidate_service",
+                "why_it_matters": "An Austin homeowner or property manager wants a new air conditioning unit installed or replaced.",
+                "requires_confirmation": true
+            },
+            {
+                "id": "k7",
+                "relevance": "candidate",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "heating repair",
+                "classification": "candidate_service",
+                "why_it_matters": "An Austin customer with a failing furnace or heat pump wants heating repair service.",
+                "requires_confirmation": true
+            },
+            {
+                "id": "k8",
+                "relevance": "candidate",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "AC replacement estimate",
+                "classification": "candidate_service",
+                "why_it_matters": "An Austin customer is comparing prices and requesting a quote before replacing an air conditioner.",
+                "requires_confirmation": true
+            },
+            {
+                "id": "k9",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor",
+                "classification": "acquisition",
+                "why_it_matters": "A customer in Austin is searching for HVAC services or a contractor to handle heating and cooling needs.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k10",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor",
+                "classification": "acquisition",
+                "why_it_matters": "A customer in Austin wants to find and hire a local HVAC contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k11",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor",
+                "classification": "acquisition",
+                "why_it_matters": "A customer in Austin is looking for an HVAC contractor to hire for heating or cooling work.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k12",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor",
+                "classification": "acquisition",
+                "why_it_matters": "A customer in Austin, Texas wants to find and hire a local HVAC contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k13",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor",
+                "classification": "acquisition",
+                "why_it_matters": "A customer in Austin, TX wants to find and hire a local HVAC contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k14",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor",
+                "classification": "acquisition",
+                "why_it_matters": "A customer in Austin, Texas is comparing HVAC companies to choose one to hire.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k15",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "competitor brand",
+                "classification": "competitor_brand",
+                "why_it_matters": "The search names another company, United Rental Power and HVAC, not this business.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k16",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "competitor brand",
+                "classification": "competitor_brand",
+                "why_it_matters": "The search names another company, Century HVAC Distributing, not this business.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k17",
+                "relevance": "candidate",
+                "supported_by": [
+                    "category"
+                ],
+                "customer_need": "commercial HVAC contractor",
+                "classification": "candidate_service",
+                "why_it_matters": "A customer is looking for a contractor to handle commercial HVAC work, which is not confirmed in the business profile.",
+                "requires_confirmation": true
+            },
+            {
+                "id": "k18",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor",
+                "classification": "acquisition",
+                "why_it_matters": "A customer wants to find and compare local HVAC companies to hire for heating or cooling work.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k19",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "competitor brand",
+                "classification": "competitor_brand",
+                "why_it_matters": "The search names another company, Johnson HVAC Distribution, not this business.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k20",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC contractor",
+                "classification": "unrelated",
+                "why_it_matters": "The search is for HVAC services in Houston, not in the Austin area this business serves.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k21",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC services in Philadelphia",
+                "classification": "unrelated",
+                "why_it_matters": "Customers searching for HVAC services in Philadelphia are looking in a different city than the one this Austin business serves.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k22",
+                "relevance": "candidate",
+                "supported_by": [
+                    "category"
+                ],
+                "customer_need": "commercial HVAC contractor",
+                "classification": "candidate_service",
+                "why_it_matters": "A customer searching for commercial HVAC companies wants a contractor for a business or commercial building, but the profile does not confirm commercial work.",
+                "requires_confirmation": true
+            },
+            {
+                "id": "k23",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC services in San Antonio",
+                "classification": "unrelated",
+                "why_it_matters": "Customers searching for HVAC services in San Antonio are looking in a different city than this Austin business.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k24",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC services in Denver",
+                "classification": "unrelated",
+                "why_it_matters": "Customers searching for HVAC services in Denver are looking in a different city than this Austin business.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k25",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC services in Nashville",
+                "classification": "unrelated",
+                "why_it_matters": "Customers searching for HVAC services in Nashville are looking in a different city than this Austin business.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k26",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "HVAC companies in Atlanta",
+                "classification": "unrelated",
+                "why_it_matters": "Customers searching for HVAC companies in Atlanta are looking in a different city than this Austin business.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k27",
+                "relevance": "candidate",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC services in Texas",
+                "classification": "candidate_service",
+                "why_it_matters": "A customer searching for HVAC services across Texas may be looking for a contractor in their area, but the profile only confirms an Austin address and does not verify statewide service.",
+                "requires_confirmation": true
+            },
+            {
+                "id": "k28",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "HVAC contractor near me",
+                "classification": "acquisition",
+                "why_it_matters": "A customer searching for HVAC companies near them wants a local contractor to contact for heating or cooling work.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k29",
+                "relevance": "relevant",
+                "supported_by": [
+                    "category",
+                    "address"
+                ],
+                "customer_need": "AC repair in Austin",
+                "classification": "acquisition",
+                "why_it_matters": "A customer searching for AC repair in Austin wants a local HVAC contractor to fix an air conditioning problem.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k30",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "competitor brand",
+                "classification": "competitor_brand",
+                "why_it_matters": "This search names another plumbing, heating, cooling and electrical company, not this Austin HVAC contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k31",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "competitor brand",
+                "classification": "competitor_brand",
+                "why_it_matters": "This search names another heating, cooling, plumbing and electrical company, not this Austin HVAC contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k32",
+                "relevance": "candidate",
+                "supported_by": [
+                    "category"
+                ],
+                "customer_need": "heating and cooling contractor",
+                "classification": "candidate_service",
+                "why_it_matters": "A customer searching for heating and cooling companies wants an HVAC contractor, but the search does not specify a locality and the profile confirms only an Austin address.",
+                "requires_confirmation": true
+            },
+            {
+                "id": "k33",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "AC repair in Phoenix",
+                "classification": "unrelated",
+                "why_it_matters": "Customers searching for AC repair in Phoenix are looking in a different city than this Austin business.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k34",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "AC repair in Tampa",
+                "classification": "unrelated",
+                "why_it_matters": "Customers searching for AC repair in Tampa are looking in a different city than this Austin business.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k35",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "competitor brand",
+                "classification": "competitor_brand",
+                "why_it_matters": "This search names another AC, heating and plumbing repair company, not this Austin HVAC contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k36",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "competitor brand",
+                "classification": "competitor_brand",
+                "why_it_matters": "This search names another plumbing, heating and air company, not this Austin HVAC contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k37",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "AC repair in San Antonio",
+                "classification": "unrelated",
+                "why_it_matters": "Customers searching for AC repair in San Antonio are looking in a different city than this Austin business.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k38",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "AC repair in Houston",
+                "classification": "unrelated",
+                "why_it_matters": "Customers searching for AC repair in Houston are looking in a different city than this Austin business.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k39",
+                "relevance": "irrelevant",
+                "supported_by": [],
+                "customer_need": "competitor brand",
+                "classification": "competitor_brand",
+                "why_it_matters": "This search names another heating and home services company, not this Austin HVAC contractor.",
+                "requires_confirmation": false
+            },
+            {
+                "id": "k40",
+                "relevance": "candidate",
+                "supported_by": [
+                    "category"
+                ],
+                "customer_need": "heating and air conditioning contractor",
+                "classification": "candidate_service",
+                "why_it_matters": "A customer searching for heating and air conditioning companies wants an HVAC contractor, but the search does not specify a locality and the profile confirms only an Austin address.",
+                "requires_confirmation": true
+            }
+        ],
+        "pricing_version": "deepseek-v4.1-flash-1017",
+        "cache_hit_tokens": 2816,
+        "reasoning_tokens": 0,
+        "cache_miss_tokens": 1715,
+        "cost_limit_reached": false,
+        "total_cost_limit_usd": 0.05
+    },
+    "candidate_services": [
+        {
+            "intent": "transactional — customer with a broken cooling system looking to book a repair visit",
+            "keyword": "AC repair in Austin",
+            "relevance": "candidate",
+            "query_type": "offering",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "ac repair",
+            "classification": "candidate_service",
+            "why_it_matters": "An Austin customer with a broken cooling system wants to book an air conditioning repair visit.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional — homeowner or property manager seeking a new AC unit or replacement install",
+            "keyword": "air conditioning installation Austin",
+            "relevance": "candidate",
+            "query_type": "offering",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "ac installation",
+            "classification": "candidate_service",
+            "why_it_matters": "An Austin homeowner or property manager wants a new air conditioning unit installed or replaced.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "urgent transactional — same-day or after-hours breakdown assistance",
+            "keyword": "emergency HVAC repair Austin",
+            "relevance": "candidate",
+            "query_type": "offering",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "emergency hvac repair",
+            "classification": "candidate_service",
+            "why_it_matters": "A customer in Austin with a broken heating or cooling system wants urgent, same-day or after-hours repair help.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional — customer with a failing furnace or heat pump needing service",
+            "keyword": "heating repair Austin",
+            "relevance": "candidate",
+            "query_type": "offering",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "heating repair",
+            "classification": "candidate_service",
+            "why_it_matters": "An Austin customer with a failing furnace or heat pump wants heating repair service.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "scheduled service — seasonal maintenance booking",
+            "keyword": "HVAC maintenance and tune-up Austin",
+            "relevance": "candidate",
+            "query_type": "offering",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac maintenance tune-up",
+            "classification": "candidate_service",
+            "why_it_matters": "An Austin homeowner wants to book a scheduled seasonal maintenance or tune-up visit for their HVAC system.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial research — price comparison and quote request before purchase",
+            "keyword": "air conditioner replacement estimate Austin",
+            "relevance": "candidate",
+            "query_type": "offering",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "ac replacement estimate",
+            "classification": "candidate_service",
+            "why_it_matters": "An Austin customer is comparing prices and requesting a quote before replacing an air conditioner.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "heating and cooling companies",
+            "relevance": "candidate",
+            "query_type": "offering",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category"
+            ],
+            "customer_need": "heating and cooling contractor",
+            "classification": "candidate_service",
+            "why_it_matters": "A customer searching for heating and cooling companies wants an HVAC contractor, but the search does not specify a locality and the profile confirms only an Austin address.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": 4400,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "heating and air conditioning companies",
+            "relevance": "candidate",
+            "query_type": "offering",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category"
+            ],
+            "customer_need": "heating and air conditioning contractor",
+            "classification": "candidate_service",
+            "why_it_matters": "A customer searching for heating and air conditioning companies wants an HVAC contractor, but the search does not specify a locality and the profile confirms only an Austin address.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": 2400,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "commercial hvac contractors",
+            "relevance": "candidate",
+            "query_type": "offering",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category"
+            ],
+            "customer_need": "commercial hvac contractor",
+            "classification": "candidate_service",
+            "why_it_matters": "A customer is looking for a contractor to handle commercial HVAC work, which is not confirmed in the business profile.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": 3600,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "commercial hvac companies",
+            "relevance": "candidate",
+            "query_type": "offering",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category"
+            ],
+            "customer_need": "commercial hvac contractor",
+            "classification": "candidate_service",
+            "why_it_matters": "A customer searching for commercial HVAC companies wants a contractor for a business or commercial building, but the profile does not confirm commercial work.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": 1900,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac in texas",
+            "relevance": "candidate",
+            "query_type": "offering",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac services in texas",
+            "classification": "candidate_service",
+            "why_it_matters": "A customer searching for HVAC services across Texas may be looking for a contractor in their area, but the profile only confirms an Austin address and does not verify statewide service.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": 880,
+            "classification_provenance": "ai"
+        }
+    ],
+    "own_brand_keywords": [
+        {
+            "keyword": "Radiant Plumbing, Air Conditioning, & Electrical Austin",
+            "demand_scope": "unavailable",
+            "classification": "own_brand",
+            "added_from_listing": true,
+            "search_volume_local": null,
+            "search_volume_national": null
+        }
+    ],
+    "rejected_candidates": [
+        {
+            "intent": "navigational",
+            "reason": "classification_set_limit",
+            "keyword": "franklin heating and air",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "navigational",
+            "reason": "unrelated",
+            "keyword": "hvac denver",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "navigational",
+            "reason": "classification_set_limit",
+            "keyword": "ac repair new braunfels",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "navigational",
+            "reason": "unrelated",
+            "keyword": "ac repair phoenix",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "navigational",
+            "reason": "classification_set_limit",
+            "keyword": "detroit heating and cooling co",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "commercial",
+            "reason": "classification_set_limit",
+            "keyword": "ac repair in clearwater fl",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "commercial",
+            "reason": "unrelated",
+            "keyword": "ac repair san antonio",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "commercial",
+            "reason": "classification_set_limit",
+            "keyword": "ac repair denver",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "commercial",
+            "reason": "unrelated",
+            "keyword": "ac repair tampa",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "navigational",
+            "reason": "unrelated",
+            "keyword": "hvac houston",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "commercial",
+            "reason": "unrelated",
+            "keyword": "ac repair houston",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "navigational",
+            "reason": "classification_set_limit",
+            "keyword": "applewood plumbing heating & electric",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "navigational",
+            "reason": "unrelated",
+            "keyword": "hvac philadelphia",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "commercial",
+            "reason": "classification_set_limit",
+            "keyword": "ac repair atlanta",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "navigational",
+            "reason": "classification_set_limit",
+            "keyword": "fort collins heating and air",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "commercial",
+            "reason": "unrelated",
+            "keyword": "hvac companies atlanta",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "navigational",
+            "reason": "classification_set_limit",
+            "keyword": "albemarle heating and air",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "navigational",
+            "reason": "classification_set_limit",
+            "keyword": "mccullough heating & air conditioning",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "commercial",
+            "reason": "classification_set_limit",
+            "keyword": "carolina heating and air",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "navigational",
+            "reason": "unrelated",
+            "keyword": "hvac san antonio",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "commercial",
+            "reason": "classification_set_limit",
+            "keyword": "ac repair orlando",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "navigational",
+            "reason": "unrelated",
+            "keyword": "nashville hvac",
+            "relevance": "irrelevant",
+            "classification": "unrelated"
+        },
+        {
+            "intent": "informational",
+            "reason": "classification_set_limit",
+            "keyword": "ac repair hollywood fl",
+            "relevance": "irrelevant",
+            "classification": "unclassified"
+        },
+        {
+            "intent": "informational",
+            "reason": "employment",
+            "keyword": "hvac jobs austin",
+            "relevance": "irrelevant",
+            "classification": "employment"
+        },
+        {
+            "reason": "duplicate_wording",
+            "keyword": "best hvac companies in austin texas",
+            "relevance": "relevant",
+            "classification": "acquisition"
+        },
+        {
+            "reason": "duplicate_wording",
+            "keyword": "hvac contractor austin",
+            "relevance": "relevant",
+            "classification": "acquisition"
+        },
+        {
+            "reason": "duplicate_wording",
+            "keyword": "austin hvac contractor",
+            "relevance": "relevant",
+            "classification": "acquisition"
+        },
+        {
+            "reason": "duplicate_wording",
+            "keyword": "hvac contractor in austin",
+            "relevance": "relevant",
+            "classification": "acquisition"
+        },
+        {
+            "reason": "duplicate_wording",
+            "keyword": "hvac contractor near me",
+            "relevance": "relevant",
+            "classification": "acquisition"
+        }
+    ],
+    "research_candidates": [
+        {
+            "intent": "transactional — customer with a broken cooling system looking to book a repair visit",
+            "keyword": "AC repair in Austin",
+            "relevance": "candidate",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "ac repair",
+            "classification": "candidate_service",
+            "why_it_matters": "An Austin customer with a broken cooling system wants to book an air conditioning repair visit.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional — homeowner or property manager seeking a new AC unit or replacement install",
+            "keyword": "air conditioning installation Austin",
+            "relevance": "candidate",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "ac installation",
+            "classification": "candidate_service",
+            "why_it_matters": "An Austin homeowner or property manager wants a new air conditioning unit installed or replaced.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "urgent transactional — same-day or after-hours breakdown assistance",
+            "keyword": "emergency HVAC repair Austin",
+            "relevance": "candidate",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "emergency hvac repair",
+            "classification": "candidate_service",
+            "why_it_matters": "A customer in Austin with a broken heating or cooling system wants urgent, same-day or after-hours repair help.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "transactional — customer with a failing furnace or heat pump needing service",
+            "keyword": "heating repair Austin",
+            "relevance": "candidate",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "heating repair",
+            "classification": "candidate_service",
+            "why_it_matters": "An Austin customer with a failing furnace or heat pump wants heating repair service.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "scheduled service — seasonal maintenance booking",
+            "keyword": "HVAC maintenance and tune-up Austin",
+            "relevance": "candidate",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac maintenance tune-up",
+            "classification": "candidate_service",
+            "why_it_matters": "An Austin homeowner wants to book a scheduled seasonal maintenance or tune-up visit for their HVAC system.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial research — price comparison and quote request before purchase",
+            "keyword": "air conditioner replacement estimate Austin",
+            "relevance": "candidate",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "ac replacement estimate",
+            "classification": "candidate_service",
+            "why_it_matters": "An Austin customer is comparing prices and requesting a quote before replacing an air conditioner.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "unknown",
+            "keyword": "hvac contractor in austin",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is looking for a local HVAC contractor to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "unknown",
+            "keyword": "hvac contractor near me",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor",
+            "classification": "acquisition",
+            "why_it_matters": "A customer searching near their location wants to find and hire a nearby HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": null,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "hiller plumbing heating cooling & electrical",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "This search names another plumbing, heating, cooling and electrical company, not this Austin HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 8100,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "local hvac companies",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor",
+            "classification": "acquisition",
+            "why_it_matters": "A customer wants to find and compare local HVAC companies to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 2900,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "united rental power and hvac",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "The search names another company, United Rental Power and HVAC, not this business.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 8100,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "edelman heating cooling plumbing electric & solar",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "This search names another heating, cooling, plumbing and electrical company, not this Austin HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 8100,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "franklin heating and air",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 590,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "hvac denver",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac services in denver",
+            "classification": "unrelated",
+            "why_it_matters": "Customers searching for HVAC services in Denver are looking in a different city than this Austin business.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1600,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "greenwood heating and home services",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "This search names another heating and home services company, not this Austin HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 2400,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "ac repair new braunfels",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 480,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "heating and cooling companies",
+            "relevance": "candidate",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category"
+            ],
+            "customer_need": "heating and cooling contractor",
+            "classification": "candidate_service",
+            "why_it_matters": "A customer searching for heating and cooling companies wants an HVAC contractor, but the search does not specify a locality and the profile confirms only an Austin address.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": 4400,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "century hvac distributing",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "The search names another company, Century HVAC Distributing, not this business.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 5400,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "ac repair phoenix",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "ac repair in phoenix",
+            "classification": "unrelated",
+            "why_it_matters": "Customers searching for AC repair in Phoenix are looking in a different city than this Austin business.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 3600,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "detroit heating and cooling co",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 320,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "heating and air conditioning companies",
+            "relevance": "candidate",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category"
+            ],
+            "customer_need": "heating and air conditioning contractor",
+            "classification": "candidate_service",
+            "why_it_matters": "A customer searching for heating and air conditioning companies wants an HVAC contractor, but the search does not specify a locality and the profile confirms only an Austin address.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": 2400,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "ac repair in clearwater fl",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 880,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "commercial hvac contractors",
+            "relevance": "candidate",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category"
+            ],
+            "customer_need": "commercial hvac contractor",
+            "classification": "candidate_service",
+            "why_it_matters": "A customer is looking for a contractor to handle commercial HVAC work, which is not confirmed in the business profile.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": 3600,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "ac repair san antonio",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "ac repair in san antonio",
+            "classification": "unrelated",
+            "why_it_matters": "Customers searching for AC repair in San Antonio are looking in a different city than this Austin business.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 2900,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "ac repair denver",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 880,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "ac repair tampa",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "ac repair in tampa",
+            "classification": "unrelated",
+            "why_it_matters": "Customers searching for AC repair in Tampa are looking in a different city than this Austin business.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 3600,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "johnson hvac distribution",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "The search names another company, Johnson HVAC Distribution, not this business.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 2900,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "ac repair austin",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "ac repair in austin",
+            "classification": "acquisition",
+            "why_it_matters": "A customer searching for AC repair in Austin wants a local HVAC contractor to fix an air conditioning problem.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1900,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "hvac houston",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac contractor",
+            "classification": "unrelated",
+            "why_it_matters": "The search is for HVAC services in Houston, not in the Austin area this business serves.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 2400,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "ac repair houston",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "ac repair in houston",
+            "classification": "unrelated",
+            "why_it_matters": "Customers searching for AC repair in Houston are looking in a different city than this Austin business.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 2900,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "green energy ac heating & plumbing repair",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "This search names another AC, heating and plumbing repair company, not this Austin HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 3600,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "applewood plumbing heating & electric",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 2400,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "hvac philadelphia",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac services in philadelphia",
+            "classification": "unrelated",
+            "why_it_matters": "Customers searching for HVAC services in Philadelphia are looking in a different city than the one this Austin business serves.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1900,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac companies near",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor near me",
+            "classification": "acquisition",
+            "why_it_matters": "A customer searching for HVAC companies near them wants a local contractor to contact for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 140,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "ac repair atlanta",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 880,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "fort collins heating and air",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1900,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "len the plumber heating & air llc",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "This search names another plumbing, heating and air company, not this Austin HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 3600,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac companies atlanta",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac companies in atlanta",
+            "classification": "unrelated",
+            "why_it_matters": "Customers searching for HVAC companies in Atlanta are looking in a different city than this Austin business.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1300,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "albemarle heating and air",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1300,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "mccullough heating & air conditioning",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1900,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "carolina heating and air",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 880,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "commercial hvac companies",
+            "relevance": "candidate",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category"
+            ],
+            "customer_need": "commercial hvac contractor",
+            "classification": "candidate_service",
+            "why_it_matters": "A customer searching for commercial HVAC companies wants a contractor for a business or commercial building, but the profile does not confirm commercial work.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": 1900,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac austin",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is searching for HVAC services or a contractor to handle heating and cooling needs.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1900,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "hvac san antonio",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac services in san antonio",
+            "classification": "unrelated",
+            "why_it_matters": "Customers searching for HVAC services in San Antonio are looking in a different city than this Austin business.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1900,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "ac repair orlando",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1900,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "nashville hvac",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "hvac services in nashville",
+            "classification": "unrelated",
+            "why_it_matters": "Customers searching for HVAC services in Nashville are looking in a different city than this Austin business.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1600,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "ac repair hollywood fl",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "unclassified",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 2400,
+            "classification_provenance": "none"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac in texas",
+            "relevance": "candidate",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac services in texas",
+            "classification": "candidate_service",
+            "why_it_matters": "A customer searching for HVAC services across Texas may be looking for a contractor in their area, but the profile only confirms an Austin address and does not verify statewide service.",
+            "search_volume_local": null,
+            "requires_confirmation": true,
+            "search_volume_national": 880,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac contractor austin",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin wants to find and hire a local HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "austin hvac contractor",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is looking for an HVAC contractor to hire for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac contractor austin texas",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin, Texas wants to find and hire a local HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac contractor austin tx",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin, TX wants to find and hire a local HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1000,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "informational",
+            "keyword": "hvac jobs austin",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "",
+            "classification": "employment",
+            "why_it_matters": "",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 480,
+            "classification_provenance": "deterministic"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "best hvac companies in austin texas",
+            "relevance": "relevant",
+            "demand_scope": "unavailable",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin, Texas is comparing HVAC companies to choose one to hire.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 70,
+            "classification_provenance": "ai"
+        }
+    ],
+    "acquisition_keywords": [
+        {
+            "intent": "commercial",
+            "keyword": "ac repair austin",
+            "priority": 1,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "ac repair in austin",
+            "classification": "acquisition",
+            "why_it_matters": "A customer searching for AC repair in Austin wants a local HVAC contractor to fix an air conditioning problem.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1900,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac companies near",
+            "priority": 4,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor near me",
+            "classification": "acquisition",
+            "why_it_matters": "A customer searching for HVAC companies near them wants a local contractor to contact for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 140,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac austin",
+            "priority": 6,
+            "relevance": "relevant",
+            "query_type": "geographic",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is searching for HVAC services or a contractor to handle heating and cooling needs.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1900,
+            "classification_provenance": "ai"
+        }
+    ],
+    "informational_topics": [],
+    "geo_tracking_candidates": [
+        {
+            "intent": "commercial",
+            "keyword": "hvac austin",
+            "priority": 6,
+            "relevance": "relevant",
+            "query_type": "geographic",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor",
+            "classification": "acquisition",
+            "why_it_matters": "A customer in Austin is searching for HVAC services or a contractor to handle heating and cooling needs.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1900,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "hvac companies near",
+            "priority": 4,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "hvac contractor near me",
+            "classification": "acquisition",
+            "why_it_matters": "A customer searching for HVAC companies near them wants a local contractor to contact for heating or cooling work.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 140,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "ac repair austin",
+            "priority": 1,
+            "relevance": "relevant",
+            "query_type": "offering",
+            "demand_scope": "national",
+            "supported_by": [
+                "category",
+                "address"
+            ],
+            "customer_need": "ac repair in austin",
+            "classification": "acquisition",
+            "why_it_matters": "A customer searching for AC repair in Austin wants a local HVAC contractor to fix an air conditioning problem.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 1900,
+            "classification_provenance": "ai"
+        }
+    ],
+    "competitor_brand_keywords": [
+        {
+            "intent": "navigational",
+            "keyword": "hiller plumbing heating cooling & electrical",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "This search names another plumbing, heating, cooling and electrical company, not this Austin HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 8100,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "united rental power and hvac",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "The search names another company, United Rental Power and HVAC, not this business.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 8100,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "edelman heating cooling plumbing electric & solar",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "This search names another heating, cooling, plumbing and electrical company, not this Austin HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 8100,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "greenwood heating and home services",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "This search names another heating and home services company, not this Austin HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 2400,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "century hvac distributing",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "The search names another company, Century HVAC Distributing, not this business.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 5400,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "johnson hvac distribution",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "The search names another company, Johnson HVAC Distribution, not this business.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 2900,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "commercial",
+            "keyword": "green energy ac heating & plumbing repair",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "This search names another AC, heating and plumbing repair company, not this Austin HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 3600,
+            "classification_provenance": "ai"
+        },
+        {
+            "intent": "navigational",
+            "keyword": "len the plumber heating & air llc",
+            "relevance": "irrelevant",
+            "demand_scope": "unavailable",
+            "supported_by": [],
+            "customer_need": "competitor brand",
+            "classification": "competitor_brand",
+            "why_it_matters": "This search names another plumbing, heating and air company, not this Austin HVAC contractor.",
+            "search_volume_local": null,
+            "requires_confirmation": false,
+            "search_volume_national": 3600,
+            "classification_provenance": "ai"
+        }
+    ],
+    "future_tracking_candidates": [],
+    "service_keyword_intelligence": {
+        "by_keyword": {
+            "hvac austin": {
+                "keyword": "hvac austin",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "hvac in texas": {
+                "keyword": "hvac in texas",
+                "offering": "texas",
+                "relation": "candidate_offering",
+                "service_key": "texas",
+                "classification": "candidate_service"
+            },
+            "ac repair austin": {
+                "keyword": "ac repair austin",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "AC repair in Austin": {
+                "keyword": "AC repair in Austin",
+                "offering": "repair",
+                "relation": "candidate_offering",
+                "service_key": "repair",
+                "classification": "candidate_service"
+            },
+            "hvac companies near": {
+                "keyword": "hvac companies near",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "local hvac companies": {
+                "keyword": "local hvac companies",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "heating repair Austin": {
+                "keyword": "heating repair Austin",
+                "offering": "heating repair",
+                "relation": "candidate_offering",
+                "service_key": "heating-repair",
+                "classification": "candidate_service"
+            },
+            "commercial hvac companies": {
+                "keyword": "commercial hvac companies",
+                "offering": "commercial companies",
+                "relation": "candidate_offering",
+                "service_key": "commercial-companies",
+                "classification": "candidate_service"
+            },
+            "hvac contractor austin tx": {
+                "keyword": "hvac contractor austin tx",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "commercial hvac contractors": {
+                "keyword": "commercial hvac contractors",
+                "offering": "commercial contractors",
+                "relation": "candidate_offering",
+                "service_key": "commercial-contractors",
+                "classification": "candidate_service"
+            },
+            "emergency HVAC repair Austin": {
+                "keyword": "emergency HVAC repair Austin",
+                "offering": "emergency repair",
+                "relation": "candidate_offering",
+                "service_key": "emergency-repair",
+                "classification": "candidate_service"
+            },
+            "hvac contractor austin texas": {
+                "keyword": "hvac contractor austin texas",
+                "offering": null,
+                "relation": "category",
+                "service_key": null,
+                "classification": "acquisition"
+            },
+            "heating and cooling companies": {
+                "keyword": "heating and cooling companies",
+                "offering": "heating and cooling companies",
+                "relation": "candidate_offering",
+                "service_key": "heating-and-cooling-companies",
+                "classification": "candidate_service"
+            },
+            "HVAC maintenance and tune-up Austin": {
+                "keyword": "HVAC maintenance and tune-up Austin",
+                "offering": "maintenance and tune",
+                "relation": "candidate_offering",
+                "service_key": "maintenance-and-tune",
+                "classification": "candidate_service"
+            },
+            "air conditioning installation Austin": {
+                "keyword": "air conditioning installation Austin",
+                "offering": "air conditioning installation",
+                "relation": "candidate_offering",
+                "service_key": "air-conditioning-installation",
+                "classification": "candidate_service"
+            },
+            "heating and air conditioning companies": {
+                "keyword": "heating and air conditioning companies",
+                "offering": "heating and air conditioning companies",
+                "relation": "candidate_offering",
+                "service_key": "heating-and-air-conditioning-companies",
+                "classification": "candidate_service"
+            },
+            "air conditioner replacement estimate Austin": {
+                "keyword": "air conditioner replacement estimate Austin",
+                "offering": "air conditioner replacement estimate",
+                "relation": "candidate_offering",
+                "service_key": "air-conditioner-replacement-estimate",
+                "classification": "candidate_service"
+            }
+        },
+        "by_service": [
+            {
+                "keywords": [
+                    "AC repair in Austin"
+                ],
+                "offering": "repair"
+            },
+            {
+                "keywords": [
+                    "air conditioning installation Austin"
+                ],
+                "offering": "air conditioning installation"
+            },
+            {
+                "keywords": [
+                    "emergency HVAC repair Austin"
+                ],
+                "offering": "emergency repair"
+            },
+            {
+                "keywords": [
+                    "heating repair Austin"
+                ],
+                "offering": "heating repair"
+            },
+            {
+                "keywords": [
+                    "HVAC maintenance and tune-up Austin"
+                ],
+                "offering": "maintenance and tune"
+            },
+            {
+                "keywords": [
+                    "air conditioner replacement estimate Austin"
+                ],
+                "offering": "air conditioner replacement estimate"
+            },
+            {
+                "keywords": [
+                    "heating and cooling companies"
+                ],
+                "offering": "heating and cooling companies"
+            },
+            {
+                "keywords": [
+                    "heating and air conditioning companies"
+                ],
+                "offering": "heating and air conditioning companies"
+            },
+            {
+                "keywords": [
+                    "commercial hvac contractors"
+                ],
+                "offering": "commercial contractors"
+            },
+            {
+                "keywords": [
+                    "commercial hvac companies"
+                ],
+                "offering": "commercial companies"
+            },
+            {
+                "keywords": [
+                    "hvac in texas"
+                ],
+                "offering": "texas"
+            }
+        ]
+    }
+}
