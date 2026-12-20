@@ -1,6 +1,6 @@
 # Greplio release checkpoints
 
-**Active implementation release R4 · Weekly management · R3 conditional advancement; two P1 regressions required at R4 entry; formal quality, live provider and owner gates remain open · 20 December 2026**
+**Active implementation release R5 · Recurring growth and commercial readiness · R4 conditional advancement with integration entry fixes; DEV, live provider, formal quality and owner gates remain open · 20 December 2026**
 
 [Master roadmap](MASTER-ROADMAP.md) · [Package history](FEATURE-ROADMAP.md) · [Acceptance contract](GROWTH-AUDIT-VNEXT-CONTRACT.md) · [Backlog](BACKLOG.md)
 
@@ -8,7 +8,7 @@ Start here before implementation and before recommending another release. Update
 
 ## Current decision
 
-**R4 remains active; incremental delivery `778cf91b` reviewed, not cleared for R5.** Complete the missing R4 journeys and correct confirmed P1 issues in one bounded completion pass. See [Independent R4 increment review](#independent-r4-increment-review). No production acceptance or external write permission.
+**R4.1 conditionally cleared for R5 implementation after independent artifact review of `0a008dcb`.** Complete the R5 integration entry requirements and all R5-01–06; no further broad R4 redesign. See [Independent R4.1 review](#independent-r41-review). No production acceptance or external write permission.
 
 Independent review of `bb5e191adc69ecff9de53b035460e0ca541ae269` permits R2 implementation. R1's local functional checkpoint is cleared for development sequencing; formal 90/100 quality, independent live browser reproduction, DEV deployment and actual owner acceptance remain open. No R1 polishing loop before R2. Carry forward only documented P0/P1 defects that affect the connected journey; retest remaining evidence/quality items during integration and before launch. The 100 USD shared development daily ceiling remains authoritative. See the latest review below.
 
@@ -17,8 +17,8 @@ Independent review of `bb5e191adc69ecff9de53b035460e0ca541ae269` permits R2 impl
 | R1 · Free audit | Local functional clearance; formal acceptance open | Complete real public journey and evidence agreement across all report sections |
 | R2 · Connected owner | Functional advancement cleared; formal acceptance open | Correct location, remembered decision, approved diff and secure manual handoff |
 | R3 · Execution | Partial functional proof; two P1 regressions required; live gates open | Independently observed result and read-back for each promised operation. Manual work tracked separately |
-| R4 · Weekly management | Active implementation; R3 entry fixes required | Real review, draft, photo and alert workflows including quiet and declined cases |
-| R5 · Subscription and results | Queued | Comparable monthly measurements and tested billing, cancellation and access boundaries |
+| R4 · Weekly management | Conditional functional advancement; integration/external gates open | Real review, draft, photo and alert workflows including quiet and declined cases |
+| R5 · Subscription and results | Active implementation; integration entry fixes required | Comparable monthly measurements and tested billing, cancellation and access boundaries |
 | R6 · Pilot | Queued | Actual usage, renewal, cost and inquiry denominators |
 | R7 · Expansion | Deferred | Pilot evidence justifies the selected addition |
 
@@ -423,3 +423,12 @@ origin is not reachable from this environment — Cloudflare-only DNS and no
 SSH origin provisioned), NeoQRcode review destination (no retained verified
 place id), and independent visual/ChatGPT acceptance. R4 is not self-accepted;
 R5 remains closed until independent functional clearance.
+
+
+## Independent R4.1 review
+
+20 December 2026 — reviewed `0a008dcbe6d08dbcb8d4b46c3f54701451cda9b3`, tested implementation `6bd0e2c9`. Both ZIP downloads match reported SHA-256, unzip integrity and 27 internal payload checksums verified. Read HTML/PDF, visually inspected PDF ranking page 9 and poster PDF plus four material PNGs, read AI artifacts and relevant source. Actual logs 52/208 targeted and 1061 passes/one known ARPU failure. Recomputed both retained new 100-point scan data: exact coordinate pairing, 52→51 top-3, 90→94 top-10, 4.76→4.67 average, 9 improved/11 declined/80 unchanged, $0.40 recorded. Provider-authenticity is supported by delivered observations, not independently re-fetched; no per-point provider task references in the scan JSON. These are repeatability snapshots three minutes apart, not growth. Comparator truncation addressed. Real AI outputs present, review inputs synthetic; no independent browser workflow or shared DEV deployment demonstrated in this delivery.
+
+R5 integration entry: (1) report integrity P1: Radiant HTML/PDF pools 3 historical 49-point scans and two new 100-point repeat scans (153/347 top-three), while AI narrative says 145/147 found and 34% top-three, action plan says baseline not measured. Keep historical and current scope distinct; one authoritative dated measurement per keyword/configuration, separate comparison and independent repeat; regenerate/invalidate stale derived conclusions, verify HTML/PDF and monthly summary against JSON including the 100-cell comparison, no double weighting. (2) Weekly manager still only summarizes retained state, provider_calls=0; finish actual eligible operations, orchestration, dispatch, retry, digest and scope-specific timestamps as part of R5-02/03/05. Prevent false all-clear and distinguish verified, submitted, simulated, manual. (3) print PNGs have clipped/truncated business title/low pixel sizes; wrap/fit content, print-resolution export and actual QR decode/destination, PDF/PNG parity. (4) photo upload service check/store/save not atomic under simultaneous token use; enforce atomic single-use, private authorized preapproval preview without approval bypass, bind/revalidate attachment scope and invalidate content approval on media changes. Test browser journey in authorized local isolated QA if shared DEV blocked. (5) preserve open review/content edit/approval/reload, contrasting case, guard/QR journeys and complete local integration evidence; not merely service tests. No need to rerun already proven 100-point scans just for review.
+
+Decision: R4 conditional sequencing advancement, not full acceptance; R5 may proceed in one substantial package including these fixes under R5-05. R5-01–06 mandatory; DEV deployment/500 and missing origin credentials are separate external launch gates, verify if access restored, do not bypass; external Google writes/real publication/replies, observed owner and 90/100 quality gates remain open. No R6/customer charges until independent integration and authorization gates, retain $100/day shared testing ceiling and actual narrower budget if configured, investigate rather than bypass. Use Stripe test mode only. No production changes.
