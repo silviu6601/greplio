@@ -1,6 +1,6 @@
 # Greplio release checkpoints
 
-**Active implementation release R3 · Execute and verify · R1/R2 independently cleared for controlled implementation only; formal quality, live provider and owner gates remain open · 20 December 2026**
+**Active implementation release R4 · Weekly management · R3 conditional advancement; two P1 regressions required at R4 entry; formal quality, live provider and owner gates remain open · 20 December 2026**
 
 [Master roadmap](MASTER-ROADMAP.md) · [Package history](FEATURE-ROADMAP.md) · [Acceptance contract](GROWTH-AUDIT-VNEXT-CONTRACT.md) · [Backlog](BACKLOG.md)
 
@@ -8,7 +8,7 @@ Start here before implementation and before recommending another release. Update
 
 ## Current decision
 
-**R2 functional advancement cleared after independent artifact review of `3df521f6` on 20 December 2026.** Start R3 within the authorization and evidence boundaries below. This supersedes the earlier R2 hold for implementation sequencing only. See [Independent R2 safety-gate decision](#independent-r2-safety-gate-decision).
+**R3 conditionally cleared for R4 implementation after independent artifact review of `ef547e7e`.** Fix the two listed P1 issues at R4 entry; continue R4 within that package once the regressions pass. No production acceptance or external write permission. See [Independent R3 review](#independent-r3-review).
 
 Independent review of `bb5e191adc69ecff9de53b035460e0ca541ae269` permits R2 implementation. R1's local functional checkpoint is cleared for development sequencing; formal 90/100 quality, independent live browser reproduction, DEV deployment and actual owner acceptance remain open. No R1 polishing loop before R2. Carry forward only documented P0/P1 defects that affect the connected journey; retest remaining evidence/quality items during integration and before launch. The 100 USD shared development daily ceiling remains authoritative. See the latest review below.
 
@@ -16,8 +16,8 @@ Independent review of `bb5e191adc69ecff9de53b035460e0ca541ae269` permits R2 impl
 |---|---|---|
 | R1 · Free audit | Local functional clearance; formal acceptance open | Complete real public journey and evidence agreement across all report sections |
 | R2 · Connected owner | Functional advancement cleared; formal acceptance open | Correct location, remembered decision, approved diff and secure manual handoff |
-| R3 · Execution | Active implementation; external writes gated | Independently observed result and read-back for each promised operation. Manual work tracked separately |
-| R4 · Weekly management | Queued | Real review, draft, photo and alert workflows including quiet and declined cases |
+| R3 · Execution | Partial functional proof; two P1 regressions required; live gates open | Independently observed result and read-back for each promised operation. Manual work tracked separately |
+| R4 · Weekly management | Active implementation; R3 entry fixes required | Real review, draft, photo and alert workflows including quiet and declined cases |
 | R5 · Subscription and results | Queued | Comparable monthly measurements and tested billing, cancellation and access boundaries |
 | R6 · Pilot | Queued | Actual usage, renewal, cost and inquiry denominators |
 | R7 · Expansion | Deferred | Pilot evidence justifies the selected addition |
@@ -326,3 +326,14 @@ verification used the permanent QA account and connected NeoQRcode profile.
 Service-list execution is `SIMULATED CONNECTED PROFILE`; no live Google write,
 provider read-back or observed owner session was performed. Independent
 acceptance remains required.
+
+
+## Independent R3 review
+
+20 December 2026 — reviewed evidence revision `ef547e7e`, tested revision `8eb20973`. [Pinned evidence](https://github.com/silviu6601/greplio/tree/ef547e7e/docs/ai-gbp-manager/evidence/r3/2026-12-20-8eb20973). Downloaded archive SHA-256 `34387cb4f3d5841473676ad6466db78ceb89a657730bae608e3ddd5255da5fa5` matched, unzip and all 42 payload checksums passed. Read all 9 application HTML artifacts, inspected relevant desktop/mobile screenshot crops, recomputed ranking statistics from both 49-point JSON scans, read ranking comparison code and test logs (31 passed/102 assertions; full 1034 passed, known ARPU failure). Simulated approval and reload retained two existing services and added Water Heater Repair. No live Google write/read-back or independent new authenticated session.
+
+P1 entry fix R3-P1-01: `sim-verified-after-reload.html` and screenshot 15 say “A change was applied and verified on Google” alongside 0 verified on Google; detail correctly says simulation. Derive all summary/history/count labels from verification provenance; simulation must never claim real execution. Persist explicit simulation timestamps and evidence; prevent simulation from driving real verified counts or follow-up attribution. Test rendered HTML, reload, desktop/mobile.
+
+P1 entry fix R3-P1-02: `RankingComparisonService::cellKey` compares raw coordinate strings. 21 of 49 matching grid positions differ by 0.000001 latitude due to rounding and are silently omitted; 13 changed cells reported versus 28 corresponding rank changes in ordered grids. Aggregate top-3 21→24, top-10 40→44, avg 5.73→4.82 recompute correctly. Require stable grid identity and exact persisted request coordinates, validate one-to-one pairing and configuration/timestamps, reject missing fingerprints/duplicates/mismatched scopes, handle failed cells separately. Replay retained snapshots with documented one-to-one coordinate tolerance if justified (49 pairs, 28 changed); preserve originals; never claim absent pairs as unchanged. Test customer UI and complete machine-readable comparison.
+
+R3-01/04 partial, service execution evidenced only in simulation; R3-03 broader execution/recovery branches not independently evidenced; R3-05 aggregate data confirmed but cell comparison defective, no new ranking comparison UI/PDF parity shown. Track outstanding real-provider operation, full execution-state proof, broader field/industry proof, ranking UI/PDF and backend deployment SHA/owner session at integration before launch; no full acceptance. R4 may proceed after two focused entry fixes with evidence, without another broad R3 remediation package. External writes still require separate exact authorization. Retain prior P2 items, development $100/day shared cap and all security boundaries. R4 scope is R4-01–06 in REMAINING-DELIVERY-PLAN.md. Do not equate drafts, internal schedules or simulations with publication.
