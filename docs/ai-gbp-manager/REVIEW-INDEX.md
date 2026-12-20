@@ -6,6 +6,21 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## R5.1 core completion — implementation record (2026-12-20)
+
+- Starting SHA: `321ae10532e7860ded2f2a647e1785ad26cdeb97`. Tested
+  implementation: `a706e8eed84fd520de036c2497b917d97877d251`. Evidence:
+  [docs/ai-gbp-manager/evidence/r5/2026-12-20-r5.1](evidence/r5/2026-12-20-r5.1/README.md).
+- Scope: authoritative current-vs-historical report scope with explicit
+  denominators, period-correct monthly attribution, monthly focus eligibility
+  and trace, product-scoped worker-time entitlement, print-material name
+  wrapping and the ARPU fixture isolation.
+- Full suite: 1074 passed / 4670 assertions. See
+  [RELEASE-CHECKPOINTS.md](RELEASE-CHECKPOINTS.md).
+- Independent acceptance remains with the reviewer and owner; the implementer
+  does not self-accept. Shared DEV, Stripe test lifecycle and visual acceptance
+  remain open external gates.
+
 ## R2 final functional correction — implementation record (2026-12-20)
 
 - Starting SHA: `6d466c0d`. Evidence:

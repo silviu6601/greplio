@@ -1,0 +1,11 @@
+{
+  "package": "R5.1",
+  "date": "2026-12-20",
+  "dataforseo_usd": 0,
+  "ai_usd": 0,
+  "failed_reservations_usd": 0,
+  "total_development_commitment_usd": 0,
+  "basis": "This package corrected report presentation, attribution, entitlement and print wrapping using retained provider data and synthetic QA fixtures. No paid provider or AI call was necessary, so no fresh spend was incurred.",
+  "shared_ceiling_usd_per_day": 100,
+  "available_capacity_usd": 100
+}

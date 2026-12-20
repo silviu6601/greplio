@@ -4,6 +4,18 @@ Priorities: P0 data corruption/security/incorrect billing/materially false
 customer information; P1 important functional defects; P2 quality and
 noncritical edge cases; P3 cosmetic and optional enhancements.
 
+## R5.1 core completion notes (2026-12-20)
+
+- Corrected: report scope pooling, monthly period attribution, monthly focus
+  eligibility, entitlement product scoping and worker-time revalidation, print
+  name clipping, ARPU fixture order-dependence. Tested
+  `a706e8eed84fd520de036c2497b917d97877d251`; full suite green.
+- Remaining P1/open gates: shared DEV deployment and authenticated Weekly
+  Summary; Stripe test checkout/webhook lifecycle; owner-facing monthly
+  HTML/PDF and Mailpit digests; complete R4 browser journeys; fresh recurring
+  provider refetch for the monthly cycle; vision-capable visual acceptance.
+  See [RELEASE-CHECKPOINTS.md](RELEASE-CHECKPOINTS.md#r51-core-completion--implementation-record).
+
 ## R1 unified-plan delivery notes (2026-12-19)
 
 - R1a–R1d remediation delivered: eligibility selection, bounded four-week

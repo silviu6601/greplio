@@ -481,3 +481,37 @@ Specific open defects:
 - Entitlement service uses active subscription maximum quantity, ordered connected IDs and a minimum one fallback; prove actual SaaSykit product/price, quantity, cancellation/grace/expiry and location assignment, including zero and unrelated subscriptions. Current scheduled command invokes weekly service but due provider refresh disabled; recording deferral is not completed work.
 
 Decision: **R5.1 bounded core completion** of R5-01–06. Implement actual daily/weekly/monthly/quarterly due orchestration, secure digest and owner-facing monthly report, Stripe test-mode subscription lifecycle and worker-time entitlements, operational safeguards and integrated real browser evidence; reuse existing services and evidence. Resolve specific defects above in the same delivery; no new broad redesign or repeat paid scans solely for cosmetic review. Keep full scans 10x10 and clearly distinguish lightweight weekly samples. Use authorized genuine reads/AI and test mode only; local browser evidence is mandatory when shared DEV unavailable, external gates stay open. Shared development ceiling $100/day, narrower configured guardrails retained unless owner explicitly changes them. No production changes, live Google writes, customer messages or real charges. No R6 until independent R5 acceptance; pilot only after all applicable deployment, external and owner gates.
+
+
+## R5.1 core completion — implementation record
+
+20 December 2026 — implementation record, not an acceptance verdict. Starting
+revision `321ae10532e7860ded2f2a647e1785ad26cdeb97`; tested implementation
+`a706e8eed84fd520de036c2497b917d97877d251`; evidence under
+`docs/ai-gbp-manager/evidence/r5/2026-12-20-r5.1/`.
+
+- Report scope (R5.1-01): area leaders, area target, same-category comparison
+  and competitor scope now use only the canonical 10x10 current scan with
+  explicit denominators; the stored competitor narrative and measurement basis
+  are regenerated from the current scope. Re-rendered Radiant HTML/PDF show
+  51/100 top three and 94/100 top ten consistently; stale 153/347, 298/347 and
+  five-scan wording are absent.
+- Monthly attribution (R5.1-04): lifecycle events are counted by their own
+  timestamps with a separate current-outstanding block; ranking is as-of the
+  period end. Cross-month regression added.
+- Monthly focus (R5.1-02): declined, deferred, superseded and
+  insufficient-evidence rows are excluded; owner decisions and prepared actions
+  are traced; pending/deferred context is returned.
+- Entitlement (R5.1-05): product-scoped, zero-quantity safe and revalidated at
+  worker execution time through `RunWeeklyManagerCycle`.
+- Print materials (R5.1-06): measured pixel-width wrapping and shrink-to-fit
+  for long business names.
+- ARPU baseline: `MetricServiceTest` fixture isolated without changing billing
+  calculations. Full suite `1074 passed` / `4670 assertions`.
+
+Open gates unchanged: shared DEV deployment, Stripe test checkout and webhook
+lifecycle, live provider refetch for fresh recurring evidence, the complete R4
+browser journeys, Mailpit digests and vision-capable visual acceptance. No
+live Google write, review reply, post, offer, event, photo publication,
+customer message, Stripe charge or production change was performed. No R6
+until independent R5 acceptance.

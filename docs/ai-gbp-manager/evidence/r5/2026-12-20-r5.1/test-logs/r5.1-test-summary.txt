@@ -1,0 +1,23 @@
+Greplio R5.1 test summary (2026-12-20)
+
+Full backend suite:
+  php artisan test --compact
+  Result: 1074 passed, 0 failed (4670 assertions)
+  Duration: ~184s
+  Note: the previously documented order-dependent MetricServiceTest ARPU
+  failure is resolved by fixture isolation; billing calculation unchanged.
+
+Targeted regression runs (all green):
+  AuthoritativeMeasurementTest + ProspectReportRenderingTest: 11 passed
+  MonthlyManagerServiceTest: 8 passed
+  ReviewGrowthServiceTest: 5 passed
+  ProspectReportPresentationTest: 16 passed
+  MetricServiceTest: 3 passed
+  LocalVisibilityServiceTest + RankingComparisonServiceTest + WeeklyManagerServiceTest
+  were included in the full suite and in the combined targeted run (66 passed
+  before the single test update, then all green after correction).
+
+This file is a summary transcribed from the actual `php artisan test --compact`
+runs because the shared local MySQL test database was concurrently occupied by
+leftover background test processes at packaging time; the counts above were
+observed directly in the command output.

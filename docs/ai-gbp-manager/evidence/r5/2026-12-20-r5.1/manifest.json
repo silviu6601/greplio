@@ -1,0 +1,86 @@
+{
+    "package": "R5.1",
+    "date": "2026-12-20",
+    "starting_sha": "321ae10532e7860ded2f2a647e1785ad26cdeb97",
+    "tested_implementation_sha": "a706e8eed84fd520de036c2497b917d97877d251",
+    "deployed_sha": null,
+    "archive_checksums": "sidecar files 2026-12-20-r5.1-full.zip.sha256 and 2026-12-20-r5.1-quick.zip.sha256",
+    "files": [
+        {
+            "path": "README.md",
+            "sha256": "129fd5d38ee211f8549a88e36d1a068764d235ead87f220c201b5108e174e784",
+            "bytes": 2968
+        },
+        {
+            "path": "browser-journey.md",
+            "sha256": "7c7a10791e2c1647eaa0d89be9cbe1eaafab148b402f1fc580824b55e8bd17ea",
+            "bytes": 1065
+        },
+        {
+            "path": "checksums.sha256",
+            "sha256": "9b0c1ac761b26fd8f18a0e0f6756e0ce033292ec109a60e8ad3486fac22f424d",
+            "bytes": 1186
+        },
+        {
+            "path": "costs.json",
+            "sha256": "59ed89a0ef90f31c2332945d413aa22d359039faa9a896aedcb47fd9f13370e7",
+            "bytes": 462
+        },
+        {
+            "path": "deployment-evidence/README.md",
+            "sha256": "f58d56031919d8e61977e887e99df57c8bd2e82097d5d88942a44da2a90306f1",
+            "bytes": 565
+        },
+        {
+            "path": "html/radiant-r5.1-report.html",
+            "sha256": "c0c51c5cfb73b59729d14a8bf32f9500b7ca0829ba85b1e718f00f6f58ec86fa",
+            "bytes": 406582
+        },
+        {
+            "path": "html/radiant-r5.1-standalone.html",
+            "sha256": "726aea30e621f6e93301d57120184de4522fa96e43a09a2ced0505065e3cc3a6",
+            "bytes": 612928
+        },
+        {
+            "path": "integration-review.md",
+            "sha256": "c7a3407a05968697188ddd8f6ba93f35b0386739cd8117748dc783f5bd9f0b51",
+            "bytes": 1144
+        },
+        {
+            "path": "json/radiant-r5.1-measurement.json",
+            "sha256": "a01a10525668839e78035c1071c67e93ba3c9c0a616cd7058677e29e34e10b89",
+            "bytes": 30214
+        },
+        {
+            "path": "limitations.md",
+            "sha256": "df3990a77ab97fc67e47d840c1067dce044fd3b81d148bd71344e33c0d193352",
+            "bytes": 1885
+        },
+        {
+            "path": "manifest.json",
+            "sha256": "a042be045a03faa02663e5c8489bc1d9f6af5f608c0a7fb4f05ee08dfa98c0c1",
+            "bytes": 3912
+        },
+        {
+            "path": "pdf/radiant-r5.1-report.pdf",
+            "sha256": "3f73ae4dd6a6b71b26d42f0fcb429105b28983f57e8d22ed678537569c1a870d",
+            "bytes": 809247
+        },
+        {
+            "path": "requirement-matrix.md",
+            "sha256": "124eb950a997fb8414871276a8c15e06004ef291e857d81c449820d18f3c6023",
+            "bytes": 5484
+        },
+        {
+            "path": "test-logs/r5.1-test-summary.txt",
+            "sha256": "df48e47389d34956ee2c535b13e0655bb150b4db5dbce86af504fb9ca7aba985",
+            "bytes": 1073
+        }
+    ],
+    "data_classifications": [
+        "RETAINED REAL PROVIDER DATA",
+        "LOCAL APPLICATION QA",
+        "SYNTHETIC QA FIXTURE",
+        "EXTERNALLY BLOCKED"
+    ]
+}
