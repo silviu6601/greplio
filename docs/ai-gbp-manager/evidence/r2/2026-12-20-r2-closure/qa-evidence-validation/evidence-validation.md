@@ -1,6 +1,6 @@
 # Evidence validation report
 
-Generated: 2026-12-19T23:55:47.960Z
+Generated: 2026-12-20T00:01:07.924Z
 Evidence: docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure
 
 | # | Check | Status | Detail |
