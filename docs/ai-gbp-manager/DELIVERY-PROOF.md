@@ -44,3 +44,39 @@ After pushing, read back the remote commit, fetch the files using reviewer-equiv
 ## Specific instructions and proof for each feature
 
 As of 20 December 2026, write each implementation prompt with explicit feature requirements, entry route/page, operator action, expected UI result, expected persisted state, relevant negative case and named evidence. See [Remaining delivery plan and proof matrix](REMAINING-DELIVERY-PLAN.md) for the next release scopes. For every materially changed workflow, capture distinct actual browser screenshots before, during the decisive interaction where feasible, after, and after reload for persisted state. Inspect screenshots for errors and mismatched states; compare hashes so a duplicate image cannot be presented as evidence of a separate transition. Use assertions or sanitized before/after state where the UI is legitimately identical. Link the actual application-generated HTML for affected screens and reports, and provide the PDF where applicable. Use genuine data, clearly distinguish simulated connected state from authorized provider operations, and document the expected and observed result per requirement. No additional quality loop for P2/P3 while essential functionality remains unfinished.
+
+## Prove each feature while building it
+
+At C0 state what could disprove the feature's main claim. At the first working
+version run one representative case through the real application and inspect
+the result before expanding dependent work. Compare against a contrasting
+case. If the result contradicts the intended behavior, fix the shared cause
+before building on it. If access is blocked, mark that claim unverified and
+continue independent work. Reuse these runs for C1–C3.
+
+For features that depend on the kind of business, maintain a small reusable
+set of dated, permitted real business examples across industries. Keep the
+authorized DEV account for authentication and live integration checks. For
+development, replay real public observations in isolated test locations with
+simulated connections and external writes disabled. Record which inputs are
+observed, which decisions are simulated and which results the app generated.
+Never present replay as ownership, live synchronization or owner feedback.
+
+- For business recommendations, compare at least two relevant industries
+  when claiming cross-industry behavior. For example, compare a plumbing
+  service gap with a restaurant where that recommendation is irrelevant.
+  Include a no-action or missing-data case. Check both what appeared and
+  what was correctly withheld. Compare actual competitors within the same
+  market and search intent. Trace a decisive value to the original observation.
+- For each measured case link a readable application-generated HTML result
+  and sanitized JSON for the same case, snapshot and build. Include inputs,
+  decision reasons, exclusions and resulting actions. Check UI and JSON agree.
+  For AI features inspect the actual generated output against verified facts.
+- For backend-only rules use named tests, observed state transitions and
+  a negative control. For external effects require authorized readback before
+  claiming success. For claims of customer impact require measured outcomes
+  over a stated period. A saved draft proves drafting only.
+
+Use the existing checklist and manifest. One run can cover several IDs.
+Do not require unrelated industries, paid calls or screenshots for changes
+whose correctness does not depend on them. Explain any inapplicable proof.
