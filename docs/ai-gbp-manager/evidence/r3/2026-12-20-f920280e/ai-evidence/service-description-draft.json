@@ -1,0 +1,16 @@
+{
+    "operation": "service_description_draft",
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "status": "settled",
+    "pricing_status": "verified_published_peak",
+    "reserved_cost_usd": "0.003960",
+    "estimated_cost_usd": "0.000268",
+    "provider_confirmed_cost_usd": null,
+    "input_tokens": 206,
+    "output_tokens": 395,
+    "generated_description": "Radiant Plumbing, Air Conditioning, & Electrical handles repairs for water heaters. Drain cleaning and emergency plumbing are also offered.",
+    "generated_for_service": "Water Heater Repair",
+    "classification": "REAL AI GENERATION",
+    "created_at": "2026-12-20T13:16:01+00:00"
+}

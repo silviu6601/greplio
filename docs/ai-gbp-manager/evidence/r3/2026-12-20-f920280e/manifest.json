@@ -1,0 +1,46 @@
+{
+  "release": "R3",
+  "date": "2026-12-20",
+  "tested_implementation_sha": "f920280e962d5bd67c2c67bc0ff782c6b1ea6a23",
+  "starting_sha": "dcfbf907cf32790f93b450e546f9d5573316d55b",
+  "operator": "automated browser",
+  "business_cases": [
+    {
+      "id": "dev-neoqr",
+      "name": "NeoQRcode",
+      "classification": "REAL AUTHENTICATED DEV",
+      "purpose": "desktop/mobile navigation and connected profile rendering"
+    },
+    {
+      "id": "sim-radiant",
+      "name": "Radiant Plumbing, Air Conditioning, & Electrical (simulated connection)",
+      "classification": "SIMULATED CONNECTED PROFILE",
+      "purpose": "complete service-list execution workflow"
+    },
+    {
+      "id": "rank-radiant",
+      "name": "Radiant Plumbing, Air Conditioning, & Electrical",
+      "classification": "FRESH PUBLIC PROVIDER DATA + RETAINED GENUINE PROVIDER EVIDENCE",
+      "purpose": "comparable DataForSEO ranking baseline and follow-up"
+    }
+  ],
+  "requirements": [
+    {"id": "R3-01", "status": "IMPLEMENTED AND PARTIALLY VERIFIED"},
+    {"id": "R3-02", "status": "IMPLEMENTED AND VERIFIED IN SIMULATION"},
+    {"id": "R3-03", "status": "IMPLEMENTED AND VERIFIED IN SIMULATION"},
+    {"id": "R3-04", "status": "IMPLEMENTED AND PARTIALLY VERIFIED"},
+    {"id": "R3-05", "status": "IMPLEMENTED AND VERIFIED WITH REAL DATA"}
+  ],
+  "test_counts": {
+    "targeted": "31 passed (102 assertions)",
+    "full_suite": "1034 passed, 1 known unrelated MetricServiceTest ARPU failure"
+  },
+  "costs": {
+    "new_dataforseo_spend_usd": 0.098,
+    "new_settled_ai_cost_usd": 0.000268,
+    "new_total_commitment_usd": 0.098268
+  },
+  "external_write_authorization": "none",
+  "live_provider_readback": "not performed",
+  "artifact_index": "index.html"
+}

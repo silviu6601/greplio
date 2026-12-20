@@ -88,3 +88,21 @@ the authoritative references:
 
 - https://developers.google.com/my-business/content/services
 - https://developers.google.com/my-business/content/policies
+
+## R3 verification status (implementation f920280e)
+
+Status below separates documentation, local implementation, isolated simulation
+and real-provider evidence. `verified through independent read-back` is only
+claimed after a real provider operation is reconciled; it has not happened yet.
+
+| Capability | Documentation | Adapter | Local tests | Simulation | Real provider read | Independent write read-back |
+| --- | --- | --- | --- | --- | --- | --- |
+| Service-list read | documented | `getGoogleBusinessServiceList` | tested | exercised | exercised via DEV/public snapshot where available | not applicable to read |
+| Service-list update | documented | `updateGoogleBusinessServiceList` | tested | verified in isolated simulation | not performed | unverified |
+| Profile read | documented | `getGoogleBusinessLocation` | tested | exercised | DEV NeoQRcode profile page rendered | read only |
+| Maps ranking | documented | `googleMapsLiveAdvancedBatch` | tested | not used | two genuine 7x7 DataForSEO scans compared | read only |
+| AI generation | configured | AiProviderRouter → DeepSeek Flash | tested | n/a | real `service_description_draft` settled | n/a |
+
+The simulated service-list execution was performed by
+`ProfileChangeExecutionService::executeSimulated()` and is recorded as
+`SIMULATED CONNECTED PROFILE`; it does not establish a real Google write.

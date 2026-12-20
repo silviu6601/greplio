@@ -1,0 +1,27 @@
+{
+  "artifacts": [
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/screenshots/01-dev-dashboard-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/html/dev-dashboard-desktop-1440.html",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/screenshots/02-dev-profile-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/html/dev-profile-desktop-1440.html",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/dev-navigation-desktop-1440.json",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/screenshots/01-dev-dashboard-mobile-390.jpg",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/html/dev-dashboard-mobile-390.html",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/screenshots/02-dev-profile-mobile-390.jpg",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/html/dev-profile-mobile-390.html",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/dev-navigation-mobile-390.json",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/screenshots/10-sim-dashboard-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/sim-navigation-state.json",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/screenshots/11-sim-before-prepare-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/html/sim-before-prepare.html",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/screenshots/12-sim-prepared-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/html/sim-prepared.html",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/screenshots/13-sim-approved-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/html/sim-approved.html",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/screenshots/14-sim-verified-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/html/sim-verified.html",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/screenshots/15-sim-verified-after-reload-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/html/sim-verified-after-reload.html",
+    "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/sim-workflow-summary.json"
+  ]
+}

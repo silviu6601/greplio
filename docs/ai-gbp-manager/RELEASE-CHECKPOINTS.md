@@ -291,3 +291,38 @@ without a separate review decision.
 20 December 2026 — reviewed candidate `3df521f6`. Independent reviewer permits R3 implementation, not production release or unconditional R2 C3/C4 acceptance. Evidence: [pinned R2 safety archive directory](https://github.com/silviu6601/greplio/tree/3df521f6/docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-safety). Downloaded ZIP SHA-256 `9758b0540bcd042890e5de1e0e134c1c49b97db2e6d8d125d6ac51d43a25812f` matched; archive and internal checksums validated. Read all 11 HTML artifacts, inspected mobile screenshot crops, state JSON and relevant guard source. Actual logs show 8 targeted passes / 13 assertions; full suite 1027 passes, 1 known unrelated ARPU failure. Simulated stale recovery preserves Drain Cleaning, Emergency Plumbing and AC Repair while adding Water Heater Repair. Regeneration, approval and reload are evidenced; manual handoff truthfully states nothing changed on Google. Duplicate draft suppression visible. Trusted tier replaces request-host based budget activation. DEV screenshot shows connected NeoQRcode, closed mobile sidebar and completed profile review; dashboard still reports failed review (existing P2). No new live authenticated session or OAuth write/read-back independently performed; asset match is not proof of backend deployed SHA. Complete visual acceptance across all pages/widths, actual owner observation and R1/R2 formal quality gates remain open.
 
 R3 may implement and exercise isolated simulated execution plus real authorized read-only provider measurements. Before any real external mutation, explicitly confirm exact dedicated test location, operation and payload with owner; never infer consent from existing DEV credentials. Harden simulation command target allowlisting and nonempty identity prefix; test production refusal. No production changes, live customer messages, charges or publication. Record provider entitlement/authorization limits separately from implementation and simulation. Retain the combined USD 100/day development ceiling. Do not reopen R2 for cosmetic/noncritical issues; integrate regressions and keep them visible for launch gates.
+
+## R3 implementation · 20 December 2026
+
+Starting revision: `dcfbf907cf32790f93b450e546f9d5573316d55b`. Tested
+implementation revision:
+`f920280e962d5bd67c2c67bc0ff782c6b1ea6a23`. Evidence:
+`docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/`. This register entry is
+not an acceptance verdict.
+
+- **Authoritative execution.** `ProfileChangeExecutionService` gained an
+  isolated `executeSimulated()` path that revalidates approval and opportunity
+  currency, re-reads the latest simulated provider state, compares the approved
+  fingerprint, runs the deterministic execution contract and marks the result
+  verified only when the simulated read-back matches. Existing services are
+  preserved.
+- **Simulation safety.** A shared `SimulatedExecutionGuard` now gates reset,
+  provider-change and simulated-execution entry points with a trusted
+  development deployment, a nonempty reserved team prefix and an explicit
+  `GREPLIO_QA_SIMULATED_LOCATION_IDS` allowlist. Genuine customer records and
+  production deployments are refused.
+- **Lifecycle and UI.** The Profile Growth Plan renders the new simulated
+  execution control only for allowlisted QA profiles and labels verified
+  simulated, queued, verification-pending, unknown-outcome, manual-handoff and
+  cancelled states truthfully.
+- **Ranking measurement.** Added `RankingComparisonService` for deterministic,
+  fingerprint-compatible comparison of two bounded Maps scans. Two genuine 7x7
+  DataForSEO scans of Radiant Plumbing used the same configuration and were
+  compared without inferring causation.
+
+Targeted tests: 31 passed (102 assertions). Full suite: 1034 passed, 1 known
+unrelated `MetricServiceTest` ARPU baseline failure. Real DEV desktop/mobile
+verification used the permanent QA account and connected NeoQRcode profile.
+Service-list execution is `SIMULATED CONNECTED PROFILE`; no live Google write,
+provider read-back or observed owner session was performed. Independent
+acceptance remains required.

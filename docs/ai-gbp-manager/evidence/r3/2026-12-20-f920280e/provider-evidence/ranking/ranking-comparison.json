@@ -1,0 +1,122 @@
+{
+    "comparable": true,
+    "incompatibility_reasons": [],
+    "baseline": {
+        "observed_at": "2026-12-19T19:05:28+00:00",
+        "configuration_fingerprint": "2c2cc41563cb659c688deccd31618831b83f67cf112e1447d67bb5d9745fec94",
+        "valid_observations": 49,
+        "provider_failures": 0,
+        "found_observations": 49,
+        "not_found_within_sampled_depth": 0,
+        "top_three_observations": 21,
+        "top_ten_observations": 40,
+        "visibility_percent": 43,
+        "best_position": 1,
+        "average_observed_rank": 5.73,
+        "search_depth": 20
+    },
+    "follow_up": {
+        "observed_at": "2026-12-20T13:11:35+00:00",
+        "configuration_fingerprint": "2c2cc41563cb659c688deccd31618831b83f67cf112e1447d67bb5d9745fec94",
+        "valid_observations": 49,
+        "provider_failures": 0,
+        "found_observations": 49,
+        "not_found_within_sampled_depth": 0,
+        "top_three_observations": 24,
+        "top_ten_observations": 44,
+        "visibility_percent": 49,
+        "best_position": 1,
+        "average_observed_rank": 4.82,
+        "search_depth": 20
+    },
+    "movement": {
+        "visibility_points_delta": 6,
+        "top_three_observations_delta": 3,
+        "top_ten_observations_delta": 4,
+        "found_observations_delta": 0,
+        "average_rank_delta": -0.91,
+        "best_position_delta": 0,
+        "changed_cells": 13,
+        "cell_changes": [
+            {
+                "cell": "30.319506,-97.762899",
+                "baseline_position": 6,
+                "follow_up_position": 4,
+                "delta": -2
+            },
+            {
+                "cell": "30.319506,-97.745555",
+                "baseline_position": 4,
+                "follow_up_position": 5,
+                "delta": 1
+            },
+            {
+                "cell": "30.319506,-97.710867",
+                "baseline_position": 2,
+                "follow_up_position": 4,
+                "delta": 2
+            },
+            {
+                "cell": "30.304534,-97.762899",
+                "baseline_position": 5,
+                "follow_up_position": 3,
+                "delta": -2
+            },
+            {
+                "cell": "30.304534,-97.745555",
+                "baseline_position": 4,
+                "follow_up_position": 3,
+                "delta": -1
+            },
+            {
+                "cell": "30.304534,-97.728211",
+                "baseline_position": 4,
+                "follow_up_position": 1,
+                "delta": -3
+            },
+            {
+                "cell": "30.289562,-97.762899",
+                "baseline_position": 5,
+                "follow_up_position": 2,
+                "delta": -3
+            },
+            {
+                "cell": "30.289562,-97.745555",
+                "baseline_position": 3,
+                "follow_up_position": 2,
+                "delta": -1
+            },
+            {
+                "cell": "30.289562,-97.710867",
+                "baseline_position": 1,
+                "follow_up_position": 2,
+                "delta": 1
+            },
+            {
+                "cell": "30.27459,-97.762899",
+                "baseline_position": 15,
+                "follow_up_position": 9,
+                "delta": -6
+            },
+            {
+                "cell": "30.27459,-97.745555",
+                "baseline_position": 19,
+                "follow_up_position": 14,
+                "delta": -5
+            },
+            {
+                "cell": "30.27459,-97.728211",
+                "baseline_position": 7,
+                "follow_up_position": 4,
+                "delta": -3
+            },
+            {
+                "cell": "30.27459,-97.658835",
+                "baseline_position": 3,
+                "follow_up_position": 2,
+                "delta": -1
+            }
+        ],
+        "interpretation_guard": "Movement describes a repeat measurement, not proof that any profile change caused the difference."
+    }
+}

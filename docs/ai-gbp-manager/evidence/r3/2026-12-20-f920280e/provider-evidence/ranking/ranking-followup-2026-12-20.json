@@ -1,0 +1,769 @@
+{
+    "keyword": "hvac contractor near me",
+    "language_code": "en",
+    "observed_at": "2026-12-20T13:11:35+00:00",
+    "radius_meters": 5000,
+    "grid": {
+        "columns": 7,
+        "rows": 7,
+        "ring_points_per_ring": null,
+        "rings": null
+    },
+    "scope": "Bounded DataForSEO Maps coordinate scan; sampled observations, not a universal ranking.",
+    "request": {
+        "endpoint": "serp/google/maps/live/advanced",
+        "keyword": "hvac contractor near me",
+        "language_code": "en",
+        "location": "one coordinate per grid point",
+        "centre": {
+            "lat": 30.319506,
+            "lng": -97.710867
+        },
+        "map_zoom": 10,
+        "measurement_version": 2,
+        "search_this_area": true,
+        "search_places": true,
+        "results": "organic only",
+        "rank_field": "rank_group",
+        "identity_match": "place_id, then cid, then exact name and address",
+        "points": 49,
+        "radius_meters": 5000,
+        "depth": 20,
+        "device": "desktop",
+        "os": "windows"
+    },
+    "first_point_results": [
+        {
+            "position": 1,
+            "name": "Altabra Air Conditioning",
+            "category": "HVAC contractor",
+            "is_this_business": false
+        },
+        {
+            "position": 2,
+            "name": "McCullough Heating, Air Conditioning & Plumbing",
+            "category": "HVAC contractor",
+            "is_this_business": false
+        },
+        {
+            "position": 3,
+            "name": "One Hour Heating & Air Conditioning\u00ae of West Austin",
+            "category": "HVAC contractor",
+            "is_this_business": false
+        },
+        {
+            "position": 4,
+            "name": "A-Plus Air Conditioning & Home Solutions",
+            "category": "HVAC contractor",
+            "is_this_business": false
+        },
+        {
+            "position": 5,
+            "name": "Efficient AC, Electric & Plumbing",
+            "category": "HVAC contractor",
+            "is_this_business": false
+        },
+        {
+            "position": 6,
+            "name": "Stan's Heating, Air, Plumbing & Electrical",
+            "category": "HVAC contractor",
+            "is_this_business": false
+        },
+        {
+            "position": 7,
+            "name": "ABA Heating and Cooling",
+            "category": "HVAC contractor",
+            "is_this_business": false
+        },
+        {
+            "position": 8,
+            "name": "Radiant Plumbing, Air Conditioning, & Electrical",
+            "category": "HVAC contractor",
+            "is_this_business": true
+        },
+        {
+            "position": 9,
+            "name": "Precision Heating & Air",
+            "category": "HVAC contractor",
+            "is_this_business": false
+        },
+        {
+            "position": 10,
+            "name": "Northwest Hills AC & Heating",
+            "category": "HVAC contractor",
+            "is_this_business": false
+        }
+    ],
+    "points": [
+        {
+            "lat": 30.364422,
+            "lng": -97.762899,
+            "query": "hvac contractor near me",
+            "position": 8,
+            "status": "observed"
+        },
+        {
+            "lat": 30.364422,
+            "lng": -97.745555,
+            "query": "hvac contractor near me",
+            "position": 9,
+            "status": "observed"
+        },
+        {
+            "lat": 30.364422,
+            "lng": -97.728211,
+            "query": "hvac contractor near me",
+            "position": 9,
+            "status": "observed"
+        },
+        {
+            "lat": 30.364422,
+            "lng": -97.710867,
+            "query": "hvac contractor near me",
+            "position": 6,
+            "status": "observed"
+        },
+        {
+            "lat": 30.364422,
+            "lng": -97.693523,
+            "query": "hvac contractor near me",
+            "position": 12,
+            "status": "observed"
+        },
+        {
+            "lat": 30.364422,
+            "lng": -97.676179,
+            "query": "hvac contractor near me",
+            "position": 12,
+            "status": "observed"
+        },
+        {
+            "lat": 30.364422,
+            "lng": -97.658835,
+            "query": "hvac contractor near me",
+            "position": 11,
+            "status": "observed"
+        },
+        {
+            "lat": 30.34945,
+            "lng": -97.762899,
+            "query": "hvac contractor near me",
+            "position": 12,
+            "status": "observed"
+        },
+        {
+            "lat": 30.34945,
+            "lng": -97.745555,
+            "query": "hvac contractor near me",
+            "position": 8,
+            "status": "observed"
+        },
+        {
+            "lat": 30.34945,
+            "lng": -97.728211,
+            "query": "hvac contractor near me",
+            "position": 6,
+            "status": "observed"
+        },
+        {
+            "lat": 30.34945,
+            "lng": -97.710867,
+            "query": "hvac contractor near me",
+            "position": 5,
+            "status": "observed"
+        },
+        {
+            "lat": 30.34945,
+            "lng": -97.693523,
+            "query": "hvac contractor near me",
+            "position": 5,
+            "status": "observed"
+        },
+        {
+            "lat": 30.34945,
+            "lng": -97.676179,
+            "query": "hvac contractor near me",
+            "position": 9,
+            "status": "observed"
+        },
+        {
+            "lat": 30.34945,
+            "lng": -97.658835,
+            "query": "hvac contractor near me",
+            "position": 9,
+            "status": "observed"
+        },
+        {
+            "lat": 30.334478,
+            "lng": -97.762899,
+            "query": "hvac contractor near me",
+            "position": 8,
+            "status": "observed"
+        },
+        {
+            "lat": 30.334478,
+            "lng": -97.745555,
+            "query": "hvac contractor near me",
+            "position": 6,
+            "status": "observed"
+        },
+        {
+            "lat": 30.334478,
+            "lng": -97.728211,
+            "query": "hvac contractor near me",
+            "position": 2,
+            "status": "observed"
+        },
+        {
+            "lat": 30.334478,
+            "lng": -97.710867,
+            "query": "hvac contractor near me",
+            "position": 2,
+            "status": "observed"
+        },
+        {
+            "lat": 30.334478,
+            "lng": -97.693523,
+            "query": "hvac contractor near me",
+            "position": 4,
+            "status": "observed"
+        },
+        {
+            "lat": 30.334478,
+            "lng": -97.676179,
+            "query": "hvac contractor near me",
+            "position": 5,
+            "status": "observed"
+        },
+        {
+            "lat": 30.334478,
+            "lng": -97.658835,
+            "query": "hvac contractor near me",
+            "position": 6,
+            "status": "observed"
+        },
+        {
+            "lat": 30.319506,
+            "lng": -97.762899,
+            "query": "hvac contractor near me",
+            "position": 4,
+            "status": "observed"
+        },
+        {
+            "lat": 30.319506,
+            "lng": -97.745555,
+            "query": "hvac contractor near me",
+            "position": 5,
+            "status": "observed"
+        },
+        {
+            "lat": 30.319506,
+            "lng": -97.728211,
+            "query": "hvac contractor near me",
+            "position": 2,
+            "status": "observed"
+        },
+        {
+            "lat": 30.319506,
+            "lng": -97.710867,
+            "query": "hvac contractor near me",
+            "position": 4,
+            "status": "observed"
+        },
+        {
+            "lat": 30.319506,
+            "lng": -97.693523,
+            "query": "hvac contractor near me",
+            "position": 1,
+            "status": "observed"
+        },
+        {
+            "lat": 30.319506,
+            "lng": -97.676179,
+            "query": "hvac contractor near me",
+            "position": 2,
+            "status": "observed"
+        },
+        {
+            "lat": 30.319506,
+            "lng": -97.658835,
+            "query": "hvac contractor near me",
+            "position": 2,
+            "status": "observed"
+        },
+        {
+            "lat": 30.304534,
+            "lng": -97.762899,
+            "query": "hvac contractor near me",
+            "position": 3,
+            "status": "observed"
+        },
+        {
+            "lat": 30.304534,
+            "lng": -97.745555,
+            "query": "hvac contractor near me",
+            "position": 3,
+            "status": "observed"
+        },
+        {
+            "lat": 30.304534,
+            "lng": -97.728211,
+            "query": "hvac contractor near me",
+            "position": 1,
+            "status": "observed"
+        },
+        {
+            "lat": 30.304534,
+            "lng": -97.710867,
+            "query": "hvac contractor near me",
+            "position": 1,
+            "status": "observed"
+        },
+        {
+            "lat": 30.304534,
+            "lng": -97.693523,
+            "query": "hvac contractor near me",
+            "position": 1,
+            "status": "observed"
+        },
+        {
+            "lat": 30.304534,
+            "lng": -97.676179,
+            "query": "hvac contractor near me",
+            "position": 1,
+            "status": "observed"
+        },
+        {
+            "lat": 30.304534,
+            "lng": -97.658835,
+            "query": "hvac contractor near me",
+            "position": 3,
+            "status": "observed"
+        },
+        {
+            "lat": 30.289562,
+            "lng": -97.762899,
+            "query": "hvac contractor near me",
+            "position": 2,
+            "status": "observed"
+        },
+        {
+            "lat": 30.289562,
+            "lng": -97.745555,
+            "query": "hvac contractor near me",
+            "position": 2,
+            "status": "observed"
+        },
+        {
+            "lat": 30.289562,
+            "lng": -97.728211,
+            "query": "hvac contractor near me",
+            "position": 1,
+            "status": "observed"
+        },
+        {
+            "lat": 30.289562,
+            "lng": -97.710867,
+            "query": "hvac contractor near me",
+            "position": 2,
+            "status": "observed"
+        },
+        {
+            "lat": 30.289562,
+            "lng": -97.693523,
+            "query": "hvac contractor near me",
+            "position": 2,
+            "status": "observed"
+        },
+        {
+            "lat": 30.289562,
+            "lng": -97.676179,
+            "query": "hvac contractor near me",
+            "position": 2,
+            "status": "observed"
+        },
+        {
+            "lat": 30.289562,
+            "lng": -97.658835,
+            "query": "hvac contractor near me",
+            "position": 3,
+            "status": "observed"
+        },
+        {
+            "lat": 30.27459,
+            "lng": -97.762899,
+            "query": "hvac contractor near me",
+            "position": 9,
+            "status": "observed"
+        },
+        {
+            "lat": 30.27459,
+            "lng": -97.745555,
+            "query": "hvac contractor near me",
+            "position": 14,
+            "status": "observed"
+        },
+        {
+            "lat": 30.27459,
+            "lng": -97.728211,
+            "query": "hvac contractor near me",
+            "position": 4,
+            "status": "observed"
+        },
+        {
+            "lat": 30.27459,
+            "lng": -97.710867,
+            "query": "hvac contractor near me",
+            "position": 2,
+            "status": "observed"
+        },
+        {
+            "lat": 30.27459,
+            "lng": -97.693523,
+            "query": "hvac contractor near me",
+            "position": 2,
+            "status": "observed"
+        },
+        {
+            "lat": 30.27459,
+            "lng": -97.676179,
+            "query": "hvac contractor near me",
+            "position": 2,
+            "status": "observed"
+        },
+        {
+            "lat": 30.27459,
+            "lng": -97.658835,
+            "query": "hvac contractor near me",
+            "position": 2,
+            "status": "observed"
+        }
+    ],
+    "competitors": [
+        {
+            "name": "Stan's Heating, Air, Plumbing & Electrical",
+            "place_id": "ChIJaTIPa5DLRIYRR6UnvHiGeSc",
+            "cid": "2844452492772091207",
+            "address": "6016 Dillard Cir, Austin, TX 78752",
+            "website": "https://www.stansac.com/?utm_source=GMB&utm_medium=organic&utm_campaign=GMB",
+            "domain": "www.stansac.com",
+            "latitude": 30.3261449,
+            "longitude": -97.71816349999999,
+            "category": "HVAC contractor",
+            "rating": 4.7,
+            "review_count": 6952,
+            "top_three_cells": 23,
+            "top_ten_cells": 48
+        },
+        {
+            "name": "Precision Heating & Air",
+            "place_id": "ChIJ53ZeAZbLRIYRjUptPGKP3io",
+            "cid": "3089064046506101389",
+            "address": "1506 Ferguson Ln Suite 101, Austin, TX 78754",
+            "website": "https://www.precisionheatac.com/",
+            "domain": "www.precisionheatac.com",
+            "latitude": 30.346243599999998,
+            "longitude": -97.67565019999999,
+            "category": "HVAC contractor",
+            "rating": 4.7,
+            "review_count": 1680,
+            "top_three_cells": 21,
+            "top_ten_cells": 38
+        },
+        {
+            "name": "McCullough Heating, Air Conditioning & Plumbing",
+            "place_id": "ChIJ12qmJKPLRIYRBiFkq3Mp6mY",
+            "cid": "7415785313192386822",
+            "address": "2620 Buell Ave, Austin, TX 78757",
+            "website": "https://coolmenow.com/?utm_source=google&utm_medium=gbp-aus",
+            "domain": "coolmenow.com",
+            "latitude": 30.364748,
+            "longitude": -97.731758,
+            "category": "HVAC contractor",
+            "rating": 4.8,
+            "review_count": 4063,
+            "top_three_cells": 15,
+            "top_ten_cells": 46
+        },
+        {
+            "name": "Strand Brothers Service Experts",
+            "place_id": "ChIJL85N7DXPRIYRbB7cLBUoBEg",
+            "cid": "5189316742049701484",
+            "address": "5811 Techni Center Dr, Austin, TX 78721",
+            "website": "http://www.serviceexperts.com/austin-tx?utm_source=google-business-profile&utm_medium=organic&utm_campaign=business-listing&utm_content=strand",
+            "domain": "www.serviceexperts.com",
+            "latitude": 30.2774343,
+            "longitude": -97.67236079999999,
+            "category": "HVAC contractor",
+            "rating": 4.7,
+            "review_count": 7592,
+            "top_three_cells": 8,
+            "top_ten_cells": 18
+        },
+        {
+            "name": "RedHome HVAC Services",
+            "place_id": "ChIJ0blbfGfGX2QR9ubKBrKINzw",
+            "cid": "4339087064194279158",
+            "address": "1306 E 7th St Fl 3, Austin, TX 78702",
+            "website": "https://redhome.io/",
+            "domain": "redhome.io",
+            "latitude": 30.264926,
+            "longitude": -97.7282024,
+            "category": "HVAC contractor",
+            "rating": 5,
+            "review_count": 247,
+            "top_three_cells": 7,
+            "top_ten_cells": 20
+        },
+        {
+            "name": "Alpine Heating & Air Conditioning",
+            "place_id": "ChIJQ8--IpbLRIYRdyDqV5f5dds",
+            "cid": "15813820094991704183",
+            "address": "1205 Sheldon Cove Bldg 2, Ste J, Austin, TX 78753",
+            "website": "https://www.austinalpine.com/",
+            "domain": "www.austinalpine.com",
+            "latitude": 30.344780399999998,
+            "longitude": -97.68544999999999,
+            "category": "HVAC contractor",
+            "rating": 4.8,
+            "review_count": 67,
+            "top_three_cells": 5,
+            "top_ten_cells": 29
+        },
+        {
+            "name": "One Hour Heating & Air Conditioning\u00ae of West Austin",
+            "place_id": "ChIJnelXNQzLRIYRzYMx9JNPGEs",
+            "cid": "5411162449161323469",
+            "address": "5900 Balcones Dr Ste 150, Austin, TX 78731",
+            "website": "https://www.onehourheatandair.com/west-austin/?utm_source=google&utm_medium=organic&utm_campaign=GMBListing-West-Austin-TX",
+            "domain": "www.onehourheatandair.com",
+            "latitude": 30.3415589,
+            "longitude": -97.75495459999999,
+            "category": "HVAC contractor",
+            "rating": 4.9,
+            "review_count": 100,
+            "top_three_cells": 5,
+            "top_ten_cells": 19
+        },
+        {
+            "name": "Altabra Air Conditioning",
+            "place_id": "ChIJF-bcOMOzRIYRCnxAQfZUoY4",
+            "cid": "10277589241269615626",
+            "address": "7000 N Mopac Expy Ste 200-2075, Austin, TX 78731",
+            "website": "https://www.altabra-cooling.com/",
+            "domain": "www.altabra-cooling.com",
+            "latitude": 30.353270199999997,
+            "longitude": -97.7495051,
+            "category": "HVAC contractor",
+            "rating": 5,
+            "review_count": 241,
+            "top_three_cells": 4,
+            "top_ten_cells": 17
+        },
+        {
+            "name": "ABA Heating and Cooling",
+            "place_id": "ChIJbZTgHqzLRIYRza-BYdZp31Q",
+            "cid": "6115723188472229837",
+            "address": "2409 Richcreek Rd #2, Austin, TX 78757",
+            "website": "https://abaaustin.com/",
+            "domain": "abaaustin.com",
+            "latitude": 30.3505981,
+            "longitude": -97.73511979999999,
+            "category": "HVAC contractor",
+            "rating": 4.7,
+            "review_count": 401,
+            "top_three_cells": 4,
+            "top_ten_cells": 17
+        },
+        {
+            "name": "Trinity Heating + Air Conditioning",
+            "place_id": "ChIJgRXhSXPJRIYRG6nlo7RupiE",
+            "cid": "2424747171508496667",
+            "address": "",
+            "website": "https://trinityheatac.com/",
+            "domain": "trinityheatac.com",
+            "latitude": 31.3193624,
+            "longitude": -97.6610305,
+            "category": "HVAC contractor",
+            "rating": 5,
+            "review_count": 173,
+            "top_three_cells": 4,
+            "top_ten_cells": 12
+        },
+        {
+            "name": "Atlas AC Repair LLC",
+            "place_id": "ChIJ65o2cqTr2msRrOMpUb9_dXk",
+            "cid": "8752041910541607852",
+            "address": "3800 N Lamar Blvd #200, Austin, TX 78756",
+            "website": "https://atlasacrepair.com/",
+            "domain": "atlasacrepair.com",
+            "latitude": 30.305835,
+            "longitude": -97.7431601,
+            "category": "HVAC contractor",
+            "rating": 5,
+            "review_count": 503,
+            "top_three_cells": 3,
+            "top_ten_cells": 12
+        },
+        {
+            "name": "A-Plus Air Conditioning & Home Solutions",
+            "place_id": "ChIJvXtw-VXKRIYRIzvh7gBxFc4",
+            "cid": "14849899595145755427",
+            "address": "2116 White Horse Trail, Austin, TX 78757",
+            "website": "https://www.aplusac.com/",
+            "domain": "www.aplusac.com",
+            "latitude": 30.339642599999998,
+            "longitude": -97.7416066,
+            "category": "HVAC contractor",
+            "rating": 4.9,
+            "review_count": 1369,
+            "top_three_cells": 2,
+            "top_ten_cells": 25
+        },
+        {
+            "name": "Fox Service Company",
+            "place_id": "ChIJQQ05e7y0RIYRxaK_NJ0dPKs",
+            "cid": "12338769640120361669",
+            "address": "1506 Ferguson Ln Ste 102, Austin, TX 78754",
+            "website": "https://www.foxservice.com/",
+            "domain": "www.foxservice.com",
+            "latitude": 30.346243599999998,
+            "longitude": -97.67565019999999,
+            "category": "HVAC contractor",
+            "rating": 4.8,
+            "review_count": 5618,
+            "top_three_cells": 2,
+            "top_ten_cells": 15
+        },
+        {
+            "name": "Efficient AC, Electric & Plumbing",
+            "place_id": "ChIJVeOoAsnJRIYREBDb7qnzQkE",
+            "cid": "4702588872110575632",
+            "address": "10315 Metropolitan Dr Ste A, Austin, TX 78758",
+            "website": "https://efficienttexas.com/?utm_source=google&utm_medium=organic&utm_campaign=website_link",
+            "domain": "efficienttexas.com",
+            "latitude": 30.383505,
+            "longitude": -97.71654199999999,
+            "category": "HVAC contractor",
+            "rating": 4.8,
+            "review_count": 792,
+            "top_three_cells": 2,
+            "top_ten_cells": 13
+        },
+        {
+            "name": "Unbelievable Air Heating and A/C",
+            "place_id": "ChIJr0YymQ_lxWsRYzETTV3DqwQ",
+            "cid": "336577402661712227",
+            "address": "",
+            "website": "https://unbelievableair.com/",
+            "domain": "unbelievableair.com",
+            "latitude": 30.3582525,
+            "longitude": -97.7628599,
+            "category": "HVAC contractor",
+            "rating": 5,
+            "review_count": 50,
+            "top_three_cells": 2,
+            "top_ten_cells": 4
+        },
+        {
+            "name": "Livinon Mechanical",
+            "place_id": "ChIJVZg6vunJRIYRp3QmNi3ka8U",
+            "cid": "14225714730812994727",
+            "address": "9601 Dessau Rd Ste 103, Austin, TX 78754",
+            "website": "https://www.livinonmechanical.com/?utm_source=google&utm_medium=gbp",
+            "domain": "www.livinonmechanical.com",
+            "latitude": 30.3531376,
+            "longitude": -97.67249269999999,
+            "category": "HVAC contractor",
+            "rating": 4.7,
+            "review_count": 50,
+            "top_three_cells": 1,
+            "top_ten_cells": 7
+        },
+        {
+            "name": "ARS / Rescue Rooter",
+            "place_id": "ChIJGVTRJ4bORIYRJlaN8VSlDG0",
+            "cid": "7857837234103080486",
+            "address": "8619 Wall St Ste 600, Austin, TX 78754",
+            "website": "https://www.ars.com/austin?utm_source=google&utm_medium=gbp&utm_campaign=local_seo&utm_content=gbp_website_click",
+            "domain": "www.ars.com",
+            "latitude": 30.3388241,
+            "longitude": -97.6707886,
+            "category": "HVAC contractor",
+            "rating": 4.4,
+            "review_count": 5375,
+            "top_three_cells": 1,
+            "top_ten_cells": 6
+        },
+        {
+            "name": "Climate Masters Heating & Air Conditioning",
+            "place_id": "ChIJ8-WibPPLRIYRF3CCymn5f4I",
+            "cid": "9403508779737313303",
+            "address": "5501 Balcones Dr, Austin, TX 78731",
+            "website": "https://digitalyayaswebdesigns.lovable.app/",
+            "domain": "digitalyayaswebdesigns.lovable.app",
+            "latitude": 30.336409,
+            "longitude": -97.7572653,
+            "category": "HVAC contractor",
+            "rating": 4.7,
+            "review_count": 3,
+            "top_three_cells": 1,
+            "top_ten_cells": 4
+        },
+        {
+            "name": "AustinPros Air Conditioning Service",
+            "place_id": "ChIJx6ETdJPLRIYR1iGtkKjGVw4",
+            "cid": "1033513066788889046",
+            "address": "1201 Barbara Jordan Blvd Suite 12, Austin, TX 78723",
+            "website": "https://austinprosairconditioningservice.com/",
+            "domain": "austinprosairconditioningservice.com",
+            "latitude": 30.3057725,
+            "longitude": -97.7097716,
+            "category": "HVAC contractor",
+            "rating": 5,
+            "review_count": 2,
+            "top_three_cells": 1,
+            "top_ten_cells": 4
+        },
+        {
+            "name": "Quality Living Services",
+            "place_id": "ChIJtxXV4dLLRIYRZOwFP2JkhLQ",
+            "cid": "13007631996879760484",
+            "address": "501 W Powell Ln #322, Austin, TX 78753",
+            "website": "http://www.qualitylivingservices.com/",
+            "domain": "www.qualitylivingservices.com",
+            "latitude": 30.3487051,
+            "longitude": -97.70625369999999,
+            "category": "HVAC contractor",
+            "rating": 4.9,
+            "review_count": 308,
+            "top_three_cells": 1,
+            "top_ten_cells": 3
+        }
+    ],
+    "cost_usd": 0.098,
+    "configuration": {
+        "place_id": "ChIJgaWi-H21RIYRSO43JeIAhSY",
+        "cid": "2775625716630810184",
+        "country": "US",
+        "language": "en",
+        "keyword": "hvac contractor near me",
+        "latitude": 30.319506,
+        "longitude": -97.710867,
+        "radius_meters": 5000,
+        "points": 49,
+        "depth": 20,
+        "grid_columns": 7,
+        "grid_rows": 7,
+        "device": "desktop",
+        "os": "windows",
+        "map_zoom": 10,
+        "measurement_version": 2,
+        "search_this_area": true,
+        "search_places": true,
+        "results": "organic only",
+        "rank_field": "rank_group",
+        "identity_match": "place_id, then cid, then exact name and address",
+        "fingerprint": "2c2cc41563cb659c688deccd31618831b83f67cf112e1447d67bb5d9745fec94"
+    }
+}

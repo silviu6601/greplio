@@ -154,3 +154,19 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - P3 · The 320-search demand shown for the simulated Water Heater Repair topic
   is a synthetic fixture value; replace it with a retained genuine provider
   measurement when a fresh keyword validation is authorized.
+
+## R3 implementation notes (2026-12-20)
+
+- P1 · Live Google Business Profile service-list execution remains externally
+  unverified. A real write requires owner authorization of the exact test
+  location, operation and payload, followed by independent provider read-back.
+- P2 · DEV backend revision parity is not proven from the development
+  environment; the browser check confirms the profile page renders but not the
+  served backend commit.
+- P2 · The current ranking comparison is available as deterministic JSON and
+  the historical application report HTML; there is no dedicated customer-facing
+  ranking-comparison page yet. Reuse the existing report presentation in R5
+  rather than building a second reporting surface.
+- P3 · Consider moving the isolated simulated QA fixture into a seeder now that
+  `r2:reset-simulated` and the R3 simulated-execution path depend on the same
+  allowlist and team prefix.

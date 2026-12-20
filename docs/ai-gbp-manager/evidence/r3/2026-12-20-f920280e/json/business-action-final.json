@@ -1,0 +1,23 @@
+{
+    "classification": "SIMULATED CONNECTED PROFILE",
+    "location_id": 75,
+    "tenant_id": 44,
+    "business_name": "Radiant Plumbing, Air Conditioning, & Electrical (simulated connection)",
+    "action_id": 155,
+    "registry_key": "update_service_list",
+    "status": "applied_verified",
+    "execution_status": "applied_verified_simulated",
+    "proposal_version": 1,
+    "approved_by": "redacted_user_id",
+    "approved_at": "2026-12-20T13:16:05+00:00",
+    "executed_at": null,
+    "verified_at": "2026-12-20T13:16:06+00:00",
+    "failure_code": null,
+    "proposed_services": [
+        "Drain Cleaning",
+        "Emergency Plumbing",
+        "Water Heater Repair"
+    ],
+    "current_value_hash": "810485a4b11d2aeeb7671b1d2246f8d1b82317e6003add18961e2f41681da3e8",
+    "dedupe_key": "dd8863810e6cb13d00db26b9e789180a6191f45638cbbf01a2fb9b51f29ddfb6"
+}

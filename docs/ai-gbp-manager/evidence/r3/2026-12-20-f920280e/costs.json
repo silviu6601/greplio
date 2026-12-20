@@ -1,0 +1,45 @@
+{
+  "implementation_sha": "f920280e962d5bd67c2c67bc0ff782c6b1ea6a23",
+  "currency": "USD",
+  "dataforseo": [
+    {
+      "operation": "google_maps_live_advanced_batch",
+      "business": "Radiant Plumbing, Air Conditioning, & Electrical",
+      "keyword": "hvac contractor near me",
+      "grid": "7x7",
+      "observed_at": "2026-12-19T19:05:28+00:00",
+      "classification": "RETAINED GENUINE PROVIDER EVIDENCE",
+      "cost_usd": 0.098
+    },
+    {
+      "operation": "google_maps_live_advanced_batch",
+      "business": "Radiant Plumbing, Air Conditioning, & Electrical",
+      "keyword": "hvac contractor near me",
+      "grid": "7x7",
+      "observed_at": "2026-12-20T13:11:35+00:00",
+      "classification": "FRESH PUBLIC PROVIDER DATA",
+      "cost_usd": 0.098
+    }
+  ],
+  "ai": [
+    {
+      "operation": "service_description_draft",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "status": "settled",
+      "pricing_status": "verified_published_peak",
+      "reserved_cost_usd": 0.00396,
+      "estimated_cost_usd": 0.000268,
+      "provider_confirmed_cost_usd": null,
+      "input_tokens": 206,
+      "output_tokens": 395,
+      "classification": "REAL AI GENERATION",
+      "created_at": "2026-12-20T13:16:01+00:00"
+    }
+  ],
+  "new_provider_spend_usd": 0.098,
+  "new_settled_ai_cost_usd": 0.000268,
+  "total_new_commitment_usd": 0.098268,
+  "shared_daily_ceiling_usd": 100,
+  "cost_basis": "Provider and AI costs are reported separately; failed and outstanding reservations are not included in settled spend."
+}

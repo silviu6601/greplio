@@ -933,3 +933,16 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   action journey is labelled simulated connected profile because the live DEV
   location's review is blocked by the monthly AI budget.
 - Independent ChatGPT review remains mandatory; no self-acceptance.
+
+## R3 execution and verification (2026-12-20)
+
+- Tested implementation: `f920280e962d5bd67c2c67bc0ff782c6b1ea6a23`.
+- Permanent evidence:
+  `docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/`.
+- Adds isolated simulated service-list execution with approval/read-back
+  revalidation, a shared QA allowlist guard, duplicate-execution idempotency and
+  a deterministic ranking comparison service.
+- Real DEV NeoQRcode desktop/mobile verification and two genuine comparable
+  DataForSEO Maps scans of Radiant Plumbing are included.
+- Live Google write, provider read-back and observed owner acceptance remain
+  external gates; no self-acceptance.

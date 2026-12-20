@@ -1,0 +1,12 @@
+{
+  "classification": "SIMULATED CONNECTED PROFILE",
+  "locationId": "75",
+  "businessName": "Radiant Plumbing, Air Conditioning, & Electrical (simulated connection)",
+  "workflow": [
+    "prepare",
+    "approve",
+    "execute_simulated",
+    "reload"
+  ],
+  "note": "Google was not changed. The simulated provider read-back matched the approved service list."
+}
