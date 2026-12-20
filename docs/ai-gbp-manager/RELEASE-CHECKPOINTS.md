@@ -8,7 +8,7 @@ Start here before implementation and before recommending another release. Update
 
 ## Current decision
 
-**R3 conditionally cleared for R4 implementation after independent artifact review of `ef547e7e`.** Fix the two listed P1 issues at R4 entry; continue R4 within that package once the regressions pass. No production acceptance or external write permission. See [Independent R3 review](#independent-r3-review).
+**R4 remains active; incremental delivery `778cf91b` reviewed, not cleared for R5.** Complete the missing R4 journeys and correct confirmed P1 issues in one bounded completion pass. See [Independent R4 increment review](#independent-r4-increment-review). No production acceptance or external write permission.
 
 Independent review of `bb5e191adc69ecff9de53b035460e0ca541ae269` permits R2 implementation. R1's local functional checkpoint is cleared for development sequencing; formal 90/100 quality, independent live browser reproduction, DEV deployment and actual owner acceptance remain open. No R1 polishing loop before R2. Carry forward only documented P0/P1 defects that affect the connected journey; retest remaining evidence/quality items during integration and before launch. The 100 USD shared development daily ceiling remains authoritative. See the latest review below.
 
@@ -371,3 +371,16 @@ Guard on desktop; Weekly Summary returns 500 on DEV until the R4
 `weekly_manager_cycles` migration is deployed there. No live provider write,
 review reply, post, offer, event, photo publication or customer message was
 performed. Two genuine 10x10 DataForSEO scans remain external gates.
+
+
+## Independent R4 increment review
+
+20 December 2026 — reviewed `778cf91bf57da44deeab6a09ae6a346da5f97e2a`, implementation `0df1e0da`. Both ZIP downloads match reported SHA-256, archive integrity and 30 full payload checks passed. Read all eight application HTML artifacts, inspected four feature screenshot crops, source and logs (60/232 targeted; 1045 passed, known ARPU failure). The four dashboard/profile screenshots have exactly the same SHA-256 as R3 evidence; their freshness/revision is unproven, not evidence of fabrication. DEV review/content pages are empty, QR destination missing; guard displays a medium phone-format finding. No new provider/AI calls. Retained comparison now 49 matched and 28 changed; R3-P1-01 source wording corrected, simulated browser proof absent.
+
+R4-P1-01: RankingComparisonService still accepts two absent fingerprints, only tests timestamp nonblank, allows duplicate/unmatched cells with movement and truncates cell_changes at 25 despite changed_cells=28 in delivered JSON. Require valid complete coordinate plan/fingerprint, valid chronological timestamps, reject ambiguous/duplicate/mismatched cell identity, distinguish failed observations and not-found, complete machine-readable pairs. Complete 10x10 real baseline/repeat and UI/PDF parity; no paid calls made and no budget-denial evidence supplied. Existing $100/day shared DEV ceiling is already authorized; reserve and run controlled scans if configured available, otherwise give precise denial evidence.
+
+R4-P1-02: WeeklyManagerService only summarizes existing state (provider_calls=0) and counts applied_verified_simulated and submitted_awaiting_google_review as completed_actions; no weekly time filter. quiet checks only action/high guard attention, not unanswered/sensitive review or medium unresolved actionable findings; missing/failing data cannot imply all clear. Implement actual scoped weekly orchestration, real vs simulated vs pending provenance and period-bound counts, durable per-step state, concurrent idempotency, due/retry/failure/quiet behavior and digest. DEV Weekly Summary 500 blocks owner journey; apply authorized DEV migrations safely and verify served backend revision, HTTP 200 and actual run/reload; no production changes.
+
+R4-P1-03: ReviewGrowthService sets png_path to qr_path and uses same A4 portrait template for all types. Actual designed print PDF/PNG for all four formats and QR-only asset are required, plus verified location destination, functional mobile scan, dedupe, scoped reminders, privacy-conscious minimal scan retention and tenant/location negative tests. Current zero-destination empty page is honest but not completed workflow proof.
+
+R4-P1-04: Secure scoped photo upload/expiry/consent/asset preview not implemented. Finish R4-04; prove upload/approval/attach/reload and negative access. R4-01/03 require actual input and fresh AI output through UI; R4-05 verify resolution/snooze/dismiss, no false change on read failure and quiet case through real application. Do not equate fixture tests with UI verification. Real provider read only where entitled, all external mutation/publication gates remain closed. Retain all other R4 requirements, no R5 until independent functional decision. One bounded completion package, not rearchitecture or cosmetic polishing. Preserve $100/day development cap and all earlier gates.
