@@ -62,6 +62,7 @@ class ProspectReportService
         bool $dispatch = true,
         bool $reuseExisting = true,
         string $authorizationMode = 'public',
+        ?array $preliminary = null,
     ): ProspectReport {
         $candidate = collect((array) $search->candidates)->firstWhere('key', $listingKey);
 
@@ -187,7 +188,9 @@ class ProspectReportService
                 'authorization_mode' => in_array($authorizationMode, ['public', 'internal_validation'], true)
                     ? $authorizationMode
                     : 'public',
+                ...($preliminary === null ? [] : ['preliminary' => $preliminary]),
             ],
+            'progress' => $this->initialPublicProgress(),
         ]);
 
         if ($dispatch) {
@@ -228,6 +231,9 @@ class ProspectReportService
             }
 
             $providerCost = (float) data_get($report->search->source_metadata, 'cost_usd', 0);
+            $preliminary = (array) data_get($report->source_metadata, 'preliminary', []);
+            $focusLocality = trim((string) data_get($preliminary, 'context.locality', ''));
+            $this->setPublicProgress($report, 'acquiring_business_profile', complete: ['queued']);
             $business = $this->businessDetail(
                 $report->search,
                 $report,
@@ -236,7 +242,8 @@ class ProspectReportService
                 $providerCost,
                 $this->internalValidation,
             );
-            $locationName = $this->locationName($business, $report);
+            $this->setPublicProgress($report, 'collecting_public_activity', complete: ['acquiring_business_profile']);
+            $locationName = $focusLocality !== '' ? $focusLocality : $this->locationName($business, $report);
             $context = $this->marketContext($business, $locationName);
             $business = $this->addPublicActivity(
                 $business,
@@ -246,17 +253,23 @@ class ProspectReportService
                 $locationName,
                 (string) $context['language'],
             );
+            $this->setPublicProgress($report, 'researching_search_focus', complete: ['collecting_public_activity']);
             $business = $this->analyzeReviews($business);
             $comprehensive = $this->comprehensiveAudit->public($business);
-            $discovery = $this->searchIntelligence->discoverQueries(
-                $business,
-                $locationName,
-                $context['country'],
-                $context['language'],
-            );
+            $reusedPreliminary = filled(data_get($preliminary, 'search_demand'))
+                || filled(data_get($preliminary, 'queries'));
+            $discovery = $reusedPreliminary
+                ? ['queries' => (array) data_get($preliminary, 'queries', []), 'intelligence' => (array) data_get($preliminary, 'intelligence', [])]
+                : $this->searchIntelligence->discoverQueries(
+                    $business,
+                    $locationName,
+                    $context['country'],
+                    $context['language'],
+                );
             $queries = $discovery['queries'];
             $sightings = [];
 
+            $this->setPublicProgress($report, 'measuring_local_visibility', complete: ['researching_search_focus']);
             foreach ($queries as $query) {
                 $sightings[] = $this->mapsSearch(
                     $report->search,
@@ -272,18 +285,28 @@ class ProspectReportService
 
             $competitors = $this->competitors($business, $sightings);
             $visibility = $this->visibility($queries, $sightings, $business, $context['language']);
-            $searchDemand = $this->enabledSearchDemand()
-                ? $this->searchDemandResearch(
-                    $business,
-                    $locationName,
-                    $context['country'],
-                    $context['language'],
-                    'report-demand:'.$report->uuid,
-                    $this->internalValidation,
-                    $discovery['intelligence']['candidates'] ?? [],
-                    $comprehensive,
-                )
-                : $this->unavailableSearchDemand('Keyword demand research is not enabled for public reports.');
+            $preliminaryDemand = (array) data_get($preliminary, 'search_demand', []);
+            if ($this->enabledSearchDemand() && filled($preliminaryDemand)) {
+                $searchDemand = $this->applySelectedSearchFocus($preliminaryDemand, (array) data_get($preliminary, 'keywords', []));
+                $providerCost += (float) data_get($preliminaryDemand, 'research.provider_cost_usd', 0);
+            } else {
+                $searchDemand = $this->enabledSearchDemand()
+                    ? $this->searchDemandResearch(
+                        $business,
+                        $locationName,
+                        $context['country'],
+                        $context['language'],
+                        'report-demand:'.$report->uuid,
+                        $this->internalValidation,
+                        $discovery['intelligence']['candidates'] ?? [],
+                        $comprehensive,
+                    )
+                    : $this->unavailableSearchDemand('Keyword demand research is not enabled for public reports.');
+            }
+            $this->setPublicProgress($report, 'comparing_competitors', complete: ['measuring_local_visibility']);
+            $geoRadiusMeters = is_numeric(data_get($preliminary, 'geo_area.radius_meters'))
+                ? (int) data_get($preliminary, 'geo_area.radius_meters')
+                : null;
             $visibility = $this->addGeographicVisibility(
                 $business,
                 $visibility,
@@ -293,11 +316,13 @@ class ProspectReportService
                 $this->internalValidation,
                 $providerCost,
                 $context['country'],
+                $geoRadiusMeters,
             );
             $visibility['ranking_interpretation'] = $this->rankingInterpretation->interpret($business, $visibility, $searchDemand);
             $searchDemand = $this->portfolio->freeze($searchDemand, $visibility);
             $deterministic = $this->opportunities($business, $competitors, $comprehensive);
             $comparison = $this->comparison($business, $competitors);
+            $this->setPublicProgress($report, 'generating_ai_insights', complete: ['comparing_competitors']);
             $competitorIntelligence = $this->competitorIntelligence->analyze(
                 $report,
                 $business,
@@ -315,6 +340,7 @@ class ProspectReportService
             $analysis = $this->prioritize($report, $business, $comparisonForPrioritization, $visibility, $deterministic, $comprehensive, (string) $context['language']);
             $businessUnderstanding = $this->businessUnderstanding($report, $business, $comprehensive, $this->understandingEnrichment($business, $comparison, $visibility, $searchDemand));
             $summary = $this->summary($business, $competitors, $analysis['summary']);
+            $this->setPublicProgress($report, 'preparing_improvements', complete: ['generating_ai_insights']);
             $preparedWork = $this->preparedWork->buildPublic($business, $comprehensive, [
                 'country' => $context['country'],
                 'language' => $context['language'],
@@ -322,6 +348,7 @@ class ProspectReportService
                 'understanding' => (array) data_get($businessUnderstanding, 'dimensions', []),
             ]);
             $managementPlan = $this->actionPlanner->plan($business, $preparedWork, app(LocalVisibilityService::class)->currentMeasurement($visibility));
+            $this->setPublicProgress($report, 'constructing_report', complete: ['preparing_improvements']);
             $hasProviderFailure = collect(data_get($visibility, 'queries', []))
                 ->contains(fn (array $query): bool => ($query['status'] ?? null) === 'provider_failure');
             $providerCheckpoints = $report->providerCalls()->get();
@@ -407,6 +434,7 @@ class ProspectReportService
             ])->save();
             $this->addGrowthIntelligence($report->refresh());
             $this->refreshGrowthOpportunities($report->refresh());
+            $this->setPublicProgress($report->refresh(), null, complete: array_keys($this->publicStages()));
 
             return $report->refresh();
         } catch (Throwable $exception) {
@@ -1920,6 +1948,7 @@ class ProspectReportService
         bool $internalValidation,
         float &$providerCost,
         ?string $country = null,
+        ?int $radiusMetersOverride = null,
     ): array {
         $coordinates = $this->coordinates($business);
 
@@ -1936,7 +1965,7 @@ class ProspectReportService
             $prior = $historical->firstWhere('keyword', $query);
             $radiusMeters = is_numeric(data_get($prior, 'radius_meters'))
                 ? (int) data_get($prior, 'radius_meters')
-                : (int) $profile['radius_meters'];
+                : ($radiusMetersOverride ?? (int) $profile['radius_meters']);
             $gridColumns = is_numeric(data_get($prior, 'grid.columns'))
                 ? (int) data_get($prior, 'grid.columns')
                 : (int) $profile['grid_columns'];
@@ -1969,6 +1998,125 @@ class ProspectReportService
     private function enabledSearchDemand(): bool
     {
         return (bool) config('services.prospect_intelligence.search_demand_enabled', false);
+    }
+
+    /**
+     * Constrain the preliminary portfolio to the priority searches the owner
+     * accepted or edited. Demand figures are preserved; nothing is invented.
+     *
+     * @param  array<string, mixed>  $searchDemand
+     * @param  array<int, string>  $selectedKeywords
+     * @return array<string, mixed>
+     */
+    private function applySelectedSearchFocus(array $searchDemand, array $selectedKeywords): array
+    {
+        $selected = array_values(array_filter(array_map(
+            fn (string $keyword): string => mb_strtolower(trim($keyword)),
+            $selectedKeywords,
+        ), fn (string $keyword): bool => $keyword !== ''));
+
+        if ($selected === []) {
+            return $searchDemand;
+        }
+
+        $matches = fn (string $keyword): bool => in_array(mb_strtolower(trim($keyword)), $selected, true);
+        $filter = function (array $rows) use ($matches): array {
+            return array_values(array_filter($rows, fn (mixed $row): bool => is_array($row) && $matches((string) ($row['keyword'] ?? ''))));
+        };
+
+        $acquisition = $filter((array) data_get($searchDemand, 'acquisition_keywords', []));
+        $tracking = $filter((array) data_get($searchDemand, 'geo_tracking_candidates', []));
+
+        if ($tracking === []) {
+            $tracking = array_map(fn (string $keyword): array => ['keyword' => $keyword], $selected);
+        }
+
+        return [
+            ...$searchDemand,
+            'acquisition_keywords' => $acquisition,
+            'keywords' => $acquisition,
+            'geo_tracking_candidates' => $tracking,
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function publicStages(): array
+    {
+        return [
+            'queued' => 'Audit queued',
+            'acquiring_business_profile' => 'Acquiring business profile',
+            'collecting_public_activity' => 'Collecting public activity and reviews',
+            'researching_search_focus' => 'Researching search focus',
+            'measuring_local_visibility' => 'Measuring Google Maps visibility',
+            'comparing_competitors' => 'Comparing relevant competitors',
+            'generating_ai_insights' => 'Generating AI business insights',
+            'preparing_improvements' => 'Preparing profile improvements',
+            'constructing_report' => 'Constructing the growth report',
+        ];
+    }
+
+    /**
+     * @return array{current: ?string, updated_at: string, stages: array<int, array{key: string, label: string, status: string}>}
+     */
+    private function initialPublicProgress(): array
+    {
+        return $this->publicProgressSnapshot(null, complete: ['queued']);
+    }
+
+    /**
+     * @param  array<int, string>  $complete
+     * @param  array<int, string>  $skip
+     */
+    private function setPublicProgress(ProspectReport $report, ?string $current, array $complete = [], array $skip = []): void
+    {
+        $report->forceFill([
+            'progress' => $this->publicProgressSnapshot($current, $complete, $skip, $report->progress),
+        ])->save();
+    }
+
+    /**
+     * @param  array<int, string>  $complete
+     * @param  array<int, string>  $skip
+     * @return array{current: ?string, updated_at: string, stages: array<int, array{key: string, label: string, status: string}>}
+     */
+    private function publicProgressSnapshot(?string $current, array $complete = [], array $skip = [], mixed $previous = null): array
+    {
+        $definitions = $this->publicStages();
+        $map = [];
+
+        foreach ((array) (is_array($previous) ? ($previous['stages'] ?? []) : []) as $stage) {
+            if (is_array($stage) && isset($stage['key'])) {
+                $map[$stage['key']] = $stage;
+            }
+        }
+
+        $now = now()->toIso8601String();
+
+        foreach ($complete as $key) {
+            $map[$key] = ['key' => $key, 'label' => $definitions[$key] ?? $key, 'status' => 'completed', 'at' => $now];
+        }
+
+        foreach ($skip as $key) {
+            $map[$key] = ['key' => $key, 'label' => $definitions[$key] ?? $key, 'status' => 'skipped', 'at' => $now];
+        }
+
+        if ($current !== null && isset($definitions[$current])) {
+            $map[$current] = ['key' => $current, 'label' => $definitions[$current], 'status' => 'active', 'at' => $now];
+        }
+
+        $stages = [];
+
+        foreach (array_keys($definitions) as $key) {
+            $stages[] = $map[$key] ?? ['key' => $key, 'label' => $definitions[$key], 'status' => 'pending'];
+        }
+
+        return [
+            'current' => $current,
+            'updated_at' => $now,
+            'stages' => $stages,
+        ];
     }
 
     /**

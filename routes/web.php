@@ -65,6 +65,10 @@ Route::post('/free-audit/google/connect', [FreeAuditConnectionController::class,
     ->middleware(['throttle:10,1', EnsureProspectAccess::class])
     ->name('free-audit.google.connect');
 
+Route::get('/free-audit/connect', fn () => view('prospects.connect-entry'))
+    ->middleware(['throttle:30,1', EnsureProspectAccess::class])
+    ->name('free-audit.connect');
+
 Route::get('/free-audit/google/callback/{state}', [FreeAuditConnectionController::class, 'callback'])
     ->middleware('throttle:20,1')
     ->name('free-audit.google.callback');

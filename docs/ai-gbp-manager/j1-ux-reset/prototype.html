@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greplio audit journey — clickable prototype</title>
+<style>
+  :root {
+    --purple: #6d28d9;
+    --purple-dark: #5b21b6;
+    --purple-soft: #f5f3ff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --surface: #ffffff;
+    --ok: #059669;
+    --danger: #b91c1c;
+    --amber: #b45309;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: var(--ink); background: #f8fafc; line-height: 1.55; }
+  .prototype-note { background: #fffbeb; color: #92400e; border-bottom: 1px solid #fcd34d; padding: 8px 16px; font-size: 13px; }
+  .shell { max-width: 720px; margin: 0 auto; padding: 24px 16px 80px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+  .brand .mark { width: 36px; height: 36px; border-radius: 10px; background: var(--purple); color: #fff; display: grid; place-items: center; font-weight: 900; }
+  .steps { display: flex; gap: 6px; }
+  .step { width: 9px; height: 9px; border-radius: 999px; background: var(--line); }
+  .step.done { background: var(--purple); }
+  .step.active { background: var(--purple); box-shadow: 0 0 0 4px var(--purple-soft); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; box-shadow: 0 1px 2px rgba(15,23,42,.05); }
+  h1 { font-size: clamp(24px, 5vw, 34px); letter-spacing: -0.02em; margin: 0 0 8px; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  .field { display: block; width: 100%; min-height: 48px; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px 14px; font-size: 16px; }
+  .field:focus { outline: 3px solid #ddd6fe; border-color: var(--purple); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 12px; border: 1px solid transparent; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .btn-primary { background: var(--purple); color: #fff; }
+  .btn-primary:hover { background: var(--purple-dark); }
+  .btn-primary:disabled { background: #c4b5fd; cursor: not-allowed; }
+  .btn-secondary { background: #fff; color: var(--ink); border-color: #cbd5e1; }
+  .btn-quiet { background: transparent; color: var(--purple-dark); }
+  .identity { display: flex; gap: 14px; align-items: flex-start; background: var(--purple-soft); border: 1px solid #ddd6fe; border-radius: 14px; padding: 14px; }
+  .identity .avatar { width: 42px; height: 42px; border-radius: 10px; background: var(--purple); color: #fff; display: grid; place-items: center; font-weight: 800; flex: none; }
+  .identity h2 { margin: 0 0 2px; font-size: 17px; overflow-wrap: anywhere; }
+  .identity p { margin: 0; color: var(--muted); font-size: 14px; }
+  .rows { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .row { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fff; }
+  .row.selected { border-color: var(--purple); background: var(--purple-soft); }
+  .row input { accent-color: var(--purple); width: 18px; height: 18px; }
+  .row .name { font-weight: 700; overflow-wrap: anywhere; }
+  .row .demand { color: var(--muted); font-size: 13px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .pill-ok { background: #d1fae5; color: #065f46; }
+  .pill-wait { background: #fef3c7; color: #92400e; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .progress { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+  .prow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .dot { width: 12px; height: 12px; border-radius: 999px; border: 2px solid #cbd5e1; flex: none; }
+  .dot.done { background: var(--ok); border-color: var(--ok); }
+  .dot.active { border-color: var(--purple); box-shadow: 0 0 0 3px var(--purple-soft); }
+  .dot.skipped { background: var(--line); }
+  .muted { color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 16px; }
+  @media (min-width: 640px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+  .tile { border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .tile .k { font-size: 13px; color: var(--muted); }
+  .tile .v { font-size: 18px; font-weight: 800; margin-top: 2px; }
+  .bar { height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 14px; }
+  .bar > span { display: block; height: 100%; width: 68%; background: var(--purple); }
+</style>
+</head>
+<body>
+<div class="prototype-note">Design prototype only — all business names, keywords and demand figures are placeholder data. Genuine results come from the live application and are shown with real provider/AI provenance.</div>
+<div class="shell">
+  <div class="top">
+    <div class="brand"><span class="mark">G</span><span>Greplio</span></div>
+    <div class="steps" aria-label="Step 2 of 4"><span class="step done"></span><span class="step active"></span><span class="step"></span><span class="step"></span></div>
+  </div>
+
+  <!-- Step 1 frame -->
+  <div class="card" data-frame="step-1">
+    <p class="muted" style="margin:0 0 4px; font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase">Step 1 · Find your business</p>
+    <h1>Which business should I review?</h1>
+    <p class="lead">Search by name or address, then choose the exact Google listing.</p>
+    <label class="muted" for="q" style="font-size:14px; font-weight:700">Business name or address</label>
+    <input id="q" class="field" style="margin-top:6px" value="Rescue Plumbing" placeholder="Search for your business by name or address">
+    <div class="rows">
+      <button class="row" style="text-align:left; width:100%; cursor:pointer" type="button">
+        <span class="avatar" style="width:42px;height:42px;border-radius:10px;background:var(--purple);color:#fff;display:grid;place-items:center;font-weight:800">R</span>
+        <span><span class="name">Rescue Plumbing</span><br><span class="demand">1131 W Bryn Mawr Ave, Chicago, IL 60660 · Plumber</span></span>
+      </button>
+    </div>
+    <div class="identity" style="margin-top:14px">
+      <span class="avatar">R</span>
+      <span><h2>Rescue Plumbing</h2><p>1131 W Bryn Mawr Ave, Chicago, IL 60660 · Plumber</p></span>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" onclick="show('step-2')">Continue</button>
+      <button class="btn btn-quiet" type="button" onclick="show('step-1')">Change business</button>
+    </div>
+  </div>
+
+  <!-- Step 2 frame -->
+  <div class="card" data-frame="step-2" hidden>
+    <p class="muted" style="margin:0 0 4px; font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase">Step 2 · Review search focus</p>
+    <h1>What should I measure for you?</h1>
+    <p class="lead">I found the commercial searches most likely to matter. Adjust them, then start the full analysis.</p>
+    <div class="progress">
+      <div class="prow"><span class="dot active"></span> Finding relevant commercial searches</div>
+    </div>
+    <div class="rows">
+      <label class="row selected"><input type="checkbox" checked><span><span class="name">emergency plumber Chicago</span><br><span class="demand">City demand: 1,320/mo · Placeholder demand only</span></span></label>
+      <label class="row selected"><input type="checkbox" checked><span><span class="name">water heater repair Chicago</span><br><span class="demand">City demand: 480/mo · Placeholder demand only</span></span></label>
+      <label class="row"><input type="checkbox"><span><span class="name">sewer line repair near me</span><br><span class="demand">City demand: 260/mo · Placeholder demand only</span></span></label>
+    </div>
+    <div class="tile" style="margin-top:14px">
+      <span class="k">Geographic area</span>
+      <div class="v">Chicago, IL</div>
+      <p class="muted" style="margin:4px 0 0">Measurements stay inside the business's local service area.</p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" onclick="show('step-3')">Analyze my business</button>
+      <button class="btn btn-quiet" type="button" onclick="show('step-1')">Back</button>
+    </div>
+  </div>
+
+  <!-- Step 3 frame -->
+  <div class="card" data-frame="step-3" hidden>
+    <p class="muted" style="margin:0 0 4px; font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase">Step 3 · Analyze</p>
+    <h1>Rescue Plumbing</h1>
+    <p class="lead">I'm running the real analysis now. This can take a few minutes.</p>
+    <div class="progress" aria-live="polite">
+      <div class="prow"><span class="dot done"></span> Audit queued</div>
+      <div class="prow"><span class="dot done"></span> Acquiring business profile</div>
+      <div class="prow"><span class="dot active"></span> Measuring Google Maps visibility</div>
+      <div class="prow"><span class="dot"></span> Comparing relevant competitors</div>
+      <div class="prow"><span class="dot"></span> Building your growth report</div>
+    </div>
+    <div class="bar" aria-hidden="true"><span></span></div>
+    <p class="muted" style="font-size:13px">Progress follows real backend stages; the bar is illustrative only in this prototype.</p>
+    <div class="actions"><button class="btn btn-secondary" type="button" onclick="show('step-4')">Skip ahead in prototype</button></div>
+  </div>
+
+  <!-- Step 4 frame -->
+  <div class="card" data-frame="step-4" hidden>
+    <p class="muted" style="margin:0 0 4px; font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase">Step 4 · Your growth report</p>
+    <h1>Rescue Plumbing</h1>
+    <p class="muted">Audited today · Chicago, IL · Public data only</p>
+    <div class="grid2">
+      <div class="tile"><span class="k">Top opportunity</span><div class="v">Water heater repair</div><p class="muted" style="margin:4px 0 0">You appear in the Maps top 3 at 0 of 49 sampled points; a close competitor appears at 63%.</p></div>
+      <div class="tile"><span class="k">Profile health</span><div class="v">62 / 100</div><p class="muted" style="margin:4px 0 0">Opportunity band · not an official Google score.</p></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button">Get started with Greplio</button>
+      <button class="btn btn-secondary" type="button">Copy report link</button>
+      <button class="btn btn-secondary" type="button">Download PDF</button>
+    </div>
+  </div>
+</div>
+<script>
+  function show(id) {
+    document.querySelectorAll('[data-frame]').forEach(function (el) { el.hidden = true; });
+    document.querySelector('[data-frame="' + id + '"]').hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>

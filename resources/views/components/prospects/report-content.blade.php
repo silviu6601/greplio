@@ -119,6 +119,16 @@
             @if ($pdfUrl)
                 <a href="{{ $pdfUrl }}" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 px-5 py-3 text-base font-semibold text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">{!! $icon($download, 'inline h-5 w-5 text-slate-600') !!}{{ $t("Download PDF") }}</a>
             @endif
+            <div x-data="{ copied: false }" class="relative">
+                <button
+                    type="button"
+                    x-on:click="navigator.clipboard && navigator.clipboard.writeText(window.location.href).then(() => { copied = true; setTimeout(() => copied = false, 2000); })"
+                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 px-5 py-3 text-base font-semibold text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
+                >
+                    <span x-show="!copied">{!! $icon($link, 'inline h-5 w-5 text-slate-600') !!}{{ $t("Copy report link") }}</span>
+                    <span x-show="copied" x-cloak>{{ $t("Link copied") }}</span>
+                </button>
+            </div>
         </div>
     </header>
 
