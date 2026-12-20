@@ -135,6 +135,7 @@ class ProfileAuthorizationService
         // The exact approval is the authorization. Writes stay off unless enabled,
         // and the job is dispatched only after the lock above is released.
         if ($action->status === 'approved' && config('services.profile_optimization.public_write_enabled', false)) {
+            $action->forceFill(['execution_status' => 'queued'])->save();
             ExecuteApprovedProfileChange::dispatch($action->getKey())->afterCommit();
         }
     }

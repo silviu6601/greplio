@@ -7,6 +7,7 @@ use App\Models\GrowthOpportunity;
 use App\Models\Location;
 use App\Models\ProfileSnapshot;
 use App\Services\BusinessManager\ServiceIdentity;
+use App\Services\ProfileOptimization\SimulatedExecutionGuard;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
@@ -25,14 +26,15 @@ class ResetR2SimulatedLocation extends Command
     public function handle(): int
     {
         $location = Location::query()->findOrFail((int) $this->option('location'));
+        $guard = app(SimulatedExecutionGuard::class);
 
-        if (! $this->isDevelopmentDeployment()) {
+        if (! $guard->isDevelopmentDeployment()) {
             $this->error('Refusing to reset a location outside a development deployment.');
 
             return self::FAILURE;
         }
 
-        if (! $this->isIsolatedSimulation($location)) {
+        if (! $guard->isIsolatedSimulation($location)) {
             $this->error("Refusing to reset a location that is not an isolated QA simulation: {$location->name}");
 
             return self::FAILURE;
@@ -133,19 +135,5 @@ class ResetR2SimulatedLocation extends Command
             'captured_at' => now(),
             'expires_at' => now()->addDay(),
         ]);
-    }
-
-    private function isDevelopmentDeployment(): bool
-    {
-        return in_array(app()->environment(), ['local', 'dev', 'development', 'test', 'testing'], true)
-            || config('profile_audit.development_tier', 'production') === 'development';
-    }
-
-    private function isIsolatedSimulation(Location $location): bool
-    {
-        $prefix = (string) config('greplio.qa.simulated_team_prefix', 'simulated-team-');
-
-        return str_starts_with((string) $location->bundle_team_id, $prefix)
-            && str_contains((string) $location->name, 'simulated');
     }
 }

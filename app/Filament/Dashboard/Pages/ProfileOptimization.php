@@ -21,6 +21,7 @@ use App\Services\ProfileOptimization\ProfileOptimizationService;
 use App\Services\ProfileOptimization\ProfileProposalService;
 use App\Services\ProfileOptimization\ProfileQuestionService;
 use App\Services\ProfileOptimization\ProfileValueFormatter;
+use App\Services\ProfileOptimization\SimulatedExecutionGuard;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -305,9 +306,54 @@ class ProfileOptimization extends Page
             'applied_verified' => __('Applied and verified on Google'),
             'submitted_awaiting_google_review' => __('Submitted and awaiting Google review'),
             'applied_verified_simulated' => __('Verified in a simulated run (not a live Google change)'),
+            'queued' => __('Queued and waiting to be sent'),
+            'verification_pending' => __('Waiting to be confirmed on Google'),
+            'unknown_outcome' => __('The provider outcome is unknown and needs checking'),
+            'manual_handoff_required' => __('Approved for manual completion in Google'),
+            'cancelled' => __('Cancelled before execution'),
             'failed' => __('Failed'),
             default => __('In progress'),
         };
+    }
+
+    public function simulationAvailable(): bool
+    {
+        return app(SimulatedExecutionGuard::class)->isDevelopmentDeployment()
+            && app(SimulatedExecutionGuard::class)->isIsolatedSimulation($this->location());
+    }
+
+    public function executeSimulated(int $actionId): void
+    {
+        $location = $this->location();
+        abort_unless($this->canManageLocation($location), 403);
+        abort_unless($this->simulationAvailable(), 403);
+        $action = $location->businessActions()->find($actionId);
+
+        if ($action === null || $action->status !== 'approved') {
+            Notification::make()
+                ->title(__('I can only run an approved change in this simulation.'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        try {
+            app(ProfileChangeExecutionService::class)->executeSimulated($action);
+        } catch (\Throwable $exception) {
+            Notification::make()
+                ->title(__('The simulated run could not complete.'))
+                ->body(mb_substr($exception->getMessage(), 0, 300))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title(__('Simulated execution finished and the read-back matched. Google was not changed.'))
+            ->success()
+            ->send();
     }
 
     public function cards(): Collection

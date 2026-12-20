@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Location;
 use App\Models\ProfileSnapshot;
+use App\Services\ProfileOptimization\SimulatedExecutionGuard;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
@@ -24,16 +25,15 @@ class SimulateR2ProviderChange extends Command
     public function handle(): int
     {
         $location = Location::query()->findOrFail((int) $this->option('location'));
+        $guard = app(SimulatedExecutionGuard::class);
 
-        if (! in_array(app()->environment(), ['local', 'dev', 'development', 'test', 'testing'], true)
-            && config('profile_audit.development_tier', 'production') !== 'development') {
+        if (! $guard->isDevelopmentDeployment()) {
             $this->error('Refusing to change a profile outside a development deployment.');
 
             return self::FAILURE;
         }
 
-        $prefix = (string) config('greplio.qa.simulated_team_prefix', 'simulated-team-');
-        if (! str_starts_with((string) $location->bundle_team_id, $prefix)) {
+        if (! $guard->isIsolatedSimulation($location)) {
             $this->error("Refusing to change a location that is not an isolated QA simulation: {$location->name}");
 
             return self::FAILURE;

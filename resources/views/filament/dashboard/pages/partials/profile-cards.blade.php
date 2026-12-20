@@ -98,6 +98,9 @@
                     @if (in_array($card['state'], ['ready_for_approval', 'approved'], true))
                         <x-filament::button wire:click="decline({{ $card['action_id'] }})" color="gray" icon="heroicon-o-x-mark" class="min-h-11">{{ __('Decline') }}</x-filament::button>
                     @endif
+                    @if ($this->simulationAvailable() && $card['state'] === 'approved')
+                        <x-filament::button wire:click="executeSimulated({{ $card['action_id'] }})" wire:loading.attr="disabled" color="info" icon="heroicon-o-beaker" class="min-h-11">{{ __('Run simulated execution') }}</x-filament::button>
+                    @endif
                 </div>
             @endif
 

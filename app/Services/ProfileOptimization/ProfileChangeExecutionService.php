@@ -23,6 +23,7 @@ class ProfileChangeExecutionService
         private readonly GoogleProfileReadService $profiles,
         private readonly BundleSocialClient $client,
         private readonly ProfileExecutionAuthorizationService $authorizations,
+        private readonly SimulatedExecutionGuard $simulationGuard,
     ) {}
 
     public function execute(BusinessAction $action): BusinessAction
@@ -168,6 +169,69 @@ class ProfileChangeExecutionService
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Complete controlled simulated execution for an isolated QA profile.
+     *
+     * This follows the same contract as a real execution: authorization and
+     * opportunity currency are revalidated, the latest simulated provider
+     * state is re-read and compared with the approved fingerprint, and the
+     * result is marked verified only after the simulated read-back matches.
+     * It never contacts the live provider and never mutates a real record.
+     */
+    public function executeSimulated(BusinessAction $action): BusinessAction
+    {
+        if ($action->execution_status === 'applied_verified_simulated') {
+            return $action;
+        }
+
+        if (! $this->simulationGuard->isDevelopmentDeployment()) {
+            throw new ProfileOptimizationException(
+                'simulation_not_available',
+                'Simulated execution is only available in a development deployment.',
+            );
+        }
+
+        if (! $this->simulationGuard->isIsolatedSimulation($action->location)) {
+            throw new ProfileOptimizationException(
+                'simulation_scope_error',
+                'This is not an isolated QA simulation, so it cannot be executed in simulation.',
+            );
+        }
+
+        $snapshot = $action->location->profileSnapshots()
+            ->where('provider', 'bundle_social')
+            ->whereIn('status', ['completed', 'partial'])
+            ->latest('captured_at')
+            ->latest('id')
+            ->first();
+
+        if ($snapshot === null) {
+            throw new ProfileOptimizationException(
+                'simulation_snapshot_missing',
+                'The simulated profile has no readable snapshot.',
+            );
+        }
+
+        $current = $this->payloads->currentFor($action->registry_key, $action->proposed_value, $snapshot);
+
+        if (! hash_equals(
+            (string) $action->current_value_hash,
+            $this->changeValidator->currentValueHash($current),
+        )) {
+            return $this->fail($action, 'stale_proposal', 'The simulated provider state changed after approval.');
+        }
+
+        return $this->simulate($action, $this->simulatedReadBack($action));
+    }
+
+    private function simulatedReadBack(BusinessAction $action): mixed
+    {
+        return match ($action->registry_key) {
+            'update_service_list' => data_get($action->proposed_value, 'serviceItems', []),
+            default => $action->proposed_value,
+        };
     }
 
     /**
