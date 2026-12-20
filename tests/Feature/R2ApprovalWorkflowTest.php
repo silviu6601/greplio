@@ -70,6 +70,46 @@ class R2ApprovalWorkflowTest extends FeatureTest
         $this->assertSame($manager->getKey(), (int) $refreshed->approved_by);
     }
 
+    public function test_stale_proposal_regenerates_without_dropping_existing_services(): void
+    {
+        [$location, $manager, $opportunity] = $this->scenario([
+            ['freeFormServiceItem' => ['label' => ['displayName' => 'Drain Cleaning']]],
+            ['freeFormServiceItem' => ['label' => ['displayName' => 'Emergency Plumbing']]],
+        ]);
+
+        $prepared = $this->prepare($location, $manager, $opportunity, 'Water Heater Repair');
+
+        // A controlled provider-source change adds AC Repair while the owner
+        // still has the old proposal open.
+        $this->seedSnapshot($location, [
+            ['freeFormServiceItem' => ['label' => ['displayName' => 'Drain Cleaning']]],
+            ['freeFormServiceItem' => ['label' => ['displayName' => 'Emergency Plumbing']]],
+            ['freeFormServiceItem' => ['label' => ['displayName' => 'AC Repair']]],
+        ]);
+
+        app(ProfileAuthorizationService::class)->authorizeAction($prepared, $manager, 'approve');
+        $stale = BusinessAction::query()->findOrFail($prepared->getKey());
+        $this->assertSame('needs_confirmation', $stale->status);
+        $this->assertSame('stale_proposal', $stale->failure_code);
+        $this->assertCount(2, $stale->current_value);
+
+        $this->mock(ServiceDescriptionDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draft')->once()->andReturn('Professional Water Heater Repair service.'));
+        $regenerated = app(GrowthActionBridge::class)->prepareService($location, $manager, $opportunity);
+
+        $names = collect((array) data_get($regenerated->proposed_value, 'serviceItems'))
+            ->map(fn (array $item): string => (string) data_get($item, 'freeFormServiceItem.label.displayName'))
+            ->all();
+
+        $this->assertSame(['Drain Cleaning', 'Emergency Plumbing', 'AC Repair', 'Water Heater Repair'], $names);
+        $this->assertSame('awaiting_approval', $regenerated->status);
+
+        app(ProfileAuthorizationService::class)->authorizeAction($regenerated, $manager, 'approve');
+        $approved = BusinessAction::query()->findOrFail($regenerated->getKey());
+        $this->assertSame('approved', $approved->status);
+        $this->assertNull($approved->failure_code);
+    }
+
     private function prepare(Location $location, User $manager, GrowthOpportunity $opportunity, string $service): BusinessAction
     {
         $this->mock(ServiceDescriptionDrafter::class, fn (MockInterface $mock) => $mock

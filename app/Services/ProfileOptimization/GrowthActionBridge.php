@@ -104,13 +104,25 @@ class GrowthActionBridge
 
         $dedupeKey = hash('sha256', $location->getKey().'|update_service_list|'.$opportunity->getKey().'|'.$plan->getKey());
         $pending = $location->businessActions()->where('dedupe_key', $dedupeKey)->first();
+        $regenerateStale = false;
 
         if ($pending instanceof BusinessAction) {
-            if (in_array($pending->status, ['declined', 'failed', 'needs_confirmation'], true)) {
-                throw new ProfileOptimizationException('duplicate_action', 'This improvement was already reviewed. Please prepare it again only when the evidence changes.');
-            }
+            if ($pending->status === 'needs_confirmation' && $pending->failure_code === 'stale_proposal') {
+                $currentHash = $this->validator->currentValueHash($existing->values()->all());
 
-            return $pending;
+                if (hash_equals((string) $pending->current_value_hash, $currentHash)) {
+                    throw new ProfileOptimizationException('duplicate_action', 'This improvement is still out of date. Please prepare it again only when the evidence changes.');
+                }
+
+                // The managed profile changed since the stale proposal was
+                // prepared, so regeneration against the fresh evidence is both
+                // allowed and expected.
+                $regenerateStale = true;
+            } elseif (in_array($pending->status, ['declined', 'failed', 'needs_confirmation'], true)) {
+                throw new ProfileOptimizationException('duplicate_action', 'This improvement was already reviewed. Please prepare it again only when the evidence changes.');
+            } else {
+                return $pending;
+            }
         }
 
         $description = $this->drafter->draft($snapshot, $name, $notes);
@@ -120,6 +132,28 @@ class GrowthActionBridge
             'description' => $description ?? '',
         ])]];
         $proposed = ['serviceItems' => [...$existing->values()->all(), $newItem]];
+
+        if ($regenerateStale && $pending instanceof BusinessAction) {
+            $pending->forceFill([
+                'current_value' => is_array($snapshot->normalized['service_items'] ?? null)
+                    ? $snapshot->normalized['service_items']
+                    : ['value' => $snapshot->normalized['service_items'] ?? []],
+                'proposed_value' => $proposed,
+                'current_value_hash' => $this->validator->currentValueHash($existing->values()->all()),
+                'proposal_version' => (int) $pending->proposal_version + 1,
+                'status' => 'awaiting_approval',
+                'execution_status' => 'awaiting_approval',
+                'approved_by' => null,
+                'authorized_at' => null,
+                'authorization_fingerprint' => null,
+                'failure_code' => null,
+                'failure_message' => null,
+            ]);
+            $this->validator->validate($pending);
+            $pending->save();
+
+            return $pending;
+        }
 
         $action = $this->newAction(
             $location,

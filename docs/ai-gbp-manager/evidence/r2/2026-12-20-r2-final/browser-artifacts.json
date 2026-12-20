@@ -1,0 +1,30 @@
+{
+  "artifacts": [
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/screenshots/01-login-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/html/dev-login.html",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/screenshots/02-dashboard-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/html/dev-dashboard.html",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/screenshots/04-profile-connection-status-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/html/dev-profile-status.html",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/dev-navigation-state.json",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/dev-reload-state.json",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/dev-console-errors.json",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/screenshots/10-sim-dashboard-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/html/sim-dashboard.html",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/sim-navigation-state.json",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/screenshots/11-sim-profile-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/html/sim-profile.html",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/screenshots/12-sim-content-manager-desktop-1440.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/html/sim-content-manager.html",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/screenshots/13-sim-mobile-dashboard-fresh-390.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/sim-mobile-sidebar-state.json",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/screenshots/14-sim-mobile-sidebar-open-390.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/screenshots/15-sim-mobile-sidebar-closed-390.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/screenshots/16-sim-mobile-profile-390.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/html/sim-mobile-profile.html",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/screenshots/17-sim-mobile-content-manager-390.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/screenshots/18-sim-resized-1440-to-390.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/screenshots/19-sim-resized-320.jpg",
+    "docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/screenshots/19-sim-resized-768.jpg"
+  ]
+}

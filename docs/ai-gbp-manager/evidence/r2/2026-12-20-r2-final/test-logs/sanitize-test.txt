@@ -1,0 +1,12 @@
+✔ sanitizeHtml strips CSRF tokens, Livewire state and private identifiers (1.662308ms)
+✔ sanitizeText redacts private identifiers without breaking structure (0.164049ms)
+✔ safe control fixture survives sanitization unchanged (0.190709ms)
+✔ rejects an intentionally unsafe fixture before export (1.014291ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60.359954

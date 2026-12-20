@@ -338,6 +338,27 @@ class ProfileOptimization extends Page
     }
 
     /**
+     * Human-readable evidence coverage for an opportunity. Older rows may not
+     * carry an explicit coverage value; in that case the applicable scoring
+     * weight is used instead, and a genuinely unknown value renders as null
+     * rather than a misleading 0%.
+     */
+    public function evidenceCoverageLabel(GrowthOpportunity $opportunity): ?string
+    {
+        $coverage = $opportunity->evidence_coverage;
+
+        if ($coverage === null) {
+            $coverage = data_get($opportunity->score_breakdown, 'applicable_weight');
+        }
+
+        if (! is_numeric($coverage)) {
+            return null;
+        }
+
+        return (int) round((float) $coverage * 100).'% evidence';
+    }
+
+    /**
      * @return array<string, string>
      */
     public function attributeOptions(string $area): array

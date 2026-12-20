@@ -1,0 +1,49 @@
+===== R2ApprovalWorkflowTest =====
+
+  ....
+
+  Tests:    4 passed (24 assertions)
+  Duration: 26.36s
+
+===== R2ConversionContinuityTest =====
+
+  ...
+
+  Tests:    3 passed (5 assertions)
+  Duration: 27.08s
+
+===== FreeAuditClaimTest =====
+
+  .........
+
+  Tests:    9 passed (31 assertions)
+  Duration: 26.87s
+
+===== ContentManagerServiceTest =====
+
+  ............
+
+  Tests:    12 passed (27 assertions)
+  Duration: 28.97s
+
+===== GrowthOpportunityEngineTest =====
+
+  ................
+
+  Tests:    16 passed (48 assertions)
+  Duration: 25.73s
+
+===== TestingSpendEnvironmentTest =====
+
+  .....
+
+  Tests:    5 passed (7 assertions)
+  Duration: 26.98s
+
+===== ContentManagerPageTest =====
+
+  .
+
+  Tests:    1 passed (4 assertions)
+  Duration: 26.86s
+

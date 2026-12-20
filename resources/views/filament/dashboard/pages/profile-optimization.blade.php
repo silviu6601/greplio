@@ -49,15 +49,31 @@
                 {{ __("I'm reviewing your Google Business Profile now.") }}
             </p>
         @elseif ($auditAttempt?->status === 'failed')
-            <div class="rounded-lg bg-danger-50 p-3 text-sm text-danger-700 dark:bg-danger-500/10 dark:text-danger-300">
+            <div class="rounded-lg bg-danger-50 p-3 text-sm text-danger-700 dark:bg-danger-500/10 dark:text-danger-300" role="status">
                 <p class="font-semibold">{{ __("I couldn't finish the profile review.") }}</p>
-                <p class="mt-1">{{ $auditAttempt->error_message }}</p>
+                <p class="mt-1">{{ __($auditAttempt->error_message) }}</p>
+                <p class="mt-2">
+                    @if ($this->lastSuccessfulProfileRead())
+                        {{ __('Your Google profile was retrieved. AI recommendations are temporarily unavailable. I kept the verified profile facts below.') }}
+                    @else
+                        {{ __('I could not retrieve your Google profile, so no profile facts are shown.') }}
+                    @endif
+                </p>
                 @if ($this->canManageLocation($location))
                     <x-filament::button wire:click="retryAudit" color="gray" icon="heroicon-o-arrow-path" class="mt-3 min-h-11">
                         {{ __('Try my review again') }}
                     </x-filament::button>
                 @endif
             </div>
+            @if ($this->lastSuccessfulProfileRead() && $cards->isNotEmpty())
+                <section class="space-y-4" aria-labelledby="manager-verified-facts">
+                    <h2 id="manager-verified-facts" class="greplio-section-title">{{ __('Verified Google profile facts') }}</h2>
+                    <p class="greplio-supporting">
+                        {{ __('These values come from the most recent successful Google read. They stay visible even when my recommendations are unavailable.') }}
+                    </p>
+                    @include('filament.dashboard.pages.partials.profile-cards')
+                </section>
+            @endif
         @elseif ($audit && $plan && ! in_array($location->google_connection_status, ['connecting', 'error'], true) && ! $this->profileReadFailed())
             <section class="space-y-4" aria-labelledby="manager-overview">
                 <h2 id="manager-overview" class="greplio-section-title">{{ __('Your profile at a glance') }}</h2>
@@ -84,7 +100,9 @@
                                             <x-filament::badge color="{{ $opportunity->priority === 'high' ? 'success' : ($opportunity->priority === 'medium' ? 'warning' : 'gray') }}">
                                                 {{ $this->opportunityLifecycleLabel($opportunity) }}
                                             </x-filament::badge>
-                                            <span class="text-xs text-gray-500">{{ round((float) $opportunity->score) }}/100 · {{ (int) round((float) $opportunity->evidence_coverage * 100) }}% evidence</span>
+                                            <span class="text-xs text-gray-500">
+                                                {{ round((float) $opportunity->score) }}/100{{ ($label = $this->evidenceCoverageLabel($opportunity)) !== null ? ' · '.$label : '' }}
+                                            </span>
                                         </div>
                                         <p class="mt-2 font-semibold text-gray-950 dark:text-white">{{ $opportunity->title }}</p>
                                         <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ $opportunity->summary }}</p>

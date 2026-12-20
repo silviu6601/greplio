@@ -486,6 +486,17 @@ const sensitivePatterns = [
   /-----BEGIN (RSA|EC|OPENSSH|PRIVATE) KEY-----/,
   /(sk|pk|rk|token|secret|password|api[_-]?key)\s*[:=]\s*["']?[A-Za-z0-9_\-]{24,}["']?/i,
   /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/,
+  // Populated CSRF tokens. A sanitized export keeps the field but replaces the
+  // value with a fixed marker, so a non-empty value here is a real leak.
+  /<meta[^>]+name=["']csrf-token["'][^>]+content=["'](?!\[REDACTED\])[^"'\s]+["']/i,
+  /<input[^>]+name=["']_token["'][^>]+value=["'](?!\[REDACTED\])[^"'\s]+["']/i,
+  // Serialized Livewire component state. The interactive page needs it, but a
+  // public evidence export must not ship it.
+  /wire:snapshot=["'](?!\[REDACTED\])[^"']+["']/i,
+  /wire:effects=["'](?!\[REDACTED\])[^"']+["']/i,
+  // Private development account identifiers.
+  /tomtoe6600\s*@\s*gmail\.com/i,
+  /[A-Za-z0-9._%+-]+@greplio\.test/i,
 ];
 const sensitiveFiles = [];
 for (const filePath of files) {

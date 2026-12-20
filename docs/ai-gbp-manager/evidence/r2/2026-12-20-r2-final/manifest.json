@@ -1,0 +1,89 @@
+{
+  "release": "R2",
+  "generated_at": "2026-12-20",
+  "operator": "Codex implementation agent",
+  "scope": "R2 final functional correction: evidence sanitization, mobile rendering, real navigation, budget reconciliation, profile facts on AI failure, opportunity lifecycle, stale regeneration, real AI content, DEV HTTPS verification",
+  "starting_revision": "6d466c0d9db35dc4b7118b6d32be0203a5cc8783",
+  "allow_identical": [
+    [
+      "screenshots/13-sim-mobile-dashboard-fresh-390.jpg",
+      "screenshots/15-sim-mobile-sidebar-closed-390.jpg"
+    ],
+    [
+      "screenshots/13-sim-mobile-dashboard-fresh-390.jpg",
+      "screenshots/18-sim-resized-1440-to-390.jpg"
+    ],
+    [
+      "screenshots/15-sim-mobile-sidebar-closed-390.jpg",
+      "screenshots/18-sim-resized-1440-to-390.jpg"
+    ]
+  ],
+  "evidence": [
+    "README.md",
+    "browser-artifacts.json",
+    "budget-reconciliation.json",
+    "dev-console-errors.json",
+    "dev-navigation-state.json",
+    "dev-reload-state.json",
+    "generated-content.json",
+    "html/dev-dashboard.html",
+    "html/dev-login.html",
+    "html/dev-profile-status.html",
+    "html/dev-review-completed.html",
+    "html/sim-ai-failed-facts-retained.html",
+    "html/sim-content-after-reload.html",
+    "html/sim-content-manager.html",
+    "html/sim-dashboard.html",
+    "html/sim-mobile-profile.html",
+    "html/sim-profile.html",
+    "index.html",
+    "manifest.json",
+    "qa-evidence-validation/evidence-validation.json",
+    "qa-evidence-validation/evidence-validation.md",
+    "requirement-matrix.md",
+    "screenshots/01-login-desktop-1440.jpg",
+    "screenshots/02-dashboard-desktop-1440.jpg",
+    "screenshots/04-profile-connection-status-desktop-1440.jpg",
+    "screenshots/10-sim-dashboard-desktop-1440.jpg",
+    "screenshots/11-sim-profile-desktop-1440.jpg",
+    "screenshots/12-sim-content-manager-desktop-1440.jpg",
+    "screenshots/13-sim-mobile-dashboard-fresh-390.jpg",
+    "screenshots/14-sim-mobile-sidebar-open-390.jpg",
+    "screenshots/15-sim-mobile-sidebar-closed-390.jpg",
+    "screenshots/16-sim-mobile-profile-390.jpg",
+    "screenshots/17-sim-mobile-content-manager-390.jpg",
+    "screenshots/18-sim-resized-1440-to-390.jpg",
+    "screenshots/19-sim-resized-320.jpg",
+    "screenshots/19-sim-resized-768.jpg",
+    "screenshots/20-sim-multi-location-dashboard-1440.jpg",
+    "screenshots/21-sim-multi-location-bbq-profile-1440.jpg",
+    "screenshots/22-sim-ai-failed-facts-retained-1440.jpg",
+    "screenshots/24-sim-content-after-ai-1440.jpg",
+    "screenshots/25-sim-content-after-reload-1440.jpg",
+    "screenshots/27-dev-review-completed-1440.jpg",
+    "sim-mobile-sidebar-state.json",
+    "sim-navigation-state.json",
+    "test-logs/full-suite.txt",
+    "test-logs/r2-final-targeted.txt",
+    "test-logs/sanitize-test.txt"
+  ],
+  "test_logs": [
+    "test-logs/full-suite.txt",
+    "test-logs/r2-final-targeted.txt",
+    "test-logs/sanitize-test.txt"
+  ],
+  "allow_near_identical": [
+    [
+      "screenshots/13-sim-mobile-dashboard-fresh-390.jpg",
+      "screenshots/15-sim-mobile-sidebar-closed-390.jpg"
+    ],
+    [
+      "screenshots/13-sim-mobile-dashboard-fresh-390.jpg",
+      "screenshots/18-sim-resized-1440-to-390.jpg"
+    ],
+    [
+      "screenshots/15-sim-mobile-sidebar-closed-390.jpg",
+      "screenshots/18-sim-resized-1440-to-390.jpg"
+    ]
+  ]
+}

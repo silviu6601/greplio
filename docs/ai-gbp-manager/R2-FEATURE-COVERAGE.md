@@ -1,8 +1,8 @@
 # Greplio R2 feature coverage
 
-Date: 20 December 2026 · Active implementation release R2 · Candidate delivery is
-recorded in `RELEASE-CHECKPOINTS.md`; this matrix is the implementer's record,
-not an independent acceptance verdict.
+Date: 20 December 2026 · Active implementation release R2 · Final functional
+correction candidate is recorded in `RELEASE-CHECKPOINTS.md`; this matrix is
+the implementer's record, not an independent acceptance verdict.
 
 Status vocabulary: Implemented, Partially implemented, Missing, Blocked
 externally, Tested, Evidence available, Awaiting independent verification.
@@ -25,6 +25,16 @@ externally, Tested, Evidence available, Awaiting independent verification.
 | R2-14 | External publishing disabled | Implemented | Publishing remains gated by `services.profile_optimization.public_write_enabled`. No live Google writes were attempted. |
 | R2-15 | Live Google OAuth and DEV HTTPS | Blocked externally | No authorized live Google account or DEV HTTPS credentials were available in this environment. Simulated managed state is labelled accordingly. |
 | R2-16 | Full regression suite | Tested with known baseline | See evidence test log. The unrelated `MetricServiceTest` ARPU baseline remains open and is recorded separately. |
+| R2-F01 | Public evidence protection | Implemented and tested | Shared sanitizer strips CSRF/Livewire/private identifiers; stricter `evidence-verify` scan; previous closure folder re-sanitized and re-zipped; four node sanitizer tests. |
+| R2-F02 | Mobile rendering and capture | Implemented | Drawer and dismiss overlay now stay below the topbar on all breakpoints; fresh mobile contexts and settled resize replace mid-transition shots. Visual judgment pending independent reviewer. |
+| R2-F03 | Real customer location navigation | Implemented | DEV and simulated journeys click the actual `Manage location` → `Profile growth plan` menu; reload persistence and a two-location switch captured. |
+| R2-F04 | AI budget block reconciliation | Implemented and tested | Root cause is `APP_ENV=production` on DEV/local hosts; `TestingSpend` now recognises configured development hosts. `TestingSpendEnvironmentTest` covers the fix. |
+| R2-F05 | Profile facts and AI interpretation | Implemented | Failed AI review keeps verified profile facts visible with retry and an owner-friendly message. |
+| R2-F06 | Authoritative service opportunity lifecycle | Implemented and tested | Cross-scope duplicate supersession; measurement-only excluded from preparation; stale proposal regenerates in place. |
+| R2-F07 | Recommendation score and evidence correctness | Implemented | Unknown coverage no longer renders as 0%; applicable scoring weight is used as fallback; score meaning documented. |
+| R2-F08 | Complete stale action recovery | Implemented and tested | `R2ApprovalWorkflowTest::test_stale_proposal_regenerates_without_dropping_existing_services`. |
+| R2-F09 | Real Content Center functional proof | Implemented | One genuine DeepSeek Flash `gbp_post` draft generated, saved and verified after reload; sanitized output in `generated-content.json`. |
+| R2-F10 | Deployment and HTTPS verification | Partially implemented | DEV HTTPS and authenticated journey verified; deployed revision parity remains open. |
 
 ## Requirement-to-evidence notes
 
@@ -35,3 +45,6 @@ externally, Tested, Evidence available, Awaiting independent verification.
   are not re-certified by this matrix.
 - Independent functional acceptance is not self-awarded. Live OAuth, DEV HTTPS
   and actual owner observation remain open before R3.
+- Evidence for this correction lives under
+  `docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/`; the requirement matrix
+  there maps each R2-F/B id to its observed result and artifacts.

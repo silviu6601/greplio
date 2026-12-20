@@ -1,0 +1,27 @@
+{
+    "generated_at": "2026-12-20T10:31:50+00:00",
+    "content_type": "gbp_post",
+    "status": "awaiting_approval",
+    "title": "Why customers choose this business for Water Heater Repair",
+    "related_service": "Water Heater Repair",
+    "model": "deepseek-flash",
+    "prompt_version": 1,
+    "cost_usd": 0.000264,
+    "input_tokens": 389,
+    "output_tokens": 343,
+    "business_facts_used": [
+        "Radiant Plumbing, Air Conditioning, & Electrical",
+        "HVAC contractor",
+        "Austin",
+        "Drain Cleaning",
+        "Emergency Plumbing",
+        "Water Heater Repair (owner-confirmed)"
+    ],
+    "draft": {
+        "body": "When the hot water runs out mid-shower or the tank starts making noise, a water heater repair visit can sort out whether it's a heating element, thermostat, valve, or sediment buildup causing the trouble. Radiant Plumbing, Air Conditioning, & Electrical handles water heater repair in Austin alongside drain cleaning and emergency plumbing, so a single call covers the water heater and the related plumbing issues that often come with it. Describe what you're seeing \u2014 lukewarm water, a leak at the tank, or inconsistent temperature \u2014 and the team can walk through the repair options for your unit.",
+        "headline": "Water Heater Repair for Austin Homes",
+        "call_to_action": "Call Radiant Plumbing, Air Conditioning, & Electrical to schedule water heater repair in Austin."
+    },
+    "policy_validation": "passed",
+    "classification": "REAL AI GENERATION + SIMULATED CONNECTED PROFILE"
+}

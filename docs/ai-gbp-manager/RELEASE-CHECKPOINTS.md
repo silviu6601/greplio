@@ -196,3 +196,41 @@ approval preserve both existing services and label manual handoff.
 - Resolve ready-state premature preparation and unexplained 0% coverage.
   Prove changed evidence rejection and regeneration, owner decisions and one
   eligible saved draft after reload. Limit work to outstanding R2 criteria.
+
+## R2 final functional correction implementation · 20 December 2026
+
+Starting revision: `6d466c0d9db35dc4b7118b6d32be0203a5cc8783`. Evidence:
+`docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final/`. This register entry is
+not an acceptance verdict.
+
+- **Evidence protection.** Added a shared sanitizer that strips CSRF tokens,
+  serialized Livewire state and private account identifiers before artifacts
+  enter the tracked evidence tree. The previous closure folder was re-sanitized
+  and re-zipped. `evidence-verify` now rejects populated CSRF/Livewire values
+  and the private test account; four node tests cover safe and unsafe fixtures.
+- **Mobile rendering.** Filament's mobile drawer now stays below the topbar on
+  every breakpoint, and the dismiss overlay no longer covers the topbar. The
+  capture helper uses fresh mobile contexts and waits for layout readiness
+  instead of shooting mid-transition.
+- **Real navigation.** DEV and simulated journeys click the actual
+  `Manage location` → `Profile growth plan` menu; the resulting URL, reload
+  persistence and a two-location switch are recorded.
+- **Budget reconciliation.** The DEV and local QA hosts run `APP_ENV=production`,
+  so the legacy USD 30 monthly AI limit blocked reviews. `TestingSpend` now
+  recognises configured development hosts and applies the shared USD 100/day
+  ceiling there; production budget policy is unchanged. One controlled DeepSeek
+  reservation settled at USD 0.000264 and was counted once.
+- **Profile facts on AI failure.** A failed AI review keeps verified profile
+  facts visible with the message "Your Google profile was retrieved. AI
+  recommendations are temporarily unavailable."
+- **Opportunity lifecycle.** Duplicate service opportunities are superseded
+  across scopes, unknown evidence coverage no longer renders as a misleading
+  0%, and a stale proposal regenerates in place against changed evidence
+  without dropping existing services.
+- **Real AI content.** One genuine DeepSeek Flash Google post draft was
+  generated through the centralized AI Brain, policy-validated, saved and
+  verified after reload.
+
+Independent R2 functional acceptance, live Google OAuth, deployed DEV revision
+parity and an observed owner session remain open. Do not advance to R3 without
+a separate review decision.

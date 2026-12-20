@@ -12,3 +12,21 @@
 @source '../../../../resources/views/components';
 @source '../../../../app/Livewire';
 @source '../../../../vendor/**/*.blade.php';
+
+@layer components {
+    /*
+     * On narrow screens Filament's drawer is full-height by default, which
+     * covers the topbar and the hamburger/close control. Keep the drawer below
+     * the topbar on every breakpoint so the navigation control stays usable.
+     */
+    .fi-body-has-topbar .fi-main-sidebar {
+        top: var(--topbar-height);
+        height: calc(100dvh - var(--topbar-height));
+    }
+
+    /* The dismiss overlay must not cover the topbar navigation control. */
+    .fi-body-has-topbar .fi-sidebar-close-overlay {
+        top: var(--topbar-height);
+        height: calc(100dvh - var(--topbar-height));
+    }
+}

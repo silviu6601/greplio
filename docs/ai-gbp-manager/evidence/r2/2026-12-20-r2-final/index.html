@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Greplio R2 final correction evidence</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #111; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f3f4f6; }
+    a { color: #0b57d0; }
+    code { background: #f3f4f6; padding: 1px 4px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Greplio R2 final functional correction evidence</h1>
+  <p>Starting revision <code>6d466c0d9db35dc4b7118b6d32be0203a5cc8783</code>. This index is a QA review artifact; it links to the original sanitized application outputs.</p>
+
+  <h2>Business cases</h2>
+  <table>
+    <tr><th>Case</th><th>HTML</th><th>JSON</th><th>Desktop</th><th>Mobile</th></tr>
+    <tr>
+      <td>NeoQRcode (REAL AUTHENTICATED DEV)</td>
+      <td><a href="html/dev-dashboard.html">dashboard</a> · <a href="html/dev-profile-status.html">profile</a> · <a href="html/dev-review-completed.html">completed review</a></td>
+      <td><a href="dev-navigation-state.json">navigation</a> · <a href="dev-reload-state.json">reload</a></td>
+      <td><a href="screenshots/02-dashboard-desktop-1440.jpg">dashboard</a> · <a href="screenshots/04-profile-connection-status-desktop-1440.jpg">profile</a> · <a href="screenshots/27-dev-review-completed-1440.jpg">completed review</a></td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>Radiant Plumbing (SIMULATED CONNECTED PROFILE)</td>
+      <td><a href="html/sim-dashboard.html">dashboard</a> · <a href="html/sim-profile.html">profile</a> · <a href="html/sim-content-manager.html">content</a></td>
+      <td><a href="sim-navigation-state.json">navigation</a> · <a href="sim-mobile-sidebar-state.json">mobile sidebar</a></td>
+      <td><a href="screenshots/11-sim-profile-desktop-1440.jpg">profile</a> · <a href="screenshots/12-sim-content-manager-desktop-1440.jpg">content</a></td>
+      <td><a href="screenshots/13-sim-mobile-dashboard-fresh-390.jpg">dashboard</a> · <a href="screenshots/16-sim-mobile-profile-390.jpg">profile</a></td>
+    </tr>
+    <tr>
+      <td>Terry Black's Barbecue (SIMULATED, navigation check)</td>
+      <td>—</td>
+      <td>—</td>
+      <td><a href="screenshots/20-sim-multi-location-dashboard-1440.jpg">two locations</a> · <a href="screenshots/21-sim-multi-location-bbq-profile-1440.jpg">switched profile</a></td>
+      <td>—</td>
+    </tr>
+  </table>
+
+  <h2>Real AI generation</h2>
+  <p><a href="generated-content.json">generated-content.json</a> · <a href="screenshots/24-sim-content-after-ai-1440.jpg">after generation</a> · <a href="screenshots/25-sim-content-after-reload-1440.jpg">after reload</a></p>
+
+  <h2>Budget reconciliation</h2>
+  <p><a href="budget-reconciliation.json">budget-reconciliation.json</a></p>
+
+  <h2>F05 failure state</h2>
+  <p><a href="html/sim-ai-failed-facts-retained.html">AI failed, facts retained</a> · <a href="screenshots/22-sim-ai-failed-facts-retained-1440.jpg">screenshot</a></p>
+
+  <h2>Mobile navigation states</h2>
+  <p><a href="screenshots/14-sim-mobile-sidebar-open-390.jpg">sidebar open</a> · <a href="screenshots/15-sim-mobile-sidebar-closed-390.jpg">sidebar closed</a> · <a href="screenshots/18-sim-resized-1440-to-390.jpg">resized 390</a> · <a href="screenshots/19-sim-resized-320.jpg">320</a> · <a href="screenshots/19-sim-resized-768.jpg">768</a></p>
+
+  <h2>Test logs</h2>
+  <p><a href="test-logs/r2-final-targeted.txt">targeted</a> · <a href="test-logs/full-suite.txt">full suite</a> · <a href="test-logs/sanitize-test.txt">sanitizer</a></p>
+
+  <h2>Review documents</h2>
+  <p><a href="README.md">README</a> · <a href="requirement-matrix.md">requirement matrix</a> · <a href="manifest.json">manifest</a> · <a href="checksums.sha256">checksums</a></p>
+</body>
+</html>

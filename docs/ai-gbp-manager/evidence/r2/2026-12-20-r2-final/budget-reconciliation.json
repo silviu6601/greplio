@@ -1,0 +1,65 @@
+{
+    "generated_at": "2026-12-20T10:32:42+00:00",
+    "environment": "local QA (127.0.0.1:8010, greplio_clean)",
+    "root_cause": "The dedicated DEV and local QA hosts run APP_ENV=production, so TestingSpend::active() returned false and BudgetGuard enforced the legacy monthly AI limit instead of the shared $100/day development ceiling.",
+    "correction": "TestingSpend now recognises explicitly configured development hosts (dev.greplio.com, localhost, 127.0.0.1) so the shared ceiling applies without changing production budget policy.",
+    "limits": [
+        {
+            "name": "Shared development ceiling",
+            "source": "TestingSpend::DAILY_USD",
+            "scope": "development hosts",
+            "effective_limit_usd": 100,
+            "period": "application day",
+            "blocking": false,
+            "note": "Authoritative for dev/QA"
+        },
+        {
+            "name": "Legacy AI monthly",
+            "source": "services.ai_brain.budgets.monthly",
+            "scope": "non-development hosts",
+            "effective_limit_usd": 30,
+            "period": "month",
+            "settled_month_to_date_usd": 117.774775,
+            "blocking": true,
+            "rejection": "Monthly AI budget has been reached",
+            "note": "Superseded on dev/QA by the shared ceiling"
+        },
+        {
+            "name": "Legacy AI daily",
+            "source": "services.ai_brain.budgets.daily",
+            "effective_limit_usd": 3,
+            "period": "day",
+            "blocking": false
+        },
+        {
+            "name": "AI per-run",
+            "source": "services.ai_brain.budgets.per_run",
+            "effective_limit_usd": 1,
+            "period": "per request",
+            "blocking": false
+        }
+    ],
+    "accounting_today": [
+        {
+            "category": "audit/provider reservations committed",
+            "usd": 0
+        },
+        {
+            "category": "AI settled",
+            "usd": 0.000264
+        },
+        {
+            "category": "AI open reservations",
+            "usd": 0
+        },
+        {
+            "category": "AI failed reservations",
+            "usd": 0
+        },
+        {
+            "category": "remaining under shared ceiling",
+            "usd": 99.999736
+        }
+    ],
+    "single_counting": "One controlled gbp_post_draft reservation (id 3144) settled at $0.000264 and was counted exactly once against the shared daily ceiling."
+}

@@ -10,7 +10,7 @@ Tested implementation revision: `0cbb4630ec98e06928b5303e1cc8e5817c04b803`.
 
 ## Data classification
 
-- **REAL AUTHENTICATED DEV**: `tomtoe6600@gmail.com` through
+- **REAL AUTHENTICATED DEV**: `[REDACTED]` through
   `https://dev.greplio.com/login`, tenant `Tom Toe Workspace`, location
   `NeoQRcode` (Google location id ends in `929`) — authenticated dashboard,
   location selection and profile connection status.

@@ -125,3 +125,22 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
   live connected journey when the budget is available.
 - R2 closure: the DEV browser console records two resource 404s on the profile
   page; identify the missing assets during the optimization pass.
+
+## R2 final correction notes (2026-12-20)
+
+- P1 · Deployed DEV revision parity remains unverified from the development
+  environment; the shared-budget fix must be deployed and the DEV profile
+  review re-run before the live connected journey can be demonstrated. Tracked
+  in `RELEASE-CHECKPOINTS.md`.
+- P2 · The dashboard location card uses `BusinessAssessment` state while the
+  Profile Growth Plan page uses `ProfileAudit` state; a failed latest business
+  assessment can show "couldn't finish my review" on the dashboard next to a
+  profile page that still renders the earlier completed audit. Reconcile the
+  two assessment signals during the integration pass.
+- P2 · On narrow screens Filament keeps the topbar inert while the drawer is
+  open, so the topbar close button is not clickable; the drawer closes through
+  the dismiss overlay. The drawer and overlay are now positioned below the
+  topbar so the workspace name stays visible.
+- P3 · The isolated simulated QA profile was historically seeded by hand. A
+  `r2:reset-simulated` command now resets it deterministically; consider moving
+  the full simulated fixture into a seeder for fresh environments.

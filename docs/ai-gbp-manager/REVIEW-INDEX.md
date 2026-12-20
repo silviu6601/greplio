@@ -6,6 +6,19 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## R2 final functional correction — implementation record (2026-12-20)
+
+- Starting SHA: `6d466c0d`. Evidence:
+  [docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-final](evidence/r2/2026-12-20-r2-final/README.md).
+- Scope: evidence sanitization, mobile rendering, real location navigation,
+  budget reconciliation, profile facts on AI failure, authoritative opportunity
+  lifecycle, stale regeneration, one genuine AI content draft and DEV HTTPS
+  verification. See
+  [RELEASE-CHECKPOINTS.md](RELEASE-CHECKPOINTS.md) and the evidence
+  [requirement matrix](evidence/r2/2026-12-20-r2-final/requirement-matrix.md).
+- Independent acceptance remains with ChatGPT and the project owner; the
+  implementer does not self-accept.
+
 ## R1 unified executive plan — implementation record (2026-12-19)
 
 - Candidate SHA: `c4118c47`. Branch: `refactor/ai-gbp-manager`.

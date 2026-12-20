@@ -319,9 +319,10 @@ class GrowthOpportunityEngine
             return;
         }
 
-        $scopeKey = $this->persistenceScopeKey($businessKey, $tenantId, $locationId, $teamId, $report);
         $rows = GrowthOpportunity::query()
-            ->where('scope_key', $scopeKey)
+            ->when($locationId !== null, fn ($query) => $query->where('location_id', $locationId))
+            ->when($locationId === null && $tenantId !== null, fn ($query) => $query->where('tenant_id', $tenantId))
+            ->when($locationId === null && $tenantId === null && $teamId !== null, fn ($query) => $query->where('scope_key', 'team:'.$teamId))
             ->whereNull('superseded_at')
             ->whereIn('id', $savedIds)
             ->get();
@@ -332,7 +333,9 @@ class GrowthOpportunityEngine
             }
 
             GrowthOpportunity::query()
-                ->where('scope_key', $scopeKey)
+                ->when($locationId !== null, fn ($query) => $query->where('location_id', $locationId))
+                ->when($locationId === null && $tenantId !== null, fn ($query) => $query->where('tenant_id', $tenantId))
+                ->when($locationId === null && $tenantId === null && $teamId !== null, fn ($query) => $query->where('scope_key', 'team:'.$teamId))
                 ->where('type', $row->type)
                 ->whereNull('superseded_at')
                 ->where('id', '!=', $row->getKey())
