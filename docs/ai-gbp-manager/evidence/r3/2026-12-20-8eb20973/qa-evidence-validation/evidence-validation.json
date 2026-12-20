@@ -1,18 +1,20 @@
 {
-  "generatedAt": "2026-12-20T13:24:13.496Z",
-  "evidenceDir": "docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e",
+  "generatedAt": "2026-12-20T13:27:06.312Z",
+  "evidenceDir": "docs/ai-gbp-manager/evidence/r3/2026-12-20-8eb20973",
   "summary": {
-    "pass": 5,
+    "pass": 4,
     "warn": 0,
-    "fail": 0
+    "fail": 1
   },
   "checks": [
     {
       "id": 1,
-      "name": "checksum_verified",
-      "status": "pass",
-      "detail": "41 files verified against checksums.sha256.",
-      "files": []
+      "name": "checksum_failure",
+      "status": "fail",
+      "detail": "0 checksum entry missing on disk, 1 digest mismatch(es).",
+      "files": [
+        "docs/ai-gbp-manager/evidence/r3/2026-12-20-8eb20973/greplio-r3-2026-12-20.zip.sha256"
+      ]
     },
     {
       "id": 2,

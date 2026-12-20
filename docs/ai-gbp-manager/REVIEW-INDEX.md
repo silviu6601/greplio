@@ -936,9 +936,9 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
 
 ## R3 execution and verification (2026-12-20)
 
-- Tested implementation: `f920280e962d5bd67c2c67bc0ff782c6b1ea6a23`.
+- Tested implementation: `8eb209731868b45ddd24f33d5397ff06d63213c5`.
 - Permanent evidence:
-  `docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/`.
+  `docs/ai-gbp-manager/evidence/r3/2026-12-20-8eb20973/`.
 - Adds isolated simulated service-list execution with approval/read-back
   revalidation, a shared QA allowlist guard, duplicate-execution idempotency and
   a deterministic ranking comparison service.

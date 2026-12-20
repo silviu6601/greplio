@@ -1,7 +1,7 @@
 {
   "release": "R3",
   "date": "2026-12-20",
-  "tested_implementation_sha": "f920280e962d5bd67c2c67bc0ff782c6b1ea6a23",
+  "tested_implementation_sha": "8eb209731868b45ddd24f33d5397ff06d63213c5",
   "starting_sha": "dcfbf907cf32790f93b450e546f9d5573316d55b",
   "operator": "automated browser",
   "business_cases": [

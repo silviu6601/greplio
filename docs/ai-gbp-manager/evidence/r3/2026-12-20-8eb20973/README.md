@@ -1,7 +1,7 @@
-# R3 evidence — implementation f920280e
+# R3 evidence — implementation 8eb20973
 
 Tested implementation revision:
-`f920280e962d5bd67c2c67bc0ff782c6b1ea6a23` on
+`8eb209731868b45ddd24f33d5397ff06d63213c5` on
 `refactor/ai-gbp-manager`.
 
 This folder contains the sanitized, inspectable R3 evidence for:

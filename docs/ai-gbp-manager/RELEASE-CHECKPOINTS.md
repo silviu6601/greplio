@@ -296,8 +296,8 @@ R3 may implement and exercise isolated simulated execution plus real authorized 
 
 Starting revision: `dcfbf907cf32790f93b450e546f9d5573316d55b`. Tested
 implementation revision:
-`f920280e962d5bd67c2c67bc0ff782c6b1ea6a23`. Evidence:
-`docs/ai-gbp-manager/evidence/r3/2026-12-20-f920280e/`. This register entry is
+`8eb209731868b45ddd24f33d5397ff06d63213c5`. Evidence:
+`docs/ai-gbp-manager/evidence/r3/2026-12-20-8eb20973/`. This register entry is
 not an acceptance verdict.
 
 - **Authoritative execution.** `ProfileChangeExecutionService` gained an

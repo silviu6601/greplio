@@ -89,7 +89,7 @@ the authoritative references:
 - https://developers.google.com/my-business/content/services
 - https://developers.google.com/my-business/content/policies
 
-## R3 verification status (implementation f920280e)
+## R3 verification status (implementation 8eb20973)
 
 Status below separates documentation, local implementation, isolated simulation
 and real-provider evidence. `verified through independent read-back` is only
