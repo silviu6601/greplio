@@ -144,3 +144,13 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - P3 · The isolated simulated QA profile was historically seeded by hand. A
   `r2:reset-simulated` command now resets it deterministically; consider moving
   the full simulated fixture into a seeder for fresh environments.
+
+## R2 safety gate notes (2026-12-20)
+
+- P2 · `bootstrap/app.php` trusts `TRUSTED_PROXIES='*'` and forwarded host
+  headers. The budget policy no longer depends on Host, but tightening the
+  proxy allowlist to the actual Cloudflare ranges remains a deployment
+  hardening item for the production handoff.
+- P3 · The 320-search demand shown for the simulated Water Heater Repair topic
+  is a synthetic fixture value; replace it with a retained genuine provider
+  measurement when a fresh keyword validation is authorized.

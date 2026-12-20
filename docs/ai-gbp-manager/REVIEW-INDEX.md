@@ -19,6 +19,18 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - Independent acceptance remains with ChatGPT and the project owner; the
   implementer does not self-accept.
 
+## R2 final safety gate — implementation record (2026-12-20)
+
+- Starting SHA: `bb60d3d3`. Evidence:
+  [docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-safety](evidence/r2/2026-12-20-r2-safety/README.md).
+- Scope: trusted deployment-tier budget activation, QA command guards,
+  lifecycle-state correction, content duplicate prevention, browser stale
+  recovery, real DEV desktop/mobile verification and the R3 provider
+  capability matrix
+  ([R3-PROVIDER-CAPABILITY-MATRIX.md](R3-PROVIDER-CAPABILITY-MATRIX.md)).
+- See [RELEASE-CHECKPOINTS.md](RELEASE-CHECKPOINTS.md) and the evidence
+  [requirement matrix](evidence/r2/2026-12-20-r2-safety/requirement-matrix.md).
+
 ## R1 unified executive plan — implementation record (2026-12-19)
 
 - Candidate SHA: `c4118c47`. Branch: `refactor/ai-gbp-manager`.

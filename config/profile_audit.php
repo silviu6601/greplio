@@ -4,12 +4,14 @@ return [
     'shared_test_budget' => env('GREPLIO_SHARED_TEST_BUDGET', true),
 
     /*
-     * Hostnames that are treated as development/QA deployments even when
-     * APP_ENV is "production" (the dedicated DEV server runs this way). When
-     * shared_test_budget is enabled, the shared $100/day development ceiling
-     * applies on these hosts instead of the legacy production AI limits.
+     * Trusted deployment tier. This is read only from the deployment's own
+     * configuration (never from HTTP Host or forwarded headers), so a request
+     * cannot select the relaxed development budget by sending a spoofed host.
+     *
+     * The dedicated DEV deployment sets GREPLIO_DEPLOYMENT_TIER=development.
+     * Production leaves this unset and keeps its own budget policy.
      */
-    'development_hosts' => env('GREPLIO_DEV_HOSTS', 'dev.greplio.com,localhost,127.0.0.1'),
+    'development_tier' => env('GREPLIO_DEPLOYMENT_TIER', 'production'),
 
     'registry_version' => env('PROFILE_AUDIT_REGISTRY_VERSION', '2026.12.02.1'),
 

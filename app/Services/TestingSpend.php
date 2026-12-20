@@ -21,41 +21,7 @@ final class TestingSpend
             return true;
         }
 
-        return self::isDevelopmentHost();
-    }
-
-    /**
-     * The dedicated DEV deployment serves dev.greplio.com with APP_ENV set to
-     * production. Recognise explicitly configured development hosts so the
-     * shared development ceiling applies there without weakening the budget
-     * policy of any other production host.
-     */
-    private static function isDevelopmentHost(): bool
-    {
-        $configured = array_filter(array_map(
-            'trim',
-            explode(',', (string) config('profile_audit.development_hosts', '')),
-        ));
-
-        if ($configured === []) {
-            return false;
-        }
-
-        $host = '';
-        if (app()->bound('request')) {
-            $host = mb_strtolower((string) request()->getHost());
-        }
-
-        // Queue workers and commands have no HTTP request. Fall back to the
-        // configured application URL so the DEV worker uses the shared
-        // development ceiling while any non-dev production worker keeps its
-        // own budget policy.
-        if ($host === '') {
-            $urlHost = parse_url((string) config('app.url'), PHP_URL_HOST);
-            $host = is_string($urlHost) ? mb_strtolower($urlHost) : '';
-        }
-
-        return $host !== '' && in_array($host, array_map('mb_strtolower', $configured), true);
+        return config('profile_audit.development_tier', 'production') === 'development';
     }
 
     /** Called at the start of both reservation transactions, before any snapshot reads. */

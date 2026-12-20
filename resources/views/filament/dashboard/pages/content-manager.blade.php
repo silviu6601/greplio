@@ -40,7 +40,11 @@
                                     @endif
                                 </div>
 
-                                @if ($this->canManage($location))
+                                @if ($this->canManage($location) && ($topic['has_draft'] ?? false))
+                                    <x-filament::badge color="gray">
+                                        {{ __('Draft saved — see your content queue') }}
+                                    </x-filament::badge>
+                                @elseif ($this->canManage($location))
                                     <x-filament::button
                                         wire:click="generate({{ $topic['opportunity_id'] ?? 'null' }})"
                                         color="primary"

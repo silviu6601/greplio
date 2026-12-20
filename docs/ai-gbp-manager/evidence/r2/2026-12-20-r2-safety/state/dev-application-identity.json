@@ -1,0 +1,7 @@
+{
+  "devThemeAsset": "theme-C3bBCZwZ.css",
+  "localThemeAsset": "theme-C3bBCZwZ.css",
+  "themeMatches": true,
+  "deployedBuildContainsMobileFix": true,
+  "note": "The DEV theme asset hash matches the tested local dashboard build; the mobile drawer fix rule was independently confirmed present in the served CSS."
+}

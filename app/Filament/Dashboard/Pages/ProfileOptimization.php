@@ -137,6 +137,44 @@ class ProfileOptimization extends Page
         return __('What I found on Google, what needs approval and what is safe to improve.');
     }
 
+    /**
+     * Lifecycle-aware summary derived from the authoritative action and
+     * opportunity state. The stored audit summary is AI interpretation from
+     * review time and must never contradict the current action state.
+     */
+    public function atAGlanceSummary(): string
+    {
+        $location = $this->location();
+        $open = $location->businessActions()
+            ->whereIn('status', ['awaiting_approval', 'approved'])
+            ->latest('updated_at')
+            ->first();
+        $verified = $location->businessActions()
+            ->whereIn('execution_status', ['applied_verified', 'applied_verified_simulated', 'submitted_awaiting_google_review'])
+            ->latest('updated_at')
+            ->first();
+
+        if ($open?->status === 'awaiting_approval') {
+            return __('I prepared an exact change and it is waiting for your approval.');
+        }
+
+        if ($open?->status === 'approved') {
+            return config('services.profile_optimization.public_write_enabled', false)
+                ? __('You approved this. It is waiting to be sent to Google.')
+                : __('You approved this. Automatic publishing is not available yet, so nothing has changed on Google.');
+        }
+
+        if ($verified !== null) {
+            return __('A change was applied and verified on Google.');
+        }
+
+        if ($this->actionOpportunities()->isNotEmpty()) {
+            return __('I found confirmed improvements that are ready to prepare. Nothing has been prepared yet.');
+        }
+
+        return (string) $this->latestAudit()?->summary;
+    }
+
     public function latestAudit(): ?ProfileAudit
     {
         return $this->location()->profileAudits()

@@ -67,6 +67,66 @@ class ContentManagerServiceTest extends FeatureTest
         $this->assertNotNull($item->content_hash);
     }
 
+    public function test_repeated_generation_returns_existing_draft_without_a_second_paid_call(): void
+    {
+        [$location, $manager] = $this->scenario();
+
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andReturn([
+                'draft' => [
+                    'headline' => 'Water heater repair in Chicago',
+                    'body' => 'We repair water heaters.',
+                    'call_to_action' => 'Contact us',
+                ],
+                'model' => 'deepseek-flash',
+                'prompt_version' => 1,
+                'effective_prompt' => 'SYSTEM prompt',
+                'input_tokens' => 100,
+                'output_tokens' => 80,
+                'cost_usd' => 0.001,
+            ]));
+
+        $service = app(ContentManagerService::class);
+        $first = $service->generateDraft($location, $manager);
+        $second = $service->generateDraft($location, $manager);
+
+        $this->assertSame($first->getKey(), $second->getKey());
+        $this->assertSame(1, BusinessContentItem::query()
+            ->where('location_id', $location->getKey())
+            ->where('content_type', 'gbp_post')
+            ->count());
+    }
+
+    public function test_saved_draft_marks_its_topic_as_prepared(): void
+    {
+        [$location, $manager] = $this->scenario();
+
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andReturn([
+                'draft' => [
+                    'headline' => 'Water heater repair in Chicago',
+                    'body' => 'We repair water heaters.',
+                    'call_to_action' => 'Contact us',
+                ],
+                'model' => 'deepseek-flash',
+                'prompt_version' => 1,
+                'effective_prompt' => 'SYSTEM prompt',
+                'input_tokens' => 100,
+                'output_tokens' => 80,
+                'cost_usd' => 0.001,
+            ]));
+
+        app(ContentManagerService::class)->generateDraft($location, $manager);
+
+        $topic = app(ContentManagerService::class)
+            ->topics($location)
+            ->firstWhere('related_service', 'Water Heater Repair');
+
+        $this->assertNotNull($topic);
+        $this->assertTrue($topic['has_draft']);
+        $this->assertNotNull($topic['existing_item_id']);
+    }
+
     public function test_unsupported_claim_is_withheld(): void
     {
         [$location, $manager] = $this->scenario();

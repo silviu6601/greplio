@@ -77,7 +77,7 @@
         @elseif ($audit && $plan && ! in_array($location->google_connection_status, ['connecting', 'error'], true) && ! $this->profileReadFailed())
             <section class="space-y-4" aria-labelledby="manager-overview">
                 <h2 id="manager-overview" class="greplio-section-title">{{ __('Your profile at a glance') }}</h2>
-                <p class="text-gray-700 dark:text-gray-300">{{ $audit->summary }}</p>
+                <p class="text-gray-700 dark:text-gray-300">{{ $this->atAGlanceSummary() }}</p>
                 @if ($this->profileReadStale() && ($lastSuccessful = $this->lastSuccessfulProfileRead()))
                     <p class="text-xs text-amber-700 dark:text-amber-300">
                         {{ __('Connected, but this is from my last successful read on :date. I will refresh it before preparing any change.', ['date' => $lastSuccessful->captured_at?->isoFormat('LL')]) }}

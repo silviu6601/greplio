@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Greplio R2 safety gate evidence</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #111; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f3f4f6; }
+    a { color: #0b57d0; }
+  </style>
+</head>
+<body>
+  <h1>Greplio R2 final safety gate evidence</h1>
+  <p>Starting revision <code>bb60d3d3792a49fbbf382f81c0564032b7a4aab9</code>. All HTML and JSON below are sanitized application outputs.</p>
+
+  <h2>Stale-proposal browser recovery (SIMULATED CONNECTED PROFILE)</h2>
+  <table>
+    <tr><th>State</th><th>Screenshot</th><th>HTML</th></tr>
+    <tr><td>Ready to prepare</td><td><a href="screenshots/01-ready-to-prepare-1440.jpg">01</a></td><td><a href="html/01-ready-to-prepare.html">01</a></td></tr>
+    <tr><td>Prepared / awaiting approval</td><td><a href="screenshots/02-prepared-awaiting-approval-1440.jpg">02</a></td><td><a href="html/02-prepared-awaiting-approval.html">02</a></td></tr>
+    <tr><td>Stale rejected</td><td><a href="screenshots/03-stale-rejected-1440.jpg">03</a></td><td><a href="html/03-stale-rejected.html">03</a></td></tr>
+    <tr><td>Regenerated (4 services)</td><td><a href="screenshots/04-regenerated-1440.jpg">04</a></td><td><a href="html/04-regenerated.html">04</a></td></tr>
+    <tr><td>Approved + manual handoff</td><td><a href="screenshots/05-approved-manual-handoff-1440.jpg">05</a></td><td><a href="html/05-approved-manual-handoff.html">05</a></td></tr>
+    <tr><td>Approved after reload</td><td><a href="screenshots/06-approved-after-reload-1440.jpg">06</a></td><td><a href="html/06-approved-after-reload.html">06</a></td></tr>
+  </table>
+  <p>Final state: <a href="state/stale-recovery-final-state.json">state/stale-recovery-final-state.json</a>.</p>
+
+  <h2>Content duplicate prevention (SIMULATED CONNECTED PROFILE)</h2>
+  <p><a href="html/07-content-duplicate-suppressed.html">HTML</a> · <a href="screenshots/07-content-duplicate-suppressed-1440.jpg">screenshot</a></p>
+
+  <h2>Real DEV desktop and mobile (REAL AUTHENTICATED DEV)</h2>
+  <table>
+    <tr><th>Viewport</th><th>Dashboard</th><th>Profile</th></tr>
+    <tr><td>1440</td><td><a href="screenshots/10-dev-dashboard-desktop-1440.jpg">10</a></td><td><a href="screenshots/11-dev-profile-desktop-1440.jpg">11</a></td></tr>
+    <tr><td>390</td><td><a href="screenshots/12-dev-dashboard-mobile-390.jpg">12</a></td><td><a href="screenshots/13-dev-profile-mobile-390.jpg">13</a></td></tr>
+  </table>
+  <p>Application identity: <a href="state/dev-application-identity.json">state/dev-application-identity.json</a> · mobile sidebar: <a href="state/dev-mobile-sidebar-state.json">state/dev-mobile-sidebar-state.json</a></p>
+
+  <h2>Tests</h2>
+  <p><a href="test-logs/safety-gate-targeted.txt">safety-gate targeted</a> · <a href="test-logs/full-suite.txt">full suite</a></p>
+
+  <h2>Documents</h2>
+  <p><a href="README.md">README</a> · <a href="manifest.json">manifest</a> · <a href="checksums.sha256">checksums</a> · <a href="../../R3-PROVIDER-CAPABILITY-MATRIX.md">R3 provider capability matrix</a></p>
+</body>
+</html>

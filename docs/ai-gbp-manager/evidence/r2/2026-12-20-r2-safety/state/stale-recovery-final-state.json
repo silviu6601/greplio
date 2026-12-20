@@ -1,0 +1,72 @@
+{
+    "classification": "SIMULATED CONNECTED PROFILE",
+    "action_id": 154,
+    "status": "approved",
+    "proposal_version": 2,
+    "failure_code": null,
+    "current_value": [
+        {
+            "freeFormServiceItem": {
+                "label": {
+                    "displayName": "Drain Cleaning"
+                },
+                "category": "categories/gcid:hvac_contractor"
+            }
+        },
+        {
+            "freeFormServiceItem": {
+                "label": {
+                    "displayName": "Emergency Plumbing"
+                },
+                "category": "categories/gcid:hvac_contractor"
+            }
+        },
+        {
+            "freeFormServiceItem": {
+                "label": {
+                    "displayName": "AC Repair"
+                },
+                "category": "categories/gcid:hvac_contractor"
+            }
+        }
+    ],
+    "proposed_value": {
+        "serviceItems": [
+            {
+                "freeFormServiceItem": {
+                    "label": {
+                        "displayName": "Drain Cleaning"
+                    },
+                    "category": "categories/gcid:hvac_contractor"
+                }
+            },
+            {
+                "freeFormServiceItem": {
+                    "label": {
+                        "displayName": "Emergency Plumbing"
+                    },
+                    "category": "categories/gcid:hvac_contractor"
+                }
+            },
+            {
+                "freeFormServiceItem": {
+                    "label": {
+                        "displayName": "AC Repair"
+                    },
+                    "category": "categories/gcid:hvac_contractor"
+                }
+            },
+            {
+                "freeFormServiceItem": {
+                    "label": {
+                        "description": "Radiant Plumbing, Air Conditioning, & Electrical offers repair service for water heaters. The business also provides drain cleaning, emergency plumbing, and AC repair.",
+                        "displayName": "Water Heater Repair"
+                    },
+                    "category": "categories/gcid:hvac_contractor"
+                }
+            }
+        ]
+    },
+    "source_opportunity_version": "r2-demo-snapshot",
+    "source_evidence_fingerprint": "r2-demo-fingerprint"
+}

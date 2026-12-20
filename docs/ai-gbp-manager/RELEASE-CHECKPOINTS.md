@@ -244,3 +244,43 @@ Retain successful fixes: real DEV review completion evidence, menu-navigation an
 Decision: no broad R2 rewrite. R2 remains open for one narrow safety/functional gate before R3 implementation. R3 read-only capability preparation may continue. Blocker: TestingSpend selects relaxed DEV budget using request()->getHost() with development allowlist/default test flag; bootstrap/app.php defaults to trusting all proxies and forwarded host. An actual production exploit is not established, but budget policy must depend exclusively on trusted deployment configuration, never client-controlled Host/forwarded headers. Add negative tests with production config plus dev/localhost headers, verify queue/HTTP consistency and shared ceiling. Guard new r2:reset-simulated command with explicit nonproduction deployment and isolated QA fixture identity before any deletions; a name substring alone is inadequate. No production testing or changes.
 
 Also resolve bounded lifecycle evidence: sim-profile.html still claims the proposal was prepared while offering Prepare improvement, with zero awaiting approval; saved content topic still offers Prepare post (verify existing draft prevents unintended duplicate paid generation; suppress or link to existing draft). Stale regeneration is demonstrated in a backend integration test only; use one normal browser journey for prepare/stale/regenerate/approve/reload with exact four services. Complete fresh mobile DEV captures, verify deployed application identity, and include internal payload checksums in archive, actual URLs, safe public exports and per-feature proof. Reuse earlier evidence and defer broader wording/density, restaurant content, and recurring quality work to assigned roadmap releases. No live writes without separate authorization. Independent functional advancement decision after this bounded check only.
+
+## R2 final safety gate implementation · 20 December 2026
+
+Starting revision: `bb60d3d3792a49fbbf382f81c0564032b7a4aab9`. Evidence:
+`docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-safety/`. This register entry is
+not an acceptance verdict.
+
+- **Secure budget activation.** `TestingSpend::active()` now depends only on the
+  trusted deployment tier (`GREPLIO_DEPLOYMENT_TIER`) and the existing
+  `GREPLIO_SHARED_TEST_BUDGET` kill switch; it never reads HTTP Host or
+  forwarded headers. Negative tests prove a production-tier deployment stays
+  inactive even with `Host: dev.greplio.com` plus `X-Forwarded-Host`, and the
+  queue/CLI path uses the same tier without any request. Production budget
+  policy is unchanged.
+- **Reset-command guard.** `r2:reset-simulated` and the new
+  `r2:simulate-provider-change` refuse outside a development deployment and
+  require the isolated `simulated-team-` QA identity before any deletion or
+  snapshot write. Three guard tests cover production tier and a
+  non-simulated customer record.
+- **Lifecycle states.** The profile at-a-glance summary is derived from the
+  authoritative action and opportunity state, so the page no longer claims a
+  change was prepared while still offering "Prepare improvement".
+- **Content duplicate prevention.** Topics with an existing draft render a
+  "Draft saved" state and repeated generation returns the existing item without
+  a second paid AI call.
+- **Browser stale recovery.** A normal browser journey exercised
+  prepare → provider change → stale rejection → regenerate → approve → reload,
+  preserving exactly `Drain Cleaning, Emergency Plumbing, AC Repair, Water
+  Heater Repair`.
+- **Real DEV desktop and mobile.** Fresh 390px mobile captures show the
+  sidebar initially closed and the completed `NeoQRcode` review; the served DEV
+  theme asset matches the tested local build.
+- **R3 provider capability matrix.** Added under
+  [R3-PROVIDER-CAPABILITY-MATRIX.md](R3-PROVIDER-CAPABILITY-MATRIX.md) using
+  current official documentation and the actual `BundleSocialClient`,
+  `DataForSeoClient` and AI Brain adapters.
+
+Independent R2 functional advancement, live Google OAuth, provider read-back
+and an observed owner session remain the R3 gates. Do not start R3 execution
+without a separate review decision.

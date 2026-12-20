@@ -108,7 +108,33 @@ class ContentManagerService
             }
         }
 
-        return $topics->values();
+        return $topics
+            ->map(fn (array $topic): array => $this->attachDraftStatus($location, $topic))
+            ->values();
+    }
+
+    /**
+     * @param  array<string, mixed>  $topic
+     * @return array<string, mixed>
+     */
+    private function attachDraftStatus(Location $location, array $topic): array
+    {
+        $key = $this->dedupeKey(
+            $location,
+            (string) $topic['content_type'],
+            (string) $topic['related_service'],
+            (string) $topic['topic'],
+        );
+        $existing = BusinessContentItem::query()
+            ->where('dedupe_key', $key)
+            ->whereNotIn('status', ['cancelled', 'superseded', 'rejected'])
+            ->latest('id')
+            ->first();
+
+        $topic['has_draft'] = $existing instanceof BusinessContentItem;
+        $topic['existing_item_id'] = $existing?->getKey();
+
+        return $topic;
     }
 
     public function generateDraft(Location $location, User $user, ?int $opportunityId = null): BusinessContentItem
