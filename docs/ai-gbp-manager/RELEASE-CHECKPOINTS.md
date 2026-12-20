@@ -1,6 +1,6 @@
 # Greplio release checkpoints
 
-**Active implementation release R5 · Recurring growth and commercial readiness · R4 conditional advancement with integration entry fixes; DEV, live provider, formal quality and owner gates remain open · 20 December 2026**
+**Active implementation release R5 · R5.1 core completion authorized after independent artifact review; R6 closed; DEV, live provider, formal quality and owner gates remain open · 20 December 2026**
 
 [Master roadmap](MASTER-ROADMAP.md) · [Package history](FEATURE-ROADMAP.md) · [Acceptance contract](GROWTH-AUDIT-VNEXT-CONTRACT.md) · [Backlog](BACKLOG.md)
 
@@ -8,7 +8,7 @@ Start here before implementation and before recommending another release. Update
 
 ## Current decision
 
-**R4.1 conditionally cleared for R5 implementation after independent artifact review of `0a008dcb`.** Complete the R5 integration entry requirements and all R5-01–06; no further broad R4 redesign. See [Independent R4.1 review](#independent-r41-review). No production acceptance or external write permission.
+**R5 remains active; R5.1 core completion authorized after independent review of `2a7311b1`. R6 is not authorized.** Finish R5-01–06 and the specific entry defects in [Independent R5 increment review](#independent-r5-increment-review). Do not restart earlier packages or polish unrelated P2 items. No production acceptance or external write permission.
 
 Independent review of `bb5e191adc69ecff9de53b035460e0ca541ae269` permits R2 implementation. R1's local functional checkpoint is cleared for development sequencing; formal 90/100 quality, independent live browser reproduction, DEV deployment and actual owner acceptance remain open. No R1 polishing loop before R2. Carry forward only documented P0/P1 defects that affect the connected journey; retest remaining evidence/quality items during integration and before launch. The 100 USD shared development daily ceiling remains authoritative. See the latest review below.
 
@@ -18,7 +18,7 @@ Independent review of `bb5e191adc69ecff9de53b035460e0ca541ae269` permits R2 impl
 | R2 · Connected owner | Functional advancement cleared; formal acceptance open | Correct location, remembered decision, approved diff and secure manual handoff |
 | R3 · Execution | Partial functional proof; two P1 regressions required; live gates open | Independently observed result and read-back for each promised operation. Manual work tracked separately |
 | R4 · Weekly management | Conditional functional advancement; integration/external gates open | Real review, draft, photo and alert workflows including quiet and declined cases |
-| R5 · Subscription and results | Active implementation; integration entry fixes required | Comparable monthly measurements and tested billing, cancellation and access boundaries |
+| R5 · Subscription and results | Active; R5.1 core completion required | Actual recurring operations, period-correct monthly report, Stripe test lifecycle and location entitlements, integrated browser evidence |
 | R6 · Pilot | Queued | Actual usage, renewal, cost and inquiry denominators |
 | R7 · Expansion | Deferred | Pilot evidence justifies the selected addition |
 
@@ -465,3 +465,19 @@ Targeted regression: 50 passed (267 assertions). Full suite: 1068 passed,
 Google write, review reply, post, offer, event, photo publication or customer
 charge was performed. Shared DEV deployment, Stripe test lifecycle and
 independent visual acceptance remain open.
+
+
+## Independent R5 increment review
+
+20 December 2026 — reviewed evidence commit `2a7311b1452292deba55d506fd6750a1dcfc18bc` and source at `53108a2b`. Both archives independently downloaded; full SHA-256 `1937158d02461a10e70a91ee6a3c9650d8b339e877eda5c8473df320cc2adba0`, quick SHA-256 `04bbf29b6dbac458ca9bb26644cd86cefec063ec473c34d0f9e84cbc6f364142`. Payload checksum checks passed. Inspected delivered HTML text, extracted PDF text, measurement JSON, four print PNGs and targeted test summary (50 tests/267 assertions). Full archive contains empty screenshots directory and no full-suite log; the reported 1068/1 result is not independently substantiated by that archive. No running-app reproduction, independent live provider request, Stripe test checkout or observed owner session in this review.
+
+Confirmed progress: current ranking headline 51/100 top three, 94/100 top ten and 4.67 average; separate 10x10 comparison of 9 improved, 11 declined, 80 unchanged. Prior stale headline narrative absent in inspected text. Retained provider observations, not fresh measurements. Photo atomicity fix reported and targeted tests delivered; browser proof remains outstanding.
+
+Specific open defects:
+- Ranking scope still inconsistent within HTML/PDF: “Who appears most in these Maps searches” lists Radiant 153/347 top three and 298/347 top ten; competitor narrative uses 347 observations across five scans, while current same-category comparison shows Radiant 80 top-three / 168 top-ten counts with no denominator in that table. Explicitly label/remove pooled historical comparisons from current conclusions; compare competitors on the same dated keyword/configuration/cells only and reconcile across all presentations.
+- Poster/table-tent designed PNGs still visibly clip the business name despite increased pixel dimensions. Fit using actual rendered bounds, retain QR quiet zone and verify each export/QR destination independently.
+- MonthlyPerformanceReportService selects actions if any of authorization/execution/verification falls in period, then counts present execution status. This can assign later verification to an earlier month, omit prepared-only work and report latest ranking outside requested period. Count immutable events by actual event timestamp, use as-of-period observations or clearly labelled current context, and reconcile executive totals with detailed rows. Add cross-month and no-data tests.
+- MonthlyGrowthFocusService selects retained scored opportunities; no evidence of new monthly discovery and complete eligibility lifecycle enforcement. Reuse shared eligibility rules, refresh evidence and prove a complete trace or honest no-action.
+- Entitlement service uses active subscription maximum quantity, ordered connected IDs and a minimum one fallback; prove actual SaaSykit product/price, quantity, cancellation/grace/expiry and location assignment, including zero and unrelated subscriptions. Current scheduled command invokes weekly service but due provider refresh disabled; recording deferral is not completed work.
+
+Decision: **R5.1 bounded core completion** of R5-01–06. Implement actual daily/weekly/monthly/quarterly due orchestration, secure digest and owner-facing monthly report, Stripe test-mode subscription lifecycle and worker-time entitlements, operational safeguards and integrated real browser evidence; reuse existing services and evidence. Resolve specific defects above in the same delivery; no new broad redesign or repeat paid scans solely for cosmetic review. Keep full scans 10x10 and clearly distinguish lightweight weekly samples. Use authorized genuine reads/AI and test mode only; local browser evidence is mandatory when shared DEV unavailable, external gates stay open. Shared development ceiling $100/day, narrower configured guardrails retained unless owner explicitly changes them. No production changes, live Google writes, customer messages or real charges. No R6 until independent R5 acceptance; pilot only after all applicable deployment, external and owner gates.
