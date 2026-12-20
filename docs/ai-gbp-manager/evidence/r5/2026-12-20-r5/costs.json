@@ -1,0 +1,19 @@
+{
+  "period": "2026-12-20",
+  "provider": {
+    "dataforseo": {
+      "currency": "USD",
+      "spent_this_package": 0.0,
+      "retained_r41_spent": 0.4,
+      "note": "No new paid provider calls were made for R5; the two 100-point scans are retained R4.1 evidence."
+    }
+  },
+  "ai": {
+    "currency": "USD",
+    "spent_this_package": 0.0,
+    "retained_r41_spent": 0.002331,
+    "note": "No new AI generation was required for the R5 report-consistency correction."
+  },
+  "failed_reservations": 0.0,
+  "development_ceiling_usd_per_day": 100.0
+}

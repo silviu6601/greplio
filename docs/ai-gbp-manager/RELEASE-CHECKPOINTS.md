@@ -432,3 +432,36 @@ R5 remains closed until independent functional clearance.
 R5 integration entry: (1) report integrity P1: Radiant HTML/PDF pools 3 historical 49-point scans and two new 100-point repeat scans (153/347 top-three), while AI narrative says 145/147 found and 34% top-three, action plan says baseline not measured. Keep historical and current scope distinct; one authoritative dated measurement per keyword/configuration, separate comparison and independent repeat; regenerate/invalidate stale derived conclusions, verify HTML/PDF and monthly summary against JSON including the 100-cell comparison, no double weighting. (2) Weekly manager still only summarizes retained state, provider_calls=0; finish actual eligible operations, orchestration, dispatch, retry, digest and scope-specific timestamps as part of R5-02/03/05. Prevent false all-clear and distinguish verified, submitted, simulated, manual. (3) print PNGs have clipped/truncated business title/low pixel sizes; wrap/fit content, print-resolution export and actual QR decode/destination, PDF/PNG parity. (4) photo upload service check/store/save not atomic under simultaneous token use; enforce atomic single-use, private authorized preapproval preview without approval bypass, bind/revalidate attachment scope and invalidate content approval on media changes. Test browser journey in authorized local isolated QA if shared DEV blocked. (5) preserve open review/content edit/approval/reload, contrasting case, guard/QR journeys and complete local integration evidence; not merely service tests. No need to rerun already proven 100-point scans just for review.
 
 Decision: R4 conditional sequencing advancement, not full acceptance; R5 may proceed in one substantial package including these fixes under R5-05. R5-01–06 mandatory; DEV deployment/500 and missing origin credentials are separate external launch gates, verify if access restored, do not bypass; external Google writes/real publication/replies, observed owner and 90/100 quality gates remain open. No R6/customer charges until independent integration and authorization gates, retain $100/day shared testing ceiling and actual narrower budget if configured, investigate rather than bypass. Use Stripe test mode only. No production changes.
+
+## R5 implementation · 20 December 2026
+
+This register entry is an implementation record, not an acceptance verdict.
+Starting revision `9270f6e72631b18f950e0167ad7fcd1638152e6a`. Tested
+implementation revision `53108a2ba834f19c843236b945eee7d4fbc780d0`; evidence under
+`docs/ai-gbp-manager/evidence/r5/2026-12-20-r5/`.
+
+- R5 entry report consistency: `LocalVisibilityService` now selects one
+  authoritative dated measurement per keyword and grid configuration, keeps
+  earlier 7×7 scans and the 10×10 baseline as separate history, and computes
+  the headline only over the canonical 10×10 follow-up (51/100 top three,
+  94/100 top ten, average 4.67). Stored adaptive AI interpretation is
+  invalidated when its measurement fingerprint no longer matches.
+- Ranking comparator: the `unchanged_cells` movement count is no longer
+  overwritten by the unchanged-cell id list (now `unchanged_cell_ids`), so the
+  UI and JSON agree.
+- Print materials: 300-dpi-class designed PNG export with name wrapping and a
+  separate QR-only PNG.
+- Photo upload: atomic pending→uploading single-use claim with storage-failure
+  rollback and private owner preview for uploaded/approved states.
+- Weekly manager: due provider operations now carry stable identity,
+  eligibility, timestamps, result/failure and retry eligibility and run
+  outside the cycle transaction; scheduled dispatch is entitled-gated.
+- R5-01/03 scaffolding: `MonthlyGrowthFocusService` and
+  `MonthlyPerformanceReportService` with deterministic focus selection and a
+  period-bound report contract.
+
+Targeted regression: 50 passed (267 assertions). Full suite: 1068 passed,
+1 known unrelated ARPU order-dependent failure (4653 assertions). No live
+Google write, review reply, post, offer, event, photo publication or customer
+charge was performed. Shared DEV deployment, Stripe test lifecycle and
+independent visual acceptance remain open.

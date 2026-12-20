@@ -105,6 +105,22 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - Additional standalone report portability improvements, including optional
   local inline fonts and image assets.
 
+- R5 recurring provider reads remain disabled by default
+  (`weekly_manager.provider_refresh_enabled=false`). Enable and verify against
+  an authorized connected location before relying on scheduled review sync and
+  Profile Guard refresh in the weekly cycle. The cycle records these
+  operations as `deferred` until then.
+- Shared DEV deployment origin/credentials remain unavailable. Provision the
+  deployer/SSH access, apply the R4.1 migrations to the shared DEV database,
+  and establish the served backend SHA before claiming DEV acceptance.
+- Stripe test-mode checkout, entitlement activation, quantity changes,
+  cancellation/grace and webhook reordering remain unimplemented in R5.
+  Complete the R5-04 billing lifecycle and resolve or isolate the
+  order-dependent `MetricServiceTest::test_average_revenue_per_user` failure.
+- Monthly performance report has no customer-facing page or PDF yet; the
+  `MonthlyPerformanceReportService` data contract is complete and needs a
+  rendered owner view and digest.
+
 ## P3
 
 - The authenticated profile page can still be long on mobile; defer density and visual simplification to the dedicated optimization stage.

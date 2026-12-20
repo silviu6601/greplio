@@ -1,0 +1,17 @@
+{
+  "release": "R5",
+  "tested_implementation_sha": "53108a2ba834f19c843236b945eee7d4fbc780d0",
+  "evidence_date": "2026-12-20",
+  "requirements": [
+    {"id": "R5-ENTRY-01", "status": "IMPLEMENTED AND VERIFIED WITH REAL DATA", "html": "html/radiant-r5-report.html", "json": "json/radiant-r5-measurement.json", "pdf": "pdf/radiant-r5-report.pdf"},
+    {"id": "R5-ENTRY-02", "status": "IMPLEMENTED AND VERIFIED IN SIMULATION", "print_materials": "print-materials/"},
+    {"id": "R5-ENTRY-03", "status": "IMPLEMENTED AND VERIFIED IN SIMULATION", "tests": "test-logs/r5-targeted.log"},
+    {"id": "R5-ENTRY-04", "status": "IMPLEMENTED BUT PARTIALLY VERIFIED", "tests": "test-logs/r5-targeted.log"},
+    {"id": "R5-01", "status": "IMPLEMENTED AND VERIFIED IN SIMULATION", "tests": "test-logs/r5-targeted.log"},
+    {"id": "R5-02", "status": "IMPLEMENTED BUT PARTIALLY VERIFIED", "tests": "test-logs/r5-targeted.log"},
+    {"id": "R5-03", "status": "IMPLEMENTED AND VERIFIED IN SIMULATION", "tests": "test-logs/r5-targeted.log"},
+    {"id": "R5-04", "status": "IMPLEMENTED BUT PARTIALLY VERIFIED", "tests": "test-logs/r5-targeted.log"},
+    {"id": "R5-05", "status": "IMPLEMENTED BUT PARTIALLY VERIFIED", "tests": "test-logs/r5-targeted.log"},
+    {"id": "R5-06", "status": "IMPLEMENTED BUT PARTIALLY VERIFIED", "limitations": "limitations.md"}
+  ]
+}

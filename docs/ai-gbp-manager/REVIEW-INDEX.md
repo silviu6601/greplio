@@ -970,3 +970,15 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   DataForSEO scans plus genuine DeepSeek Flash content and review AI output.
 - Shared DEV deployment/migration, NeoQRcode review destination and
   independent visual acceptance remain external gates; no self-acceptance.
+
+## R5 implementation (2026-12-20)
+
+- Permanent evidence:
+  `docs/ai-gbp-manager/evidence/r5/2026-12-20-r5/`.
+- Corrects the R5 entry report measurement-scope inconsistency and the ranking
+  comparator unchanged-cell key collision, raises print materials to print
+  resolution with name wrapping, makes photo upload token consumption atomic,
+  and adds monthly focus/report services, entitled scheduled weekly dispatch
+  and due provider-operation orchestration.
+- Shared DEV deployment, Stripe test lifecycle, provider refresh enablement
+  and independent visual acceptance remain external gates; no self-acceptance.

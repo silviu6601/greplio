@@ -1,0 +1,18 @@
+# R5 requirement matrix
+
+Allowed statuses: IMPLEMENTED AND VERIFIED WITH REAL DATA, IMPLEMENTED AND
+VERIFIED IN SIMULATION, IMPLEMENTED BUT PARTIALLY VERIFIED, EXTERNALLY BLOCKED,
+FAILED, NOT IMPLEMENTED, NOT APPLICABLE.
+
+| ID | Expected behavior | Implementation files | Automated tests | Observed result | Evidence | Status |
+|---|---|---|---|---|---|---|
+| R5-ENTRY-01 | One authoritative dated measurement per keyword/config; 7×7 history separate; 10×10 baseline and repeat separate; stale AI interpretation invalidated | `app/Services/Prospects/LocalVisibilityService.php`, `ProspectReportPresentation.php`, `ReportSnapshot.php`, `RecurringManagementPlan.php`, report blades | `AuthoritativeMeasurementTest` | Headline 51/100 top3, 94/100 top10, avg 4.67; 3 current per-keyword rows; 2 historical; 1 comparable follow-up with 20 changed cells | `html/radiant-r5-report.html`, `pdf/radiant-r5-report.pdf`, `json/radiant-r5-measurement.json` | IMPLEMENTED AND VERIFIED WITH REAL DATA |
+| R5-ENTRY-02 | Distinct print layouts, full business name, print resolution, separate QR-only PNG | `app/Services/ReviewManager/ReviewGrowthService.php` | `ReviewGrowthServiceTest` | Four distinct PDF/PNG sizes; designed PNG no longer truncates the name; QR-only PNG separate | `print-materials/` | IMPLEMENTED AND VERIFIED IN SIMULATION |
+| R5-ENTRY-03 | Atomic single-use photo upload; private pre-approval owner preview | `app/Services/ContentManager/PhotoRequestService.php` | `PhotoRequestServiceTest` | Upload claims pending→uploading atomically; failed storage reverts; owner preview works for uploaded and approved states | `test-logs/r5-targeted.log` | IMPLEMENTED AND VERIFIED IN SIMULATION |
+| R5-ENTRY-04 | Remaining R4 browser journeys | earlier R4.1 evidence + local QA | existing R4 feature tests | Review reply/edit/approval, content, guard, photo journeys covered by feature tests; shared DEV blocked | `test-logs/r5-targeted.log` | IMPLEMENTED BUT PARTIALLY VERIFIED |
+| R5-01 | Monthly service growth sprint | `app/Services/MonthlyManager/MonthlyGrowthFocusService.php` | `MonthlyManagerServiceTest` | Selects highest-scoring eligible opportunity; respects declined services; honest no-action | `test-logs/r5-targeted.log` | IMPLEMENTED AND VERIFIED IN SIMULATION |
+| R5-02 | Recurring automated management | `app/Services/WeeklyManager/WeeklyManagerService.php`, `app/Console/Commands/DispatchWeeklyManagerCycles.php`, `routes/console.php` | `WeeklyManagerServiceTest` | Due provider ops recorded with eligibility/result/failure; scheduled dispatch command with entitlement gate | `test-logs/r5-targeted.log` | IMPLEMENTED BUT PARTIALLY VERIFIED |
+| R5-03 | Monthly performance report | `app/Services/MonthlyManager/MonthlyPerformanceReportService.php` | `MonthlyManagerServiceTest` | Period-bound work, reputation, profile, content and next-month focus | `test-logs/r5-targeted.log` | IMPLEMENTED AND VERIFIED IN SIMULATION |
+| R5-04 | Subscription and entitlement lifecycle | `app/Services/ManagedLocationEntitlementService.php` | `MonthlyManagerServiceTest::test_entitlement_requires_active_subscription_and_quantity` | Cancelled/unsubscribed locations excluded from scheduled dispatch | `test-logs/r5-targeted.log` | IMPLEMENTED BUT PARTIALLY VERIFIED |
+| R5-05 | Integrated customer journey | carried from R1–R4 evidence | full suite | 1068 passed, 1 known ARPU baseline failure | `test-logs/r5-targeted.log` | IMPLEMENTED BUT PARTIALLY VERIFIED |
+| R5-06 | Operational readiness | existing TestingSpend/ProviderCostEvent + entitlement | targeted | Cost and reservation logic retained; full ops runbook deferred | `limitations.md` | IMPLEMENTED BUT PARTIALLY VERIFIED |
