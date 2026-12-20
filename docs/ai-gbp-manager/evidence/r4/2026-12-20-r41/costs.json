@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-20",
+  "ceiling_usd_per_day": 100,
+  "provider_reported": {
+    "dataforseo": {
+      "radiant_10x10_baseline_usd": 0.2,
+      "radiant_10x10_followup_usd": 0.2,
+      "total_usd": 0.4,
+      "basis": "provider_reported_cost_usd_from_scan_payloads"
+    }
+  },
+  "ai": {
+    "content_article_usd": 0.001082,
+    "content_educational_post_usd": 0.000525,
+    "review_reply_drafts_usd": 0.000724,
+    "total_usd": 0.002331,
+    "basis": "estimated_ai_cost_recorded_by_ai_brain"
+  },
+  "failed_reservations_usd": 0,
+  "total_settled_usd": 0.402331,
+  "notes": "Same-day repeatability measurements, not long-term growth evidence. Internal validation budget is $20/day with $100 authorized total; no public/production budget was used."
+}

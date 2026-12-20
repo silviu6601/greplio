@@ -384,3 +384,42 @@ R4-P1-02: WeeklyManagerService only summarizes existing state (provider_calls=0)
 R4-P1-03: ReviewGrowthService sets png_path to qr_path and uses same A4 portrait template for all types. Actual designed print PDF/PNG for all four formats and QR-only asset are required, plus verified location destination, functional mobile scan, dedupe, scoped reminders, privacy-conscious minimal scan retention and tenant/location negative tests. Current zero-destination empty page is honest but not completed workflow proof.
 
 R4-P1-04: Secure scoped photo upload/expiry/consent/asset preview not implemented. Finish R4-04; prove upload/approval/attach/reload and negative access. R4-01/03 require actual input and fresh AI output through UI; R4-05 verify resolution/snooze/dismiss, no false change on read failure and quiet case through real application. Do not equate fixture tests with UI verification. Real provider read only where entitled, all external mutation/publication gates remain closed. Retain all other R4 requirements, no R5 until independent functional decision. One bounded completion package, not rearchitecture or cosmetic polishing. Preserve $100/day development cap and all earlier gates.
+
+
+## R4.1 completion pass · 20 December 2026
+
+Implemented in one bounded package without rearchitecting R4:
+
+- **R4.1-02** `RankingComparisonService` now requires nonblank equal
+  fingerprints, valid chronological timestamps, exact one-to-one cell
+  identity sets, rejects duplicate/missing/mismatched cells, distinguishes
+  failed/not-found observations and returns complete `cell_changes` (no
+  25-row truncation). Retained Radiant 7x7 replay: 49 matched, 28 changed,
+  all 28 returned.
+- **R4.1-03/04** Two genuine separate DataForSEO 10x10 Maps scans for
+  Radiant Plumbing (`hvac contractor near me`, 5000 m, depth 20): baseline
+  `17:01:54Z`, follow-up `17:04:53Z`, 100/100 observed each, $0.20 each.
+  Complete 100-cell comparison (20 changed, 9 improved, 11 declined) and
+  application-rendered HTML/PDF from the same authoritative data.
+- **R4.1-07** `ReviewGrowthService` now produces distinct print geometry and
+  layouts for business card, table tent, poster and receipt insert, with a
+  separate QR-only PNG and a designed PNG per format.
+- **R4.1-09** Secure scoped, expiring, single-use photo upload implemented
+  with consent, private storage, owner approval and authorized preview.
+- **R4.1-10** Profile Guard phone checks now normalize with country context.
+- **R4.1-11** `WeeklyManagerService` now uses a `period_key`, period-bound
+  provenance counts (real verified vs simulated vs submitted-pending), guard
+  and review attention, incomplete-data states and durable concurrent
+  idempotency via a unique index and lock.
+
+Targeted regression: 52 passed (208 assertions). Full suite: 1061 passed,
+1 known unrelated `MetricServiceTest` ARPU order-dependent failure (4636
+assertions). Genuine DeepSeek Flash AI generation recorded for two content
+items and three review reply drafts. No live Google write, review reply, post,
+offer, event or photo publication was performed.
+
+Remaining external gates: shared DEV deployment/migrations (`dev.greplio.com`
+origin is not reachable from this environment — Cloudflare-only DNS and no
+SSH origin provisioned), NeoQRcode review destination (no retained verified
+place id), and independent visual/ChatGPT acceptance. R4 is not self-accepted;
+R5 remains closed until independent functional clearance.

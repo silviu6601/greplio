@@ -182,3 +182,19 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
   not yet dispatch the scheduled weekly job or emit the digest email preview.
 - P3 · Review material PNG is the QR asset; a fully laid-out branded PNG card
   per material type can be added when the brand asset pack is approved.
+
+## R4.1 completion notes (2026-12-20)
+
+- P1 · Shared DEV deployment dependency remains unprovisioned: `dev.greplio.com`
+  has no SSH origin reachable from this environment, so the R4 migrations and a
+  served backend SHA cannot be applied/verified. Provision DEV server
+  credentials before R5 browser verification.
+- P1 · NeoQRcode has no retained verified Google `place_id`, so Review Growth
+  remains honestly empty for that live location; isolate a verified destination
+  when a real review-collection journey is required.
+- P2 · No dedicated customer-facing ranking-comparison page; deterministic JSON
+  and the report heatmap cover the data. Decide the comparison UI in R5.
+- P2 · Weekly manager remains manually triggered/deterministic; scheduled
+  dispatch and digest email preview are R5 scope.
+- P3 · Photo upload page and print-material visuals await a vision-capable
+  independent reviewer; automated tests do not establish visual acceptance.

@@ -959,3 +959,14 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   manager cycle.
 - Real authenticated DEV browser, two genuine 10x10 DataForSEO scans and live
   provider operations remain external gates; no self-acceptance.
+
+## R4.1 completion pass (2026-12-20)
+
+- Permanent evidence:
+  `docs/ai-gbp-manager/evidence/r4/2026-12-20-r41/`.
+- Corrects R4-P1-01/02 (ranking comparator, weekly provenance/idempotency),
+  completes distinct print materials and secure scoped photo upload, makes
+  Profile Guard phone checks country-aware, and performs two genuine 10x10
+  DataForSEO scans plus genuine DeepSeek Flash content and review AI output.
+- Shared DEV deployment/migration, NeoQRcode review destination and
+  independent visual acceptance remain external gates; no self-acceptance.

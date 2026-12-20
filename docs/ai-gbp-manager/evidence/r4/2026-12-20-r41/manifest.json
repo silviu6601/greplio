@@ -1,0 +1,95 @@
+{
+  "package": "R4.1",
+  "date": "2026-12-20",
+  "branch": "refactor/ai-gbp-manager",
+  "requirements": [
+    {
+      "id": "R4.1-01",
+      "expected": "DEV Weekly Summary HTTP 200 after non-destructive migration and deployed revision proof",
+      "observed": "Local migrations applied and WeeklySummaryPageTest passes; shared DEV origin unreachable from this environment (Cloudflare-only DNS, no SSH origin)",
+      "classification": "LOCAL DEV DATABASE",
+      "status": "EXTERNALLY BLOCKED",
+      "evidence": ["test-logs/r41-targeted.txt"]
+    },
+    {
+      "id": "R4.1-02",
+      "expected": "Strict one-to-one ranking comparison, no truncation, complete 7x7 replay",
+      "observed": "49 matched / 28 changed / 28 returned for retained 7x7; 100 matched / 20 changed / 20 returned for new 10x10",
+      "classification": "RETAINED + REAL PROVIDER DATA",
+      "status": "IMPLEMENTED AND VERIFIED WITH REAL DATA",
+      "evidence": ["json/radiant-10x10-comparison.json", "test-logs/r41-targeted.txt"]
+    },
+    {
+      "id": "R4.1-03",
+      "expected": "Two genuine separate 100-point DataForSEO scans with identical configuration",
+      "observed": "Baseline 17:01:54Z and follow-up 17:04:53Z, 100/100 observed each, $0.20 each",
+      "classification": "REAL PUBLIC PROVIDER DATA",
+      "status": "IMPLEMENTED AND VERIFIED WITH REAL DATA",
+      "evidence": ["provider-evidence/radiant-10x10-baseline.json", "provider-evidence/radiant-10x10-followup.json"]
+    },
+    {
+      "id": "R4.1-04",
+      "expected": "Application-rendered 100-cell heatmaps and HTML/PDF parity",
+      "observed": "Report HTML and PDF rendered from the same authoritative scan data",
+      "classification": "REAL PUBLIC PROVIDER DATA (app-rendered)",
+      "status": "IMPLEMENTED AND VERIFIED WITH REAL DATA",
+      "evidence": ["html/radiant-10x10-report.html", "html/radiant-10x10-report.pdf"]
+    },
+    {
+      "id": "R4.1-05",
+      "expected": "Simulated provenance never claims a real Google verification",
+      "observed": "atAGlanceSummary wording and counts derive from execution_status; simulation excluded from real verified counts",
+      "classification": "SIMULATED CONNECTED PROFILE",
+      "status": "IMPLEMENTED AND VERIFIED IN SIMULATION",
+      "evidence": ["test-logs/r41-targeted.txt"]
+    },
+    {
+      "id": "R4.1-06",
+      "expected": "Genuine AI review reply drafts with safe handling",
+      "observed": "Three drafts generated via DeepSeek Flash ($0.000724); safe-rule verification applied",
+      "classification": "REAL AI GENERATION + SYNTHETIC QA FIXTURE",
+      "status": "IMPLEMENTED AND VERIFIED WITH REAL DATA (AI)",
+      "evidence": ["ai-evidence/review-reply-drafts.json"]
+    },
+    {
+      "id": "R4.1-07",
+      "expected": "Distinct designed print materials and QR-only assets",
+      "observed": "Business card, table tent, poster and receipt insert PDF/PNG plus QR-only PNG generated",
+      "classification": "REAL PUBLIC IDENTITY + SIMULATED CONNECTION",
+      "status": "IMPLEMENTED AND VERIFIED IN SIMULATION",
+      "evidence": ["print-materials/"]
+    },
+    {
+      "id": "R4.1-08",
+      "expected": "Genuine AI content generation persisted through the content manager",
+      "observed": "Website article and educational post generated and persisted with tokens/cost",
+      "classification": "REAL AI GENERATION + SIMULATED CONNECTION",
+      "status": "IMPLEMENTED AND VERIFIED WITH REAL DATA (AI)",
+      "evidence": ["ai-evidence/content-drafts.json"]
+    },
+    {
+      "id": "R4.1-09",
+      "expected": "Secure scoped photo upload with expiry, single-use, approval and preview",
+      "observed": "Upload/approve/preview pass; expired, replayed, unsupported and cross-location access rejected",
+      "classification": "SYNTHETIC QA FIXTURE",
+      "status": "IMPLEMENTED AND VERIFIED IN SIMULATION",
+      "evidence": ["test-logs/r41-targeted.txt"]
+    },
+    {
+      "id": "R4.1-10",
+      "expected": "Profile Guard resolution interactions and country-aware phone normalization",
+      "observed": "Resolve/snooze/dismiss persisted; phone normalized with country context before risk classification",
+      "classification": "RETAINED + SIMULATED CONNECTED PROFILE",
+      "status": "IMPLEMENTED BUT PARTIALLY VERIFIED",
+      "evidence": ["test-logs/r41-targeted.txt"]
+    },
+    {
+      "id": "R4.1-11",
+      "expected": "Period-bound weekly provenance, guard/review attention, concurrent idempotency",
+      "observed": "Simulated/pending excluded from verified work; old work excluded; attention and incomplete-data states covered; period_key unique idempotency",
+      "classification": "LOCAL APPLICATION STATE",
+      "status": "IMPLEMENTED BUT PARTIALLY VERIFIED",
+      "evidence": ["test-logs/r41-targeted.txt"]
+    }
+  ]
+}
