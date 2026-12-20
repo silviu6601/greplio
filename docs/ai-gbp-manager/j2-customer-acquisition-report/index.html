@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greplio Business Growth Report — customer-first design frames</title>
+<style>
+  :root {
+    --purple: #6d28d9;
+    --purple-dark: #5b21b6;
+    --purple-soft: #f5f3ff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --surface: #ffffff;
+    --ok: #047857;
+    --warn: #b45309;
+    --bad: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f8fafc; color: var(--ink); font-family: system-ui, -apple-system, Segoe UI, sans-serif; line-height: 1.5; }
+  .banner { background: #fffbeb; border-bottom: 1px solid #fcd34d; color: #92400e; padding: 8px 16px; font-size: 13px; }
+  .shell { max-width: 960px; margin: 0 auto; padding: 20px 16px 72px; }
+  .intro { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 24px; margin-bottom: 24px; }
+  .intro h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
+  .intro p { margin: 0 0 8px; color: var(--muted); }
+  .intro ol { margin: 12px 0 0; padding-left: 20px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .tabs a { padding: 9px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px; }
+  .tabs a:hover { border-color: var(--purple); color: var(--purple-dark); }
+  .report { background: #fff; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: 0 1px 3px rgba(15,23,42,.06); }
+  .masthead { padding: 22px 24px; border-bottom: 1px solid var(--line); }
+  .kicker { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 800; color: var(--purple-dark); }
+  .masthead h2 { margin: 8px 0 4px; font-size: clamp(23px, 4vw, 34px); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .lead { background: linear-gradient(180deg, var(--purple-soft), #fff); padding: 24px; border-bottom: 1px solid var(--line); }
+  .lead .headline { font-size: 20px; font-weight: 800; margin: 0 0 10px; }
+  .lead .why { color: #1f2937; font-size: 16px; margin: 0 0 12px; }
+  .value { display: inline-block; border: 1px solid #ddd6fe; background: #fff; border-radius: 12px; padding: 8px 12px; font-size: 14px; color: var(--purple-dark); font-weight: 700; }
+  .journey { padding: 20px 24px; display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .stage { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .stage .num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: var(--purple-soft); color: var(--purple-dark); font-weight: 800; font-size: 13px; margin-right: 8px; }
+  .stage h3 { display: inline; font-size: 16px; margin: 0; }
+  .stage p { margin: 8px 0 0; color: #334155; font-size: 15px; }
+  .evidence { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .finding { padding: 22px 24px; border-top: 1px solid var(--line); }
+  .finding .title { font-size: 18px; font-weight: 800; margin: 0 0 8px; }
+  .chain { display: grid; gap: 8px; }
+  .chain .row { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; }
+  .chain .row .tag { flex: none; min-width: 110px; font-weight: 700; color: var(--purple-dark); }
+  .action { margin-top: 14px; border: 1px solid #ddd6fe; background: var(--purple-soft); border-radius: 12px; padding: 12px 14px; font-size: 15px; }
+  .cta { padding: 16px 24px 22px; border-top: 1px solid var(--line); }
+  .btn { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; border-radius: 12px; padding: 0 20px; font-weight: 800; font-size: 16px; cursor: pointer; border: 1px solid transparent; }
+  .btn-primary { background: var(--purple); color: #fff; }
+  .btn-secondary { background: #fff; border-color: #cbd5e1; color: var(--ink); }
+  .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+  .pill-ok { background: #d1fae5; color: #065f46; }
+  .pill-warn { background: #fef3c7; color: #92400e; }
+  .pill-bad { background: #fee2e2; color: #991b1b; }
+  @media (min-width: 720px) {
+    .journey { grid-template-columns: repeat(4, 1fr); }
+    .chain .row .tag { min-width: 150px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="banner">Design frames only — real retained business facts with source dates and scope, but not the live application. Implementation and provider verification are separate steps.</div>
+<div class="shell">
+  <section class="intro">
+    <h1>Customer Acquisition First — report design</h1>
+    <p>The report reads like a growth manager's answer to one question: where is this business losing suitable customers, and what should be done about it? The full technical audit remains available below the commercial view.</p>
+    <p>The six stages are the customer's journey, not Greplio's data fields.</p>
+    <ol>
+      <li>Are customers searching for these services?</li>
+      <li>Can they discover this business?</li>
+      <li>Why choose this business over a competitor?</li>
+      <li>Can they contact, book or visit easily?</li>
+      <li>What can Greplio realistically improve?</li>
+      <li>How will the owner see the value?</li>
+    </ol>
+  </section>
+
+  <nav class="tabs" aria-label="Example businesses">
+    <a href="#radiant">Radiant — HVAC</a>
+    <a href="#sdplumbing">S &amp; D Plumbing — plumbing</a>
+    <a href="#terryblacks">Terry Black's — restaurant</a>
+  </nav>
+
+  <!-- RADIANT -->
+  <article class="report" id="radiant">
+    <div class="masthead">
+      <span class="kicker">Business Growth Report</span>
+      <h2>Radiant Plumbing, Air Conditioning, &amp; Electrical</h2>
+      <div class="meta">Austin, TX · public data · evidence observed 20 Dec 2026</div>
+    </div>
+    <div class="lead">
+      <p class="headline">Customers looking for AC repair can find you less often than your reputation deserves.</p>
+      <p class="why">People searching "AC repair Austin" are ready to fix a problem. Radiant has 18,386 reviews and a 4.8 rating, so trust is not the issue — the listing simply doesn't tell Google's systems, or a scrolling customer, the full list of services it actually performs.</p>
+      <span class="value">Worth acting on because it affects the first place a ready-to-buy customer looks.</span>
+    </div>
+    <div class="journey">
+      <div class="stage"><span class="num">1</span><h3>Demand</h3><p>"AC repair Austin" shows national demand of 1,900/month.</p><p class="evidence">Google keyword data, national scope.</p></div>
+      <div class="stage"><span class="num">2</span><h3>Discovery</h3><p>Sampled Maps visibility varies by query; AC repair is the weakest of the measured terms.</p><p class="evidence">Sampled 10×10 grid, observed 20 Dec 2026.</p></div>
+      <div class="stage"><span class="num">3</span><h3>Choice</h3><p>4.8 rating and 18,386 reviews are strong reasons to choose Radiant.</p><p class="evidence">Public Google profile.</p></div>
+      <div class="stage"><span class="num">4</span><h3>Contact</h3><p>Phone, website and hours are visible and usable.</p><p class="evidence">Public profile fields.</p></div>
+    </div>
+    <section class="finding">
+      <p class="title">Priority 1 · Publish the complete service list</p>
+      <div class="chain">
+        <div class="row"><span class="tag">Observed</span><span>The public service list is empty, while the description covers plumbing, AC and electrical, and customer topics include water heater replacement and leak repair.</span></div>
+        <div class="row"><span class="tag">Customer effect</span><span>A customer checking for "water heater repair" can't instantly confirm Radiant does it.</span></div>
+        <div class="row"><span class="tag">Greplio action</span><span>Prepare a consolidated, owner-approved service list using the services already evidenced.</span></div>
+        <div class="row"><span class="tag">How you'll see it</span><span>The profile shows the corrected list, and we re-measure service-specific visibility after publication.</span></div>
+      </div>
+      <div class="action"><strong>First month:</strong> confirm services once, Greplio prepares the exact change, you approve, then we re-measure AC repair visibility.</div>
+    </section>
+    <section class="finding">
+      <p class="title">Priority 2 · Add secondary categories for plumbing and electrical</p>
+      <div class="chain">
+        <div class="row"><span class="tag">Observed</span><span>The primary category is HVAC contractor; plumbing and electrical are not separately represented.</span></div>
+        <div class="row"><span class="tag">Customer effect</span><span>Someone searching a plumbing-specific term has less signal that Radiant is relevant.</span></div>
+        <div class="row"><span class="tag">Greplio action</span><span>Propose precise secondary categories and let you approve them.</span></div>
+        <div class="row"><span class="tag">How you'll see it</span><span>Categories corrected, then visibility compared on the same queries.</span></div>
+      </div>
+    </section>
+    <div class="cta">
+      <button class="btn btn-primary" type="button">Get started with Greplio</button>
+      <button class="btn btn-secondary" type="button">View detailed audit</button>
+      <p class="note">$99/month per location. Greplio cannot guarantee rankings, calls or customers. Pre-connection customer counts are not available; after you connect, Greplio tracks views, calls, direction requests and website clicks separately.</p>
+    </div>
+  </article>
+
+  <!-- S&D PLUMBING -->
+  <article class="report" id="sdplumbing" style="margin-top:24px">
+    <div class="masthead">
+      <span class="kicker">Business Growth Report</span>
+      <h2>S &amp; D Plumbing</h2>
+      <div class="meta">Giddings, TX · public data · evidence observed 19 Dec 2026</div>
+    </div>
+    <div class="lead">
+      <p class="headline">You can be found for repairs — the bigger risk is that customers hesitate to choose you.</p>
+      <p class="why">S &amp; D Plumbing is visible for repair searches, but the public profile shows a small number of reviews and a lower rating than nearby competitors. A customer comparing two plumbers in minutes will often pick the one that looks more proven.</p>
+      <span class="value">Worth acting on because trust is the last step before a call.</span>
+    </div>
+    <div class="journey">
+      <div class="stage"><span class="num">1</span><h3>Demand</h3><p>Repair searches such as "garbage disposal repair" are real, with meaningful national demand.</p><p class="evidence">Google keyword data, national scope.</p></div>
+      <div class="stage"><span class="num">2</span><h3>Discovery</h3><p>The business is found in sampled Maps results for its measured repair searches.</p><p class="evidence">Sampled grid, observed 19 Dec 2026.</p></div>
+      <div class="stage"><span class="num">3</span><h3>Choice</h3><p class="pill pill-bad">Trust gap</p><p>A small review footprint and lower rating make comparison harder against better-reviewed plumbers.</p><p class="evidence">Public Google profile vs sampled competitors.</p></div>
+      <div class="stage"><span class="num">4</span><h3>Contact</h3><p>Contact details are visible; the conversion path can be checked after connection.</p><p class="evidence">Public profile fields.</p></div>
+    </div>
+    <section class="finding">
+      <p class="title">Priority 1 · Make the business look as proven as it is</p>
+      <div class="chain">
+        <div class="row"><span class="tag">Observed</span><span>The public profile shows 4 reviews and a 2.8 rating, below nearby alternatives.</span></div>
+        <div class="row"><span class="tag">Customer effect</span><span>A shortlisting customer may call the better-reviewed plumber first.</span></div>
+        <div class="row"><span class="tag">Greplio action</span><span>Set up a fair, no-incentive process for asking genuine customers for reviews, and draft replies for existing reviews.</span></div>
+        <div class="row"><span class="tag">How you'll see it</span><span>New reviews and reply coverage tracked; review requests never gate or incentivize.</span></div>
+      </div>
+      <div class="action"><strong>First month:</strong> review the existing reviews, Greplio drafts replies for your approval, and you approve a genuine review-request process.</div>
+    </section>
+    <section class="finding">
+      <p class="title">Priority 2 · Remove doubt about what you do</p>
+      <div class="chain">
+        <div class="row"><span class="tag">Observed</span><span>The profile description is short and service coverage is not clearly shown to customers.</span></div>
+        <div class="row"><span class="tag">Customer effect</span><span>A customer with a specific job can't quickly confirm it's in scope.</span></div>
+        <div class="row"><span class="tag">Greplio action</span><span>Prepare a clear, factual description and a supported service list for approval.</span></div>
+        <div class="row"><span class="tag">How you'll see it</span><span>Profile shows the approved content; contact actions remain visible for monitoring after connection.</span></div>
+      </div>
+    </section>
+    <div class="cta">
+      <button class="btn btn-primary" type="button">Get started with Greplio</button>
+      <button class="btn btn-secondary" type="button">View detailed audit</button>
+      <p class="note">No invented customer counts, conversion rates or guarantees. Review outcomes can only be tracked after authorized connection.</p>
+    </div>
+  </article>
+
+  <!-- TERRY BLACK'S -->
+  <article class="report" id="terryblacks" style="margin-top:24px">
+    <div class="masthead">
+      <span class="kicker">Business Growth Report</span>
+      <h2>Terry Black's Barbecue</h2>
+      <div class="meta">Austin, TX · public data · evidence observed 19 Dec 2026</div>
+    </div>
+    <div class="lead">
+      <p class="headline">No urgent fix is needed — your profile already does its main job well.</p>
+      <p class="why">Terry Black's appears across all sampled Maps points, with a 4.7 rating from 27,986 reviews and 35,992 photos. Selling an unnecessary overhaul would be dishonest. The only worthwhile item is a small consistency gap: Friday hours are missing.</p>
+      <span class="value">The honest value here is keeping a strong profile accurate and watching for drift.</span>
+    </div>
+    <div class="journey">
+      <div class="stage"><span class="num">1</span><h3>Demand</h3><p>High-intent barbecue searches are well covered by the measured term.</p><p class="evidence">Sampled measurement, 19 Dec 2026.</p></div>
+      <div class="stage"><span class="num">2</span><h3>Discovery</h3><p class="pill pill-ok">Found 49/49</p><p>Found at all 49 sampled points and in the top three at all 49.</p><p class="evidence">Sampled grid.</p></div>
+      <div class="stage"><span class="num">3</span><h3>Choice</h3><p class="pill pill-ok">Strong</p><p>4.7 rating and 27,986 reviews give customers confidence.</p><p class="evidence">Public Google profile.</p></div>
+      <div class="stage"><span class="num">4</span><h3>Contact</h3><p>Address, phone, website and most hours are visible; Friday is the gap.</p><p class="evidence">Public profile fields.</p></div>
+    </div>
+    <section class="finding">
+      <p class="title">The one item worth fixing · Friday opening hours</p>
+      <div class="chain">
+        <div class="row"><span class="tag">Observed</span><span>Monday–Thursday, Saturday and Sunday hours are posted; Friday is not.</span></div>
+        <div class="row"><span class="tag">Customer effect</span><span>A customer planning a Friday visit can't confirm the business is open.</span></div>
+        <div class="row"><span class="tag">Greplio action</span><span>Ask you to confirm Friday hours and prepare the exact correction.</span></div>
+        <div class="row"><span class="tag">How you'll see it</span><span>The profile shows complete, accurate hours.</span></div>
+      </div>
+    </section>
+    <div class="cta">
+      <button class="btn btn-primary" type="button">Get started with Greplio</button>
+      <button class="btn btn-secondary" type="button">View detailed audit</button>
+      <p class="note">For a healthy profile, Greplio's ongoing value is monitoring and catching drift before it costs a customer — not manufacturing problems.</p>
+    </div>
+  </article>
+</div>
+</body>
+</html>
