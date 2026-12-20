@@ -123,6 +123,11 @@ class Location extends Model
         return $this->hasMany(ProfileGuardScan::class);
     }
 
+    public function photoRequests(): HasMany
+    {
+        return $this->hasMany(PhotoRequest::class);
+    }
+
     public function providerCostEvents(): HasMany
     {
         return $this->hasMany(ProviderCostEvent::class);

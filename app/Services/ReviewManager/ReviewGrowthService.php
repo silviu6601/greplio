@@ -13,6 +13,8 @@ use chillerlan\QRCode\QROptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Intervention\Image\Drivers\Gd\Driver as GdDriver;
+use Intervention\Image\ImageManager;
 
 /**
  * Ethical review collection: official destination, neutral invitation copy,
@@ -29,6 +31,19 @@ class ReviewGrowthService
     ];
 
     public const INVITATION = 'Tell us about your experience.';
+
+    /**
+     * Print geometry per material. All values are physical print sizes, not
+     * the same A4 portrait sheet reused for every type.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public const PRINT_SPECS = [
+        'business_card' => ['width_mm' => 89, 'height_mm' => 51, 'orientation' => 'landscape', 'paper' => [0, 0, 252, 145]],
+        'table_tent' => ['width_mm' => 102, 'height_mm' => 152, 'orientation' => 'portrait', 'paper' => [0, 0, 289, 431]],
+        'poster' => ['width_mm' => 210, 'height_mm' => 297, 'orientation' => 'portrait', 'paper' => [0, 0, 595, 842]],
+        'receipt_insert' => ['width_mm' => 80, 'height_mm' => 100, 'orientation' => 'portrait', 'paper' => [0, 0, 227, 283]],
+    ];
 
     public function materials(Location $location): mixed
     {
@@ -69,7 +84,9 @@ class ReviewGrowthService
         $qrPng = $this->qrPng($scanUrl);
         $qrPath = $directory.'/qr.png';
         $pdfPath = $directory.'/material.pdf';
+        $pngPath = $directory.'/material.png';
         Storage::disk('public')->put($qrPath, $qrPng);
+        Storage::disk('public')->put($pngPath, $this->designedPng($location, $type, $qrPng));
         Storage::disk('public')->put($pdfPath, $this->pdf($location, $type, $qrPng, $scanUrl));
 
         return $location->reviewGrowthMaterials()->create([
@@ -81,7 +98,7 @@ class ReviewGrowthService
             'review_url' => $reviewUrl,
             'scan_url' => $scanUrl,
             'qr_path' => $qrPath,
-            'png_path' => $qrPath,
+            'png_path' => $pngPath,
             'pdf_path' => $pdfPath,
             'created_by' => $user->getKey(),
         ]);
@@ -177,14 +194,71 @@ class ReviewGrowthService
     private function pdf(Location $location, string $type, string $qrPng, string $scanUrl): string
     {
         $base64 = base64_encode($qrPng);
+        $spec = self::PRINT_SPECS[$type];
         $html = view('review-growth.material-pdf', [
             'businessName' => $location->name,
             'materialTitle' => self::TYPES[$type],
             'invitation' => self::INVITATION,
             'qrDataUri' => 'data:image/png;base64,'.$base64,
             'scanUrl' => $scanUrl,
+            'materialType' => $type,
+            'widthMm' => $spec['width_mm'],
+            'heightMm' => $spec['height_mm'],
+            'orientation' => $spec['orientation'],
         ])->render();
 
-        return (string) Pdf::loadHTML($html)->setPaper('a4', 'portrait')->output();
+        return (string) Pdf::loadHTML($html)
+            ->setPaper($spec['paper'], $spec['orientation'])
+            ->output();
+    }
+
+    private function designedPng(Location $location, string $type, string $qrPng): string
+    {
+        $spec = self::PRINT_SPECS[$type];
+        $scale = 4;
+        $width = (int) round($spec['width_mm'] * $scale * 0.75);
+        $height = (int) round($spec['height_mm'] * $scale * 0.75);
+        $manager = new ImageManager(new GdDriver);
+        $canvas = $manager->create($width, $height)->fill('#ffffff');
+        $black = '#111827';
+        $grey = '#6b7280';
+        $qr = $manager->read($qrPng);
+        $qrSize = (int) round(min($width, $height) * 0.42);
+        $qr = $qr->resize($qrSize, $qrSize);
+        $qrX = (int) round(($width - $qrSize) / 2);
+        $qrY = (int) round($height * 0.38);
+        $canvas->place($qr, 'top-left', $qrX, $qrY);
+        $font = $this->fontPath(true);
+        $fontRegular = $this->fontPath(false);
+        $nameSize = (int) round($height * 0.065);
+        $inviteSize = (int) round($height * 0.048);
+        $metaSize = (int) round($height * 0.03);
+        $nameY = (int) round($height * 0.1);
+        $inviteY = (int) round($height * 0.19);
+        $metaY = (int) round($height * 0.88);
+        $canvas->text($this->truncate($location->name, 42), $width / 2, $nameY, function ($text) use ($font, $nameSize, $black): void {
+            $text->filename($font)->size($nameSize)->color($black)->align('center')->valign('top');
+        });
+        $canvas->text(self::INVITATION, $width / 2, $inviteY, function ($text) use ($fontRegular, $inviteSize, $grey): void {
+            $text->filename($fontRegular)->size($inviteSize)->color($grey)->align('center')->valign('top');
+        });
+        $canvas->text(self::TYPES[$type], $width / 2, $metaY, function ($text) use ($fontRegular, $metaSize, $grey): void {
+            $text->filename($fontRegular)->size($metaSize)->color($grey)->align('center')->valign('bottom');
+        });
+
+        return (string) $canvas->toPng();
+    }
+
+    private function fontPath(bool $bold): string
+    {
+        $base = base_path('vendor/dompdf/dompdf/lib/fonts/');
+        $file = $bold ? 'DejaVuSans-Bold.ttf' : 'DejaVuSans.ttf';
+
+        return $base.$file;
+    }
+
+    private function truncate(string $value, int $length): string
+    {
+        return mb_strlen($value) > $length ? mb_substr($value, 0, $length - 1).'…' : $value;
     }
 }

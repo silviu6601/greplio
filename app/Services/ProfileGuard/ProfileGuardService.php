@@ -11,6 +11,7 @@ use App\Models\Location;
 use App\Models\ProfileGuardScan;
 use App\Models\ProfileSnapshot;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
+use App\Services\Prospects\PhoneNormalizer;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -249,13 +250,15 @@ class ProfileGuardService
         }
 
         $phone = (string) ($profile['primary_phone'] ?? '');
-        if ($phone !== '' && preg_match('/^\+[1-9]\d{7,14}$/', $phone) !== 1) {
+        $region = (string) ($profile['country_code'] ?? $profile['country'] ?? 'US');
+        $normalizedPhone = app(PhoneNormalizer::class)->normalize($phone, $region);
+        if ($phone !== '' && preg_match('/^\+[1-9]\d{7,14}$/', $normalizedPhone) !== 1) {
             $findings[] = $this->finding(
                 'phone_format',
                 'medium',
                 'primary_phone',
                 'Primary phone format needs review',
-                'The authorized phone does not match the expected E.164 shape.',
+                'The authorized phone could not be normalized to a valid number for its market.',
                 'Confirm the business phone before any change is proposed.',
                 true,
                 ['authorized_profile.primary_phone'],

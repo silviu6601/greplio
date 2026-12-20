@@ -28,6 +28,7 @@ class ContentManagerService
         private readonly ProfileValueFormatter $formatter,
         private readonly ContentDrafter $drafter,
         private readonly ContentPolicyGuard $guard,
+        private readonly PhotoRequestService $photoRequests,
     ) {}
 
     /**
@@ -375,12 +376,17 @@ class ContentManagerService
             ->where('location_id', $location->getKey())
             ->findOrFail($contentId);
 
-        if (trim($request) === '') {
-            throw new InvalidArgumentException('Describe the photo that would help.');
-        }
+        $photoRequest = $this->photoRequests->createRequest($location, $user, $request, $contentId);
 
         $content->forceFill([
-            'media_request' => ['request' => trim($request), 'requested_at' => now()->toIso8601String()],
+            'media_request' => [
+                'request' => trim($request),
+                'requested_at' => now()->toIso8601String(),
+                'photo_request_id' => $photoRequest->getKey(),
+                'photo_request_uuid' => $photoRequest->uuid,
+                'upload_url' => route('photo.upload', ['photo' => $photoRequest->uuid]),
+                'expires_at' => $photoRequest->expires_at?->toIso8601String(),
+            ],
             'status' => 'needs_media',
         ])->save();
 

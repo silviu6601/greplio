@@ -45,11 +45,19 @@
                                 <li>{{ $item }}</li>
                             @endforeach
                         </ul>
-                    @else
+                    @elseif ($cycle->summary['quiet'])
                         <p class="text-sm text-gray-600 dark:text-gray-400">{{ __('Nothing needs your decision right now.') }}</p>
+                    @else
+                        <p class="text-sm text-gray-600 dark:text-gray-400">{{ __('Not enough current data to confirm the profile is healthy.') }}</p>
                     @endif
 
-                    <p class="text-xs text-gray-500">{{ __('Manual cycle') }} · {{ __('No provider calls') }} · {{ $cycle->uuid }}</p>
+                    <p class="text-xs text-gray-500">
+                        {{ __('Week') }} {{ $cycle->summary['period_start'] ?? '' }}–{{ $cycle->summary['period_end'] ?? '' }}
+                        · {{ __('Verified on Google') }}: {{ $cycle->summary['verified_external_this_week'] ?? 0 }}
+                        · {{ __('Simulated') }}: {{ $cycle->summary['verified_simulated_this_week'] ?? 0 }}
+                        · {{ __('Pending') }}: {{ $cycle->summary['submitted_pending_this_week'] ?? 0 }}
+                        · {{ $cycle->uuid }}
+                    </p>
                 </section>
             @endforeach
         @endif

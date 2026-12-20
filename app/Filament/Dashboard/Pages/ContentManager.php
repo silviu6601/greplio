@@ -4,7 +4,9 @@ namespace App\Filament\Dashboard\Pages;
 
 use App\Models\BusinessContentItem;
 use App\Models\Location;
+use App\Models\PhotoRequest;
 use App\Services\ContentManager\ContentManagerService;
+use App\Services\ContentManager\PhotoRequestService;
 use App\Services\LocationAccessService;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -70,6 +72,14 @@ class ContentManager extends Page
     public function items(): Collection
     {
         return $this->location()->businessContentItems()->latest('updated_at')->limit(50)->get();
+    }
+
+    /**
+     * @return Collection<int, PhotoRequest>
+     */
+    public function photoRequests(): Collection
+    {
+        return $this->location()->photoRequests()->latest('updated_at')->limit(25)->get();
     }
 
     public function generate(?int $opportunityId = null): void
@@ -154,7 +164,7 @@ class ContentManager extends Page
         abort_unless($this->canManage($location), 403);
 
         try {
-            app(ContentManagerService::class)->requestPhoto($location, auth()->user(), $this->photoRequestText, $contentId);
+            $item = app(ContentManagerService::class)->requestPhoto($location, auth()->user(), $this->photoRequestText, $contentId);
         } catch (\Throwable $exception) {
             $this->failNotification($exception);
 
@@ -162,7 +172,44 @@ class ContentManager extends Page
         }
 
         $this->photoRequestText = '';
-        Notification::make()->title(__('I asked for the photo and kept this post pending.'))->success()->send();
+        $url = data_get($item->media_request, 'upload_url');
+        Notification::make()
+            ->title(__('I asked for the photo and kept this post pending.'))
+            ->body($url ? __('Upload link:').' '.$url : '')
+            ->success()
+            ->send();
+    }
+
+    public function approvePhoto(int $photoId): void
+    {
+        $location = $this->location();
+        abort_unless($this->canManage($location), 403);
+
+        try {
+            app(PhotoRequestService::class)->approve($location, auth()->user(), $photoId);
+        } catch (\Throwable $exception) {
+            $this->failNotification($exception);
+
+            return;
+        }
+
+        Notification::make()->title(__('Photograph approved for reuse.'))->success()->send();
+    }
+
+    public function rejectPhoto(int $photoId): void
+    {
+        $location = $this->location();
+        abort_unless($this->canManage($location), 403);
+
+        try {
+            app(PhotoRequestService::class)->reject($location, auth()->user(), $photoId);
+        } catch (\Throwable $exception) {
+            $this->failNotification($exception);
+
+            return;
+        }
+
+        Notification::make()->title(__('Photograph rejected.'))->success()->send();
     }
 
     public function approve(int $contentId): void

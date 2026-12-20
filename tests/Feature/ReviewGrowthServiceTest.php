@@ -23,7 +23,14 @@ class ReviewGrowthServiceTest extends FeatureTest
         $this->assertStringEndsWith('/r/'.$material->uuid, $material->scan_url);
         Storage::disk('public')->assertExists($material->qr_path);
         Storage::disk('public')->assertExists($material->pdf_path);
+        Storage::disk('public')->assertExists($material->png_path);
         $this->assertStringStartsWith('%PDF', Storage::disk('public')->get($material->pdf_path));
+        $this->assertStringStartsWith("\x89PNG", Storage::disk('public')->get($material->png_path));
+        $this->assertNotSame($material->qr_path, $material->png_path);
+        $this->assertNotSame(
+            Storage::disk('public')->get($material->qr_path),
+            Storage::disk('public')->get($material->png_path),
+        );
     }
 
     public function test_rejects_material_without_verified_review_destination(): void

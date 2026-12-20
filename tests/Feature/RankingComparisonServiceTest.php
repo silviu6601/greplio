@@ -19,6 +19,8 @@ class RankingComparisonServiceTest extends FeatureTest
         $this->assertSame(1, $result['baseline']['top_three_observations']);
         $this->assertSame(2, $result['follow_up']['top_ten_observations']);
         $this->assertSame(-0.5, $result['movement']['average_rank_delta']);
+        $this->assertSame(2, $result['movement']['changed_cells']);
+        $this->assertCount(2, $result['movement']['cell_changes']);
     }
 
     public function test_mismatched_configurations_are_not_compared(): void
@@ -46,6 +48,77 @@ class RankingComparisonServiceTest extends FeatureTest
         $this->assertSame([], $result['movement']['unmatched_follow_up_cells']);
         $this->assertSame([], $result['movement']['duplicate_baseline_cells']);
         $this->assertSame([], $result['movement']['duplicate_follow_up_cells']);
+        $this->assertCount(28, $result['movement']['cell_changes']);
+    }
+
+    public function test_missing_fingerprints_are_not_compared(): void
+    {
+        $baseline = $this->scan('2026-12-19T19:05:28+00:00', [1, 10]);
+        $followUp = $this->scan('2026-12-20T13:11:35+00:00', [2, 8]);
+        data_set($baseline, 'configuration.fingerprint', '');
+        data_set($followUp, 'configuration.fingerprint', '');
+
+        $result = app(RankingComparisonService::class)->compare($baseline, $followUp);
+
+        $this->assertFalse($result['comparable']);
+        $this->assertStringContainsString('fingerprint', implode(' ', $result['incompatibility_reasons']));
+    }
+
+    public function test_reversed_chronology_is_not_compared(): void
+    {
+        $baseline = $this->scan('2026-12-20T13:11:35+00:00', [1, 10]);
+        $followUp = $this->scan('2026-12-19T19:05:28+00:00', [2, 8]);
+
+        $result = app(RankingComparisonService::class)->compare($baseline, $followUp);
+
+        $this->assertFalse($result['comparable']);
+        $this->assertStringContainsString('chronology', implode(' ', $result['incompatibility_reasons']));
+    }
+
+    public function test_invalid_timestamp_is_not_compared(): void
+    {
+        $baseline = $this->scan('not-a-timestamp', [1, 10]);
+        $followUp = $this->scan('2026-12-20T13:11:35+00:00', [2, 8]);
+
+        $result = app(RankingComparisonService::class)->compare($baseline, $followUp);
+
+        $this->assertFalse($result['comparable']);
+        $this->assertStringContainsString('timestamp', implode(' ', $result['incompatibility_reasons']));
+    }
+
+    public function test_duplicate_cell_identity_is_not_compared(): void
+    {
+        $baseline = $this->scan('2026-12-19T19:05:28+00:00', [1, 10]);
+        $baseline['points'][] = $baseline['points'][0];
+        $followUp = $this->scan('2026-12-20T13:11:35+00:00', [2, 8]);
+
+        $result = app(RankingComparisonService::class)->compare($baseline, $followUp);
+
+        $this->assertFalse($result['comparable']);
+        $this->assertStringContainsString('repeats grid cell identities', implode(' ', $result['incompatibility_reasons']));
+    }
+
+    public function test_incomplete_grid_is_not_compared(): void
+    {
+        $baseline = $this->gridScan('2026-12-19T19:05:28+00:00', [[0, 0], [0, 1]]);
+        $followUp = $this->gridScan('2026-12-20T13:11:35+00:00', [[0, 0]]);
+
+        $result = app(RankingComparisonService::class)->compare($baseline, $followUp);
+
+        $this->assertFalse($result['comparable']);
+        $this->assertStringContainsString('same grid cells', implode(' ', $result['incompatibility_reasons']));
+    }
+
+    public function test_provider_failure_is_never_counted_as_ranking_movement(): void
+    {
+        $baseline = $this->gridScan('2026-12-19T19:05:28+00:00', [[0, 0], [0, 1]]);
+        $followUp = $this->gridScan('2026-12-20T13:11:35+00:00', [[0, 0], [0, 1]], [[0, 0]]);
+
+        $result = app(RankingComparisonService::class)->compare($baseline, $followUp);
+
+        $this->assertTrue($result['comparable']);
+        $this->assertSame(0, $result['movement']['changed_cells']);
+        $this->assertSame(1, $result['movement']['unavailable_cells']);
     }
 
     public function test_explicit_grid_identity_is_used_when_available(): void
@@ -104,8 +177,38 @@ class RankingComparisonServiceTest extends FeatureTest
                 'longitude' => -97.7108,
                 'radius_meters' => 5000,
                 'depth' => 20,
-                'grid_columns' => 7,
-                'grid_rows' => 7,
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<int, array{0: int, 1: int}>  $cells
+     * @param  array<int, array{0: int, 1: int}>  $failedCells
+     * @return array<string, mixed>
+     */
+    private function gridScan(string $observedAt, array $cells, array $failedCells = []): array
+    {
+        $points = [];
+
+        foreach ($cells as $index => [$row, $column]) {
+            $failed = in_array([$row, $column], $failedCells, true);
+            $points[] = [
+                'row' => $row,
+                'column' => $column,
+                'lat' => 30.364421 + ($row * 0.0086),
+                'lng' => -97.762899 + ($column * 0.0173),
+                'status' => $failed ? 'provider_failure' : 'observed',
+                'position' => $failed ? null : ($index % 9) + 1,
+            ];
+        }
+
+        return [
+            'observed_at' => $observedAt,
+            'points' => $points,
+            'configuration' => [
+                'fingerprint' => 'fp-grid-2x2',
+                'grid_columns' => 2,
+                'grid_rows' => 1,
             ],
         ];
     }

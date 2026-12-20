@@ -13,6 +13,7 @@ class WeeklyManagerCycle extends Model
         'location_id',
         'status',
         'trigger',
+        'period_key',
         'summary',
         'activity',
         'started_at',
