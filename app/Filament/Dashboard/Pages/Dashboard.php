@@ -276,6 +276,18 @@ class Dashboard extends Page
         return ['state' => $state, 'plan' => $plan, 'request' => $request];
     }
 
+    /**
+     * The dashboard card reads the Business AI assessment, while the profile page
+     * reads ProfileAudit. Reconcile the two signals so a failed assessment does
+     * not hide an already-completed profile review.
+     */
+    public function hasCompletedProfileAudit(Location $location): bool
+    {
+        return $location->profileAudits()
+            ->whereIn('status', ['completed', 'completed_partial'])
+            ->exists();
+    }
+
     public function customerManagerMessage(?BusinessGrowthPlan $plan): string
     {
         if (! $plan instanceof BusinessGrowthPlan) {

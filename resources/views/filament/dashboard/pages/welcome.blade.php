@@ -205,19 +205,35 @@
                                                 <p class="text-sm text-gray-700 dark:text-gray-300">{{ $this->customerManagerMessage($manager['plan']) }}</p>
                                             </div>
                                         @elseif ($manager['state']?->assessment_status === 'failed')
-                                            <p class="mt-2 text-sm text-danger-700 dark:text-danger-300">
-                                                {{ __("I couldn't finish my review yet.") }}
-                                            </p>
-                                            @if ($this->canManageLocation($location))
+                                            @if ($this->hasCompletedProfileAudit($location))
+                                                <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
+                                                    {{ __("Your latest review is ready. Open your profile growth plan to see what I found.") }}
+                                                </p>
                                                 <x-filament::button
-                                                    wire:click="retryBusinessAssessment({{ $location->getKey() }})"
+                                                    tag="a"
                                                     color="gray"
-                                                    icon="heroicon-o-arrow-path"
+                                                    icon="heroicon-o-sparkles"
                                                     size="sm"
                                                     class="mt-2 min-h-11"
+                                                    :href="\App\Filament\Dashboard\Pages\ProfileOptimization::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
                                                 >
-                                                    {{ __('Try my review again') }}
+                                                    {{ __('See my review') }}
                                                 </x-filament::button>
+                                            @else
+                                                <p class="mt-2 text-sm text-danger-700 dark:text-danger-300">
+                                                    {{ __("I couldn't finish my review yet.") }}
+                                                </p>
+                                                @if ($this->canManageLocation($location))
+                                                    <x-filament::button
+                                                        wire:click="retryBusinessAssessment({{ $location->getKey() }})"
+                                                        color="gray"
+                                                        icon="heroicon-o-arrow-path"
+                                                        size="sm"
+                                                        class="mt-2 min-h-11"
+                                                    >
+                                                        {{ __('Try my review again') }}
+                                                    </x-filament::button>
+                                                @endif
                                             @endif
                                         @endif
                                     </div>
