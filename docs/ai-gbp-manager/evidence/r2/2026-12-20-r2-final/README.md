@@ -6,6 +6,8 @@ and an observed owner session remain the external gates.
 
 Starting revision: `6d466c0d9db35dc4b7118b6d32be0203a5cc8783`.
 
+Tested implementation revision: `63fe5038` (rebased on `546715dd`).
+
 ## Data classification
 
 - **REAL AUTHENTICATED DEV**: `[REDACTED]` through `https://dev.greplio.com/login`,

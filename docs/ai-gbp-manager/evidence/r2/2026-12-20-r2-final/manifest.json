@@ -85,5 +85,7 @@
       "screenshots/15-sim-mobile-sidebar-closed-390.jpg",
       "screenshots/18-sim-resized-1440-to-390.jpg"
     ]
-  ]
+  ],
+  "tested_revision": "63fe5038",
+  "final_evidence_revision": "63fe5038"
 }
