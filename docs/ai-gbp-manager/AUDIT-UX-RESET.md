@@ -45,3 +45,17 @@ Research informing this rule (survey findings are context, not forecasts for ind
 - BrightLocal, 2026 consumer decision speed / shortlist study: https://www.brightlocal.com/research/consumer-search-behavior-speed/
 - Google Business Profile performance metric definitions: https://support.google.com/business/answer/9918094
 - Christensen Institute, Jobs to Be Done: https://www.christenseninstitute.org/theory/jobs-to-be-done/
+
+
+## Owner clarification: earn trust, deliver real value, deserve referrals (21 Dec 2026)
+
+Greplio must behave like a professional growth partner, not a high-pressure SEO sales product. The goal is to deliver useful, sustained management that helps owners attract suitable customers, earns voluntary renewals and makes satisfied owners willing to recommend Greplio to other businesses. A persuasive report that overpromises or hides material uncertainty fails acceptance, even if it increases initial signups.
+
+- Prefer precise, fair, constructive language. Give honest strengths as well as opportunities. No unsupported loss claims, fear-based headlines, fabricated urgency, universal numerical targets or guaranteed improvement. Do not equate public search observations with prospects, inquiries, sales or causal revenue impact.
+- Use industry-relevant consumer decision research to inform the analysis, not as a substitute for business evidence or as universal action-priority weights. Label survey population, date, exact question and limits where shown; do not imply survey percentages are conversion rates for an individual business.
+- Deliver something concretely useful where supported (e.g. validated service draft, exact proposed correction, neutral review request or a suitable next investigation). Show what is prepared versus merely planned, who needs to act, and what the product can actually execute. Do not treat a draft, click, job started or scheduled task as work completed or a customer acquired.
+- Use the fewest necessary owner actions, protect already accurate information, and avoid manufacturing tasks or repeating work solely to justify the subscription. For healthy/uncertain cases, honestly explain the appropriate monitoring or next verification.
+- After authorized connection, establish an available, comparable baseline; measure completed and verified work, observed customer interactions, and owner-confirmed qualified inquiries/bookings/won customers where available. Explain gaps, changed measurement scope and unfavorable/unchanged results openly. No proof of causation without appropriate evidence.
+- At the real owner pilot, evaluate perceived usefulness, time saved, voluntary renewal and referrals alongside report conversion and observed customer outcomes. Obtain actual consented feedback; do not substitute AI opinions for customer testimony, invent testimonials or auto-send referral requests. Independent acceptance must separately assess commercial clarity, factual accuracy, supported service delivery and limitations.
+
+The supplied Claude owner-first audit mockup is design inspiration only, not an accepted specification or runtime evidence. Keep its useful customer-decision lens, plain-language maps and clear owner/Greplio responsibilities; independently verify its figures and claims before any adoption. Preserve the existing detailed audit and design-first approval gate.
