@@ -1,6 +1,6 @@
 # Greplio release checkpoints
 
-**Active implementation release R2 · Connected owner · R1 independently cleared to advance locally; formal quality/DEV acceptance open · 19 December 2026**
+**Active implementation release R3 · Execute and verify · R1/R2 independently cleared for controlled implementation only; formal quality, live provider and owner gates remain open · 20 December 2026**
 
 [Master roadmap](MASTER-ROADMAP.md) · [Package history](FEATURE-ROADMAP.md) · [Acceptance contract](GROWTH-AUDIT-VNEXT-CONTRACT.md) · [Backlog](BACKLOG.md)
 
@@ -8,15 +8,15 @@ Start here before implementation and before recommending another release. Update
 
 ## Current decision
 
-**R2 changes required after review of `4b6daaa5` on 20 December 2026.** Close the remaining claim and owner-state conflicts and supply the missing workflow proof. Preserve the cleanup and approval fixes. R3 remains queued. See [R2 follow-up review](#r2-follow-up-review).
+**R2 functional advancement cleared after independent artifact review of `3df521f6` on 20 December 2026.** Start R3 within the authorization and evidence boundaries below. This supersedes the earlier R2 hold for implementation sequencing only. See [Independent R2 safety-gate decision](#independent-r2-safety-gate-decision).
 
 Independent review of `bb5e191adc69ecff9de53b035460e0ca541ae269` permits R2 implementation. R1's local functional checkpoint is cleared for development sequencing; formal 90/100 quality, independent live browser reproduction, DEV deployment and actual owner acceptance remain open. No R1 polishing loop before R2. Carry forward only documented P0/P1 defects that affect the connected journey; retest remaining evidence/quality items during integration and before launch. The 100 USD shared development daily ceiling remains authoritative. See the latest review below.
 
 | Release | State | Decisive evidence required |
 |---|---|---|
 | R1 · Free audit | Local functional clearance; formal acceptance open | Complete real public journey and evidence agreement across all report sections |
-| R2 · Connected owner | Active implementation | Correct location, remembered decision, approved diff and secure manual handoff |
-| R3 · Execution | Queued | Independently observed result and read-back for each promised operation. Manual work tracked separately |
+| R2 · Connected owner | Functional advancement cleared; formal acceptance open | Correct location, remembered decision, approved diff and secure manual handoff |
+| R3 · Execution | Active implementation; external writes gated | Independently observed result and read-back for each promised operation. Manual work tracked separately |
 | R4 · Weekly management | Queued | Real review, draft, photo and alert workflows including quiet and declined cases |
 | R5 · Subscription and results | Queued | Comparable monthly measurements and tested billing, cancellation and access boundaries |
 | R6 · Pilot | Queued | Actual usage, renewal, cost and inquiry denominators |
@@ -284,3 +284,10 @@ not an acceptance verdict.
 Independent R2 functional advancement, live Google OAuth, provider read-back
 and an observed owner session remain the R3 gates. Do not start R3 execution
 without a separate review decision.
+
+
+## Independent R2 safety-gate decision
+
+20 December 2026 — reviewed candidate `3df521f6`. Independent reviewer permits R3 implementation, not production release or unconditional R2 C3/C4 acceptance. Evidence: [pinned R2 safety archive directory](https://github.com/silviu6601/greplio/tree/3df521f6/docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-safety). Downloaded ZIP SHA-256 `9758b0540bcd042890e5de1e0e134c1c49b97db2e6d8d125d6ac51d43a25812f` matched; archive and internal checksums validated. Read all 11 HTML artifacts, inspected mobile screenshot crops, state JSON and relevant guard source. Actual logs show 8 targeted passes / 13 assertions; full suite 1027 passes, 1 known unrelated ARPU failure. Simulated stale recovery preserves Drain Cleaning, Emergency Plumbing and AC Repair while adding Water Heater Repair. Regeneration, approval and reload are evidenced; manual handoff truthfully states nothing changed on Google. Duplicate draft suppression visible. Trusted tier replaces request-host based budget activation. DEV screenshot shows connected NeoQRcode, closed mobile sidebar and completed profile review; dashboard still reports failed review (existing P2). No new live authenticated session or OAuth write/read-back independently performed; asset match is not proof of backend deployed SHA. Complete visual acceptance across all pages/widths, actual owner observation and R1/R2 formal quality gates remain open.
+
+R3 may implement and exercise isolated simulated execution plus real authorized read-only provider measurements. Before any real external mutation, explicitly confirm exact dedicated test location, operation and payload with owner; never infer consent from existing DEV credentials. Harden simulation command target allowlisting and nonempty identity prefix; test production refusal. No production changes, live customer messages, charges or publication. Record provider entitlement/authorization limits separately from implementation and simulation. Retain the combined USD 100/day development ceiling. Do not reopen R2 for cosmetic/noncritical issues; integrate regressions and keep them visible for launch gates.
