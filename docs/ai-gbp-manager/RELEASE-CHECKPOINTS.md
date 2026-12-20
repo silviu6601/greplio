@@ -172,3 +172,27 @@ Real authenticated DEV verification used `tomtoe6600@gmail.com` on
 is blocked by the monthly AI budget. The full ready/prepare/approve journey is
 therefore labelled simulated connected profile. Live Google OAuth, DEV HTTPS
 and observed owner acceptance remain open.
+
+### Independent artifact review — 2026-12-20 — candidate 7d0134f8
+
+R2 remains open. Do not start R3. Reviewed the pinned ZIP, 30 matching
+payload checksums, seven HTML captures, screenshot previews and both DEV
+mobile captures at full size, logs and selected source. No independent live
+account session or deployed SHA verification. Logs support 54/164 and 2/12,
+plus 1016 passes and one known ARPU failure. Simulated preparation and
+approval preserve both existing services and label manual handoff.
+
+- Protect evidence first. The public HTML contains CSRF values and Livewire
+  state, and public notes identify the test account. Sanitize before export,
+  replace affected current copies including ZIP and check historical exposure.
+  Do not rewrite shared history without approval.
+- DEV captures 02 and 04 at 390 show a dim overlay and overlapping navigation.
+  Reproduce with fresh mobile contexts and settled resize. Capture real menu
+  navigation. Capture 03 is a 213 x 28 label crop and the script uses a direct
+  profile URL. Location selection and reload persistence remain unproven.
+- Reconcile DEV HTTPS claims with deployed SHA. Trace monthly AI refusal
+  separately from shared daily spend. Do not bypass limits. Distinguish
+  profile retrieval from AI interpretation. Preserve live OAuth and owner gates.
+- Resolve ready-state premature preparation and unexplained 0% coverage.
+  Prove changed evidence rejection and regeneration, owner decisions and one
+  eligible saved draft after reload. Limit work to outstanding R2 criteria.
