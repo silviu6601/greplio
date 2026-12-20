@@ -533,3 +533,31 @@ The owner instructs us to leave existing SaaSykit billing alone and prioritize p
 Use a diverse set of actual public businesses, with real Google listing identity, provider observations and fresh keyword/competitor/review data where permitted. If Google OAuth is unavailable, seed exact genuine business identities and sanitized snapshots into isolated QA workspaces with explicit PUBLIC DATA / SIMULATED CONNECTION provenance. Never hardcode business-specific outcomes, pretend to have permission to manage those businesses, or perform external writes. Exercise the same customer-facing engines, scheduler, action approvals, review/content/photo/guard workflows and reports using that data. Use genuine AI outputs through AI Brain. Include fresh unseen businesses and a healthy or insufficient-data case. Demonstrate value through measured keyword demand, ranking gaps, commercially meaningful service suggestions, actionable work and clear next steps. No invented outcomes, revenue, reviews, provider actions or customer testimony.
 
 Remaining in scope: recurring manager orchestration, real monthly discovery and focus, owner-facing weekly/monthly summaries and Mailpit digests, period-correct reporting, complete R4 browser journeys, honest provenance, actionable simple customer UI, verified visual artifacts and cost evidence. Prior ranking report correction preserved; fix critical functional defects only, not broad polishing. Capture screenshots even without vision, and publish application-generated HTML/PDF, actual logs and complete checksummed evidence archives. Measure usefulness and clarity independently; no self-acceptance. $100/day shared testing ceiling and narrower configured guardrails remain. No production changes, live Google writes, publication, customer communications or charges. External OAuth/DEV and owner/pilot gates remain explicit.
+
+## Feature inventory and delivery gate — implementation record
+
+20 December 2026 — implementation record, not an acceptance verdict. Owner
+paused customer-feature construction and required a deterministic inventory
+and delivery gate before the next batch.
+
+- Frozen machine-readable registry of 41 mandatory features under
+  `docs/ai-gbp-manager/feature-inventory/feature-registry.json`, with separate
+  implementation, browser, real-data and independent-acceptance axes.
+- Generated coverage matrix, evidence index and control-level matrix under the
+  same directory. Shared DEV (`dev.greplio.com`) is reachable from this
+  environment now; the QA account authenticated and every customer section was
+  navigated through the normal menus.
+- Executable gate `npm run qa:feature-gate` takes a frozen batch contract,
+  tested SHA and evidence folder. Known-bad fixtures plus a healthy control
+  pass `npm run qa:feature-gate:test`; actual passing and failing gate logs are
+  committed under the evidence folder.
+- Offline CI workflow added at `.github/workflows/feature-gate.yml`.
+- New `greplio-feature-contract` skill and `greplio-product` extensions for the
+  real-business lab and product-value evaluation.
+- Targeted UI fix: the dashboard now shows a completed profile review instead
+  of "I couldn't finish my review yet" when a completed ProfileAudit exists
+  alongside a failed BusinessAssessment (tested revision
+  `2f36495270858dc5f539928f5e42b19b4eee950b`).
+
+No live Google write, publication, customer message or charge was performed.
+Independent acceptance remains pending; no batch is started.

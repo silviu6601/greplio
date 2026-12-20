@@ -15,6 +15,9 @@ Run from the repository root. Credentials come from the gitignored `.env.playwri
 | `npm run qa:evidence` | Run the historical R2 known-defect benchmark |
 | `npm run qa:benchmark` | Run all registered benchmarks: historical R2 defects, duplicate screenshots and healthy fixture |
 | `npm run qa:verify` | Validate one evidence folder and fail on real unresolved defects; pass the folder path after `--` |
+| `npm run qa:feature-gate` | Validate a frozen batch contract against the tested revision and evidence folder; pass `--contract`, `--sha` and `--evidence` after `--` |
+| `npm run qa:feature-gate:test` | Run the gate's known-bad fixtures and healthy control |
+| `npm run qa:coverage` | Regenerate the human-readable feature coverage matrix from the registry |
 | `npm run qa:acceptance` | Desktop + mobile smoke and accessibility with video/trace on |
 | `npm run qa:full` | Doctor + smoke + accessibility + current-package evidence validation |
 

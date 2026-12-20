@@ -15,6 +15,7 @@ root. Each skill is concise and references permanent documents instead of duplic
 | greplio-ai-evaluation | AI prompts, models, evaluation and rollback | ADMIN-AI-BRAIN.md |
 | greplio-regression | Retained-data regression testing | REGRESSION-LIBRARY.md |
 | greplio-evidence | Packaging and validating delivery evidence | DELIVERY-PROOF.md, QA-COMMANDS.md |
+| greplio-feature-contract | Frozen feature contracts, registry/coverage matrix, delivery gate, real-business lab | FEATURE-DELIVERY-CONTROL.md, feature-inventory/ |
 | playwright-cli | Interactive browser automation with the official CLI | installed by `@playwright/cli` |
 
 ## Discovery proof

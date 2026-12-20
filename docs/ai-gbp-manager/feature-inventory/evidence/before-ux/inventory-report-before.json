@@ -1,0 +1,228 @@
+{
+  "generatedAt": "2026-12-20T21:11:46.054Z",
+  "baseURL": "http://127.0.0.1:8010",
+  "tenant": "2da49cf5-129b-4fac-93fb-628e7322a8b1",
+  "location": "75",
+  "pages": [
+    {
+      "id": "public-home",
+      "title": "Public home",
+      "path": "/",
+      "url": "http://127.0.0.1:8010/",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:8010/",
+      "screenshot": "screenshots/public-home.png",
+      "bodyText": "Features Pricing FAQ Roadmap Blog Login Get started Launch your Business Build Your SaaS With SaaSykit A Laravel-based boilerplate with everything you need to build an awesome SaaS. Get SaaSykit Free business audit Check The Demo Join the best SaaS developers who are using SaaSykit to build their SaaS. A Solid SaaS Subscriptions & One-Time Purchases. Easily offer your customers subscription-based & one-time purchase products with SaaSykit. All the webhook handling, subscription management, and billing are already set up for you in a beautiful and easy-to-use admin panel. Collect payments with Stripe and Paddle, and manage your customers with ease. Powered by: Your Brand, Your Colors Customize Everything. Customize the primary & secondary colors of your website, error pages, email templates, fonts, social sharing cards, favicons, and more. Based on the popular TailwindCSS, you can easily customize the look and feel of your SaaS application. At Your Fingertips Products, Plans & Pricing. Create and manage your products, plans, and pricing, set features for each plan, mark a plan as featured, and more. Rewards your customers with discounts and manage all that from a beautiful admin pan",
+      "markers": {
+        "hasEmptyState": false,
+        "hasError": true,
+        "hasPlaceholder": false,
+        "hasLoading": false
+      },
+      "actions": {
+        "buttons": 7,
+        "links": 42,
+        "inputs": 11
+      },
+      "errors": []
+    },
+    {
+      "id": "public-audit",
+      "title": "Public free audit",
+      "path": "/free-business-analysis",
+      "url": "http://127.0.0.1:8010/free-business-analysis",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:8010/free-business-analysis",
+      "screenshot": "screenshots/public-audit.png",
+      "bodyText": "Features Pricing FAQ Roadmap Blog Login Get started Get Your Free Google Business Profile Audit. Discover what you can improve to attract more local customers. Search for your business Start typing your business name, then select the matching location. Get my free audit or Connect Google Business Profile Blog Privacy Policy Terms of Service © 2026 Greplio™. All rights reserved.",
+      "markers": {
+        "hasEmptyState": false,
+        "hasError": false,
+        "hasPlaceholder": false,
+        "hasLoading": false
+      },
+      "actions": {
+        "buttons": 2,
+        "links": 20,
+        "inputs": 6
+      },
+      "errors": []
+    },
+    {
+      "id": "dashboard",
+      "title": "Customer dashboard",
+      "path": "/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/dashboard",
+      "url": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/dashboard",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/dashboard",
+      "screenshot": "screenshots/dashboard.png",
+      "bodyText": "Skip to content Greplio R2 Validation Workspace Dashboard Team Management Billing Your locations Add location Radiant Plumbing, Air Conditioning, & Electrical (simulated connection) 901 Reinli St, Austin, TX 78751, United States Connected I couldn't finish my review yet. Try my review again Manage location",
+      "markers": {
+        "hasEmptyState": false,
+        "hasError": true,
+        "hasPlaceholder": false,
+        "hasLoading": false
+      },
+      "actions": {
+        "buttons": 15,
+        "links": 19,
+        "inputs": 1
+      },
+      "errors": []
+    },
+    {
+      "id": "profile",
+      "title": "Profile growth plan",
+      "path": "/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/profile",
+      "url": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/profile",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/profile",
+      "screenshot": "screenshots/profile.png",
+      "bodyText": "Skip to content Greplio R2 Validation Workspace Dashboard Team Management Billing Profile growth plan What I found on Google, what needs approval and what is safe to improve. Radiant Plumbing, Air Conditioning, & Electrical (simulated connection) My AI Manager I keep your Google Business Profile accurate and growing. Here is what I've found, prepared and finished — and where I need your one quick decision. Your profile at a glance A simulated change was applied and verified within the simulation. Google was not changed. 0 waiting for your approval · 6 questions for you · 0 verified on Google What I need from you Short answers only. I remember them, and I never guess them. When are you open? Add it Ask me later Which number should customers call? Add it We don’t have one Do you have a website? Add it We don’t have one What should customers know about you? Add it Ask me later Any holiday or closure coming up? Yes, add the date Nothing planned 1 more after these. Your profile, area by area Anything ready for your decision comes first. Nothing changes on Google without your approval of the exact text. Check Google again Business description Waiting for your answer I found nothing here ",
+      "markers": {
+        "hasEmptyState": true,
+        "hasError": false,
+        "hasPlaceholder": false,
+        "hasLoading": false
+      },
+      "actions": {
+        "buttons": 30,
+        "links": 12,
+        "inputs": 1
+      },
+      "errors": []
+    },
+    {
+      "id": "content",
+      "title": "Content manager",
+      "path": "/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/content",
+      "url": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/content",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/content",
+      "screenshot": "screenshots/content.png",
+      "bodyText": "Skip to content Greplio R2 Validation Workspace Dashboard Team Management Billing Content manager Useful posts, articles and requests chosen from what I learned about this business. Radiant Plumbing, Air Conditioning, & Electrical (simulated connection) Content manager I choose useful things to communicate from what I've learned about this business. Every draft stays private until you review it. Recommended next topics External publishing is not available yet, so nothing can leave Greplio. Why customers choose this business for Water Heater Repair Turn a measured local growth opportunity into useful customer-facing information. Service: Water Heater Repair About 320 searches per month for Water Heater Repair. Draft saved — see your content queue Website article Give me a genuine customer question, and I will prepare a substantive article draft you can copy to your website. Prepare article Offer and event I have a real offer I have a real event Your content queue Awaiting approval Educational post Drain Cleaning What to expect with Drain Cleaning Drain Cleaning for Slow or Clogged Drains If water is draining slowly or a fixture is backing up, drain cleaning can help clear the blocka",
+      "markers": {
+        "hasEmptyState": false,
+        "hasError": false,
+        "hasPlaceholder": false,
+        "hasLoading": false
+      },
+      "actions": {
+        "buttons": 27,
+        "links": 12,
+        "inputs": 15
+      },
+      "errors": []
+    },
+    {
+      "id": "guard",
+      "title": "Profile guard",
+      "path": "/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/guard",
+      "url": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/guard",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/guard",
+      "screenshot": "screenshots/guard.png",
+      "bodyText": "Skip to content Greplio R2 Validation Workspace Dashboard Team Management Billing Profile Guard Read-only checks for policy risk, conflicting information and unexpected profile changes. Radiant Plumbing, Air Conditioning, & Electrical (simulated connection) Profile Guard I monitor the authorized profile for policy risks, conflicting information and unexpected changes. I never revert or publish a change automatically. What I found Risk: low I found no current policy or profile-integrity issue requiring action. No current policy or profile-integrity issue requires action. Check Profile Guard now",
+      "markers": {
+        "hasEmptyState": false,
+        "hasError": false,
+        "hasPlaceholder": false,
+        "hasLoading": false
+      },
+      "actions": {
+        "buttons": 11,
+        "links": 12,
+        "inputs": 1
+      },
+      "errors": []
+    },
+    {
+      "id": "review-growth",
+      "title": "Review growth",
+      "path": "/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/review-growth",
+      "url": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/review-growth",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/review-growth",
+      "screenshot": "screenshots/review-growth.png",
+      "bodyText": "Skip to content Greplio R2 Validation Workspace Dashboard Team Management Billing Review growth Neutral review invitations, printable QR materials and a separate record of scans. Radiant Plumbing, Air Conditioning, & Electrical (simulated connection) Review growth Genuine reviews come from a good experience and an easy way to leave one. I'll prepare neutral invitations and track scans separately from Google reviews. Official review destination https://search.google.com/local/writereview?placeid=ChIJgaWi-H21RIYRSO43JeIAhSY Printable materials Every material uses the same neutral invitation: “Tell us about your experience.” Business card Table tent Poster Receipt insert Poster Scans: 0 · December 20, 2026 Download PDF Download QR Receipt insert Scans: 0 · December 20, 2026 Download PDF Download QR Business card Scans: 0 · December 20, 2026 Download PDF Download QR Table tent Scans: 0 · December 20, 2026 Download PDF Download QR Table tent Scans: 0 · December 20, 2026 Download PDF Download QR Poster Scans: 0 · December 20, 2026 Download PDF Download QR Receipt insert Scans: 0 · December 20, 2026 Download PDF Download QR Business card Scans: 0 · December 20, 2026 Download PDF Download ",
+      "markers": {
+        "hasEmptyState": false,
+        "hasError": false,
+        "hasPlaceholder": false,
+        "hasLoading": false
+      },
+      "actions": {
+        "buttons": 15,
+        "links": 37,
+        "inputs": 2
+      },
+      "errors": []
+    },
+    {
+      "id": "reviews",
+      "title": "Review center",
+      "path": "/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/reviews",
+      "url": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/reviews",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/reviews",
+      "screenshot": "screenshots/reviews.png",
+      "bodyText": "Skip to content Greplio R2 Validation Workspace Dashboard Team Management Billing Review center See what customers are saying, prepare thoughtful replies and spot meaningful themes. Radiant Plumbing, Air Conditioning, & Electrical (simulated connection) Review center I read your reviews, prepare replies only when they help, and flag anything that needs a human decision. Nothing is published automatically. Imported reviews 0 Needing a reply 0 Waiting for approval 0 Need your attention 0 Synchronize reviews Read-only synchronization. It does not publish anything. Reviews No synchronized reviews yet. Connect Google and synchronize to get started.",
+      "markers": {
+        "hasEmptyState": false,
+        "hasError": false,
+        "hasPlaceholder": false,
+        "hasLoading": false
+      },
+      "actions": {
+        "buttons": 11,
+        "links": 12,
+        "inputs": 1
+      },
+      "errors": []
+    },
+    {
+      "id": "weekly",
+      "title": "Weekly summary",
+      "path": "/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/weekly",
+      "url": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/weekly",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/weekly",
+      "screenshot": "screenshots/weekly.png",
+      "bodyText": "Skip to content Greplio R2 Validation Workspace Dashboard Team Management Billing Weekly summary What Greplio checked, prepared and still needs from you this week. Radiant Plumbing, Air Conditioning, & Electrical (simulated connection) Weekly summary One clear view of what I checked and what still needs you. A quiet week is a good week when nothing is broken. Run this week’s summary No weekly summary yet.",
+      "markers": {
+        "hasEmptyState": false,
+        "hasError": false,
+        "hasPlaceholder": false,
+        "hasLoading": false
+      },
+      "actions": {
+        "buttons": 11,
+        "links": 12,
+        "inputs": 1
+      },
+      "errors": []
+    },
+    {
+      "id": "access",
+      "title": "Location access",
+      "path": "/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/access",
+      "url": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/access",
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:8010/dashboard/2da49cf5-129b-4fac-93fb-628e7322a8b1/locations/75/access",
+      "screenshot": "screenshots/access.png",
+      "bodyText": "Skip to content Greplio R2 Validation Workspace Dashboard Team Management Billing Manage location access Choose who can manage or view this location. Radiant Plumbing, Air Conditioning, & Electrical (simulated connection) Assign a manager who can change this location, or a viewer with read-only access. Workspace member Choose a person R2 Owner (r2owner@greplio.test) Location access level Location manager Location viewer Managers can connect Google and update this location. Viewers can only see it. Back to locations Save access People with direct access R2 Owner r2owner@greplio.test Location manager Remove access",
+      "markers": {
+        "hasEmptyState": false,
+        "hasError": false,
+        "hasPlaceholder": false,
+        "hasLoading": false
+      },
+      "actions": {
+        "buttons": 12,
+        "links": 13,
+        "inputs": 3
+      },
+      "errors": []
+    }
+  ]
+}

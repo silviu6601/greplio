@@ -1,0 +1,79 @@
+{
+  "passed": false,
+  "failures": [
+    {
+      "code": "vague_acceptance_criteria",
+      "message": "Acceptance criteria for G2-04 are not concrete Given/When/Then outcomes."
+    },
+    {
+      "code": "missing_test_mapping",
+      "message": "No executable test mapping for G2-04."
+    },
+    {
+      "code": "missing_browser_scenarios",
+      "message": "No browser scenarios for G2-04."
+    },
+    {
+      "code": "claims_exceed_evidence",
+      "message": "G2-04 claims implemented but provides no evidence or blocker."
+    }
+  ],
+  "checks": [
+    {
+      "name": "revision_match",
+      "status": "pass",
+      "detail": "Tested revision 2f36495 is a known commit."
+    },
+    {
+      "name": "self_acceptance",
+      "status": "pass",
+      "detail": "Independent acceptance not self-awarded."
+    },
+    {
+      "name": "criteria:G2-04",
+      "status": "fail",
+      "detail": {
+        "code": "vague_acceptance_criteria",
+        "message": "Acceptance criteria for G2-04 are not concrete Given/When/Then outcomes."
+      }
+    },
+    {
+      "name": "test_mapping:G2-04",
+      "status": "fail",
+      "detail": {
+        "code": "missing_test_mapping",
+        "message": "No executable test mapping for G2-04."
+      }
+    },
+    {
+      "name": "browser:G2-04",
+      "status": "fail",
+      "detail": {
+        "code": "missing_browser_scenarios",
+        "message": "No browser scenarios for G2-04."
+      }
+    },
+    {
+      "name": "claims:G2-04",
+      "status": "fail",
+      "detail": {
+        "code": "claims_exceed_evidence",
+        "message": "G2-04 claims implemented but provides no evidence or blocker."
+      }
+    },
+    {
+      "name": "checksums",
+      "status": "pass",
+      "detail": {
+        "code": "ok"
+      }
+    },
+    {
+      "name": "duplicate_screenshots",
+      "status": "pass",
+      "detail": {
+        "code": "ok"
+      }
+    }
+  ]
+}

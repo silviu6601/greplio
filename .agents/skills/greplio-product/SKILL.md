@@ -21,6 +21,8 @@ Use whenever a task touches Greplio scope, messaging, an owner journey, or produ
 - Follow `docs/ai-gbp-manager/UI-UX-PRINCIPLES.md` and reuse SaaSykit/Filament styling. No redesigns.
 - Preserve the release order R1–R7 from `docs/ai-gbp-manager/MASTER-ROADMAP.md`.
 - No fake reviews, review incentives, gating, or auto-published AI replies. Replies are drafts only.
+- Real-business laboratory: use genuine public GBP identities and permitted dated observations in isolated QA locations; label simulated connections, decisions and writes; never hardcode business-specific recommendations.
+- Product-value evaluation: score factual evidence, commercial relevance, prepared work, owner usability, recurring value and honest limits separately; never self-award acceptance or claim owner willingness to pay.
 
 ## Required inputs
 
@@ -43,3 +45,4 @@ Use whenever a task touches Greplio scope, messaging, an owner journey, or produ
 - `docs/ai-gbp-manager/RELEASE-CHECKPOINTS.md`
 - `docs/ai-gbp-manager/COMMUNICATION-PRINCIPLES.md`
 - `docs/ai-gbp-manager/UI-UX-PRINCIPLES.md`
+- `docs/ai-gbp-manager/feature-inventory/real-business-benchmark-plan.md`

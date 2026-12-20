@@ -1,0 +1,54 @@
+{
+  "passed": true,
+  "failures": [],
+  "checks": [
+    {
+      "name": "revision_match",
+      "status": "pass",
+      "detail": "Tested revision 2f36495 is a known commit."
+    },
+    {
+      "name": "self_acceptance",
+      "status": "pass",
+      "detail": "Independent acceptance not self-awarded."
+    },
+    {
+      "name": "criteria:G2-04",
+      "status": "pass",
+      "detail": "Concrete acceptance criteria present for G2-04."
+    },
+    {
+      "name": "scenario:G2-04:node -e \"process.exit(0)\"",
+      "status": "pass",
+      "detail": {
+        "code": "ok"
+      }
+    },
+    {
+      "name": "php_tests:G2-04:GrowthOpportunityEngineTest",
+      "status": "pass",
+      "detail": "16 passed / 16 total for GrowthOpportunityEngineTest."
+    },
+    {
+      "name": "artifact:G2-04:screenshots/owner-decision.png",
+      "status": "pass",
+      "detail": {
+        "code": "ok"
+      }
+    },
+    {
+      "name": "checksums",
+      "status": "pass",
+      "detail": {
+        "code": "ok"
+      }
+    },
+    {
+      "name": "duplicate_screenshots",
+      "status": "pass",
+      "detail": {
+        "code": "ok"
+      }
+    }
+  ]
+}

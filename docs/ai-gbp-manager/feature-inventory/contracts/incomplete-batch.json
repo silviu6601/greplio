@@ -1,0 +1,26 @@
+{
+  "contract_version": 1,
+  "batch_id": "incomplete-batch-demonstration",
+  "title": "Deliberately incomplete batch (rejected by gate)",
+  "tested_revision": "2f36495270858dc5f539928f5e42b19b4eee950b",
+  "evidence_dir": "docs/ai-gbp-manager/feature-inventory/contracts/example-evidence",
+  "mandatory_feature_ids": ["G2-04"],
+  "previously_approved_scope": ["G2-04"],
+  "require_checksums": true,
+  "reused_screenshots": [],
+  "features": [
+    {
+      "feature_id": "G2-04",
+      "mandatory": true,
+      "acceptance_criteria": ["Works correctly."],
+      "test_mappings": { "php": [] },
+      "required_artifacts": [],
+      "browser_scenarios": [],
+      "customer_outcome": "Owner confirms a service.",
+      "implementation_status": "implemented"
+    }
+  ],
+  "acceptance": {
+    "independently_accepted": false
+  }
+}

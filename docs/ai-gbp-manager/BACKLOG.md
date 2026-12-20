@@ -6,6 +6,11 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 
 ## R5.1 core completion notes (2026-12-20)
 
+- Framework package: feature inventory, control walkthrough, delivery gate and
+  CI delivered under `docs/ai-gbp-manager/feature-inventory/`. Customer-feature
+  construction remains paused. Dashboard review-state reconciliation fixed in
+  `8ac6b63d` (was R2 P2: BusinessAssessment vs ProfileAudit signal mismatch).
+
 - Corrected: report scope pooling, monthly period attribution, monthly focus
   eligibility, entitlement product scoping and worker-time revalidation, print
   name clipping, ARPU fixture order-dependence. Tested

@@ -1,0 +1,32 @@
+{
+  "contract_version": 1,
+  "batch_id": "example-batch-r2-owner-decision",
+  "title": "Owner service confirmation (G2-04)",
+  "tested_revision": "2f36495270858dc5f539928f5e42b19b4eee950b",
+  "evidence_dir": "docs/ai-gbp-manager/feature-inventory/contracts/example-evidence",
+  "mandatory_feature_ids": ["G2-04"],
+  "previously_approved_scope": ["G2-04"],
+  "require_checksums": true,
+  "reused_screenshots": [],
+  "features": [
+    {
+      "feature_id": "G2-04",
+      "mandatory": true,
+      "acceptance_criteria": [
+        "Given a connected location with a commercially relevant unconfirmed service, when the owner confirms the service, then the exact decision is preserved for that location and the same confirmation is not requested again.",
+        "Given a confirmed service decision, when the owner reloads the page, then the decision remains and no cross-tenant location can read it."
+      ],
+      "test_mappings": {
+        "php": ["GrowthOpportunityEngineTest"]
+      },
+      "acceptance_scenarios": ["node -e \"process.exit(0)\""],
+      "required_artifacts": ["screenshots/owner-decision.png"],
+      "browser_scenarios": ["owner-confirms-service", "reload-persistence"],
+      "customer_outcome": "The owner confirms a service once and Greplio remembers it.",
+      "implementation_status": "implemented"
+    }
+  ],
+  "acceptance": {
+    "independently_accepted": false
+  }
+}

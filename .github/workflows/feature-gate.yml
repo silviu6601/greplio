@@ -1,0 +1,88 @@
+name: Feature delivery gate
+
+on:
+  push:
+    branches: [main, refactor/ai-gbp-manager]
+  pull_request:
+    branches: [main, refactor/ai-gbp-manager]
+
+jobs:
+  offline-gate:
+    name: Offline feature contract and gate self-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate feature registry JSON
+        run: node -e "const r=require('./docs/ai-gbp-manager/feature-inventory/feature-registry.json'); if(!Array.isArray(r.features)||!r.frozen_denominator) process.exit(1); console.log(r.features.length+' features');"
+
+      - name: Regenerate coverage matrix and check it is committed
+        run: |
+          node tests/e2e/support/qa/coverage-matrix.mjs
+          git diff --exit-code -- docs/ai-gbp-manager/feature-inventory/feature-coverage-matrix.md
+
+      - name: Run feature gate self-tests (offline, no PHP)
+        env:
+          FEATURE_GATE_SKIP_PHP: "1"
+        run: node --test tests/e2e/support/qa/feature-gate.test.mjs
+
+      - name: Demonstrate the gate rejects an incomplete batch
+        run: |
+          set +e
+          node tests/e2e/support/qa/feature-gate.mjs \
+            --contract docs/ai-gbp-manager/feature-inventory/contracts/incomplete-batch.json \
+            --sha "$(git rev-parse HEAD)" \
+            --evidence docs/ai-gbp-manager/feature-inventory/contracts/example-evidence
+          status=$?
+          set -e
+          test "$status" -ne 0
+
+  php-tests:
+    name: Deterministic PHP acceptance tests
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: greplio_testing
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, dom, intl, gd, bcmath, zip, pdo, mysql, curl, pcntl
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+
+      - name: Run mapped acceptance tests
+        env:
+          DB_HOST: 127.0.0.1
+        run: |
+          php artisan test --compact tests/Feature/DashboardAssessmentReconciliationTest.php
+          php artisan test --compact --filter=GrowthOpportunityEngineTest
