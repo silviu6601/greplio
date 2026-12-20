@@ -166,6 +166,8 @@ class GeographicRankingScanService
                     $observations[] = [
                         'lat' => $point['lat'],
                         'lng' => $point['lng'],
+                        'row' => $point['row'] ?? null,
+                        'column' => $point['column'] ?? null,
                         'query' => $keyword,
                         'position' => null,
                         'status' => 'provider_failure',
@@ -224,6 +226,8 @@ class GeographicRankingScanService
                 $observations[] = [
                     'lat' => $point['lat'],
                     'lng' => $point['lng'],
+                    'row' => $point['row'] ?? null,
+                    'column' => $point['column'] ?? null,
                     'query' => $keyword,
                     'position' => $position,
                     'status' => 'observed',
@@ -338,6 +342,8 @@ class GeographicRankingScanService
                 $points[] = [
                     'lat' => round($lat, 6),
                     'lng' => round($lng, 6),
+                    'row' => $row,
+                    'column' => $column,
                 ];
             }
         }

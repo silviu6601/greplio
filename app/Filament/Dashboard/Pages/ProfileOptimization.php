@@ -150,7 +150,7 @@ class ProfileOptimization extends Page
             ->whereIn('status', ['awaiting_approval', 'approved'])
             ->latest('updated_at')
             ->first();
-        $verified = $location->businessActions()
+        $latestCompleted = $location->businessActions()
             ->whereIn('execution_status', ['applied_verified', 'applied_verified_simulated', 'submitted_awaiting_google_review'])
             ->latest('updated_at')
             ->first();
@@ -165,8 +165,13 @@ class ProfileOptimization extends Page
                 : __('You approved this. Automatic publishing is not available yet, so nothing has changed on Google.');
         }
 
-        if ($verified !== null) {
-            return __('A change was applied and verified on Google.');
+        if ($latestCompleted !== null) {
+            return match ($latestCompleted->execution_status) {
+                'applied_verified' => __('A change was applied and verified on Google.'),
+                'submitted_awaiting_google_review' => __('A change was sent to Google and is waiting for confirmation.'),
+                'applied_verified_simulated' => __('A simulated change was applied and verified within the simulation. Google was not changed.'),
+                default => __('The latest change is being confirmed.'),
+            };
         }
 
         if ($this->actionOpportunities()->isNotEmpty()) {

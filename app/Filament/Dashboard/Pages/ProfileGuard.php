@@ -67,6 +67,46 @@ class ProfileGuard extends Page
         }
     }
 
+    public function resolveFinding(string $type): void
+    {
+        $location = $this->location();
+        abort_unless($this->canManageLocation($location), 403);
+        $scan = $this->latestScan();
+        abort_if($scan === null, 404);
+        app(ProfileGuardService::class)->resolve($scan, $type);
+        Notification::make()->title(__('Finding resolved.'))->success()->send();
+    }
+
+    public function snoozeFinding(string $type): void
+    {
+        $location = $this->location();
+        abort_unless($this->canManageLocation($location), 403);
+        $scan = $this->latestScan();
+        abort_if($scan === null, 404);
+        app(ProfileGuardService::class)->snooze($scan, $type);
+        Notification::make()->title(__('Finding snoozed.'))->success()->send();
+    }
+
+    public function dismissFinding(string $type): void
+    {
+        $location = $this->location();
+        abort_unless($this->canManageLocation($location), 403);
+        $scan = $this->latestScan();
+        abort_if($scan === null, 404);
+        app(ProfileGuardService::class)->dismiss($scan, $type, 'Dismissed by the location manager.');
+        Notification::make()->title(__('Finding dismissed.'))->success()->send();
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function resolutionFor(array $finding): ?array
+    {
+        $scan = $this->latestScan();
+
+        return $scan?->resolutions[$finding['type']] ?? null;
+    }
+
     private function location(): Location
     {
         $tenant = Filament::getTenant();

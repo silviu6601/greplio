@@ -15,6 +15,7 @@ use App\Http\Controllers\ProductCheckoutController;
 use App\Http\Controllers\ProspectAccessController;
 use App\Http\Controllers\ProspectClaimController;
 use App\Http\Controllers\ProspectReportController;
+use App\Http\Controllers\ReviewMaterialScanController;
 use App\Http\Controllers\RoadmapController;
 use App\Http\Controllers\SubscriptionCheckoutController;
 use App\Http\Controllers\SubscriptionController;
@@ -44,6 +45,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('home');
 })->name('home')->middleware('sitemapped');
+
+Route::get('/r/{uuid}', ReviewMaterialScanController::class)->middleware('throttle:120,1')->name('review-material.scan');
 
 Route::get('/prospect-access', [ProspectAccessController::class, 'show'])->name('prospect-access.show');
 Route::post('/prospect-access', [ProspectAccessController::class, 'store'])

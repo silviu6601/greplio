@@ -82,8 +82,8 @@ class LocalVisibilityServiceTest extends TestCase
         $this->assertSame(1000, $storefront['radius_meters']);
         $this->assertSame(5000, $serviceArea['radius_meters']);
         $this->assertSame(5000, $plumber['radius_meters']);
-        $this->assertSame(7, $serviceArea['grid_columns']);
-        $this->assertSame(7, $serviceArea['grid_rows']);
+        $this->assertSame(10, $serviceArea['grid_columns']);
+        $this->assertSame(10, $serviceArea['grid_rows']);
         $this->assertSame('google_maps', $serviceArea['surface']);
     }
 

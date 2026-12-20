@@ -29,10 +29,14 @@
                 <p class="text-gray-700 dark:text-gray-300">{{ $scan->summary }}</p>
 
                 @forelse ($scan->findings ?? [] as $finding)
+                    @php($resolution = $this->resolutionFor($finding))
                     <article wire:key="guard-finding-{{ $loop->index }}" class="rounded-xl border border-gray-200 p-4 dark:border-white/10">
                         <div class="flex flex-wrap items-center gap-2">
                             <h3 class="font-bold">{{ $finding['title'] }}</h3>
                             <x-filament::badge color="gray">{{ $finding['severity'] }}</x-filament::badge>
+                            @if ($resolution)
+                                <x-filament::badge color="{{ $resolution['status'] === 'resolved' ? 'success' : 'warning' }}">{{ str_replace('_', ' ', ucfirst($resolution['status'])) }}</x-filament::badge>
+                            @endif
                         </div>
                         <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-700 dark:text-gray-300">
                             @foreach ((array) ($finding['evidence'] ?? []) as $evidence)
@@ -42,6 +46,13 @@
                         <p class="mt-2 text-sm font-medium">{{ __('Next review step') }}: {{ $finding['recommended_action'] }}</p>
                         @if ($finding['requires_customer_input'] ?? false)
                             <p class="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-300">{{ __('This may need your confirmation.') }}</p>
+                        @endif
+                        @if ($this->canManageLocation($location) && $resolution === null)
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                <x-filament::button wire:click="resolveFinding('{{ $finding['type'] }}')" color="success" size="sm" class="min-h-11">{{ __('Confirm / resolve') }}</x-filament::button>
+                                <x-filament::button wire:click="snoozeFinding('{{ $finding['type'] }}')" color="gray" size="sm" class="min-h-11">{{ __('Snooze') }}</x-filament::button>
+                                <x-filament::button wire:click="dismissFinding('{{ $finding['type'] }}')" color="gray" size="sm" class="min-h-11">{{ __('Dismiss') }}</x-filament::button>
+                            </div>
                         @endif
                     </article>
                 @empty

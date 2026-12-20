@@ -15,6 +15,7 @@ class ScanGeoRankings extends Command
         {--lng= : Center longitude (falls back to the stored business location)}
         {--keyword= : Commercial Maps query (defaults to the first visibility query)}
         {--radius=1500 : Scan radius in meters}
+        {--grid-size=10 : Full-grid side length (10 means a 100-point grid)}
         {--per-ring=4 : Points per ring}
         {--rings=1 : Number of rings}';
 
@@ -70,6 +71,8 @@ class ScanGeoRankings extends Command
             internalValidation: true,
             reference: 'geo-scan:report-'.$report->getKey().':'.now()->timestamp,
             country: $context['country'],
+            gridColumns: (int) $this->option('grid-size'),
+            gridRows: (int) $this->option('grid-size'),
         );
         $visibility = is_array($report->search_visibility) ? $report->search_visibility : [];
         $visibility['heatmap'] = $heatmap;

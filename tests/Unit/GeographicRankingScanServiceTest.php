@@ -130,6 +130,44 @@ class GeographicRankingScanServiceTest extends TestCase
         $this->assertLessThan(23.600, $lngs->max());
     }
 
+    public function test_scan_supports_the_canonical_ten_by_ten_grid(): void
+    {
+        $client = Mockery::mock(DataForSeoClient::class);
+        $client->shouldReceive('googleMapsLiveAdvancedBatch')
+            ->andReturnUsing(function (array $searches): array {
+                return array_map(fn (): array => [
+                    'items' => [[
+                        'items' => [
+                            ['title' => 'Demo Dental', 'place_id' => 'demo-place', 'rank_group' => 2],
+                        ],
+                    ]],
+                    'cost_usd' => 0.002,
+                    'raw_status' => 200,
+                    'error' => null,
+                ], $searches);
+            });
+
+        $budgets = Mockery::mock(ProspectBudgetService::class);
+        $budgets->shouldReceive('reserve')->once()->andReturn(0.01);
+        $budgets->shouldReceive('settle')->once();
+
+        $service = new GeographicRankingScanService($client, $budgets, new MeasurementPreflight);
+        $result = $service->scan(
+            'dentist Iasi',
+            'Iasi',
+            [46.77, 23.58],
+            ['business_name' => 'Demo Dental', 'place_id' => 'demo-place', 'address' => ''],
+            'ro',
+            gridColumns: 10,
+            gridRows: 10,
+        );
+
+        $this->assertCount(100, $result['points']);
+        $this->assertSame(['columns' => 10, 'rows' => 10, 'ring_points_per_ring' => null, 'rings' => null], $result['grid']);
+        $this->assertTrue(collect($result['points'])->every(fn (array $point): bool => isset($point['row'], $point['column'])));
+        $this->assertSame(100, collect($result['points'])->unique(fn (array $point): string => $point['row'].':'.$point['column'])->count());
+    }
+
     public function test_scan_aggregates_competitor_area_coverage_without_extra_provider_calls(): void
     {
         $client = Mockery::mock(DataForSeoClient::class);

@@ -217,6 +217,38 @@ class ProfileGuardTest extends FeatureTest
         $this->assertSame('rolled_back', $proposal->refresh()->status);
     }
 
+    public function test_findings_can_be_resolved_snoozed_and_dismissed_with_persistence(): void
+    {
+        [$location] = $this->connectedLocation();
+        $scan = ProfileGuardScan::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'status' => 'completed',
+            'risk_level' => 'medium',
+            'summary' => 'One item to review.',
+            'findings' => [[
+                'type' => 'phone_format',
+                'severity' => 'medium',
+                'field' => 'primary_phone',
+                'title' => 'Phone format needs review',
+                'evidence' => ['The phone does not match E.164.'],
+                'recommended_action' => 'Confirm the phone.',
+                'requires_customer_input' => true,
+            ]],
+        ]);
+        $guard = app(ProfileGuardService::class);
+
+        $guard->snooze($scan, 'phone_format');
+        $this->assertSame('snoozed', $scan->refresh()->resolutions['phone_format']['status']);
+
+        $guard->resolve($scan, 'phone_format');
+        $this->assertSame('resolved', $scan->refresh()->resolutions['phone_format']['status']);
+
+        $guard->dismiss($scan, 'phone_format', 'Already confirmed by the owner.');
+        $this->assertSame('dismissed', $scan->refresh()->resolutions['phone_format']['status']);
+    }
+
     /**
      * @return array{0: Location, 1: BusinessAiState}
      */

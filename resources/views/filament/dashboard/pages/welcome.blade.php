@@ -283,6 +283,20 @@
                                                         >
                                                             {{ __('Review center') }}
                                                         </x-filament::dropdown.list.item>
+                                                        <x-filament::dropdown.list.item
+                                                            tag="a"
+                                                            icon="heroicon-o-qr-code"
+                                                            :href="\App\Filament\Dashboard\Pages\ReviewGrowth::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
+                                                        >
+                                                            {{ __('Review growth') }}
+                                                        </x-filament::dropdown.list.item>
+                                                        <x-filament::dropdown.list.item
+                                                            tag="a"
+                                                            icon="heroicon-o-calendar-days"
+                                                            :href="\App\Filament\Dashboard\Pages\WeeklySummary::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
+                                                        >
+                                                            {{ __('Weekly summary') }}
+                                                        </x-filament::dropdown.list.item>
                                                     @endif
 
                                                     @if ($this->canManageAssignments())

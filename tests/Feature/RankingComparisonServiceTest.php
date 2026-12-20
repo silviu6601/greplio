@@ -33,6 +33,47 @@ class RankingComparisonServiceTest extends FeatureTest
         $this->assertNull($result['movement']);
     }
 
+    public function test_historical_coordinate_rounding_reconciles_every_matching_cell(): void
+    {
+        [$baseline, $followUp] = $this->historicalScans();
+
+        $result = app(RankingComparisonService::class)->compare($baseline, $followUp);
+
+        $this->assertTrue($result['comparable']);
+        $this->assertSame(49, $result['movement']['matched_cells']);
+        $this->assertSame(28, $result['movement']['changed_cells']);
+        $this->assertSame([], $result['movement']['unmatched_baseline_cells']);
+        $this->assertSame([], $result['movement']['unmatched_follow_up_cells']);
+        $this->assertSame([], $result['movement']['duplicate_baseline_cells']);
+        $this->assertSame([], $result['movement']['duplicate_follow_up_cells']);
+    }
+
+    public function test_explicit_grid_identity_is_used_when_available(): void
+    {
+        $baseline = [
+            'observed_at' => '2026-12-19T19:05:28+00:00',
+            'configuration' => ['fingerprint' => 'fp-grid'],
+            'points' => [
+                ['row' => 0, 'column' => 0, 'lat' => 30.364421, 'lng' => -97.762899, 'status' => 'observed', 'position' => 9],
+                ['row' => 0, 'column' => 1, 'lat' => 30.364421, 'lng' => -97.745555, 'status' => 'observed', 'position' => 11],
+            ],
+        ];
+        $followUp = [
+            'observed_at' => '2026-12-20T13:11:35+00:00',
+            'configuration' => ['fingerprint' => 'fp-grid'],
+            'points' => [
+                ['row' => 0, 'column' => 0, 'lat' => 30.364422, 'lng' => -97.762899, 'status' => 'observed', 'position' => 2],
+                ['row' => 0, 'column' => 1, 'lat' => 30.364421, 'lng' => -97.745555, 'status' => 'observed', 'position' => 11],
+            ],
+        ];
+
+        $result = app(RankingComparisonService::class)->compare($baseline, $followUp);
+
+        $this->assertSame(2, $result['movement']['matched_cells']);
+        $this->assertSame(1, $result['movement']['changed_cells']);
+        $this->assertSame('r0-c0', $result['movement']['cell_changes'][0]['cell']);
+    }
+
     /**
      * @param  array<int, int>  $positions
      * @return array<string, mixed>
@@ -65,6 +106,56 @@ class RankingComparisonServiceTest extends FeatureTest
                 'depth' => 20,
                 'grid_columns' => 7,
                 'grid_rows' => 7,
+            ],
+        ];
+    }
+
+    /**
+     * Reproduces the retained Radiant 7x7 evidence: 49 ordered grid points,
+     * 21 of which persisted with a 0.000001 latitude rounding difference
+     * between the two scans, and 28 corresponding rank changes.
+     *
+     * @return array{0: array<string, mixed>, 1: array<string, mixed>}
+     */
+    private function historicalScans(): array
+    {
+        $baselinePoints = [];
+        $followUpPoints = [];
+        $changed = 0;
+        $index = 0;
+
+        for ($row = 0; $row < 7; $row++) {
+            for ($column = 0; $column < 7; $column++) {
+                $lat = round(30.364421 + ($row * 0.0086), 6);
+                $lng = round(-97.762899 + ($column * 0.0173), 6);
+                $baselinePosition = ($index % 9) + 1;
+                $followUpPosition = $index < 28 ? min(20, $baselinePosition + 1) : $baselinePosition;
+
+                if ($baselinePosition !== $followUpPosition) {
+                    $changed++;
+                }
+
+                $baselinePoints[] = ['lat' => $lat, 'lng' => $lng, 'status' => 'observed', 'position' => $baselinePosition];
+                // The retained follow-up carried a sub-metre rounding drift on 21 rows.
+                $driftedLat = $index < 21 ? round($lat + 0.000001, 6) : $lat;
+                $followUpPoints[] = ['lat' => $driftedLat, 'lng' => $lng, 'status' => 'observed', 'position' => $followUpPosition];
+                $index++;
+            }
+        }
+
+        $this->assertSame(49, count($baselinePoints));
+        $this->assertSame(28, $changed, 'The fixture itself must model the retained 28-rank-change observation.');
+
+        return [
+            [
+                'observed_at' => '2026-12-19T19:05:28+00:00',
+                'points' => $baselinePoints,
+                'configuration' => ['fingerprint' => 'fp-historical', 'grid_columns' => 7, 'grid_rows' => 7],
+            ],
+            [
+                'observed_at' => '2026-12-20T13:11:35+00:00',
+                'points' => $followUpPoints,
+                'configuration' => ['fingerprint' => 'fp-historical', 'grid_columns' => 7, 'grid_rows' => 7],
             ],
         ];
     }

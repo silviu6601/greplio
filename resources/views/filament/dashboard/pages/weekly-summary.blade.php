@@ -1,0 +1,57 @@
+<x-filament-panels::page>
+    @php
+        $location = $this->selectedLocation();
+    @endphp
+
+    <div class="greplio-focused-flow">
+        <header class="space-y-2">
+            <p class="greplio-supporting">{{ $location->name }}</p>
+            <h1 class="greplio-page-title">{{ __('Weekly summary') }}</h1>
+            <p class="greplio-body">{{ __("One clear view of what I checked and what still needs you. A quiet week is a good week when nothing is broken.") }}</p>
+        </header>
+
+        @if ($this->canManage($location))
+            <x-filament::button wire:click="runCycle" icon="heroicon-o-arrow-path" class="min-h-11">{{ __('Run this week’s summary') }}</x-filament::button>
+        @endif
+
+        @if ($this->cycles()->isEmpty())
+            <p class="text-sm text-gray-500">{{ __('No weekly summary yet.') }}</p>
+        @else
+            @foreach ($this->cycles() as $cycle)
+                <section wire:key="cycle-{{ $cycle->id }}" class="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-white/10" aria-labelledby="cycle-{{ $cycle->id }}">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 id="cycle-{{ $cycle->id }}" class="font-bold text-gray-950 dark:text-white">{{ $cycle->finished_at?->isoFormat('LLL') }}</h2>
+                        <x-filament::badge color="{{ $cycle->summary['quiet'] ? 'success' : 'warning' }}">{{ $cycle->summary['quiet'] ? __('All clear') : __('Needs attention') }}</x-filament::badge>
+                    </div>
+
+                    <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+                        <div>
+                            <dt class="font-semibold text-gray-500">{{ __('Reviews') }}</dt>
+                            <dd class="mt-1 text-gray-700 dark:text-gray-300">{{ $cycle->summary['reviews']['unanswered'] }} {{ __('unanswered') }} / {{ $cycle->summary['reviews']['total'] }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-gray-500">{{ __('Content topics') }}</dt>
+                            <dd class="mt-1 text-gray-700 dark:text-gray-300">{{ $cycle->summary['content_topics'] }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-gray-500">{{ __('Completed actions') }}</dt>
+                            <dd class="mt-1 text-gray-700 dark:text-gray-300">{{ $cycle->summary['completed_actions'] }}</dd>
+                        </div>
+                    </dl>
+
+                    @if ($cycle->summary['attention'])
+                        <ul class="list-inside list-disc text-sm text-gray-700 dark:text-gray-300">
+                            @foreach ($cycle->summary['attention'] as $item)
+                                <li>{{ $item }}</li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="text-sm text-gray-600 dark:text-gray-400">{{ __('Nothing needs your decision right now.') }}</p>
+                    @endif
+
+                    <p class="text-xs text-gray-500">{{ __('Manual cycle') }} · {{ __('No provider calls') }} · {{ $cycle->uuid }}</p>
+                </section>
+            @endforeach
+        @endif
+    </div>
+</x-filament-panels::page>

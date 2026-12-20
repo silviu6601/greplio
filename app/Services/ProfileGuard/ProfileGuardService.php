@@ -164,6 +164,53 @@ class ProfileGuardService
     }
 
     /**
+     * @return array<string, array<string, mixed>>
+     */
+    public function resolutions(ProfileGuardScan $scan): array
+    {
+        return (array) $scan->resolutions;
+    }
+
+    public function resolve(ProfileGuardScan $scan, string $type): ProfileGuardScan
+    {
+        $this->assertFinding($scan, $type);
+        $scan->forceFill([
+            'resolutions' => [...$this->resolutions($scan), $type => ['status' => 'resolved', 'at' => now()->toIso8601String()]],
+        ])->save();
+
+        return $scan->refresh();
+    }
+
+    public function snooze(ProfileGuardScan $scan, string $type): ProfileGuardScan
+    {
+        $this->assertFinding($scan, $type);
+        $scan->forceFill([
+            'resolutions' => [...$this->resolutions($scan), $type => ['status' => 'snoozed', 'until' => now()->addHours(24)->toIso8601String()]],
+        ])->save();
+
+        return $scan->refresh();
+    }
+
+    public function dismiss(ProfileGuardScan $scan, string $type, string $reason): ProfileGuardScan
+    {
+        $this->assertFinding($scan, $type);
+        $scan->forceFill([
+            'resolutions' => [...$this->resolutions($scan), $type => ['status' => 'dismissed', 'reason' => mb_substr(trim($reason), 0, 500)]],
+        ])->save();
+
+        return $scan->refresh();
+    }
+
+    private function assertFinding(ProfileGuardScan $scan, string $type): void
+    {
+        $hasFinding = collect((array) $scan->findings)->contains(fn (array $finding): bool => ($finding['type'] ?? null) === $type);
+
+        if (! $hasFinding) {
+            throw new \InvalidArgumentException('Unknown profile guard finding.');
+        }
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     private function findings(

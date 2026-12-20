@@ -17,6 +17,7 @@ class ProfileGuardScan extends Model
         'risk_level',
         'summary',
         'findings',
+        'resolutions',
         'capability_matrix',
         'source_hash',
         'ai_brain_prompt_id',
@@ -36,6 +37,7 @@ class ProfileGuardScan extends Model
     {
         return [
             'findings' => 'array',
+            'resolutions' => 'array',
             'capability_matrix' => 'array',
             'prompt_version' => 'integer',
             'knowledge_version' => 'integer',

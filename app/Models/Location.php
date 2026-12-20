@@ -88,6 +88,21 @@ class Location extends Model
         return $this->hasMany(BusinessReviewImport::class);
     }
 
+    public function reviewGrowthMaterials(): HasMany
+    {
+        return $this->hasMany(ReviewGrowthMaterial::class);
+    }
+
+    public function reviewGrowthReminders(): HasMany
+    {
+        return $this->hasMany(ReviewGrowthReminder::class);
+    }
+
+    public function weeklyManagerCycles(): HasMany
+    {
+        return $this->hasMany(WeeklyManagerCycle::class);
+    }
+
     public function businessRequests(): HasMany
     {
         return $this->hasMany(BusinessRequest::class);

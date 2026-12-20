@@ -192,8 +192,8 @@ class LocalVisibilityService
 
         return [
             'radius_meters' => $radiusMeters,
-            'grid_columns' => 7,
-            'grid_rows' => 7,
+            'grid_columns' => (int) config('services.prospect_intelligence.geo_scan_grid_size', 10),
+            'grid_rows' => (int) config('services.prospect_intelligence.geo_scan_grid_size', 10),
             'surface' => 'google_maps',
             'zoom' => DataForSeoClient::mapZoom(),
             'reason' => $reason,
