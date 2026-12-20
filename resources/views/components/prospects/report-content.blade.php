@@ -487,8 +487,8 @@
             <p class="mt-3 rounded-lg bg-slate-100 px-4 py-3 text-base font-medium text-slate-800">{{ $t("Not enough evidence for a reliable visibility score.") }}</p>
         @endif
         <p class="mt-4 text-sm leading-6 text-slate-600">{{ $localVisibility['disclaimer'] }}</p>
-        @foreach ((array) data_get($report->search_visibility, 'geographic', []) as $scan)
-            <p class="mt-2 text-sm text-slate-600">Measured search: “{{ $scan['keyword'] ?? '' }}” from {{ count((array) ($scan['points'] ?? [])) }} points, {{ \Illuminate\Support\Carbon::parse($scan['observed_at'] ?? $report->observed_at)->format('j F Y') }}.</p>
+        @foreach (($presentation['measurement_history'] ?? []) as $scan)
+            <p class="mt-2 text-sm text-slate-600">Earlier measurement: “{{ $scan['keyword'] ?? '' }}” from {{ $scan['valid'] }} valid points on {{ $scan['measured_on'] ?? '' }} (top 3 {{ $scan['top_three'] }}, top 10 {{ $scan['top_ten'] }}).</p>
         @endforeach
         @if ($presentation['keyword_inventory']['language_note'] ?? null)
             <p class="mt-2 text-base font-medium text-amber-800"><strong>Indicative measurement only:</strong> this scan did not use your market’s language. See the note under the maps.</p>
@@ -539,6 +539,26 @@
                     </tbody>
                 </table>
             </div>
+        @endif
+        @if (($presentation['measurement_comparison'] ?? []) !== [])
+            <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("Comparable follow-up") }}</h3>
+            @foreach ($presentation['measurement_comparison'] as $comparison)
+                @if (! ($comparison['comparable'] ?? false))
+                    <p class="mt-2 rounded-lg bg-slate-100 px-4 py-3 text-sm text-slate-700">{{ $t("The retained measurements for") }} “{{ $comparison['keyword'] ?? '' }}” {{ $t("used different scopes, so no before-and-after movement is shown.") }}</p>
+                    @continue
+                @endif
+                <div class="mt-3 rounded-xl border border-slate-200 p-4">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <span class="font-semibold text-slate-950">{{ $comparison['keyword'] }}</span>
+                        @php $movement = $comparison['movement'] ?? []; @endphp
+                        <span class="text-sm text-slate-600">{{ $t("Changed cells") }}: {{ $movement['changed_cells'] ?? 0 }} · {{ $t("Improved") }} {{ $movement['improved_cells'] ?? 0 }} · {{ $t("Declined") }} {{ $movement['declined_cells'] ?? 0 }} · {{ $t("Unchanged") }} {{ $movement['unchanged_cells'] ?? 0 }}</span>
+                    </div>
+                    <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                        <p class="text-sm text-slate-700">{{ $t("Before") }}: {{ $t("top 3") }} {{ $comparison['baseline']['top_three_observations'] ?? '—' }}/{{ $comparison['baseline']['valid_observations'] ?? '—' }}, {{ $t("top 10") }} {{ $comparison['baseline']['top_ten_observations'] ?? '—' }}/{{ $comparison['baseline']['valid_observations'] ?? '—' }}</p>
+                        <p class="text-sm text-slate-700">{{ $t("After") }}: {{ $t("top 3") }} {{ $comparison['follow_up']['top_three_observations'] ?? '—' }}/{{ $comparison['follow_up']['valid_observations'] ?? '—' }}, {{ $t("top 10") }} {{ $comparison['follow_up']['top_ten_observations'] ?? '—' }}/{{ $comparison['follow_up']['valid_observations'] ?? '—' }}</p>
+                    </div>
+                </div>
+            @endforeach
         @endif
         @if (($rankingPatterns ?? []) !== [])
             <h3 class="mt-6 text-lg font-semibold text-slate-950">{{ $t("What the sampled area shows") }}</h3>

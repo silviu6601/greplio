@@ -160,11 +160,16 @@ class ProspectReportPresentation
     private function buildPresentation(ProspectReport $report): array
     {
         $visibilityService = app(LocalVisibilityService::class);
-        $perKeywordRankings = $visibilityService->perKeywordRankings((array) $report->search_visibility);
+        $authoritative = $visibilityService->authoritativeScans((array) $report->search_visibility);
+        $perKeywordRankings = $visibilityService->perKeywordRankings((array) $report->search_visibility, $authoritative['current']);
         $offeringVisibility = $visibilityService->offeringRanking($report);
         $storedInterpretation = (array) data_get($report->search_visibility, 'ranking_interpretation', []);
+        $currentFingerprint = $this->measurementFingerprint($authoritative['current']);
+        $storedFingerprint = (string) data_get($storedInterpretation, 'measurement_fingerprint', '');
         $rankingNarrative = ($storedInterpretation['mode'] ?? null) === 'adaptive'
         && filled($storedInterpretation['summary'] ?? null)
+        && $storedFingerprint !== ''
+        && hash_equals($storedFingerprint, $currentFingerprint)
             ? [
                 'summary' => (string) $storedInterpretation['summary'],
                 'investigations' => (array) ($storedInterpretation['investigations'] ?? []),
@@ -172,6 +177,7 @@ class ProspectReportPresentation
                 'mode' => 'adaptive',
             ]
             : $this->rankingNarrative($perKeywordRankings, $offeringVisibility);
+        $rankingNarrative['measurement_fingerprint'] = $currentFingerprint;
 
         return [
             'market' => $this->market($report),
@@ -191,9 +197,11 @@ class ProspectReportPresentation
                 'scan_profile' => $visibilityService->scanProfile((array) $report->business_snapshot),
                 'per_keyword' => $perKeywordRankings,
                 'offering_visibility' => $offeringVisibility,
-                'patterns' => $visibilityService->geographicPatterns((array) $report->search_visibility),
+                'patterns' => $visibilityService->geographicPatterns((array) $report->search_visibility, $authoritative['current']),
             ],
             'ranking_narrative' => $rankingNarrative,
+            'measurement_history' => $this->measurementHistory($authoritative),
+            'measurement_comparison' => $this->measurementComparison($authoritative),
             'profile_readiness' => app(ProfileReadinessScore::class)->compute($report),
             'competitors' => $this->competitorRows($report),
             'competitor_intelligence' => $this->competitorIntelligence($report),
@@ -1866,6 +1874,84 @@ class ProspectReportPresentation
             })
             ->values()
             ->all();
+    }
+
+    /**
+     * Every retained non-current measurement, kept separate so it is never
+     * summed with the current value or read as a ranking change.
+     *
+     * @param  array{current: array<int, array<string, mixed>>, prior: array<int, array<string, mixed>>, historical: array<int, array<string, mixed>>}  $authoritative
+     * @return array<int, array<string, mixed>>
+     */
+    public function measurementHistory(array $authoritative): array
+    {
+        $visibilityService = app(LocalVisibilityService::class);
+
+        return collect([...$authoritative['prior'], ...$authoritative['historical']])
+            ->map(function (array $scan) use ($visibilityService): array {
+                $metrics = $visibilityService->computeForScans([$scan]);
+
+                return [
+                    'keyword' => (string) ($scan['keyword'] ?? ''),
+                    'measured_on' => Carbon::parse((string) ($scan['observed_at'] ?? now()))->format('M j, Y'),
+                    'grid_size' => $visibilityService->gridSize($scan),
+                    'valid' => (int) ($metrics['valid_observations'] ?? 0),
+                    'found' => (int) ($metrics['found_observations'] ?? 0),
+                    'top_three' => (int) ($metrics['top_three_observations'] ?? 0),
+                    'top_ten' => (int) ($metrics['top_ten_observations'] ?? 0),
+                    'average_observed_rank' => $metrics['average_observed_rank'] ?? null,
+                    'configuration_fingerprint' => (string) data_get($scan, 'configuration.fingerprint', ''),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array{current: array<int, array<string, mixed>>, prior: array<int, array<string, mixed>>, historical: array<int, array<string, mixed>>}  $authoritative
+     * @return array<int, array<string, mixed>>
+     */
+    public function measurementComparison(array $authoritative): array
+    {
+        $comparator = app(RankingComparisonService::class);
+        $priorByKeyword = collect($authoritative['prior'])->keyBy(fn (array $scan): string => mb_strtolower(trim((string) ($scan['keyword'] ?? '')), 'UTF-8'));
+
+        return collect($authoritative['current'])
+            ->map(function (array $scan) use ($comparator, $priorByKeyword): ?array {
+                $keyword = mb_strtolower(trim((string) ($scan['keyword'] ?? '')), 'UTF-8');
+                $prior = $priorByKeyword->get($keyword);
+
+                if (! is_array($prior)) {
+                    return null;
+                }
+
+                $comparison = $comparator->compare($prior, $scan);
+                $comparison['keyword'] = (string) ($scan['keyword'] ?? '');
+
+                return $comparison;
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $current
+     */
+    private function measurementFingerprint(array $current): string
+    {
+        $rows = collect($current)
+            ->map(fn (array $scan): string => implode('|', [
+                mb_strtolower(trim((string) ($scan['keyword'] ?? '')), 'UTF-8'),
+                (string) app(LocalVisibilityService::class)->gridSize($scan),
+                (string) ($scan['observed_at'] ?? ''),
+                (string) data_get($scan, 'configuration.fingerprint', ''),
+            ]))
+            ->sort()
+            ->values()
+            ->all();
+
+        return hash('sha256', implode("\n", $rows));
     }
 
     /**

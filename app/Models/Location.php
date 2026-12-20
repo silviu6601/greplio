@@ -68,6 +68,16 @@ class Location extends Model
         return $this->hasMany(BusinessGrowthPlan::class);
     }
 
+    public function growthOpportunities(): HasMany
+    {
+        return $this->hasMany(GrowthOpportunity::class);
+    }
+
+    public function growthOpportunityDecisions(): HasMany
+    {
+        return $this->hasMany(GrowthOpportunityDecision::class);
+    }
+
     public function businessActions(): HasMany
     {
         return $this->hasMany(BusinessAction::class);

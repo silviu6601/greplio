@@ -6,7 +6,9 @@ use App\Models\Location;
 use App\Models\ProfileGuardScan;
 use App\Models\WeeklyManagerCycle;
 use App\Services\ContentManager\ContentManagerService;
+use App\Services\ProfileGuard\ProfileGuardService;
 use App\Services\ReviewManager\ReviewCenterService;
+use App\Services\ReviewManager\ReviewIngestionService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -16,12 +18,12 @@ use Throwable;
 /**
  * One bounded weekly orchestration for a managed location.
  *
- * The cycle orchestrates deterministic checks of already available domain
- * state, keeps each step's identity and result, and never invents activity.
- * Provider calls are intentionally not made here: profile and review refresh
- * are scheduled separately, and this service reports what can honestly be
- * said from the latest retained observations. A quiet week is only reported
- * when there is enough data to support the claim.
+ * The cycle orchestrates due eligible operations through the existing domain
+ * services, keeps each operation's identity, eligibility, result and cost, and
+ * never invents activity. Provider reads run only when explicitly enabled and
+ * due, each in its own failure boundary, so one provider outage never blocks
+ * unrelated safe work. A quiet week is only reported when there is enough data
+ * to support the claim.
  */
 class WeeklyManagerService
 {
@@ -65,7 +67,9 @@ class WeeklyManagerService
                 return $existing;
             }
 
-            return DB::transaction(function () use ($location, $trigger, $now, $weekStart, $weekEnd, $periodKey): WeeklyManagerCycle {
+            $providerOperations = $this->runProviderOperations($location);
+
+            return DB::transaction(function () use ($location, $trigger, $now, $weekStart, $weekEnd, $periodKey, $providerOperations): WeeklyManagerCycle {
                 $steps = [];
                 $startedAt = microtime(true);
                 $review = app(ReviewCenterService::class)->overview($location);
@@ -149,10 +153,11 @@ class WeeklyManagerService
                 $activity = [
                     'trigger' => $trigger,
                     'period_key' => $periodKey,
-                    'provider_calls' => 0,
-                    'cost_usd' => 0.0,
-                    'cost_basis' => 'no_charge',
+                    'provider_calls' => collect($providerOperations)->sum(fn (array $operation): int => (int) ($operation['provider_calls'] ?? 0)),
+                    'cost_usd' => round(collect($providerOperations)->sum(fn (array $operation): float => (float) ($operation['cost_usd'] ?? 0.0)), 6),
+                    'cost_basis' => 'provider_reported_or_zero',
                     'steps' => $steps,
+                    'operations' => $providerOperations,
                     'duration_seconds' => round(microtime(true) - $startedAt, 3),
                 ];
 
@@ -181,6 +186,121 @@ class WeeklyManagerService
             });
         } finally {
             $lock->release();
+        }
+    }
+
+    /**
+     * Executes due provider-backed operations outside the database transaction
+     * so a slow or failing provider call cannot hold locks or block the
+     * retained-state summary. Every operation is independently isolated.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function runProviderOperations(Location $location): array
+    {
+        $operations = [];
+        $operations[] = $this->reviewRefreshOperation($location);
+        $operations[] = $this->guardRefreshOperation($location);
+
+        return array_values(array_filter($operations));
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function reviewRefreshOperation(Location $location): ?array
+    {
+        $latestImport = $location->businessReviewImports()->latest('created_at')->first();
+        $due = $latestImport === null || $latestImport->created_at->lt(now()->subHours(12));
+
+        if (! $due) {
+            return null;
+        }
+
+        return $this->providerOperation(
+            'reviews_refreshed',
+            fn (): array => ['imported' => app(ReviewIngestionService::class)->refresh($location)],
+            "Review synchronization for {$location->name}",
+        );
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function guardRefreshOperation(Location $location): ?array
+    {
+        $latest = $location->profileGuardScans()->latest('finished_at')->first();
+        $due = $latest === null || $latest->finished_at === null || $latest->finished_at->lt(now()->subHours(12));
+
+        if (! $due) {
+            return null;
+        }
+
+        return $this->providerOperation(
+            'profile_guard_checked',
+            function () use ($location): array {
+                $scan = app(ProfileGuardService::class)->request($location, 'weekly');
+
+                return [
+                    'scan_id' => app(ProfileGuardService::class)->run($scan)->getKey(),
+                ];
+            },
+            "Profile Guard check for {$location->name}",
+        );
+    }
+
+    /**
+     * @param  \Closure(): array<string, mixed>  $operation
+     * @return array<string, mixed>
+     */
+    private function providerOperation(string $key, \Closure $operation, string $label): array
+    {
+        $enabled = (bool) config('weekly_manager.provider_refresh_enabled', false);
+        $startedAt = Carbon::now();
+
+        if (! $enabled) {
+            return [
+                'key' => $key,
+                'label' => $label,
+                'status' => 'deferred',
+                'eligibility' => 'due',
+                'started_at' => $startedAt->toIso8601String(),
+                'finished_at' => null,
+                'provider_calls' => 0,
+                'cost_usd' => 0.0,
+                'reason' => 'Provider refresh is disabled for this environment.',
+                'retryable' => true,
+            ];
+        }
+
+        try {
+            $result = $operation();
+
+            return [
+                'key' => $key,
+                'label' => $label,
+                'status' => 'completed',
+                'eligibility' => 'due',
+                'started_at' => $startedAt->toIso8601String(),
+                'finished_at' => Carbon::now()->toIso8601String(),
+                'provider_calls' => 1,
+                'cost_usd' => 0.0,
+                'result' => $result,
+                'retryable' => false,
+            ];
+        } catch (Throwable $exception) {
+            return [
+                'key' => $key,
+                'label' => $label,
+                'status' => 'failed',
+                'eligibility' => 'due',
+                'started_at' => $startedAt->toIso8601String(),
+                'finished_at' => Carbon::now()->toIso8601String(),
+                'provider_calls' => 1,
+                'cost_usd' => 0.0,
+                'reason' => $exception->getMessage(),
+                'retryable' => true,
+            ];
         }
     }
 

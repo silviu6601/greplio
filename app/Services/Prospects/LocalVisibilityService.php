@@ -54,6 +54,87 @@ class LocalVisibilityService
                 ->values()
                 ->all()
             : (array) ($searchVisibility['queries'] ?? []);
+
+        return $this->computeQueries($queries, (int) ($searchVisibility['search_depth'] ?? 20));
+    }
+
+    /**
+     * Bounded, dated and config-aware selection of which scans are the
+     * authoritative current measurements. Repeated measurements of the same
+     * keyword are never added together: the latest scan of the newest grid
+     * configuration is the current value, the immediately previous comparable
+     * scan is kept as the baseline, and every other scan is retained history.
+     *
+     * @param  array<string, mixed>  $searchVisibility
+     * @return array{current: array<int, array<string, mixed>>, prior: array<int, array<string, mixed>>, historical: array<int, array<string, mixed>>}
+     */
+    public function authoritativeScans(array $searchVisibility): array
+    {
+        $scans = array_values((array) data_get($searchVisibility, 'geographic', []));
+
+        if ($scans === []) {
+            return ['current' => [], 'prior' => [], 'historical' => []];
+        }
+
+        $gridOf = fn (array $scan): int => $this->gridSize($scan);
+        $grouped = [];
+
+        foreach ($scans as $index => $scan) {
+            $keyword = mb_strtolower(trim((string) ($scan['keyword'] ?? '')), 'UTF-8');
+            $grouped[$keyword][] = $index;
+        }
+
+        $current = [];
+        $prior = [];
+        $used = [];
+
+        foreach ($grouped as $indices) {
+            usort($indices, function (int $left, int $right) use ($scans, $gridOf): int {
+                $grid = $gridOf($scans[$right]) <=> $gridOf($scans[$left]);
+
+                return $grid !== 0
+                    ? $grid
+                    : strcmp((string) ($scans[$right]['observed_at'] ?? ''), (string) ($scans[$left]['observed_at'] ?? ''));
+            });
+            $topGrid = $gridOf($scans[$indices[0]]);
+            $candidates = array_values(array_filter($indices, fn (int $index): bool => $gridOf($scans[$index]) === $topGrid));
+            $current[] = $scans[$candidates[0]];
+            $used[$candidates[0]] = true;
+
+            if (isset($candidates[1])) {
+                $prior[] = $scans[$candidates[1]];
+                $used[$candidates[1]] = true;
+            }
+        }
+
+        $historical = [];
+
+        foreach ($scans as $index => $scan) {
+            if (isset($used[$index])) {
+                continue;
+            }
+
+            $historical[] = $scan;
+        }
+
+        usort($historical, fn (array $left, array $right): int => strcmp(
+            (string) ($right['observed_at'] ?? ''),
+            (string) ($left['observed_at'] ?? ''),
+        ));
+
+        return [
+            'current' => $current,
+            'prior' => $prior,
+            'historical' => $historical,
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $queries
+     * @return array<string, mixed>
+     */
+    private function computeQueries(array $queries, int $searchDepth = 20): array
+    {
         $valid = [];
         $providerFailures = 0;
 
@@ -87,7 +168,7 @@ class LocalVisibilityService
         $foundPositions = $observedPositions->all();
         $notFound = collect($valid)->filter(fn (array $row): bool => $row['position'] === null)->count();
         $averageRank = $foundPositions === [] ? null : round($observedPositions->avg(), 2);
-        $searchDepth = (int) ($searchVisibility['search_depth'] ?? 20);
+        $searchDepth = max(1, $searchDepth);
         $penalizedTotal = $foundPositions === []
             ? ($notFound > 0 ? $searchDepth + 1 : null)
             : round(
@@ -159,7 +240,55 @@ class LocalVisibilityService
 
     public function computeForReport(ProspectReport $report): array
     {
-        return $this->compute((array) $report->search_visibility);
+        $authoritative = $this->authoritativeScans((array) $report->search_visibility);
+        $scans = $authoritative['current'];
+
+        if ($scans === []) {
+            return $this->compute((array) $report->search_visibility);
+        }
+
+        $allScans = array_values((array) data_get($report->search_visibility, 'geographic', []));
+        $maxGrid = max(array_map(fn (array $scan): int => $this->gridSize($scan), $allScans));
+        $headlineScans = array_values(array_filter($scans, fn (array $scan): bool => $this->gridSize($scan) === $maxGrid));
+
+        return $this->computeForScans($headlineScans === [] ? $scans : $headlineScans);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $scans
+     * @return array<string, mixed>
+     */
+    public function computeForScans(array $scans): array
+    {
+        $queries = collect($scans)
+            ->flatMap(fn (array $scan): array => (array) ($scan['points'] ?? []))
+            ->map(fn (array $point): array => [
+                'query' => (string) ($point['query'] ?? ''),
+                'position' => is_numeric($point['position'] ?? null) ? (int) $point['position'] : null,
+                'status' => (string) ($point['state'] ?? $point['status'] ?? 'unknown'),
+            ])
+            ->values()
+            ->all();
+
+        return $this->computeQueries($queries, (int) data_get($scans[0]['configuration'] ?? [], 'depth', 20));
+    }
+
+    /**
+     * @param  array<string, mixed>  $scan
+     */
+    public function gridSize(array $scan): int
+    {
+        $configuration = (array) ($scan['configuration'] ?? $scan['request'] ?? []);
+        $rows = data_get($configuration, 'grid_rows', $scan['grid_rows'] ?? null);
+        $columns = data_get($configuration, 'grid_columns', $scan['grid_columns'] ?? null);
+
+        if (is_numeric($rows) && is_numeric($columns) && (int) $rows > 0 && (int) $columns > 0) {
+            return (int) $rows * (int) $columns;
+        }
+
+        $points = count((array) ($scan['points'] ?? []));
+
+        return $points > 0 ? $points : 0;
     }
 
     /**
@@ -205,9 +334,12 @@ class LocalVisibilityService
      *
      * @return array<int, array<string, mixed>>
      */
-    public function perKeywordRankings(array $searchVisibility): array
+    public function perKeywordRankings(array $searchVisibility, ?array $scans = null): array
     {
-        return collect((array) data_get($searchVisibility, 'geographic', []))
+        $scans ??= $this->authoritativeScans($searchVisibility)['current'];
+        $scans = $scans === [] ? (array) data_get($searchVisibility, 'geographic', []) : $scans;
+
+        return collect($scans)
             ->map(function (array $scan): array {
                 $points = collect((array) ($scan['points'] ?? []));
                 $valid = $points->filter(fn (array $point): bool => ($point['status'] ?? null) !== 'provider_failure');
@@ -252,9 +384,12 @@ class LocalVisibilityService
      *
      * @return array<int, array<string, mixed>>
      */
-    public function geographicPatterns(array $searchVisibility): array
+    public function geographicPatterns(array $searchVisibility, ?array $scans = null): array
     {
-        return collect((array) data_get($searchVisibility, 'geographic', []))
+        $scans ??= $this->authoritativeScans($searchVisibility)['current'];
+        $scans = $scans === [] ? (array) data_get($searchVisibility, 'geographic', []) : $scans;
+
+        return collect($scans)
             ->map(function (array $scan): array {
                 $keyword = (string) ($scan['keyword'] ?? '');
                 $points = collect((array) ($scan['points'] ?? []))

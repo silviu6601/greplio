@@ -69,32 +69,59 @@ class PhotoRequestService
         bool $consent,
         string $sourceNote = '',
     ): PhotoRequest {
-        $this->assertUploadable($request);
-
         if (! $consent) {
             throw new InvalidArgumentException('Consent is required before a photograph can be uploaded.');
         }
 
-        $this->validateFile($file);
-        $name = Str::uuid().'.'.$file->getClientOriginalExtension();
-        $directory = 'photo-uploads/'.$request->tenant_id.'/'.$request->location_id.'/'.$request->uuid;
-        $path = Storage::disk('local')->putFileAs($directory, $file, $name);
-
-        if ($path === false) {
-            throw new \RuntimeException('The photograph could not be stored safely.');
+        if ($request->expires_at !== null && $request->expires_at->isPast()) {
+            throw new LogicException('This upload link has expired.');
         }
 
-        $request->forceFill([
-            'status' => 'uploaded',
-            'storage_path' => $path,
-            'original_name' => mb_substr((string) $file->getClientOriginalName(), 0, 255),
-            'mime_type' => $file->getMimeType(),
-            'size_bytes' => $file->getSize(),
-            'consent_confirmed_at' => now(),
-            'source_note' => mb_substr(trim($sourceNote), 0, 500),
-        ])->save();
+        $this->validateFile($file);
+        $claimed = PhotoRequest::query()
+            ->whereKey($request->getKey())
+            ->where('status', 'pending')
+            ->update(['status' => 'uploading']);
 
-        return $request->refresh();
+        if ($claimed === 0) {
+            $request->refresh();
+
+            if ($request->status === 'uploaded' && $request->single_use) {
+                throw new LogicException('This upload link has already been used.');
+            }
+
+            throw new LogicException('This upload link is no longer available.');
+        }
+
+        $name = Str::uuid().'.'.$file->getClientOriginalExtension();
+        $directory = 'photo-uploads/'.$request->tenant_id.'/'.$request->location_id.'/'.$request->uuid;
+
+        try {
+            $path = Storage::disk('local')->putFileAs($directory, $file, $name);
+
+            if ($path === false) {
+                throw new \RuntimeException('The photograph could not be stored safely.');
+            }
+
+            $request->forceFill([
+                'status' => 'uploaded',
+                'storage_path' => $path,
+                'original_name' => mb_substr((string) $file->getClientOriginalName(), 0, 255),
+                'mime_type' => $file->getMimeType(),
+                'size_bytes' => $file->getSize(),
+                'consent_confirmed_at' => now(),
+                'source_note' => mb_substr(trim($sourceNote), 0, 500),
+            ])->save();
+
+            return $request->refresh();
+        } catch (\Throwable $exception) {
+            PhotoRequest::query()
+                ->whereKey($request->getKey())
+                ->where('status', 'uploading')
+                ->update(['status' => 'pending']);
+
+            throw $exception;
+        }
     }
 
     public function approve(Location $location, User $user, int $photoRequestId): PhotoRequest
@@ -163,8 +190,8 @@ class PhotoRequestService
     {
         $request = $this->forLocation($location, $photoRequestId);
 
-        if ($request->status !== 'approved' || $request->storage_path === null) {
-            throw new LogicException('This photograph is not approved for preview.');
+        if (! in_array($request->status, ['uploaded', 'approved'], true) || $request->storage_path === null) {
+            throw new LogicException('This photograph is not available for preview.');
         }
 
         return $request->storage_path;

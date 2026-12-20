@@ -295,7 +295,7 @@ class RankingComparisonService
             ...$counts,
             'changed_cells' => count($cellChanges),
             'cell_changes' => $cellChanges,
-            'unchanged_cells' => $unchangedCells,
+            'unchanged_cell_ids' => $unchangedCells,
             'interpretation_guard' => 'Movement describes a repeat measurement, not proof that any profile change caused the difference. Provider failures and unavailable observations are never counted as ranking movement.',
         ];
     }

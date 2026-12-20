@@ -23,6 +23,21 @@ class WeeklyManagerServiceTest extends FeatureTest
         $this->assertEquals(0.0, $cycle->activity['cost_usd']);
     }
 
+    public function test_due_provider_operations_are_recorded_and_deferred_when_refresh_is_disabled(): void
+    {
+        config()->set('weekly_manager.provider_refresh_enabled', false);
+        $location = $this->connectedLocation();
+
+        $cycle = app(WeeklyManagerService::class)->run($location, 'manual');
+
+        $operations = collect($cycle->activity['operations']);
+        $reviews = $operations->firstWhere('key', 'reviews_refreshed');
+
+        $this->assertNotNull($reviews);
+        $this->assertSame('deferred', $reviews['status']);
+        $this->assertSame(0, $cycle->activity['provider_calls']);
+    }
+
     public function test_recent_manual_cycle_is_not_duplicated(): void
     {
         $location = $this->connectedLocation();

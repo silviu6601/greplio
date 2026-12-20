@@ -28,7 +28,7 @@ class RecurringManagementPlan
         $states = (array) ($work['states'] ?? []);
         $replyDrafts = (int) ($work['reply_drafts'] ?? 0);
         $postDrafts = (int) ($work['post_drafts'] ?? 0);
-        $measured = filled(data_get($report->search_visibility, 'measured'));
+        $measured = app(LocalVisibilityService::class)->authoritativeScans((array) $report->search_visibility)['current'] !== [];
 
         return [
             'plan' => [

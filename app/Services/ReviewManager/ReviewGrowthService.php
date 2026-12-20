@@ -215,7 +215,7 @@ class ReviewGrowthService
     private function designedPng(Location $location, string $type, string $qrPng): string
     {
         $spec = self::PRINT_SPECS[$type];
-        $scale = 4;
+        $scale = 16;
         $width = (int) round($spec['width_mm'] * $scale * 0.75);
         $height = (int) round($spec['height_mm'] * $scale * 0.75);
         $manager = new ImageManager(new GdDriver);
@@ -226,22 +226,35 @@ class ReviewGrowthService
         $qrSize = (int) round(min($width, $height) * 0.42);
         $qr = $qr->resize($qrSize, $qrSize);
         $qrX = (int) round(($width - $qrSize) / 2);
-        $qrY = (int) round($height * 0.38);
+        $qrY = (int) round($height * 0.36);
         $canvas->place($qr, 'top-left', $qrX, $qrY);
         $font = $this->fontPath(true);
         $fontRegular = $this->fontPath(false);
-        $nameSize = (int) round($height * 0.065);
-        $inviteSize = (int) round($height * 0.048);
-        $metaSize = (int) round($height * 0.03);
-        $nameY = (int) round($height * 0.1);
-        $inviteY = (int) round($height * 0.19);
-        $metaY = (int) round($height * 0.88);
-        $canvas->text($this->truncate($location->name, 42), $width / 2, $nameY, function ($text) use ($font, $nameSize, $black): void {
-            $text->filename($font)->size($nameSize)->color($black)->align('center')->valign('top');
-        });
-        $canvas->text(self::INVITATION, $width / 2, $inviteY, function ($text) use ($fontRegular, $inviteSize, $grey): void {
-            $text->filename($fontRegular)->size($inviteSize)->color($grey)->align('center')->valign('top');
-        });
+        $nameSize = (int) max(14, round($height * 0.055));
+        $inviteSize = (int) max(12, round($height * 0.04));
+        $metaSize = (int) max(10, round($height * 0.025));
+        $lineHeight = (int) round($nameSize * 1.25);
+        $nameLines = $this->wrap($location->name, $type === 'poster' ? 34 : 26);
+        $inviteLines = $this->wrap(self::INVITATION, $type === 'poster' ? 42 : 30);
+        $nameY = (int) round($height * 0.08);
+
+        foreach ($nameLines as $line) {
+            $canvas->text($line, $width / 2, $nameY, function ($text) use ($font, $nameSize, $black): void {
+                $text->filename($font)->size($nameSize)->color($black)->align('center')->valign('top');
+            });
+            $nameY += $lineHeight;
+        }
+
+        $inviteY = (int) max($nameY + round($height * 0.03), round($height * 0.17));
+
+        foreach ($inviteLines as $line) {
+            $canvas->text($line, $width / 2, $inviteY, function ($text) use ($fontRegular, $inviteSize, $grey): void {
+                $text->filename($fontRegular)->size($inviteSize)->color($grey)->align('center')->valign('top');
+            });
+            $inviteY += (int) round($inviteSize * 1.35);
+        }
+
+        $metaY = (int) round($height * 0.9);
         $canvas->text(self::TYPES[$type], $width / 2, $metaY, function ($text) use ($fontRegular, $metaSize, $grey): void {
             $text->filename($fontRegular)->size($metaSize)->color($grey)->align('center')->valign('bottom');
         });
@@ -260,5 +273,40 @@ class ReviewGrowthService
     private function truncate(string $value, int $length): string
     {
         return mb_strlen($value) > $length ? mb_substr($value, 0, $length - 1).'…' : $value;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function wrap(string $text, int $maxCharacters): array
+    {
+        $text = trim($text);
+
+        if ($text === '') {
+            return [''];
+        }
+
+        $words = preg_split('/\s+/', $text) ?: [$text];
+        $lines = [];
+        $current = '';
+
+        foreach ($words as $word) {
+            $candidate = $current === '' ? $word : $current.' '.$word;
+
+            if (mb_strlen($candidate) <= $maxCharacters || $current === '') {
+                $current = $candidate;
+
+                continue;
+            }
+
+            $lines[] = $current;
+            $current = $word;
+        }
+
+        if ($current !== '') {
+            $lines[] = $current;
+        }
+
+        return $lines === [] ? [$text] : $lines;
     }
 }

@@ -329,8 +329,8 @@
             </div>
         @endif
         <p class="muted">{{ $localVisibility['disclaimer'] }}</p>
-        @foreach ((array) data_get($report->search_visibility, 'geographic', []) as $scan)
-            <p class="muted">Measured search: “{{ $scan['keyword'] ?? '' }}” from {{ count((array) ($scan['points'] ?? [])) }} points, {{ \Illuminate\Support\Carbon::parse($scan['observed_at'] ?? $report->observed_at)->format('j F Y') }}.</p>
+        @foreach (($presentation['measurement_history'] ?? []) as $scan)
+            <p class="muted">Earlier measurement: “{{ $scan['keyword'] ?? '' }}” from {{ $scan['valid'] }} valid points on {{ $scan['measured_on'] ?? '' }} (top 3 {{ $scan['top_three'] }}, top 10 {{ $scan['top_ten'] }}).</p>
         @endforeach
         @if ($presentation['keyword_inventory']['language_note'] ?? null)
             <p><strong>Indicative measurement only:</strong> this scan did not use your market’s language. See the note under the maps.</p>
@@ -339,7 +339,7 @@
 
     <div class="section" data-section="ranking">
         @php
-            $pdfHeatmaps = collect(data_get($report->search_visibility, 'geographic', []))
+            $pdfHeatmaps = collect(app(\App\Services\Prospects\LocalVisibilityService::class)->authoritativeScans((array) $report->search_visibility)['current'])
                 ->filter(fn ($scan) => filled(data_get($scan, 'points')))
                 ->values();
             if ($pdfHeatmaps->isEmpty()) {
@@ -452,6 +452,15 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
         @foreach ($presentation['earlier_scans'] as $scan)
             @if ($loop->first)<p class="muted">{{ $t("Earlier measurements of other searches, not combined with the current one:") }}</p>@endif
             <p class="muted">{{ $scan['keyword'] }} ({{ $scan['measured_on'] }}): {{ $t("found at") }} {{ $scan['found'] }}/{{ $scan['valid'] }}, {{ $t("top three at") }} {{ $scan['top_three'] }}</p>
+        @endforeach
+        @foreach (($presentation['measurement_comparison'] ?? []) as $comparison)
+            @if (! ($comparison['comparable'] ?? false))
+                <p class="muted">{{ $t("The retained measurements for") }} “{{ $comparison['keyword'] ?? '' }}” {{ $t("used different scopes, so no before-and-after movement is shown.") }}</p>
+                @continue
+            @endif
+            @php $movement = $comparison['movement'] ?? []; @endphp
+            <p><strong>{{ $comparison['keyword'] }}</strong> — {{ $t("Changed cells") }}: {{ $movement['changed_cells'] ?? 0 }} · {{ $t("Improved") }} {{ $movement['improved_cells'] ?? 0 }} · {{ $t("Declined") }} {{ $movement['declined_cells'] ?? 0 }} · {{ $t("Unchanged") }} {{ $movement['unchanged_cells'] ?? 0 }}</p>
+            <p class="muted">{{ $t("Before") }}: {{ $t("top 3") }} {{ $comparison['baseline']['top_three_observations'] ?? '—' }}/{{ $comparison['baseline']['valid_observations'] ?? '—' }} · {{ $t("After") }}: {{ $t("top 3") }} {{ $comparison['follow_up']['top_three_observations'] ?? '—' }}/{{ $comparison['follow_up']['valid_observations'] ?? '—' }}</p>
         @endforeach
         @if (filled(data_get($report->search_visibility, 'queries')))
             <p class="muted">{{ $t("Single-point checks: one search each from your own location. They are not comparable with the grid measurements.") }}</p>

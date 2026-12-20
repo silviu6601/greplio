@@ -68,6 +68,11 @@ Schedule::command('reviews:sync-pending-imports')
     ->withoutOverlapping()
     ->onOneServer();
 
+Schedule::command('greplio:dispatch-weekly-cycles')
+    ->weeklyOn(1, '08:00')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::command('horizon:snapshot')->everyFiveMinutes();
 
 Schedule::command('maintenance:monitor-tmp-space')
