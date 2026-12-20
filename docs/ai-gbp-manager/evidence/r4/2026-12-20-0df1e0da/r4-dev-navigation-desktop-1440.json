@@ -1,0 +1,31 @@
+{
+  "businessName": "NeoQRcode",
+  "classification": "REAL AUTHENTICATED DEV",
+  "journeys": {
+    "Profile growth plan": {
+      "ok": true,
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/76/profile"
+    },
+    "Review center": {
+      "ok": false,
+      "error": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Manage location' }).first()\u001b[22m\n"
+    },
+    "Review growth": {
+      "ok": false,
+      "error": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Manage location' }).first()\u001b[22m\n"
+    },
+    "Content manager": {
+      "ok": false,
+      "error": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Manage location' }).first()\u001b[22m\n"
+    },
+    "Profile Guard": {
+      "ok": false,
+      "error": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Manage location' }).first()\u001b[22m\n"
+    },
+    "Weekly summary": {
+      "ok": false,
+      "error": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Manage location' }).first()\u001b[22m\n"
+    }
+  },
+  "consoleErrors": []
+}

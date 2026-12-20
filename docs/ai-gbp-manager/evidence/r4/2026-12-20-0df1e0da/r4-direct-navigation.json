@@ -1,0 +1,11 @@
+{
+    "classification": "REAL AUTHENTICATED DEV",
+    "note": "Direct location page URLs after authenticated login; menu navigation was not re-exercised for these pages in this capture.",
+    "results": [
+        { "page": "reviews", "ok": true },
+        { "page": "review-growth", "ok": true, "note": "Honest empty state: no verified Google review destination for NeoQRcode yet." },
+        { "page": "content", "ok": true },
+        { "page": "guard", "ok": true },
+        { "page": "weekly", "ok": false, "error": "500 until the R4 weekly_manager_cycles migration is deployed to DEV." }
+    ]
+}

@@ -364,7 +364,10 @@ Tested implementation `0df1e0da`. Entry fixes landed with the full-grid change:
   manager cycle.
 
 Targeted tests: 60 passed (232 assertions). Full suite: 1045 passed, 1 known
-unrelated `MetricServiceTest` ARPU baseline failure (4585 assertions). No live
-provider write, review reply, post, offer, event, photo publication or
-customer message was performed. Real authenticated DEV browser and two genuine
-10x10 DataForSEO scans remain external gates.
+unrelated `MetricServiceTest` ARPU baseline failure (4585 assertions). Real
+authenticated DEV capture covers dashboard and Profile Growth Plan on desktop
+and mobile plus Review Center, Review Growth, Content Manager and Profile
+Guard on desktop; Weekly Summary returns 500 on DEV until the R4
+`weekly_manager_cycles` migration is deployed there. No live provider write,
+review reply, post, offer, event, photo publication or customer message was
+performed. Two genuine 10x10 DataForSEO scans remain external gates.

@@ -1,0 +1,842 @@
+<!DOCTYPE html><html lang="en" dir="ltr" class="fi" data-theme="light"><head>
+        <script async="" src="https://www.googletagmanager.com/gtag/js?id=G-XXXXX"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+
+            gtag('config', 'G-XXXXX');
+        </script>
+    
+    
+
+
+        <meta charset="utf-8">
+        <meta name="csrf-token" content="[REDACTED]">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+                    <link rel="icon" href="https://dev.greplio.com/images/favicon.ico">
+        
+        
+        <title>
+            Content manager
+             - 
+            Greplio
+        </title>
+
+        
+
+        <style>
+            [x-cloak=''],
+            [x-cloak='x-cloak'],
+            [x-cloak='1'] {
+                display: none !important;
+            }
+
+            [x-cloak='inline-flex'] {
+                display: inline-flex !important;
+            }
+
+            @media (max-width: 1023px) {
+                [x-cloak='-lg'] {
+                    display: none !important;
+                }
+            }
+
+            @media (min-width: 1024px) {
+                [x-cloak='lg'] {
+                    display: none !important;
+                }
+            }
+        </style>
+
+        <link href="https://dev.greplio.com/fonts/filament/filament/inter/index.css?v=5.12.2.0" rel="stylesheet" data-navigate-track="">
+    
+<style>
+    :root {
+         --danger-50:oklch(0.971 0.013 17.38);  --danger-100:oklch(0.936 0.032 17.717);  --danger-200:oklch(0.885 0.062 18.334);  --danger-300:oklch(0.808 0.114 19.571);  --danger-400:oklch(0.704 0.191 22.216);  --danger-500:oklch(0.637 0.237 25.331);  --danger-600:oklch(0.577 0.245 27.325);  --danger-700:oklch(0.505 0.213 27.518);  --danger-800:oklch(0.444 0.177 26.899);  --danger-900:oklch(0.396 0.141 25.723);  --danger-950:oklch(0.258 0.092 26.042);  --gray-50:oklch(0.985 0 0);  --gray-100:oklch(0.967 0.001 286.375);  --gray-200:oklch(0.92 0.004 286.32);  --gray-300:oklch(0.871 0.006 286.286);  --gray-400:oklch(0.705 0.015 286.067);  --gray-500:oklch(0.552 0.016 285.938);  --gray-600:oklch(0.442 0.017 285.786);  --gray-700:oklch(0.37 0.013 285.805);  --gray-800:oklch(0.274 0.006 286.033);  --gray-900:oklch(0.21 0.006 285.885);  --gray-950:oklch(0.141 0.005 285.823);  --info-50:oklch(0.97 0.014 254.604);  --info-100:oklch(0.932 0.032 255.585);  --info-200:oklch(0.882 0.059 254.128);  --info-300:oklch(0.809 0.105 251.813);  --info-400:oklch(0.707 0.165 254.624);  --info-500:oklch(0.623 0.214 259.815);  --info-600:oklch(0.546 0.245 262.881);  --info-700:oklch(0.488 0.243 264.376);  --info-800:oklch(0.424 0.199 265.638);  --info-900:oklch(0.379 0.146 265.522);  --info-950:oklch(0.282 0.091 267.935);  --primary-50:oklch(0.985 0.02 185.517);  --primary-100:oklch(0.965 0.05 185.533);  --primary-200:oklch(0.936 0.094 183.244);  --primary-300:oklch(0.892 0.133 183.808);  --primary-400:oklch(0.75 0.134 182.414);  --primary-500:oklch(0.835 0.146 184.284);  --primary-600:oklch(0.75 0.134 182.414);  --primary-700:oklch(0.524 0.093 184.034);  --primary-800:oklch(0.443 0.078 186.27);  --primary-900:oklch(0.373 0.062 188.54);  --primary-950:oklch(0.279 0.048 188.211);  --success-50:oklch(0.982 0.018 155.826);  --success-100:oklch(0.962 0.044 156.743);  --success-200:oklch(0.925 0.084 155.995);  --success-300:oklch(0.871 0.15 154.449);  --success-400:oklch(0.792 0.209 151.711);  --success-500:oklch(0.723 0.219 149.579);  --success-600:oklch(0.627 0.194 149.214);  --success-700:oklch(0.527 0.154 150.069);  --success-800:oklch(0.448 0.119 151.328);  --success-900:oklch(0.393 0.095 152.535);  --success-950:oklch(0.266 0.065 152.934);  --warning-50:oklch(0.987 0.022 95.277);  --warning-100:oklch(0.962 0.059 95.617);  --warning-200:oklch(0.924 0.12 95.746);  --warning-300:oklch(0.879 0.169 91.605);  --warning-400:oklch(0.828 0.189 84.429);  --warning-500:oklch(0.769 0.188 70.08);  --warning-600:oklch(0.666 0.179 58.318);  --warning-700:oklch(0.555 0.163 48.998);  --warning-800:oklch(0.473 0.137 46.201);  --warning-900:oklch(0.414 0.112 45.904);  --warning-950:oklch(0.279 0.077 45.635);     }
+
+    </style>
+
+        <link rel="preload" as="style" href="https://dev.greplio.com/build/assets/theme-C3bBCZwZ.css"><link rel="stylesheet" href="https://dev.greplio.com/build/assets/theme-C3bBCZwZ.css" data-navigate-track="reload">
+        <link rel="preload" href="https://dev.greplio.com/fonts/filament/filament/inter/inter-latin-wght-normal-DIHYUR35.woff2" as="font" type="font/woff2" crossorigin="">
+
+        
+        
+        
+        
+        
+
+        <style>
+            :root {
+                --font-family: 'Inter Variable';
+                --font-family-mono: 'ui-monospace';
+                --font-family-serif: 'ui-serif';
+                --sidebar-width: 20rem;
+                --sidebar-collapsed-width: 4.5rem;
+                --default-theme-mode: system;
+            }
+
+            html.fi {
+                --livewire-progress-bar-color: var(--primary-500);
+            }
+        </style>
+
+        
+        
+
+                    <script>
+                const loadDarkMode = () => {
+                    window.theme =
+                        localStorage.getItem('filament:theme:mode') ?? 'system'
+                    if (
+                        window.theme === 'dark' ||
+                        (window.theme === 'system' &&
+                            window.matchMedia('(prefers-color-scheme: dark)')
+                                .matches)
+                    ) {
+                        document.documentElement.classList.add('dark')
+                    }
+                }
+
+                loadDarkMode()
+
+                document.addEventListener('livewire:navigated', loadDarkMode)
+            </script>
+        
+        
+    <!-- Livewire Styles --><style>[wire\:loading][wire\:loading], [wire\:loading\.delay][wire\:loading\.delay], [wire\:loading\.list-item][wire\:loading\.list-item], [wire\:loading\.inline-block][wire\:loading\.inline-block], [wire\:loading\.inline][wire\:loading\.inline], [wire\:loading\.block][wire\:loading\.block], [wire\:loading\.flex][wire\:loading\.flex], [wire\:loading\.table][wire\:loading\.table], [wire\:loading\.grid][wire\:loading\.grid], [wire\:loading\.inline-flex][wire\:loading\.inline-flex] {display: none;}[wire\:loading\.delay\.none][wire\:loading\.delay\.none], [wire\:loading\.delay\.shortest][wire\:loading\.delay\.shortest], [wire\:loading\.delay\.shorter][wire\:loading\.delay\.shorter], [wire\:loading\.delay\.short][wire\:loading\.delay\.short], [wire\:loading\.delay\.default][wire\:loading\.delay\.default], [wire\:loading\.delay\.long][wire\:loading\.delay\.long], [wire\:loading\.delay\.longer][wire\:loading\.delay\.longer], [wire\:loading\.delay\.longest][wire\:loading\.delay\.longest] {display: none;}[wire\:offline][wire\:offline] {display: none;}[wire\:dirty]:not(textarea):not(input):not(select) {display: none;}:root {--livewire-progress-bar-color: #2299dd;}[x-cloak="x-cloak"],[x-cloak=""] {display: none !important;}[wire\:cloak="wire:cloak"],[wire\:cloak=""] {display: none !important;}dialog#livewire-error::backdrop {background-color: rgba(0, 0, 0, .6);}</style>
+<style>/* Make clicks pass-through */
+
+    #nprogress {
+      pointer-events: none;
+
+      /* NProgress fades out by setting opacity here, which creates a stacking context... */
+      position: relative;
+      z-index: 1031;
+    }
+
+    #nprogress .bar {
+      background: var(--livewire-progress-bar-color, #29d);
+
+      position: fixed;
+      z-index: 1031;
+      top: 0;
+      left: 0;
+
+      width: 100%;
+      height: 2px;
+    }
+
+    /* Fancy blur effect */
+    #nprogress .peg {
+      display: block;
+      position: absolute;
+      right: 0px;
+      width: 100px;
+      height: 100%;
+      box-shadow: 0 0 10px var(--livewire-progress-bar-color, #29d), 0 0 5px var(--livewire-progress-bar-color, #29d);
+      opacity: 1.0;
+
+      -webkit-transform: rotate(3deg) translate(0px, -4px);
+          -ms-transform: rotate(3deg) translate(0px, -4px);
+              transform: rotate(3deg) translate(0px, -4px);
+    }
+
+    /* Remove these to get rid of the spinner */
+    #nprogress .spinner {
+      display: block;
+      position: fixed;
+      z-index: 1031;
+      top: 15px;
+      right: 15px;
+    }
+
+    #nprogress .spinner-icon {
+      width: 18px;
+      height: 18px;
+      box-sizing: border-box;
+
+      border: solid 2px transparent;
+      border-top-color: var(--livewire-progress-bar-color, #29d);
+      border-left-color: var(--livewire-progress-bar-color, #29d);
+      border-radius: 50%;
+
+      -webkit-animation: nprogress-spinner 400ms linear infinite;
+              animation: nprogress-spinner 400ms linear infinite;
+    }
+
+    .nprogress-custom-parent {
+      overflow: hidden;
+      position: relative;
+    }
+
+    .nprogress-custom-parent #nprogress .spinner,
+    .nprogress-custom-parent #nprogress .bar {
+      position: absolute;
+    }
+
+    @-webkit-keyframes nprogress-spinner {
+      0%   { -webkit-transform: rotate(0deg); }
+      100% { -webkit-transform: rotate(360deg); }
+    }
+    @keyframes nprogress-spinner {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    </style></head>
+
+    <body class="fi-body fi-panel-dashboard fi-body-has-navigation fi-body-has-topbar">
+        <div wire:snapshot="[REDACTED]" wire:effects="[REDACTED]" wire:id="d7rsnKuo0fYdCpJXbFeK" wire:name="announcement.view" x-data="{ isVisible: true }" class="text-sm">
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></div>
+
+        <a x-data="{}" x-bind:inert="$store.sidebar.isOpenMobile" href="#fi-main-content" class="fi-skip-link fi-sr-only">
+        Skip to content
+    </a>
+
+            
+
+        <div wire:key="lw-126535207-0-0" wire:snapshot="[REDACTED]" wire:effects="[REDACTED]" wire:id="jX5Fcgk0X5VIbck07W38" wire:name="Filament\Livewire\Topbar" x-data="filamentSidebarBackground" x-bind:inert="$store.sidebar.isOpenMobile &amp;&amp; ! hasOpenModal" class="fi-topbar-ctn">
+    
+    <nav aria-label="Topbar" class="fi-topbar">
+        
+
+        <!--[if BLOCK]><![endif]-->            <button class="fi-icon-btn fi-size-md fi-topbar-open-sidebar-btn" title="Expand sidebar" aria-label="Expand sidebar" type="button" wire:loading.attr="aria-disabled" wire:loading.class="fi-disabled" x-data="{}" aria-controls="fi-main-sidebar" x-bind:aria-expanded="$store.sidebar.isOpen" x-on:click="$store.sidebar.open($event.currentTarget)" x-show="! $store.sidebar.isOpen" aria-expanded="true" style="display: none;">
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <svg class="fi-icon fi-size-lg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"></path>
+</svg>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></button>
+
+            <button class="fi-icon-btn fi-size-md fi-topbar-close-sidebar-btn" title="Collapse sidebar" aria-label="Collapse sidebar" type="button" wire:loading.attr="aria-disabled" wire:loading.class="fi-disabled" x-data="{}" aria-controls="fi-main-sidebar" x-bind:aria-expanded="$store.sidebar.isOpen" x-on:click="$store.sidebar.close()" x-show="$store.sidebar.isOpen" aria-expanded="true">
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <svg class="fi-icon fi-size-lg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
+</svg>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></button>
+        <!--[if ENDBLOCK]><![endif]-->
+        <div class="fi-topbar-start">
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+            
+
+            <!--[if BLOCK]><![endif]-->                <a href="https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082">
+                    <!--[if BLOCK]><![endif]-->        <div class="fi-logo">
+            Greplio
+        </div>
+    <!--[if ENDBLOCK]><![endif]-->
+            
+
+<!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->                </a>
+            <!--[if ENDBLOCK]><![endif]-->
+            
+        </div>
+
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <div x-persist="topbar.end.panel-dashboard.tenant-1" class="fi-topbar-end">
+            
+
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+            
+
+            <!--[if BLOCK]><![endif]-->                <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+                <!--[if BLOCK]><![endif]-->                    <div x-data="filamentDropdown({ isMenu: true })" class="fi-dropdown fi-user-menu">
+    <div x-on:mousedown="$event.button === 0 &amp;&amp; toggle($event)" class="fi-dropdown-trigger">
+        <!--[if BLOCK]><![endif]-->            <button aria-label="User menu" type="button" class="fi-user-menu-trigger" id="fi-dropdown-trigger-na98sapu" aria-haspopup="menu" aria-controls="fi-dropdown-panel-8zb10qig" aria-expanded="false">
+                <img alt="Avatar of Tom Toe" class="fi-avatar fi-circular fi-size-md fi-user-avatar" src="https://ui-avatars.com/api/?name=T+T&amp;format=svg&amp;color=FFFFFF&amp;background=%2309090b" loading="lazy">
+            </button>
+        <!--[if ENDBLOCK]><![endif]-->
+    </div>
+
+    <!--[if BLOCK]><![endif]-->        <div x-float.placement.bottom-end.flip.teleport.offset="{ offset: 8,  }" x-ref="panel" x-transition:enter-start="fi-opacity-0" x-transition:leave-end="fi-opacity-0" role="menu" class="fi-dropdown-panel " style="position: fixed; display: none;" id="fi-dropdown-panel-8zb10qig" aria-labelledby="fi-dropdown-trigger-na98sapu">
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->        <div class="fi-dropdown-list" role="group">
+    <!--[if BLOCK]><![endif]-->                <!--[if BLOCK]><![endif]-->                    
+
+                    <a href="https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/my-profile" class="fi-dropdown-list-item fi-ac-grouped-action " role="menuitem" tabindex="-1"><svg class="fi-icon fi-size-md" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd"></path>
+</svg><span class="fi-dropdown-list-item-label">Tom Toe</span></a>
+
+                    
+                <!--[if ENDBLOCK]><![endif]-->            <!--[if ENDBLOCK]><![endif]-->
+</div>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->        <div class="fi-dropdown-list" role="group">
+    <div x-data="{ theme: null }" x-init="
+        $watch('theme', () =&gt; {
+            $dispatch('theme-changed', theme)
+        })
+
+        theme = localStorage.getItem('filament:theme:mode') || 'system'    " role="group" aria-label="Theme" class="fi-theme-switcher">
+    <button aria-label="Enable light theme" role="menuitemradio" tabindex="-1" type="button" x-on:click="(theme = 'light') &amp;&amp; close()" x-tooltip="{
+        content: 'Enable light theme',
+        theme: $store.theme,
+    }" x-bind:aria-checked="theme === 'light' ? 'true' : 'false'" x-bind:class="{ 'fi-active': theme === 'light' }" class="fi-theme-switcher-btn" aria-checked="false">
+    <svg class="fi-icon fi-size-md" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path d="M10 2a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 10 2ZM10 15a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 10 15ZM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM15.657 5.404a.75.75 0 1 0-1.06-1.06l-1.061 1.06a.75.75 0 0 0 1.06 1.06l1.06-1.06ZM6.464 14.596a.75.75 0 1 0-1.06-1.06l-1.06 1.06a.75.75 0 0 0 1.06 1.06l1.06-1.06ZM18 10a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 18 10ZM5 10a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 5 10ZM14.596 15.657a.75.75 0 0 0 1.06-1.06l-1.06-1.061a.75.75 0 1 0-1.06 1.06l1.06 1.06ZM5.404 6.464a.75.75 0 0 0 1.06-1.06l-1.06-1.06a.75.75 0 1 0-1.061 1.06l1.06 1.06Z"></path>
+</svg>
+</button>
+
+    <button aria-label="Enable dark theme" role="menuitemradio" tabindex="-1" type="button" x-on:click="(theme = 'dark') &amp;&amp; close()" x-tooltip="{
+        content: 'Enable dark theme',
+        theme: $store.theme,
+    }" x-bind:aria-checked="theme === 'dark' ? 'true' : 'false'" x-bind:class="{ 'fi-active': theme === 'dark' }" class="fi-theme-switcher-btn" aria-checked="false">
+    <svg class="fi-icon fi-size-md" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M7.455 2.004a.75.75 0 0 1 .26.77 7 7 0 0 0 9.958 7.967.75.75 0 0 1 1.067.853A8.5 8.5 0 1 1 6.647 1.921a.75.75 0 0 1 .808.083Z" clip-rule="evenodd"></path>
+</svg>
+</button>
+
+    <button aria-label="Enable system theme" role="menuitemradio" tabindex="-1" type="button" x-on:click="(theme = 'system') &amp;&amp; close()" x-tooltip="{
+        content: 'Enable system theme',
+        theme: $store.theme,
+    }" x-bind:aria-checked="theme === 'system' ? 'true' : 'false'" x-bind:class="{ 'fi-active': theme === 'system' }" class="fi-theme-switcher-btn fi-active" aria-checked="true">
+    <svg class="fi-icon fi-size-md" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M2 4.25A2.25 2.25 0 0 1 4.25 2h11.5A2.25 2.25 0 0 1 18 4.25v8.5A2.25 2.25 0 0 1 15.75 15h-3.105a3.501 3.501 0 0 0 1.1 1.677A.75.75 0 0 1 13.26 18H6.74a.75.75 0 0 1-.484-1.323A3.501 3.501 0 0 0 7.355 15H4.25A2.25 2.25 0 0 1 2 12.75v-8.5Zm1.5 0a.75.75 0 0 1 .75-.75h11.5a.75.75 0 0 1 .75.75v7.5a.75.75 0 0 1-.75.75H4.25a.75.75 0 0 1-.75-.75v-7.5Z" clip-rule="evenodd"></path>
+</svg>
+</button>
+</div>
+</div>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->        <div class="fi-dropdown-list" role="group">
+    <!--[if BLOCK]><![endif]-->                <!--[if BLOCK]><![endif]-->                    <a href="https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/tenant-settings" class="fi-dropdown-list-item fi-ac-grouped-action " role="menuitem" tabindex="-1"><svg class="fi-icon fi-size-md" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M11.828 2.25c-.916 0-1.699.663-1.85 1.567l-.091.549a.798.798 0 0 1-.517.608 7.45 7.45 0 0 0-.478.198.798.798 0 0 1-.796-.064l-.453-.324a1.875 1.875 0 0 0-2.416.2l-.243.243a1.875 1.875 0 0 0-.2 2.416l.324.453a.798.798 0 0 1 .064.796 7.448 7.448 0 0 0-.198.478.798.798 0 0 1-.608.517l-.55.092a1.875 1.875 0 0 0-1.566 1.849v.344c0 .916.663 1.699 1.567 1.85l.549.091c.281.047.508.25.608.517.06.162.127.321.198.478a.798.798 0 0 1-.064.796l-.324.453a1.875 1.875 0 0 0 .2 2.416l.243.243c.648.648 1.67.733 2.416.2l.453-.324a.798.798 0 0 1 .796-.064c.157.071.316.137.478.198.267.1.47.327.517.608l.092.55c.15.903.932 1.566 1.849 1.566h.344c.916 0 1.699-.663 1.85-1.567l.091-.549a.798.798 0 0 1 .517-.608 7.52 7.52 0 0 0 .478-.198.798.798 0 0 1 .796.064l.453.324a1.875 1.875 0 0 0 2.416-.2l.243-.243c.648-.648.733-1.67.2-2.416l-.324-.453a.798.798 0 0 1-.064-.796c.071-.157.137-.316.198-.478.1-.267.327-.47.608-.517l.55-.091a1.875 1.875 0 0 0 1.566-1.85v-.344c0-.916-.663-1.699-1.567-1.85l-.549-.091a.798.798 0 0 1-.608-.517 7.507 7.507 0 0 0-.198-.478.798.798 0 0 1 .064-.796l.324-.453a1.875 1.875 0 0 0-.2-2.416l-.243-.243a1.875 1.875 0 0 0-2.416-.2l-.453.324a.798.798 0 0 1-.796.064 7.462 7.462 0 0 0-.478-.198.798.798 0 0 1-.517-.608l-.091-.55a1.875 1.875 0 0 0-1.85-1.566h-.344ZM12 15.75a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5Z" clip-rule="evenodd"></path>
+</svg><span class="fi-dropdown-list-item-label">Workspace Settings</span></a>
+                <!--[if ENDBLOCK]><![endif]-->                            <!--[if BLOCK]><![endif]-->                    <a href="https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/two-factor-auth" class="fi-dropdown-list-item fi-ac-grouped-action " role="menuitem" tabindex="-1"><svg class="fi-icon fi-size-md" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M12 1.5a5.25 5.25 0 0 0-5.25 5.25v3a3 3 0 0 0-3 3v6.75a3 3 0 0 0 3 3h10.5a3 3 0 0 0 3-3v-6.75a3 3 0 0 0-3-3v-3c0-2.9-2.35-5.25-5.25-5.25Zm3.75 8.25v-3a3.75 3.75 0 1 0-7.5 0v3h7.5Z" clip-rule="evenodd"></path>
+</svg><span class="fi-dropdown-list-item-label">2-Factor Authentication</span></a>
+                <!--[if ENDBLOCK]><![endif]-->                            <!--[if BLOCK]><![endif]-->                    
+        <form action="https://dev.greplio.com/dashboard/logout" method="post"><input type="hidden" name="_token" value="[REDACTED]" autocomplete="off" style="">
+        <button role="menuitem" tabindex="-1" type="submit" class="fi-dropdown-list-item">
+                        <svg class="fi-icon fi-size-md" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M3 4.25A2.25 2.25 0 0 1 5.25 2h5.5A2.25 2.25 0 0 1 13 4.25v2a.75.75 0 0 1-1.5 0v-2a.75.75 0 0 0-.75-.75h-5.5a.75.75 0 0 0-.75.75v11.5c0 .414.336.75.75.75h5.5a.75.75 0 0 0 .75-.75v-2a.75.75 0 0 1 1.5 0v2A2.25 2.25 0 0 1 10.75 18h-5.5A2.25 2.25 0 0 1 3 15.75V4.25Z" clip-rule="evenodd"></path>
+  <path fill-rule="evenodd" d="M19 10a.75.75 0 0 0-.75-.75H8.704l1.048-.943a.75.75 0 1 0-1.004-1.114l-2.5 2.25a.75.75 0 0 0 0 1.114l2.5 2.25a.75.75 0 1 0 1.004-1.114l-1.048-.943h9.546A.75.75 0 0 0 19 10Z" clip-rule="evenodd"></path>
+</svg>
+            <span class="fi-dropdown-list-item-label">
+                Sign out            </span>
+
+                    </button>
+
+        </form>
+        
+                <!--[if ENDBLOCK]><![endif]-->            <!--[if ENDBLOCK]><![endif]-->
+</div>
+    <!--[if ENDBLOCK]><![endif]-->
+        </div>
+    <!--[if ENDBLOCK]><![endif]--></div>
+
+
+                <!--[if ENDBLOCK]><![endif]-->            <!--[if ENDBLOCK]><![endif]-->        </div>
+
+        
+    </nav>
+
+    <!--[if BLOCK]><![endif]-->    <div wire:partial="action-modals" x-data="filamentActionModals({
+                    livewireId: 'jX5Fcgk0X5VIbck07W38',
+                })" style="height: 0">
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </div>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if ENDBLOCK]><![endif]--></div>
+
+        
+    
+    <div class="fi-layout">
+        
+
+                    <div x-data="{}" x-on:click="$store.sidebar.close()" x-show="$store.sidebar.isOpen" x-transition.opacity.300ms="" class="fi-sidebar-close-overlay"></div>
+
+            <div wire:key="lw-126535207-1-3" wire:snapshot="[REDACTED]" wire:effects="[REDACTED]" wire:id="kleABLl5lM49Us8WOw3t" wire:name="Filament\Livewire\Sidebar">
+    
+    
+    <div x-data="filamentSidebar({
+            hasTopNavigation: false,
+            isSidebarCollapsibleOnDesktop: false,
+            isSidebarFullyCollapsibleOnDesktop: false,
+        })" x-bind:class="{ 'fi-sidebar-open': $store.sidebar.isOpen }" x-bind:inert="isHidden" x-effect="focusInitialNavigation()" x-on:keydown.tab="handleTab($event)" x-on:keydown.escape.document="handleEscape($event)" id="fi-main-sidebar" class="fi-sidebar fi-main-sidebar fi-sidebar-open">
+        
+
+        <div class="fi-sidebar-header-ctn">
+            <header class="fi-sidebar-header">
+                <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+                <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+                
+
+                <div class="fi-sidebar-header-logo-ctn">
+                    <!--[if BLOCK]><![endif]-->                        <a href="https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082">
+                            <!--[if BLOCK]><![endif]-->        <div class="fi-logo">
+            Greplio
+        </div>
+    <!--[if ENDBLOCK]><![endif]-->
+            
+
+<!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->                        </a>
+                    <!--[if ENDBLOCK]><![endif]-->                </div>
+
+                
+            </header>
+        </div>
+
+        <!--[if BLOCK]><![endif]-->            <div class="fi-sidebar-header-controls">
+                <!--[if BLOCK]><![endif]-->                    <div x-data="filamentDropdown({ isMenu: true })" class="fi-dropdown fi-tenant-menu">
+    <div x-on:mousedown="$event.button === 0 &amp;&amp; toggle($event)" class="fi-dropdown-trigger">
+        <button type="button" class="fi-tenant-menu-trigger">
+            <img alt="Avatar of Tom Toe Workspace" class="fi-avatar fi-size-md fi-tenant-avatar" src="https://ui-avatars.com/api/?name=T+T+W&amp;format=svg&amp;color=FFFFFF&amp;background=%2309090b" loading="lazy">
+
+            <span class="fi-tenant-menu-trigger-text">
+                <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+                <span class="fi-tenant-menu-trigger-tenant-name">
+                    Tom Toe Workspace
+                </span>
+            </span>
+
+            <svg class="fi-icon fi-size-md" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"></path>
+</svg>
+        </button>
+    </div>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></div>
+
+
+                <!--[if ENDBLOCK]><![endif]-->
+                <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->            </div>
+        <!--[if ENDBLOCK]><![endif]-->
+        <nav aria-label="Sidebar navigation" class="fi-sidebar-nav">
+            
+
+            <ul class="fi-sidebar-nav-groups">
+                <!--[if BLOCK]><![endif]-->                    
+                    <li x-data="{ label: '' }" data-group-label="" x-bind:class="{ 'fi-collapsed': $store.sidebar.groupIsCollapsed(label) }" class="fi-sidebar-group fi-collapsible">
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <ul class="fi-sidebar-group-items">
+        <!--[if BLOCK]><![endif]-->            
+            <li class="fi-sidebar-item fi-sidebar-item-has-url">
+    <a href="https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard" x-on:click="$store.sidebar.isMobile &amp;&amp; $store.sidebar.close()" class="fi-sidebar-item-btn">
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <span class="fi-sidebar-item-label">
+            Dashboard
+        </span>
+
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </a>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></li>
+        <!--[if ENDBLOCK]><![endif]-->    </ul>
+</li>
+                                    
+                    <li x-data="{ label: 'Team Management' }" data-group-label="Team Management" x-bind:class="{ 'fi-collapsed': $store.sidebar.groupIsCollapsed(label) }" class="fi-sidebar-group fi-collapsible fi-collapsed">
+    <!--[if BLOCK]><![endif]-->        <div x-on:click="$store.sidebar.toggleCollapsedGroup(label)" class="fi-sidebar-group-btn">
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+            <span class="fi-sidebar-group-label">
+                Team Management
+            </span>
+
+            <!--[if BLOCK]><![endif]-->                <button class="fi-icon-btn fi-size-md fi-sidebar-group-collapse-btn" title="Team Management" aria-label="Team Management" type="button" wire:loading.attr="aria-disabled" wire:loading.class="fi-disabled" aria-controls="fi-sidebar-group-items-team-management-ab30c8cd" x-bind:aria-expanded="! $store.sidebar.groupIsCollapsed(label)" x-on:click.stop="$store.sidebar.toggleCollapsedGroup(label)" aria-expanded="false">
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <svg class="fi-icon fi-size-md" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M9.47 6.47a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 1 1-1.06 1.06L10 8.06l-3.72 3.72a.75.75 0 0 1-1.06-1.06l4.25-4.25Z" clip-rule="evenodd"></path>
+</svg>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></button>
+            <!--[if ENDBLOCK]><![endif]-->        </div>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <ul id="fi-sidebar-group-items-team-management-ab30c8cd" x-show="! $store.sidebar.groupIsCollapsed(label)" x-collapse.duration.200ms="" class="fi-sidebar-group-items" style="display: none; height: 0px; overflow: hidden;" hidden="">
+        <!--[if BLOCK]><![endif]-->            
+            <li class="fi-sidebar-item fi-sidebar-item-has-url">
+    <a href="https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/users" x-on:click="$store.sidebar.isMobile &amp;&amp; $store.sidebar.close()" class="fi-sidebar-item-btn">
+        <!--[if BLOCK]><![endif]-->            <svg class="fi-sidebar-item-icon fi-icon fi-size-lg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"></path>
+</svg>
+        <!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <span class="fi-sidebar-item-label">
+            Users
+        </span>
+
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </a>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></li>
+                    
+            <li class="fi-sidebar-item fi-sidebar-item-has-url">
+    <a href="https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/invitations" x-on:click="$store.sidebar.isMobile &amp;&amp; $store.sidebar.close()" class="fi-sidebar-item-btn">
+        <!--[if BLOCK]><![endif]-->            <svg class="fi-sidebar-item-icon fi-icon fi-size-lg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M12 3.75a.75.75 0 0 1 .75.75v6.75h6.75a.75.75 0 0 1 0 1.5h-6.75v6.75a.75.75 0 0 1-1.5 0v-6.75H4.5a.75.75 0 0 1 0-1.5h6.75V4.5a.75.75 0 0 1 .75-.75Z" clip-rule="evenodd"></path>
+</svg>
+        <!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <span class="fi-sidebar-item-label">
+            Invitations
+        </span>
+
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </a>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></li>
+        <!--[if ENDBLOCK]><![endif]-->    </ul>
+</li>
+                                    
+                    <li x-data="{ label: 'Billing' }" data-group-label="Billing" x-bind:class="{ 'fi-collapsed': $store.sidebar.groupIsCollapsed(label) }" class="fi-sidebar-group fi-collapsible fi-collapsed">
+    <!--[if BLOCK]><![endif]-->        <div x-on:click="$store.sidebar.toggleCollapsedGroup(label)" class="fi-sidebar-group-btn">
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+            <span class="fi-sidebar-group-label">
+                Billing
+            </span>
+
+            <!--[if BLOCK]><![endif]-->                <button class="fi-icon-btn fi-size-md fi-sidebar-group-collapse-btn" title="Billing" aria-label="Billing" type="button" wire:loading.attr="aria-disabled" wire:loading.class="fi-disabled" aria-controls="fi-sidebar-group-items-billing-780c462e" x-bind:aria-expanded="! $store.sidebar.groupIsCollapsed(label)" x-on:click.stop="$store.sidebar.toggleCollapsedGroup(label)" aria-expanded="false">
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <svg class="fi-icon fi-size-md" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M9.47 6.47a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 1 1-1.06 1.06L10 8.06l-3.72 3.72a.75.75 0 0 1-1.06-1.06l4.25-4.25Z" clip-rule="evenodd"></path>
+</svg>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></button>
+            <!--[if ENDBLOCK]><![endif]-->        </div>
+    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <ul id="fi-sidebar-group-items-billing-780c462e" x-show="! $store.sidebar.groupIsCollapsed(label)" x-collapse.duration.200ms="" class="fi-sidebar-group-items" style="display: none; height: 0px; overflow: hidden;" hidden="">
+        <!--[if BLOCK]><![endif]-->            
+            <li class="fi-sidebar-item fi-sidebar-item-has-url">
+    <a href="https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/orders" x-on:click="$store.sidebar.isMobile &amp;&amp; $store.sidebar.close()" class="fi-sidebar-item-btn">
+        <!--[if BLOCK]><![endif]-->            <svg class="fi-sidebar-item-icon fi-icon fi-size-lg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="M6 6.878V6a2.25 2.25 0 0 1 2.25-2.25h7.5A2.25 2.25 0 0 1 18 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 0 0 4.5 9v.878m13.5-3A2.25 2.25 0 0 1 19.5 9v.878m0 0a2.246 2.246 0 0 0-.75-.128H5.25c-.263 0-.515.045-.75.128m15 0A2.25 2.25 0 0 1 21 12v6a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18v-6c0-.98.626-1.813 1.5-2.122"></path>
+</svg>
+        <!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <span class="fi-sidebar-item-label">
+            Orders
+        </span>
+
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </a>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></li>
+                    
+            <li class="fi-sidebar-item fi-sidebar-item-has-url">
+    <a href="https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/subscriptions" x-on:click="$store.sidebar.isMobile &amp;&amp; $store.sidebar.close()" class="fi-sidebar-item-btn">
+        <!--[if BLOCK]><![endif]-->            <svg class="fi-sidebar-item-icon fi-icon fi-size-lg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0 1 12 21 8.25 8.25 0 0 1 6.038 7.047 8.287 8.287 0 0 0 9 9.601a8.983 8.983 0 0 1 3.361-6.867 8.21 8.21 0 0 0 3 2.48Z"></path>
+  <path stroke-linecap="round" stroke-linejoin="round" d="M12 18a3.75 3.75 0 0 0 .495-7.468 5.99 5.99 0 0 0-1.925 3.547 5.975 5.975 0 0 1-2.133-1.001A3.75 3.75 0 0 0 12 18Z"></path>
+</svg>
+        <!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <span class="fi-sidebar-item-label">
+            Subscriptions
+        </span>
+
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </a>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></li>
+                    
+            <li class="fi-sidebar-item fi-sidebar-item-has-url">
+    <a href="https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/transactions" x-on:click="$store.sidebar.isMobile &amp;&amp; $store.sidebar.close()" class="fi-sidebar-item-btn">
+        <!--[if BLOCK]><![endif]-->            <svg class="fi-sidebar-item-icon fi-icon fi-size-lg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>
+</svg>
+        <!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <span class="fi-sidebar-item-label">
+            Payments
+        </span>
+
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </a>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></li>
+        <!--[if ENDBLOCK]><![endif]-->    </ul>
+</li>
+                <!--[if ENDBLOCK]><![endif]-->            </ul>
+
+            <script>
+                if (! window.Alpine?.store('sidebar')) {
+                    let collapsedGroups = JSON.parse(
+                        localStorage.getItem('filament:sidebar:collapsed_groups'),
+                    )
+
+                    if (collapsedGroups === null || collapsedGroups === 'null') {
+                        collapsedGroups = JSON.parse('[\u0022Team Management\u0022,\u0022Billing\u0022]')
+                        localStorage.setItem(
+                            'filament:sidebar:collapsed_groups',
+                            JSON.stringify(collapsedGroups),
+                        )
+                    }
+
+                    document.currentScript
+                        .closest('nav')
+                        .querySelectorAll('.fi-sidebar-group')
+                        .forEach((group) => {
+                            if (! collapsedGroups.includes(group.dataset.groupLabel)) {
+                                return
+                            }
+
+                            // Hide collapsed groups before Alpine initializes to avoid a flash.
+                            group.querySelector('.fi-sidebar-group-items').style.display = 'none'
+                            group.classList.add('fi-collapsed')
+                        })
+                }
+            </script>
+
+            
+        </nav>
+
+        
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        
+    </div>
+    
+
+    <!--[if BLOCK]><![endif]-->    <div wire:partial="action-modals" x-data="filamentActionModals({
+                    livewireId: 'kleABLl5lM49Us8WOw3t',
+                })" style="height: 0">
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </div>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if ENDBLOCK]><![endif]--></div>
+        
+        <div x-data="filamentSidebarBackground" x-bind:inert="$store.sidebar.isOpenMobile &amp;&amp; ! hasOpenModal" x-bind:style="'display: flex; opacity:1;'" class="fi-main-ctn" style="display: flex; opacity:1;">
+            
+
+            <main id="fi-main-content" tabindex="-1" class="fi-main fi-width-full">
+                
+
+                <div wire:snapshot="[REDACTED]" wire:effects="[REDACTED]" wire:id="d53Ni8W4YGtFEHbfGvP8" wire:name="App\Filament\Dashboard\Pages\ContentManager" class="fi-page">
+    
+
+    <div class="fi-page-header-main-ctn">
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]-->            
+            <!--[if BLOCK]><![endif]-->                <header class="fi-header fi-header-has-subheading">
+    
+                    
+
+    
+    <!--[if BLOCK]><![endif]-->        <div>        
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        
+
+        <!--[if BLOCK]><![endif]-->            <h1 class="fi-header-heading">
+                Content manager
+            </h1>
+        <!--[if ENDBLOCK]><![endif]-->
+        
+
+        <!--[if BLOCK]><![endif]-->            <p class="fi-header-subheading">
+                Useful posts, articles and requests chosen from what I learned about this business.
+            </p>
+        <!--[if ENDBLOCK]><![endif]-->    
+            </div>
+    <!--[if ENDBLOCK]><![endif]-->
+    
+    
+                    
+
+    
+    <!--[if BLOCK]><![endif]-->                
+        
+
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        
+    
+            
+    <!--[if ENDBLOCK]><![endif]--></header>
+            <!--[if ENDBLOCK]><![endif]-->        <!--[if ENDBLOCK]><![endif]-->
+        <div class="fi-page-main">
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+            <div class="fi-page-content">
+                
+
+                
+
+                
+
+                <div class="greplio-focused-flow">
+        <header class="space-y-2">
+            <p class="greplio-supporting">NeoQRcode</p>
+            <h1 class="greplio-page-title">Content manager</h1>
+            <p class="greplio-body">
+                I choose useful things to communicate from what I've learned about this business. Every draft stays private until you review it.
+            </p>
+        </header>
+
+        <section class="space-y-3" aria-labelledby="content-topics">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="content-topics" class="greplio-section-title">Recommended next topics</h2>
+                <p class="text-sm text-gray-600 dark:text-gray-400">External publishing is not available yet, so nothing can leave Greplio.</p>
+            </div>
+
+            <!--[if BLOCK]><![endif]-->                <p class="rounded-lg border border-gray-200 p-4 text-sm text-gray-600 dark:border-white/10 dark:text-gray-400">
+                    I do not have a confident content topic for this business yet. I will keep collecting evidence before I write anything.
+                </p>
+            <!--[if ENDBLOCK]><![endif]-->        </section>
+
+        <!--[if BLOCK]><![endif]-->            <section class="space-y-3" aria-labelledby="content-article">
+                <h2 id="content-article" class="greplio-section-title">Website article</h2>
+                <p class="text-sm text-gray-600 dark:text-gray-400">Give me a genuine customer question, and I will prepare a substantive article draft you can copy to your website.</p>
+                <div class="grid gap-2 sm:grid-cols-2">
+                    <input wire:model="articleTopic" type="text" placeholder="Article topic, e.g. How often should a water heater be serviced?" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900" style="">
+                    <input wire:model="articleService" type="text" placeholder="Related service (optional)" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900" style="">
+                </div>
+                <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+<button class="fi-btn fi-size-md  min-h-11" type="button" wire:loading.attr="aria-disabled" wire:loading.class="fi-disabled" wire:loading.class.delay.default="fi-loading" wire:target="generateArticle" wire:click="generateArticle">
+    <!--[if BLOCK]><![endif]-->        <!--[if BLOCK]><![endif]-->            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="fi-icon fi-loading-indicator fi-size-md fi-loading-indicator-default"></svg>
+        <!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->        <!--[if BLOCK]><![endif]-->            Prepare article
+        <!--[if ENDBLOCK]><![endif]-->    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></button>
+            </section>
+
+            <section class="space-y-3" aria-labelledby="content-offer-event">
+                <h2 id="content-offer-event" class="greplio-section-title">Offer and event</h2>
+                <details class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                    <summary class="cursor-pointer font-semibold">I have a real offer</summary>
+                    <div class="mt-3 grid gap-2">
+                        <input wire:model="offerInput.title" type="text" placeholder="Offer title" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900" style="">
+                        <textarea wire:model="offerInput.description" rows="3" placeholder="Offer description" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900" style=""></textarea>
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            <input wire:model="offerInput.start_date" type="date" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900" style="">
+                            <input wire:model="offerInput.end_date" type="date" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900" style="">
+                        </div>
+                        <input wire:model="offerInput.terms" type="text" placeholder="Terms and conditions" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900" style="">
+                        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+<button class="fi-btn fi-size-md  min-h-11" type="button" wire:loading.attr="aria-disabled" wire:loading.class="fi-disabled" wire:loading.class.delay.default="fi-loading" wire:target="prepareOffer" wire:click="prepareOffer">
+    <!--[if BLOCK]><![endif]-->        <!--[if BLOCK]><![endif]-->            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="fi-icon fi-loading-indicator fi-size-md fi-loading-indicator-default"></svg>
+        <!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->        <!--[if BLOCK]><![endif]-->            Save offer for review
+        <!--[if ENDBLOCK]><![endif]-->    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></button>
+                    </div>
+                </details>
+                <details class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                    <summary class="cursor-pointer font-semibold">I have a real event</summary>
+                    <div class="mt-3 grid gap-2">
+                        <input wire:model="eventInput.title" type="text" placeholder="Event name" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900" style="">
+                        <textarea wire:model="eventInput.description" rows="3" placeholder="Event description" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900" style=""></textarea>
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            <input wire:model="eventInput.start_at" type="datetime-local" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900" style="">
+                            <input wire:model="eventInput.end_at" type="datetime-local" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900" style="">
+                        </div>
+                        <input wire:model="eventInput.timezone" type="text" placeholder="Timezone, e.g. America/Chicago" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900" style="">
+                        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+<button class="fi-btn fi-size-md  min-h-11" type="button" wire:loading.attr="aria-disabled" wire:loading.class="fi-disabled" wire:loading.class.delay.default="fi-loading" wire:target="prepareEvent" wire:click="prepareEvent">
+    <!--[if BLOCK]><![endif]-->        <!--[if BLOCK]><![endif]-->            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="fi-icon fi-loading-indicator fi-size-md fi-loading-indicator-default"></svg>
+        <!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->        <!--[if BLOCK]><![endif]-->            Save event for review
+        <!--[if ENDBLOCK]><![endif]-->    <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></button>
+                    </div>
+                </details>
+            </section>
+        <!--[if ENDBLOCK]><![endif]-->
+        <section class="space-y-3" aria-labelledby="content-items">
+            <h2 id="content-items" class="greplio-section-title">Your content queue</h2>
+
+            <!--[if BLOCK]><![endif]-->                <p class="rounded-lg border border-gray-200 p-4 text-sm text-gray-600 dark:border-white/10 dark:text-gray-400">
+                    Nothing is here yet.
+                </p>
+            <!--[if ENDBLOCK]><![endif]-->        </section>
+
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </div>
+
+                
+
+                
+
+                
+            </div>
+
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->        </div>
+
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </div>
+
+    <!--[if BLOCK]><![endif]-->        <!--[if BLOCK]><![endif]-->    <div wire:partial="action-modals" x-data="filamentActionModals({
+                    livewireId: 'd53Ni8W4YGtFEHbfGvP8',
+                })" style="height: 0">
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </div>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if ENDBLOCK]><![endif]-->    <!--[if ENDBLOCK]><![endif]-->
+    
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]-->                <!--[if ENDBLOCK]><![endif]-->
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></div>
+
+                
+            </main>
+
+            
+
+            
+        </div>
+
+        
+    </div>
+
+        <div wire:key="lw-3602691485-0-5" wire:snapshot="[REDACTED]" wire:effects="[REDACTED]" wire:id="iUA1aOMB4tpaSHkJSv4k" wire:name="Filament\Livewire\Notifications" x-data="notificationsComponent()" data-filament-notifications="mounted">
+    <div class="fi-no fi-align-right fi-vertical-align-start" role="status" aria-atomic="false">
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </div>
+
+    <!--[if BLOCK]><![endif]-->                <!--[if ENDBLOCK]><![endif]--></div>
+
+        
+
+        <script>
+        window.filamentData = []    </script>
+
+            
+            <script src="https://dev.greplio.com/js/filament/actions/actions.js?v=5.12.2.0"></script>
+        
+                
+            <script src="https://dev.greplio.com/js/filament/notifications/notifications.js?v=5.12.2.0"></script>
+        
+                
+            <script src="https://dev.greplio.com/js/filament/schemas/schemas.js?v=5.12.2.0"></script>
+        
+                
+            <script src="https://dev.greplio.com/js/filament/support/support.js?v=5.12.2.0"></script>
+        
+                
+            <script src="https://dev.greplio.com/js/filament/tables/tables.js?v=5.12.2.0"></script>
+        
+                
+            <script src="https://dev.greplio.com/js/app/filament-breezy.js?v=5.12.2.0"></script>
+        
+                
+            <script src="https://dev.greplio.com/js/app/components-script.js?v=5.12.2.0"></script>
+        
+                
+            <script src="https://dev.greplio.com/js/filament/filament/echo.js?v=5.12.2.0"></script>
+        
+                
+            <script src="https://dev.greplio.com/js/filament/filament/app.js?v=5.12.2.0"></script>
+        
+    
+<style>
+    :root {
+            }
+
+    </style>
+
+        
+                    <script>
+                loadDarkMode()
+            </script>
+        
+        
+        
+
+        
+    <script src="https://dev.greplio.com/livewire-7ac45295/livewire.min.js?id=eb714c1b" data-csrf="t0nN8xEGaldAuAIl8WRSBANyNwmMn8onWnDF3dxM" data-module-url="https://dev.greplio.com/livewire-7ac45295" data-update-uri="https://dev.greplio.com/livewire-7ac45295/update" data-navigate-once="true"></script>
+
+
+</body></html>

@@ -1,12 +1,22 @@
 # Browser journey
 
-Not executed in this pass. A real authenticated DEV browser journey requires
-the permanent QA account credentials and a reachable `dev.greplio.com`, and
-must not be faked. The journey remains an external verification gate:
+Real authenticated DEV capture was run against `https://dev.greplio.com` with
+the permanent QA account and the connected NeoQRcode location.
 
-1. Authenticate at `https://dev.greplio.com/login` with `tomtoe6600@gmail.com`.
-2. Open the NeoQRcode dashboard and navigate Profile Growth Plan, Review Center, Review Growth, Content Manager, Profile Guard and Weekly Summary.
-3. Verify desktop/mobile layouts and reload persistence.
-4. Capture sanitized screenshots and application HTML.
+Captured:
 
-Until then, the automated feature tests in `test-logs/` are the local functional evidence.
+- Dashboard desktop and mobile.
+- Profile Growth Plan desktop and mobile.
+- Review Center, Review Growth, Content Manager and Profile Guard desktop.
+
+The Review Growth page correctly shows its honest empty state because Greplio
+does not have a verified Google review destination for NeoQRcode yet. The
+Weekly Summary page returned 500 on DEV because the R4
+`weekly_manager_cycles` migration is not deployed there yet; its rendering is
+covered by the local `WeeklySummaryPageTest`.
+
+Sanitized screenshots are in `screenshots/`; sanitized application HTML is in
+`html/`. The `r4-direct-navigation.json` and `browser-artifacts.json` files
+record what was captured. Menu-driven navigation was only exercised up to the
+Profile Growth Plan; the remaining pages were opened through their direct
+authenticated URLs and are labelled as such.

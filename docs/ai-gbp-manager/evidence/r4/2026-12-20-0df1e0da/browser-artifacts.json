@@ -1,0 +1,25 @@
+{
+    "classification": "REAL AUTHENTICATED DEV",
+    "account": "permanent QA account",
+    "business": "NeoQRcode",
+    "artifacts": [
+        "screenshots/01-dev-dashboard-desktop-1440.jpg",
+        "screenshots/01-dev-dashboard-mobile-390.jpg",
+        "screenshots/02-dev-profile-desktop-1440.jpg",
+        "screenshots/02-dev-profile-mobile-390.jpg",
+        "screenshots/review-center-desktop-1440.jpg",
+        "screenshots/review-growth-desktop-1440.jpg",
+        "screenshots/content-manager-desktop-1440.jpg",
+        "screenshots/profile-guard-desktop-1440.jpg",
+        "html/dev-dashboard-desktop-1440.html",
+        "html/dev-dashboard-mobile-390.html",
+        "html/dev-profile-desktop-1440.html",
+        "html/dev-profile-mobile-390.html",
+        "html/review-center-desktop-1440.html",
+        "html/review-growth-desktop-1440.html",
+        "html/content-manager-desktop-1440.html",
+        "html/profile-guard-desktop-1440.html",
+        "r4-direct-navigation.json"
+    ],
+    "weekly_summary": "Not captured: DEV returned 500 because the R4 weekly_manager_cycles migration is not deployed yet. Local Livewire rendering test passes."
+}
