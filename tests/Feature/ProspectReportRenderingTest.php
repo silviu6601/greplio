@@ -196,13 +196,31 @@ class ProspectReportRenderingTest extends TestCase
         $report = $this->reportWithSelectiveReviewStep();
         $points = [['status' => 'observed', 'position' => 3], ['status' => 'observed', 'position' => null], ['status' => 'provider_failure', 'position' => null], ['status' => 'observed', 'position' => 1]];
         $report->search_visibility = ['geographic' => [
-            ['points' => $points, 'competitors' => [['name' => 'Rival One', 'place_id' => 'r1', 'rating' => 4.8, 'review_count' => 120, 'top_three_cells' => 2, 'top_ten_cells' => 3]]],
-            ['points' => $points, 'competitors' => [['name' => 'Rival One', 'place_id' => 'r1', 'rating' => 4.8, 'review_count' => 120, 'top_three_cells' => 1, 'top_ten_cells' => 3], ['name' => 'Rival Two', 'place_id' => 'r2', 'rating' => null, 'review_count' => null, 'top_three_cells' => 0, 'top_ten_cells' => 1]]],
+            [
+                'keyword' => 'hvac repair',
+                'observed_at' => '2026-12-20T17:01:54+00:00',
+                'configuration' => ['grid_rows' => 10, 'grid_columns' => 10, 'depth' => 20, 'fingerprint' => 'fp-hvac-repair'],
+                'points' => $points,
+                'competitors' => [['name' => 'Rival One', 'place_id' => 'r1', 'rating' => 4.8, 'review_count' => 120, 'top_three_cells' => 2, 'top_ten_cells' => 3]],
+            ],
+            [
+                'keyword' => 'drain cleaning',
+                'observed_at' => '2026-12-20T17:02:54+00:00',
+                'configuration' => ['grid_rows' => 10, 'grid_columns' => 10, 'depth' => 20, 'fingerprint' => 'fp-drain-cleaning'],
+                'points' => $points,
+                'competitors' => [
+                    ['name' => 'Rival One', 'place_id' => 'r1', 'rating' => 4.8, 'review_count' => 120, 'top_three_cells' => 1, 'top_ten_cells' => 3],
+                    ['name' => 'Rival Two', 'place_id' => 'r2', 'rating' => null, 'review_count' => null, 'top_three_cells' => 0, 'top_ten_cells' => 1],
+                ],
+            ],
+            $this->historicalScan('hvac contractor near me', 'r1', 'Rival One'),
         ]];
 
         $leaders = app(ProspectReportPresentation::class)->areaLeaders($report);
 
         $this->assertSame(['Rival One', 'Rival Two'], array_column($leaders, 'name'));
+        $this->assertSame('3 of 6', $leaders[0]['top_three']);
+        $this->assertSame('6 of 6', $leaders[0]['top_ten']);
         $this->assertSame(50, $leaders[0]['top_three_share']);
         $this->assertSame(100, $leaders[0]['top_ten_share']);
         $this->assertSame(17, $leaders[1]['top_ten_share']);
@@ -252,7 +270,21 @@ class ProspectReportRenderingTest extends TestCase
         );
         $subject = $cells($rows->item(0));
 
-        $this->assertSame('1', $subject[2]);
-        $this->assertSame('2', $subject[3]);
+        $this->assertSame('1 of 3', $subject[2]);
+        $this->assertSame('2 of 3', $subject[3]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function historicalScan(string $keyword, string $placeId, string $name): array
+    {
+        return [
+            'keyword' => $keyword,
+            'observed_at' => '2026-12-19T17:00:00+00:00',
+            'configuration' => ['grid_rows' => 7, 'grid_columns' => 7, 'depth' => 20, 'fingerprint' => 'fp-old-'.$keyword],
+            'points' => array_fill(0, 49, ['status' => 'observed', 'position' => 1]),
+            'competitors' => [['name' => $name, 'place_id' => $placeId, 'rating' => 4.8, 'review_count' => 120, 'top_three_cells' => 49, 'top_ten_cells' => 49]],
+        ];
     }
 }

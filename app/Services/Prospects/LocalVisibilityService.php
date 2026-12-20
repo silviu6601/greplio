@@ -240,18 +240,36 @@ class LocalVisibilityService
 
     public function computeForReport(ProspectReport $report): array
     {
-        $authoritative = $this->authoritativeScans((array) $report->search_visibility);
-        $scans = $authoritative['current'];
+        $headlineScans = $this->headlineScans($report);
 
-        if ($scans === []) {
+        if ($headlineScans === []) {
             return $this->compute((array) $report->search_visibility);
         }
 
-        $allScans = array_values((array) data_get($report->search_visibility, 'geographic', []));
-        $maxGrid = max(array_map(fn (array $scan): int => $this->gridSize($scan), $allScans));
-        $headlineScans = array_values(array_filter($scans, fn (array $scan): bool => $this->gridSize($scan) === $maxGrid));
+        return $this->computeForScans($headlineScans);
+    }
 
-        return $this->computeForScans($headlineScans === [] ? $scans : $headlineScans);
+    /**
+     * The authoritative current scans used for the headline and every
+     * same-scope comparison. Repeated measurements of one keyword are never
+     * summed, and lighter historical grids are never mixed into a denser
+     * current measurement: only the newest grid configuration is current, and
+     * every retained scan of a different scope stays in history.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function headlineScans(ProspectReport $report): array
+    {
+        $authoritative = $this->authoritativeScans((array) $report->search_visibility);
+        $current = $authoritative['current'];
+
+        if ($current === []) {
+            return [];
+        }
+
+        $maxGrid = max(array_map(fn (array $scan): int => $this->gridSize($scan), $current));
+
+        return array_values(array_filter($current, fn (array $scan): bool => $this->gridSize($scan) === $maxGrid));
     }
 
     /**

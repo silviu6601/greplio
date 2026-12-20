@@ -110,6 +110,8 @@ class ProspectReportPresentationTest extends TestCase
                 'geographic' => [
                     [
                         'keyword' => 'coffee near me',
+                        'observed_at' => '2026-12-20T17:01:00+00:00',
+                        'configuration' => ['grid_rows' => 10, 'grid_columns' => 10, 'fingerprint' => 'fp-coffee-near'],
                         'points' => [
                             ['status' => 'observed', 'position' => 2],
                             ['status' => 'observed', 'position' => 5],
@@ -119,6 +121,8 @@ class ProspectReportPresentationTest extends TestCase
                     ],
                     [
                         'keyword' => 'best coffee chicago',
+                        'observed_at' => '2026-12-20T17:02:00+00:00',
+                        'configuration' => ['grid_rows' => 10, 'grid_columns' => 10, 'fingerprint' => 'fp-best-coffee'],
                         'points' => [
                             ['status' => 'observed', 'position' => 1],
                             ['status' => 'observed', 'position' => 12],

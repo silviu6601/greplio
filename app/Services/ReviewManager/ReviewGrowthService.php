@@ -233,9 +233,12 @@ class ReviewGrowthService
         $nameSize = (int) max(14, round($height * 0.055));
         $inviteSize = (int) max(12, round($height * 0.04));
         $metaSize = (int) max(10, round($height * 0.025));
+        $nameMaxWidth = (int) round($width * 0.84);
+        $nameLines = $this->fitLines($location->name, $font, $nameSize, $nameMaxWidth, $height, 0.20);
+        $nameSize = (int) ($nameLines['size'] ?? $nameSize);
+        $nameLines = $nameLines['lines'];
         $lineHeight = (int) round($nameSize * 1.25);
-        $nameLines = $this->wrap($location->name, $type === 'poster' ? 34 : 26);
-        $inviteLines = $this->wrap(self::INVITATION, $type === 'poster' ? 42 : 30);
+        $inviteLines = $this->wrapToWidth(self::INVITATION, $fontRegular, $inviteSize, (int) round($width * 0.8));
         $nameY = (int) round($height * 0.08);
 
         foreach ($nameLines as $line) {
@@ -278,22 +281,65 @@ class ReviewGrowthService
     /**
      * @return array<int, string>
      */
-    private function wrap(string $text, int $maxCharacters): array
+    /**
+     * Word-wrap text to an actual pixel width and shrink the font size when the
+     * business name would otherwise overflow its printable area.
+     *
+     * @return array{lines: array<int, string>, size: int}
+     */
+    private function fitLines(string $text, string $font, int $size, int $maxWidth, int $canvasHeight, float $maxHeightShare): array
     {
         $text = trim($text);
 
         if ($text === '') {
-            return [''];
+            return ['lines' => [''], 'size' => $size];
         }
 
-        $words = preg_split('/\s+/', $text) ?: [$text];
+        for ($candidate = $size; $candidate >= 13; $candidate--) {
+            $lines = $this->wrapToWidth($text, $font, $candidate, $maxWidth);
+            $lineHeight = (int) round($candidate * 1.25);
+
+            if (count($lines) * $lineHeight <= $canvasHeight * $maxHeightShare) {
+                return ['lines' => $lines, 'size' => $candidate];
+            }
+        }
+
+        return ['lines' => $this->wrapToWidth($text, $font, 13, $maxWidth), 'size' => 13];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function wrapToWidth(string $text, string $font, int $size, int $maxWidth): array
+    {
+        $words = preg_split('/\s+/', trim($text)) ?: [$text];
         $lines = [];
         $current = '';
 
         foreach ($words as $word) {
+            if ($this->textWidth($word, $font, $size) > $maxWidth) {
+                $chunks = $this->breakLongWord($word, $font, $size, $maxWidth);
+
+                foreach ($chunks as $chunk) {
+                    if ($this->textWidth($current === '' ? $chunk : $current.' '.$chunk, $font, $size) <= $maxWidth) {
+                        $current = $current === '' ? $chunk : $current.' '.$chunk;
+
+                        continue;
+                    }
+
+                    if ($current !== '') {
+                        $lines[] = $current;
+                    }
+
+                    $current = $chunk;
+                }
+
+                continue;
+            }
+
             $candidate = $current === '' ? $word : $current.' '.$word;
 
-            if (mb_strlen($candidate) <= $maxCharacters || $current === '') {
+            if ($this->textWidth($candidate, $font, $size) <= $maxWidth || $current === '') {
                 $current = $candidate;
 
                 continue;
@@ -308,5 +354,45 @@ class ReviewGrowthService
         }
 
         return $lines === [] ? [$text] : $lines;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function breakLongWord(string $word, string $font, int $size, int $maxWidth): array
+    {
+        $chunks = [];
+        $current = '';
+        $characters = preg_split('//u', $word, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        foreach ($characters as $character) {
+            $candidate = $current.$character;
+
+            if ($this->textWidth($candidate, $font, $size) > $maxWidth && $current !== '') {
+                $chunks[] = $current;
+                $current = $character;
+
+                continue;
+            }
+
+            $current = $candidate;
+        }
+
+        if ($current !== '') {
+            $chunks[] = $current;
+        }
+
+        return $chunks === [] ? [$word] : $chunks;
+    }
+
+    private function textWidth(string $text, string $font, int $size): int
+    {
+        $box = imagettfbbox($size, 0, $font, $text);
+
+        if ($box === false) {
+            return (int) round(mb_strlen($text) * $size * 0.6);
+        }
+
+        return (int) abs($box[2] - $box[0]);
     }
 }

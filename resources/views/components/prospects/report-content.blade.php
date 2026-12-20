@@ -1095,8 +1095,8 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                                         <th class="p-3 font-medium text-slate-950">{{ $row['name'] }}@if ($row['relevance'])<span class="block text-sm font-normal text-slate-600">{{ implode(' · ', array_filter([$row['category'] ?? '', $row['relevance'], $row['distance'] ?? null])) }}</span>@endif</th>
                                         <td class="p-3 text-slate-800">{{ $row['rating'] ?? '—' }}</td>
                                         <td class="p-3 text-slate-800">{{ $row['review_count'] ?? '—' }}</td>
-                                        <td class="p-3 text-slate-800">{{ (int) ($row['top_three_cells'] ?? 0) }}</td>
-                                        <td class="p-3 text-slate-800">{{ (int) ($row['top_ten_cells'] ?? 0) }}</td>
+                                        <td class="p-3 text-slate-800">{{ (int) ($row['top_three_cells'] ?? 0) }} {{ $row['cell_denominator'] > 0 ? 'of '.$row['cell_denominator'] : '' }}</td>
+                                        <td class="p-3 text-slate-800">{{ (int) ($row['top_ten_cells'] ?? 0) }} {{ $row['cell_denominator'] > 0 ? 'of '.$row['cell_denominator'] : '' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

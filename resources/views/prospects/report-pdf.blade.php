@@ -483,8 +483,8 @@ $matrix = app(\App\Services\Prospects\ProspectReportPresentation::class)->heatma
                             <th style="font-weight: {{ $row['is_subject'] ? 700 : 400 }};">{{ $row['name'] }}@if ($row['relevance'])<br><span class="muted">{{ implode(' · ', array_filter([$row['category'] ?? '', $row['relevance'], $row['distance'] ?? null])) }}</span>@endif</th>
                             <td>{{ $row['rating'] ?? '—' }}</td>
                             <td>{{ $row['review_count'] ?? '—' }}</td>
-                            <td>{{ (int) ($row['top_three_cells'] ?? 0) }}</td>
-                            <td>{{ (int) ($row['top_ten_cells'] ?? 0) }}</td>
+                            <td>{{ (int) ($row['top_three_cells'] ?? 0) }} {{ ($row['cell_denominator'] ?? 0) > 0 ? 'of '.$row['cell_denominator'] : '' }}</td>
+                            <td>{{ (int) ($row['top_ten_cells'] ?? 0) }} {{ ($row['cell_denominator'] ?? 0) > 0 ? 'of '.$row['cell_denominator'] : '' }}</td>
                         </tr>
                     @endforeach
                 </tbody>

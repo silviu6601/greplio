@@ -1217,10 +1217,8 @@ class ProspectReportPresentation
      */
     public function areaLeaders(ProspectReport $report, int $limit = 5): array
     {
-        $scans = collect((array) data_get($report->search_visibility, 'geographic', []));
-        $validCells = $scans->sum(fn ($scan): int => collect((array) data_get($scan, 'points', []))
-            ->filter(fn ($point): bool => ($point['status'] ?? null) !== 'provider_failure')
-            ->count());
+        $scans = collect(app(LocalVisibilityService::class)->headlineScans($report));
+        $validCells = $this->validCellCount($scans);
 
         if ($validCells === 0) {
             return [];
@@ -1236,15 +1234,16 @@ class ProspectReportPresentation
                     continue;
                 }
 
-                $key = filled($competitor['place_id'] ?? null) ? 'p:'.$competitor['place_id'] : 'n:'.mb_strtolower((string) ($competitor['name'] ?? ''));
-                $merged[$key] ??= ['name' => (string) ($competitor['name'] ?? ''), 'category' => (string) ($competitor['category'] ?? ''), 'rating' => $competitor['rating'] ?? null, 'review_count' => $competitor['review_count'] ?? null, 'top_three_cells' => 0, 'top_ten_cells' => 0];
+                $key = $this->competitorKey((array) $competitor);
+                $merged[$key] ??= ['name' => (string) ($competitor['name'] ?? ''), 'category' => (string) ($competitor['category'] ?? ''), 'rating' => $competitor['rating'] ?? null, 'review_count' => $competitor['review_count'] ?? null, 'top_three_cells' => 0, 'top_ten_cells' => 0, 'valid_cells' => 0];
                 $merged[$key]['top_three_cells'] += (int) ($competitor['top_three_cells'] ?? 0);
                 $merged[$key]['top_ten_cells'] += (int) ($competitor['top_ten_cells'] ?? 0);
+                $merged[$key]['valid_cells'] = $validCells;
             }
         }
 
         return collect($merged)
-            ->filter(fn (array $competitor): bool => $competitor['name'] !== '' && $competitor['top_ten_cells'] > 0)
+            ->filter(fn (array $competitor): bool => $competitor['name'] !== '' && $competitor['valid_cells'] > 0 && $competitor['top_ten_cells'] > 0)
             ->sortByDesc(fn (array $competitor): int => $competitor['top_three_cells'] * 1000 + $competitor['top_ten_cells'])
             ->values()
             ->pipe(function (Collection $ranked) use ($limit): Collection {
@@ -1260,13 +1259,33 @@ class ProspectReportPresentation
                 'category' => $competitor['category'] !== '' ? $competitor['category'] : 'Not listed',
                 'rating' => $competitor['rating'],
                 'review_count' => $competitor['review_count'],
-                'top_three' => $competitor['top_three_cells'].' of '.$validCells,
-                'top_ten' => $competitor['top_ten_cells'].' of '.$validCells,
-                'top_three_share' => (int) round(100 * $competitor['top_three_cells'] / $validCells),
-                'top_ten_share' => (int) round(100 * $competitor['top_ten_cells'] / $validCells),
+                'top_three' => $competitor['top_three_cells'].' of '.$competitor['valid_cells'],
+                'top_ten' => $competitor['top_ten_cells'].' of '.$competitor['valid_cells'],
+                'top_three_share' => (int) round(100 * $competitor['top_three_cells'] / $competitor['valid_cells']),
+                'top_ten_share' => (int) round(100 * $competitor['top_ten_cells'] / $competitor['valid_cells']),
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $scans
+     */
+    private function validCellCount(Collection $scans): int
+    {
+        return $scans->sum(fn (array $scan): int => collect((array) data_get($scan, 'points', []))
+            ->filter(fn (array $point): bool => ($point['status'] ?? null) !== 'provider_failure')
+            ->count());
+    }
+
+    /**
+     * @param  array<string, mixed>  $competitor
+     */
+    private function competitorKey(array $competitor): string
+    {
+        return filled($competitor['place_id'] ?? null)
+            ? 'p:'.$competitor['place_id']
+            : 'n:'.mb_strtolower(trim((string) ($competitor['name'] ?? '')), 'UTF-8');
     }
 
     /**
@@ -1277,7 +1296,8 @@ class ProspectReportPresentation
      */
     public function areaTarget(ProspectReport $report): ?array
     {
-        $points = collect((array) data_get($report->search_visibility, 'geographic', []))
+        $scans = app(LocalVisibilityService::class)->headlineScans($report);
+        $points = collect($scans)
             ->flatMap(fn (array $scan): array => (array) ($scan['points'] ?? []))
             ->filter(fn (array $point): bool => ($point['status'] ?? null) !== 'provider_failure');
 
@@ -1475,9 +1495,13 @@ class ProspectReportPresentation
     {
         $rating = data_get($report->business_snapshot, 'rating');
         $reviewCount = data_get($report->business_snapshot, 'review_count');
-        $targetRankings = app(LocalVisibilityService::class)->perKeywordRankings((array) $report->search_visibility);
+        $visibilityService = app(LocalVisibilityService::class);
+        $headlineScans = $visibilityService->headlineScans($report);
+        $targetRankings = $visibilityService->perKeywordRankings((array) $report->search_visibility, $headlineScans);
+        $cellDenominator = $this->validCellCount(collect($headlineScans));
         $targetTopThree = collect($targetRankings)->sum('top_three');
         $targetTopTen = collect($targetRankings)->sum('top_ten');
+        $currentCells = $this->currentCompetitorCells($report);
 
         $rows = [[
             'name' => (string) $report->business_name,
@@ -1488,6 +1512,7 @@ class ProspectReportPresentation
             'distance' => null,
             'top_three_cells' => (int) $targetTopThree,
             'top_ten_cells' => (int) $targetTopTen,
+            'cell_denominator' => $cellDenominator,
             'is_subject' => true,
         ]];
 
@@ -1505,6 +1530,7 @@ class ProspectReportPresentation
         }
 
         foreach ($authoritative as $competitor) {
+            $cells = $currentCells[$this->competitorKey((array) $competitor)] ?? null;
             $competitorRating = data_get($competitor, 'rating');
             $competitorReviews = data_get($competitor, 'review_count');
             $rows[] = [
@@ -1517,13 +1543,36 @@ class ProspectReportPresentation
                     ? $this->distanceText((int) $competitor['distance_meters'], $this->market($report)['code'])
                     : null,
                 'relationship' => (string) ($competitor['relationship'] ?? 'search_result'),
-                'top_three_cells' => (int) ($competitor['top_three_cells'] ?? 0),
-                'top_ten_cells' => (int) ($competitor['top_ten_cells'] ?? 0),
+                'top_three_cells' => (int) ($cells['top_three_cells'] ?? $competitor['top_three_cells'] ?? 0),
+                'top_ten_cells' => (int) ($cells['top_ten_cells'] ?? $competitor['top_ten_cells'] ?? 0),
+                'cell_denominator' => $cellDenominator,
                 'is_subject' => false,
             ];
         }
 
         return $rows;
+    }
+
+    /**
+     * Same-scope competitor appearance counts taken only from the current
+     * headline scans, never from pooled historical measurements.
+     *
+     * @return array<string, array{top_three_cells: int, top_ten_cells: int}>
+     */
+    private function currentCompetitorCells(ProspectReport $report): array
+    {
+        $cells = [];
+
+        foreach (app(LocalVisibilityService::class)->headlineScans($report) as $scan) {
+            foreach ((array) data_get($scan, 'competitors', []) as $competitor) {
+                $key = $this->competitorKey((array) $competitor);
+                $cells[$key] ??= ['top_three_cells' => 0, 'top_ten_cells' => 0];
+                $cells[$key]['top_three_cells'] += (int) ($competitor['top_three_cells'] ?? 0);
+                $cells[$key]['top_ten_cells'] += (int) ($competitor['top_ten_cells'] ?? 0);
+            }
+        }
+
+        return $cells;
     }
 
     /**
@@ -1540,11 +1589,38 @@ class ProspectReportPresentation
             ->pluck('offering')
             ->all();
 
-        return app(CompetitorIntelligenceService::class)->reconcileIntelligence(
+        $service = app(CompetitorIntelligenceService::class);
+        $businessName = (string) $report->business_name;
+        $reconciled = $service->reconcileIntelligence(
             $intelligence,
             $confirmedOfferings,
-            (string) $report->business_name,
+            $businessName,
         );
+
+        $headlineScans = app(LocalVisibilityService::class)->headlineScans($report);
+
+        if ($headlineScans !== []) {
+            $currentVisibility = [
+                'geographic' => $headlineScans,
+                'search_depth' => (int) data_get($report->search_visibility, 'search_depth', 20),
+            ];
+            $currentComparisons = $service->keywordComparisons(
+                $currentVisibility,
+                (array) $report->search_demand,
+                $reconciled,
+            );
+            $reconciled['keyword_comparisons'] = $currentComparisons;
+            $reconciled['measurement_basis'] = $service->measurementBasisForScans($headlineScans);
+            $reconciled['summary'] = $service->deterministicSummary(
+                ['business_name' => $businessName],
+                $reconciled,
+                (array) ($reconciled['gaps'] ?? []),
+                $currentComparisons,
+                (array) ($reconciled['profile_comparisons'] ?? []),
+            );
+        }
+
+        return $reconciled;
     }
 
     private function relationshipLabel(string $relationship, string $relevance = ''): string
@@ -1959,15 +2035,15 @@ class ProspectReportPresentation
      */
     private function competitorScope(ProspectReport $report, int $competitorCount): string
     {
-        $scans = (array) data_get($report->search_visibility, 'geographic', []);
-        $cells = collect($scans)->sum(fn ($scan): int => collect((array) data_get($scan, 'points', []))->filter(fn ($point): bool => ($point['status'] ?? null) !== 'provider_failure')->count());
+        $scans = app(LocalVisibilityService::class)->headlineScans($report);
+        $cells = $this->validCellCount(collect($scans));
         $enriched = collect((array) ($report->competitor_intelligence['direct'] ?? []))
             ->concat((array) ($report->competitor_intelligence['service_specific'] ?? []))
             ->filter(fn (array $competitor): bool => ($competitor['profile_status'] ?? null) === 'observed')
             ->count();
 
         return 'Comparisons use the '.$competitorCount.' competitors shown above. Share figures are calculated over '.number_format($cells)
-            .' valid sampled query-location observations ('.count($scans).' map scan'.(count($scans) === 1 ? '' : 's').'); each observation is one search from one grid point, not a unique physical location. Public profile fields (category, description, website, phone, hours and photo count) were collected for '.$enriched.' competitor'.($enriched === 1 ? '' : 's').' that had a stable Google identifier. Individual photo files and Google posts were not collected for this report.';
+            .' valid sampled query-location observations from the current '.count($scans).' map scan'.(count($scans) === 1 ? '' : 's').'; each observation is one search from one grid point, not a unique physical location. Public profile fields (category, description, website, phone, hours and photo count) were collected for '.$enriched.' competitor'.($enriched === 1 ? '' : 's').' that had a stable Google identifier. Individual photo files and Google posts were not collected for this report.';
     }
 
     public function competitorStats(ProspectReport $report): ?array

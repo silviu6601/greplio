@@ -116,8 +116,23 @@ class MetricServiceTest extends FeatureTest
         $transaction->created_at = $weekAgo;
         $transaction->save();
 
-        $metricService = resolve(MetricsService::class);
-        $result = $metricService->calculateAverageRevenuePerUser($weekAgo);
+        // The full suite shares one non-refreshed database, so ARPU over
+        // "all users created by this date" is order-dependent when unrelated
+        // tests leave historical users behind. Isolate the fixture by moving
+        // every unrelated user forward, then restore them afterwards. This
+        // keeps the production calculation unchanged.
+        $fixtureUserIds = [$user1->getKey(), $user2->getKey()];
+        $otherUsers = User::query()->whereNotIn('id', $fixtureUserIds)->get(['id', 'created_at']);
+
+        try {
+            User::query()->whereNotIn('id', $fixtureUserIds)->update(['created_at' => now()]);
+            $metricService = resolve(MetricsService::class);
+            $result = $metricService->calculateAverageRevenuePerUser($weekAgo);
+        } finally {
+            foreach ($otherUsers as $otherUser) {
+                User::query()->whereKey($otherUser->getKey())->update(['created_at' => $otherUser->created_at]);
+            }
+        }
 
         $this->assertEquals($result, 10.00);
     }

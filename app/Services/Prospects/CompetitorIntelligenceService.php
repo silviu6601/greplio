@@ -1546,7 +1546,7 @@ class CompetitorIntelligenceService
      * @param  array<string, mixed>  $searchVisibility
      * @return array<string, mixed>
      */
-    private function measurementBasis(array $searchVisibility): array
+    public function measurementBasis(array $searchVisibility): array
     {
         $scans = (array) ($searchVisibility['geographic'] ?? []);
         $points = collect($scans)->flatMap(fn (array $scan): array => (array) ($scan['points'] ?? []));
@@ -1561,13 +1561,24 @@ class CompetitorIntelligenceService
     }
 
     /**
+     * Current-scope measurement basis for a specific set of authoritative scans.
+     *
+     * @param  array<int, array<string, mixed>>  $scans
+     * @return array<string, mixed>
+     */
+    public function measurementBasisForScans(array $scans): array
+    {
+        return $this->measurementBasis(['geographic' => array_values($scans)]);
+    }
+
+    /**
      * @param  array<string, mixed>  $business
      * @param  array{direct: array<int, array<string, mixed>>, service_specific: array<int, array<string, mixed>>, search_result: array<int, array<string, mixed>>, branches: array<int, array<string, mixed>>, internal: array<int, array<string, mixed>>, co_located: array<int, array<string, mixed>>}  $discovered
      * @param  array<int, array<string, mixed>>  $gaps
      * @param  array<int, array<string, mixed>>  $keywordComparisons
      * @param  array<int, array<string, mixed>>  $profileComparisons
      */
-    private function deterministicSummary(
+    public function deterministicSummary(
         array $business,
         array $discovered,
         array $gaps,

@@ -77,6 +77,34 @@ class ReviewGrowthServiceTest extends FeatureTest
         $this->assertNotNull($reminder->completed_at);
     }
 
+    public function test_long_business_names_render_inside_print_dimensions(): void
+    {
+        Storage::fake('public');
+        $tenant = $this->createTenant();
+        $manager = $this->createUser($tenant);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->getKey(),
+            'name' => 'Radiant Plumbing Air Conditioning Electrical Heating Cooling And Drain Experts LLC',
+            'google_connection_status' => 'connected',
+            'google_connected_at' => now(),
+        ]);
+        ProfileSnapshot::factory()->create([
+            'tenant_id' => $tenant->getKey(),
+            'location_id' => $location->getKey(),
+            'provider' => 'bundle_social',
+            'status' => 'completed',
+            'normalized' => ['business_name' => $location->name, 'place_id' => 'ChIJ-test-long-name'],
+        ]);
+
+        foreach (['poster', 'table_tent'] as $type) {
+            $material = app(ReviewGrowthService::class)->generateMaterial($location, $manager, $type);
+            $image = @getimagesizefromstring(Storage::disk('public')->get($material->png_path));
+            $this->assertNotFalse($image, "{$type} PNG should be a valid image");
+            $this->assertGreaterThan(1000, $image[0]);
+            $this->assertGreaterThan(1000, $image[1]);
+        }
+    }
+
     /**
      * @return array{0: Location, 1: User}
      */

@@ -10,6 +10,11 @@
 return [
     'pricing_per_location_usd' => 99,
 
+    'billing' => [
+        'product_slug' => env('GREPLIO_AI_MANAGER_PRODUCT_SLUG', 'greplio-ai-manager'),
+        'grace_days' => (int) env('GREPLIO_BILLING_GRACE_DAYS', 0),
+    ],
+
     'features' => [
         [
             'id' => 'easy_onboarding',

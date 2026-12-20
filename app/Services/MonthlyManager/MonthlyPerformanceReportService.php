@@ -35,7 +35,7 @@ class MonthlyPerformanceReportService
             ],
             'executive_summary' => $this->executiveSummary($location, $start, $end),
             'work_performed' => $this->workPerformed($location, $start, $end),
-            'ranking' => $this->ranking($location),
+            'ranking' => $this->ranking($location, $end),
             'reputation' => $this->reputation($location, $start, $end),
             'profile' => $this->profileActivity($location, $start, $end),
             'content' => $this->contentActivity($location, $start, $end),
@@ -49,72 +49,126 @@ class MonthlyPerformanceReportService
     private function executiveSummary(Location $location, Carbon $start, Carbon $end): array
     {
         $cycles = $this->cycles($location, $start, $end);
-        $verified = $cycles->sum(fn (WeeklyManagerCycle $cycle): int => (int) data_get($cycle->summary, 'verified_external_this_week', 0));
+        $work = $this->workPerformed($location, $start, $end)['period_events'];
         $attention = $cycles->pluck('summary.attention')->flatten()->unique()->values()->all();
 
         return [
             'weekly_cycles' => $cycles->count(),
-            'verified_external_actions' => $verified,
+            'verified_external_actions' => $work['verified_external'],
+            'verified_simulated_actions' => $work['verified_simulated'],
+            'prepared_actions' => $work['prepared'],
             'outstanding_decisions' => count($attention),
             'attention' => array_slice($attention, 0, 6),
         ];
     }
 
     /**
-     * @return array<string, int>
+     * Immutable lifecycle events attributed by the timestamp of the event
+     * itself. A later verification is never moved back into the month of an
+     * earlier preparation or approval, and a prepared-but-unapproved action is
+     * still reported for the month it was actually prepared.
+     *
+     * @return array<string, mixed>
      */
     private function workPerformed(Location $location, Carbon $start, Carbon $end): array
     {
         $counts = [
             'prepared' => 0,
-            'awaiting_approval' => 0,
             'approved' => 0,
-            'submitted_pending' => 0,
+            'submitted' => 0,
             'verified_external' => 0,
             'verified_simulated' => 0,
-            'manual_handoff' => 0,
             'failed' => 0,
         ];
         $actions = $location->businessActions()
             ->where(function ($query) use ($start, $end): void {
-                $query->whereBetween('verified_at', [$start, $end])
+                $query->whereBetween('created_at', [$start, $end])
+                    ->orWhereBetween('authorized_at', [$start, $end])
                     ->orWhereBetween('executed_at', [$start, $end])
-                    ->orWhereBetween('authorized_at', [$start, $end]);
+                    ->orWhereBetween('verified_at', [$start, $end]);
             })
-            ->get(['status', 'execution_status']);
+            ->get(['status', 'execution_status', 'created_at', 'authorized_at', 'executed_at', 'verified_at', 'updated_at']);
 
         foreach ($actions as $action) {
+            if ($this->inPeriod($action->created_at, $start, $end)) {
+                $counts['prepared']++;
+            }
+
+            if ($this->inPeriod($action->authorized_at, $start, $end)) {
+                $counts['approved']++;
+            }
+
+            if ($this->inPeriod($action->executed_at, $start, $end)) {
+                $counts['submitted']++;
+            }
+
             $status = (string) $action->execution_status;
-            $counts['verified_external'] += $status === 'applied_verified' ? 1 : 0;
-            $counts['verified_simulated'] += $status === 'applied_verified_simulated' ? 1 : 0;
-            $counts['submitted_pending'] += $status === 'submitted_awaiting_google_review' ? 1 : 0;
-            $counts['manual_handoff'] += $status === 'manual_handoff_required' ? 1 : 0;
-            $counts['failed'] += $status === 'failed' ? 1 : 0;
-            $counts['awaiting_approval'] += $status === 'awaiting_approval' ? 1 : 0;
-            $counts['approved'] += $status === 'approved' ? 1 : 0;
-            $counts['prepared'] += $status === 'prepared' ? 1 : 0;
+
+            if ($this->inPeriod($action->verified_at, $start, $end) && $status === 'applied_verified') {
+                $counts['verified_external']++;
+            }
+
+            if ($this->inPeriod($action->verified_at, $start, $end) && $status === 'applied_verified_simulated') {
+                $counts['verified_simulated']++;
+            }
+
+            if ($status === 'failed' && $this->inPeriod($action->executed_at ?? $action->updated_at, $start, $end)) {
+                $counts['failed']++;
+            }
         }
 
-        return $counts;
+        $outstanding = $location->businessActions()
+            ->whereIn('execution_status', ['awaiting_approval', 'approved', 'submitted_awaiting_google_review', 'manual_handoff_required', 'prepared'])
+            ->get(['execution_status']);
+
+        return [
+            'period_events' => $counts,
+            'current_outstanding' => [
+                'prepared' => $outstanding->where('execution_status', 'prepared')->count(),
+                'awaiting_approval' => $outstanding->where('execution_status', 'awaiting_approval')->count(),
+                'approved' => $outstanding->where('execution_status', 'approved')->count(),
+                'submitted_pending' => $outstanding->where('execution_status', 'submitted_awaiting_google_review')->count(),
+                'manual_handoff' => $outstanding->where('execution_status', 'manual_handoff_required')->count(),
+            ],
+        ];
+    }
+
+    private function inPeriod(mixed $timestamp, Carbon $start, Carbon $end): bool
+    {
+        if (! $timestamp instanceof \DateTimeInterface) {
+            return false;
+        }
+
+        $time = Carbon::instance($timestamp);
+
+        return $time->between($start, $end);
     }
 
     /**
      * @return array<string, mixed>|null
      */
-    private function ranking(Location $location): ?array
+    private function ranking(Location $location, Carbon $end): ?array
     {
-        $report = $this->latestReport($location);
+        $report = $this->latestReport($location, $end);
 
         if (! $report instanceof ProspectReport) {
             return null;
         }
 
-        $metrics = app(LocalVisibilityService::class)->computeForReport($report);
-        $perKeyword = app(LocalVisibilityService::class)->perKeywordRankings((array) $report->search_visibility);
+        $visibilityService = app(LocalVisibilityService::class);
+        $authoritative = $visibilityService->authoritativeScans((array) $report->search_visibility);
+        $asOf = array_values(array_filter(
+            $authoritative['current'],
+            fn (array $scan): bool => ($scan['observed_at'] ?? '') !== ''
+                && Carbon::parse((string) $scan['observed_at'])->lte($end),
+        ));
+        $scans = $asOf === [] ? $visibilityService->headlineScans($report) : $asOf;
+        $metrics = $visibilityService->computeForScans($scans);
+        $perKeyword = $visibilityService->perKeywordRankings((array) $report->search_visibility, $scans);
 
         return [
             'report_uuid' => (string) $report->uuid,
-            'observed_at' => $report->observed_at,
+            'as_of' => collect($scans)->pluck('observed_at')->filter()->max() ?? $report->observed_at,
             'valid_observations' => $metrics['valid_observations'],
             'provider_failures' => $metrics['provider_failures'],
             'top_three_observations' => $metrics['top_three_observations'],
@@ -178,12 +232,16 @@ class MonthlyPerformanceReportService
         return $location->weeklyManagerCycles()->whereBetween('finished_at', [$start, $end])->get();
     }
 
-    private function latestReport(Location $location): ?ProspectReport
+    private function latestReport(Location $location, ?Carbon $asOf = null): ?ProspectReport
     {
-        return $location->growthOpportunities()
+        $query = $location->growthOpportunities()
             ->whereNotNull('prospect_report_id')
-            ->latest('generated_at')
-            ->first()
-            ?->prospectReport;
+            ->latest('generated_at');
+
+        if ($asOf instanceof Carbon) {
+            $query->where('generated_at', '<=', $asOf);
+        }
+
+        return $query->first()?->prospectReport;
     }
 }
