@@ -6,6 +6,28 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Business Growth Report V2.2.2 — Section 1 personalized growth summary
+
+- Full live V2.2.2 report:
+  https://dev.greplio.com/design-v2-2-2-vlad-growth-report/index.html
+- V2.2.1.1 baseline (unchanged):
+  https://dev.greplio.com/design-v2-2-1-1-vlad-growth-report/index.html
+- Factual verification:
+  https://dev.greplio.com/design-v2-2-2-vlad-growth-report/evidence/factual-verification.md
+- Browser QA:
+  https://dev.greplio.com/design-v2-2-2-vlad-growth-report/evidence/qa-v2-2-2.json
+- Complete evidence ZIP:
+  https://dev.greplio.com/design-v2-2-2-vlad-growth-report.zip
+- ZIP SHA-256:
+  https://dev.greplio.com/design-v2-2-2-vlad-growth-report.zip.sha256
+- Section 1 only: exact Vlad headline and supporting statement, plain
+  introduction, compact semantic visibility bars, "Something worth checking"
+  discovery card, three linked growth opportunities and the specified CTA.
+- Sections 2–7 and all approved controls are preserved unchanged; retained
+  10×10 measurements are reused with no new provider scans.
+- STOP after Section 1 for independent ChatGPT review and explicit owner
+  approval before Section 2.
+
 ## Business Growth Report V2.2.1.1 — baseline corrections (2026-12-23)
 
 - Full live V2.2.1.1 report:

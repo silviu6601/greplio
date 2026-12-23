@@ -1,0 +1,130 @@
+{
+  "schema": "greplio-design-evidence-v1",
+  "release": "Design V2.2.2 — Section 1 personalized growth summary",
+  "business": "Vlad Can Fix Anything NYC",
+  "status": "ready_for_independent_baseline_review",
+  "tested_revision": {
+    "branch": "refactor/ai-gbp-manager",
+    "note": "Static design package; only Section 1 changed. No new paid provider scans were required."
+  },
+  "requirements": [
+    {
+      "id": "V222-01",
+      "requirement": "Preserve V2.2.1.1 and all previous report versions unchanged.",
+      "expected": "V2.2.1.1 index SHA-256 remains 93ebf00546664e9c53e583a74dfd2c1d879b6df60be1fdb079546bd5ef2d9f9a.",
+      "observed": "V2.2.1.1 index SHA-256 unchanged; previous versions remain in public/design-* directories.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v2-2-2.json"
+      ]
+    },
+    {
+      "id": "V222-02",
+      "requirement": "Exact Section 1 headline, supporting statement and plain-language introduction.",
+      "expected": "The specified Vlad headline, supporting statement and replacement introduction render exactly.",
+      "observed": "Browser QA confirms the exact opening copy.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/measurements.json",
+        "evidence/qa-v2-2-2.json"
+      ]
+    },
+    {
+      "id": "V222-03",
+      "requirement": "Compact visibility comparison using retained 10×10 measurements.",
+      "expected": "Two vertically stacked bars with semantic segment widths 16/56/23/5 and 0/5/7/88 and one shared legend.",
+      "observed": "Browser QA confirms two visibility cards and exact segment widths.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/measurements.json",
+        "evidence/qa-v2-2-2.json"
+      ]
+    },
+    {
+      "id": "V222-04",
+      "requirement": "Personalized discovery card.",
+      "expected": "Card reads \"Something worth checking\" with the 254 W 98th St listing and 68 reviews, without assuming ownership.",
+      "observed": "Browser QA confirms the exact informational card.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v2-2-2.json"
+      ]
+    },
+    {
+      "id": "V222-05",
+      "requirement": "Three short, actionable growth opportunities linked to existing actions.",
+      "expected": "Confirm profile, make services discoverable, and build trust with reviews link to move-contact, move-services and move-reviews.",
+      "observed": "Browser QA confirms the three opportunity copies and the existing action anchors resolve.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v2-2-2.json"
+      ]
+    },
+    {
+      "id": "V222-06",
+      "requirement": "Exact primary CTA and supporting reassurance.",
+      "expected": "\"Show me my 3 growth opportunities\" links to the action-plan section; reassurance reads \"Free report. Nothing is published without your approval.\"",
+      "observed": "Browser QA confirms the exact CTA and reassurance, and the CTA is visible in the first viewport.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v2-2-2.json"
+      ]
+    },
+    {
+      "id": "V222-07",
+      "requirement": "Preserve Sections 2–7 and all approved controls.",
+      "expected": "Competitor table, action plan, questionnaire, calculator and monthly table remain unchanged.",
+      "observed": "Browser QA confirms seven sections, six table rows, three four-part actions, four prepared cards, five monthly rows and working questionnaire/calculator.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v2-2-2.json",
+        "evidence/browser-test-results.txt"
+      ]
+    },
+    {
+      "id": "V222-08",
+      "requirement": "Use retained 10×10 measurements; no unnecessary rescans.",
+      "expected": "All Section 1 figures match the retained scan evidence; provider spend remains 0.6054 with no new calls.",
+      "observed": "No new provider calls; retained scans and measurement provenance are reused.",
+      "status": "pass",
+      "evidence": [
+        "evidence/scans/scan-handyman-services.json",
+        "evidence/scans/scan-handyman-plumber.json",
+        "evidence/scans/scan-handyman-rates.json",
+        "evidence/scan-provenance.json",
+        "evidence/costs.json"
+      ]
+    },
+    {
+      "id": "V222-09",
+      "requirement": "Responsive 1440/768/390/320 verification with no overflow, clipping or errors.",
+      "expected": "Zero overflow, clipped controls, unnamed controls, console or page errors.",
+      "observed": "Browser QA reports zero browser errors, horizontal overflow, clipped or unnamed controls across all four widths.",
+      "status": "pass",
+      "evidence": [
+        "evidence/qa-v2-2-2.json",
+        "screenshots/desktop-1440.webp",
+        "screenshots/tablet-768.webp",
+        "screenshots/mobile-390.webp",
+        "screenshots/small-320.webp"
+      ]
+    },
+    {
+      "id": "V222-10",
+      "requirement": "Stop after Section 1 for independent review and owner approval.",
+      "expected": "No Section 2 redesign or production implementation in this package.",
+      "observed": "Only Section 1 changed; independent review and owner approval remain pending.",
+      "status": "untested",
+      "evidence": [
+        "evidence/README.md"
+      ]
+    }
+  ]
+}

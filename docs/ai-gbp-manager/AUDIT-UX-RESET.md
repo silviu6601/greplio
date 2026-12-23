@@ -256,6 +256,23 @@ Development discipline:
 - Previously approved sections remain unchanged unless explicitly authorized.
 - No general redesigns.
 
+### Section 1 permanent rules (V2.2.2 record)
+
+- Customer acquisition is the primary objective.
+- Personalization must use verified evidence.
+- AI interprets evidence; deterministic code calculates it.
+- Standard ranking measurement is a genuine 10×10 grid.
+- Default storytelling layout is vertical and single-column.
+- Direct data comparisons may use compact visual layouts.
+- Charts use semantic colors, not decorative brand colors.
+- Never confuse one listing with the entire business.
+- Never manufacture problems or promise customer growth.
+- Keep technical implementation details in evidence files.
+- Improve and independently approve one section at a time.
+- Preserve previously approved sections.
+- No arbitrary provider-cost caps or repeated approval requirements for
+  authorized measurements.
+
 ## Approved improvement roadmap (future packages)
 
 Recorded 23 December 2026. Do not implement all of these in this package.
@@ -367,3 +384,28 @@ Recorded 23 December 2026. Do not implement all of these in this package.
 - Live report:
   https://dev.greplio.com/design-v2-2-1-1-vlad-growth-report/index.html
 - STOP for independent review and explicit owner approval before Section 1.
+
+## Business Growth Report V2.2.2 — Section 1 personalized growth summary
+
+- V2.2.2 is a separate complete report that preserves V2.2.1.1 unchanged and
+  improves only Section 1.
+- Opening uses the exact headline "Customers near you often see other
+  handymen first.", the supporting statement "Here are three changes to help
+  more customers find and choose you.", and the plain introduction "We
+  checked how easily customers can find your 72nd Street Google listing when
+  searching nearby.".
+- Visibility is shown as two vertically stacked segmented bars for "handyman
+  plumber" and "handyman services", using the retained 10×10 measurements and
+  the standard semantic colors with one shared legend.
+- A compact "Something worth checking" card reports the second listing at
+  254 W 98th St with 68 reviews without assuming ownership.
+- Three growth opportunities are shown vertically and link to the existing
+  contact, service and review actions in Sections 4 and 5.
+- Primary CTA: "Show me my 3 growth opportunities", with the reassurance
+  "Free report. Nothing is published without your approval."
+- Sections 2–7, the competitor table, action plan, questionnaire, calculator
+  and monthly table are preserved unchanged.
+- Live report:
+  https://dev.greplio.com/design-v2-2-2-vlad-growth-report/index.html
+- STOP after Section 1 for independent ChatGPT review and explicit owner
+  approval before beginning Section 2.

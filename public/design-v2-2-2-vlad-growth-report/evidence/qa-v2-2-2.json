@@ -1,0 +1,2067 @@
+{
+  "schema": "greplio-design-v2-2-2-browser-qa-v1",
+  "generatedAt": "2026-12-23T14:54:15.076Z",
+  "business": "Vlad Can Fix Anything NYC",
+  "url": "file:///root/project/greplio/public/design-v2-2-2-vlad-growth-report/index.html",
+  "operator": "automated browser (Firefox via Playwright)",
+  "status": "genuine_10x10_measurements_verified",
+  "viewports": {
+    "desktop": {
+      "width": 1440,
+      "fullHeight": 10074,
+      "horizontalOverflow": false,
+      "clippedElements": [],
+      "unnamedControls": [],
+      "h1Count": 1,
+      "mainSectionCount": 7,
+      "noindex": true,
+      "multiColumn": [],
+      "measurementChipAbsent": true,
+      "ctaVisibleFirstViewport": true,
+      "signalRowTrackCount": null,
+      "contactTrackCount": 2
+    },
+    "tablet": {
+      "width": 768,
+      "fullHeight": 10569,
+      "horizontalOverflow": false,
+      "clippedElements": [],
+      "unnamedControls": [],
+      "h1Count": 1,
+      "mainSectionCount": 7,
+      "noindex": true,
+      "multiColumn": [],
+      "measurementChipAbsent": true,
+      "ctaVisibleFirstViewport": true,
+      "signalRowTrackCount": null,
+      "contactTrackCount": 2
+    },
+    "mobile": {
+      "width": 390,
+      "fullHeight": 15193,
+      "horizontalOverflow": false,
+      "clippedElements": [],
+      "unnamedControls": [],
+      "h1Count": 1,
+      "mainSectionCount": 7,
+      "noindex": true,
+      "multiColumn": [],
+      "measurementChipAbsent": true,
+      "ctaVisibleFirstViewport": true,
+      "signalRowTrackCount": null,
+      "contactTrackCount": 1
+    },
+    "small": {
+      "width": 320,
+      "fullHeight": 16786,
+      "horizontalOverflow": false,
+      "clippedElements": [],
+      "unnamedControls": [],
+      "h1Count": 1,
+      "mainSectionCount": 7,
+      "noindex": true,
+      "multiColumn": [],
+      "measurementChipAbsent": true,
+      "ctaVisibleFirstViewport": true,
+      "signalRowTrackCount": null,
+      "contactTrackCount": 1
+    }
+  },
+  "report": {
+    "h1": "Customers near you often see other handymen first.",
+    "businessName": "Vlad Can Fix Anything NYC",
+    "competitorRows": 6,
+    "competitorCells": [
+      {
+        "name": "Vlad Can Fix Anything NYC",
+        "share": "16 of 300"
+      },
+      {
+        "name": "Upper West Handyman & Repair",
+        "share": "167 of 300"
+      },
+      {
+        "name": "NYC 24/7 Handyman",
+        "share": "99 of 300"
+      },
+      {
+        "name": "Soho Handyman Services",
+        "share": "42 of 300"
+      },
+      {
+        "name": "Mr NYC Handyman",
+        "share": "40 of 300"
+      },
+      {
+        "name": "Astoria Handyman Services",
+        "share": "32 of 300"
+      }
+    ],
+    "actions": 3,
+    "actionParts": [
+      4,
+      4,
+      4
+    ],
+    "preparedCards": 4,
+    "monthlyRows": 5,
+    "priorities": 3,
+    "measurementChipAbsent": true,
+    "sourceV2211Sha256": "93ebf00546664e9c53e583a74dfd2c1d879b6df60be1fdb079546bd5ef2d9f9a",
+    "section1": {
+      "headline": "Customers near you often see other handymen first.",
+      "lead": "We checked how easily customers can find your 72nd Street Google listing when searching nearby.",
+      "cta": "Show me my 3 growth opportunities",
+      "reassurance": "Free report. Nothing is published without your approval.",
+      "discovery": "SOMETHING WORTH CHECKING\n\nWe found another Google listing with your business name and website, at 254 W 98th St, with 68 reviews. Is this also your business?\n\nSee the contact check →",
+      "opportunities": [
+        "Confirm the right Google profile. Help customers reach the right business.",
+        "Make your services easier to discover. Show customers the jobs you actually do.",
+        "Build trust with more genuine reviews. Help customers choose your business with confidence."
+      ],
+      "visibilityCards": 2,
+      "visibilitySegments": [
+        [
+          "16%",
+          "56%",
+          "23%",
+          "5%",
+          "0%"
+        ],
+        [
+          "0%",
+          "5%",
+          "7%",
+          "88%",
+          "0%"
+        ]
+      ]
+    }
+  },
+  "map": {
+    "cases": [
+      {
+        "keyword": "handyman plumber",
+        "expected": {
+          "cells": [
+            {
+              "r": 0,
+              "c": 0,
+              "p": 5
+            },
+            {
+              "r": 0,
+              "c": 1,
+              "p": 4
+            },
+            {
+              "r": 0,
+              "c": 2,
+              "p": 4
+            },
+            {
+              "r": 0,
+              "c": 3,
+              "p": 4
+            },
+            {
+              "r": 0,
+              "c": 4,
+              "p": 5
+            },
+            {
+              "r": 0,
+              "c": 5,
+              "p": 6
+            },
+            {
+              "r": 0,
+              "c": 6,
+              "p": 7
+            },
+            {
+              "r": 0,
+              "c": 7,
+              "p": 10
+            },
+            {
+              "r": 0,
+              "c": 8,
+              "p": 8
+            },
+            {
+              "r": 0,
+              "c": 9,
+              "p": 9
+            },
+            {
+              "r": 1,
+              "c": 0,
+              "p": 5
+            },
+            {
+              "r": 1,
+              "c": 1,
+              "p": 3
+            },
+            {
+              "r": 1,
+              "c": 2,
+              "p": 3
+            },
+            {
+              "r": 1,
+              "c": 3,
+              "p": 3
+            },
+            {
+              "r": 1,
+              "c": 4,
+              "p": 5
+            },
+            {
+              "r": 1,
+              "c": 5,
+              "p": 6
+            },
+            {
+              "r": 1,
+              "c": 6,
+              "p": 6
+            },
+            {
+              "r": 1,
+              "c": 7,
+              "p": 7
+            },
+            {
+              "r": 1,
+              "c": 8,
+              "p": 7
+            },
+            {
+              "r": 1,
+              "c": 9,
+              "p": 10
+            },
+            {
+              "r": 2,
+              "c": 0,
+              "p": 4
+            },
+            {
+              "r": 2,
+              "c": 1,
+              "p": 3
+            },
+            {
+              "r": 2,
+              "c": 2,
+              "p": 3
+            },
+            {
+              "r": 2,
+              "c": 3,
+              "p": 3
+            },
+            {
+              "r": 2,
+              "c": 4,
+              "p": 4
+            },
+            {
+              "r": 2,
+              "c": 5,
+              "p": 6
+            },
+            {
+              "r": 2,
+              "c": 6,
+              "p": 7
+            },
+            {
+              "r": 2,
+              "c": 7,
+              "p": 7
+            },
+            {
+              "r": 2,
+              "c": 8,
+              "p": 9
+            },
+            {
+              "r": 2,
+              "c": 9,
+              "p": 10
+            },
+            {
+              "r": 3,
+              "c": 0,
+              "p": 5
+            },
+            {
+              "r": 3,
+              "c": 1,
+              "p": 4
+            },
+            {
+              "r": 3,
+              "c": 2,
+              "p": 4
+            },
+            {
+              "r": 3,
+              "c": 3,
+              "p": 3
+            },
+            {
+              "r": 3,
+              "c": 4,
+              "p": 3
+            },
+            {
+              "r": 3,
+              "c": 5,
+              "p": 4
+            },
+            {
+              "r": 3,
+              "c": 6,
+              "p": 5
+            },
+            {
+              "r": 3,
+              "c": 7,
+              "p": 7
+            },
+            {
+              "r": 3,
+              "c": 8,
+              "p": 9
+            },
+            {
+              "r": 3,
+              "c": 9,
+              "p": 8
+            },
+            {
+              "r": 4,
+              "c": 0,
+              "p": 4
+            },
+            {
+              "r": 4,
+              "c": 1,
+              "p": 4
+            },
+            {
+              "r": 4,
+              "c": 2,
+              "p": 4
+            },
+            {
+              "r": 4,
+              "c": 3,
+              "p": 3
+            },
+            {
+              "r": 4,
+              "c": 4,
+              "p": 3
+            },
+            {
+              "r": 4,
+              "c": 5,
+              "p": 3
+            },
+            {
+              "r": 4,
+              "c": 6,
+              "p": 6
+            },
+            {
+              "r": 4,
+              "c": 7,
+              "p": 8
+            },
+            {
+              "r": 4,
+              "c": 8,
+              "p": 10
+            },
+            {
+              "r": 4,
+              "c": 9,
+              "p": 12
+            },
+            {
+              "r": 5,
+              "c": 0,
+              "p": 5
+            },
+            {
+              "r": 5,
+              "c": 1,
+              "p": 10
+            },
+            {
+              "r": 5,
+              "c": 2,
+              "p": 3
+            },
+            {
+              "r": 5,
+              "c": 3,
+              "p": 3
+            },
+            {
+              "r": 5,
+              "c": 4,
+              "p": 3
+            },
+            {
+              "r": 5,
+              "c": 5,
+              "p": 3
+            },
+            {
+              "r": 5,
+              "c": 6,
+              "p": 3
+            },
+            {
+              "r": 5,
+              "c": 7,
+              "p": 7
+            },
+            {
+              "r": 5,
+              "c": 8,
+              "p": 12
+            },
+            {
+              "r": 5,
+              "c": 9,
+              "p": 12
+            },
+            {
+              "r": 6,
+              "c": 0,
+              "p": 6
+            },
+            {
+              "r": 6,
+              "c": 1,
+              "p": 6
+            },
+            {
+              "r": 6,
+              "c": 2,
+              "p": 5
+            },
+            {
+              "r": 6,
+              "c": 3,
+              "p": 4
+            },
+            {
+              "r": 6,
+              "c": 4,
+              "p": 4
+            },
+            {
+              "r": 6,
+              "c": 5,
+              "p": 4
+            },
+            {
+              "r": 6,
+              "c": 6,
+              "p": 6
+            },
+            {
+              "r": 6,
+              "c": 7,
+              "p": 7
+            },
+            {
+              "r": 6,
+              "c": 8,
+              "p": 13
+            },
+            {
+              "r": 6,
+              "c": 9,
+              "p": 19
+            },
+            {
+              "r": 7,
+              "c": 0,
+              "p": 9
+            },
+            {
+              "r": 7,
+              "c": 1,
+              "p": 9
+            },
+            {
+              "r": 7,
+              "c": 2,
+              "p": 8
+            },
+            {
+              "r": 7,
+              "c": 3,
+              "p": 9
+            },
+            {
+              "r": 7,
+              "c": 4,
+              "p": 9
+            },
+            {
+              "r": 7,
+              "c": 5,
+              "p": 8
+            },
+            {
+              "r": 7,
+              "c": 6,
+              "p": 9
+            },
+            {
+              "r": 7,
+              "c": 7,
+              "p": 14
+            },
+            {
+              "r": 7,
+              "c": 8,
+              "p": 17
+            },
+            {
+              "r": 7,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 0,
+              "p": 18
+            },
+            {
+              "r": 8,
+              "c": 1,
+              "p": 13
+            },
+            {
+              "r": 8,
+              "c": 2,
+              "p": 14
+            },
+            {
+              "r": 8,
+              "c": 3,
+              "p": 15
+            },
+            {
+              "r": 8,
+              "c": 4,
+              "p": 14
+            },
+            {
+              "r": 8,
+              "c": 5,
+              "p": 13
+            },
+            {
+              "r": 8,
+              "c": 6,
+              "p": 14
+            },
+            {
+              "r": 8,
+              "c": 7,
+              "p": 18
+            },
+            {
+              "r": 8,
+              "c": 8,
+              "p": 17
+            },
+            {
+              "r": 8,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 0,
+              "p": 14
+            },
+            {
+              "r": 9,
+              "c": 1,
+              "p": 13
+            },
+            {
+              "r": 9,
+              "c": 2,
+              "p": 16
+            },
+            {
+              "r": 9,
+              "c": 3,
+              "p": 17
+            },
+            {
+              "r": 9,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 5,
+              "p": 17
+            },
+            {
+              "r": 9,
+              "c": 6,
+              "p": 16
+            },
+            {
+              "r": 9,
+              "c": 7,
+              "p": 18
+            },
+            {
+              "r": 9,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 9,
+              "p": null
+            }
+          ],
+          "top3": 16,
+          "top10": 56,
+          "top20": 23,
+          "none": 5,
+          "unavailable": 0,
+          "found": 95,
+          "total": 100
+        },
+        "observed": {
+          "groups": 100,
+          "top3": 16,
+          "top10": 56,
+          "top20": 23,
+          "none": 5,
+          "unavailable": 0,
+          "labels": 95,
+          "statTop3": 16,
+          "statTop10": 56,
+          "statTop20": 23,
+          "statNone": 5,
+          "statUnavailable": 0,
+          "summary": "Handyman plumber: the listing appeared in 95 of 100 sampled locations, with 16 in positions 1–3, 56 in positions 4–10, 23 in positions 11–20 and 0 unavailable measurements.",
+          "pressed": "handyman plumber"
+        },
+        "pass": true
+      },
+      {
+        "keyword": "handyman services",
+        "expected": {
+          "cells": [
+            {
+              "r": 0,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 3,
+              "p": 15
+            },
+            {
+              "r": 3,
+              "c": 4,
+              "p": 16
+            },
+            {
+              "r": 3,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 2,
+              "p": 16
+            },
+            {
+              "r": 4,
+              "c": 3,
+              "p": 6
+            },
+            {
+              "r": 4,
+              "c": 4,
+              "p": 5
+            },
+            {
+              "r": 4,
+              "c": 5,
+              "p": 9
+            },
+            {
+              "r": 4,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 2,
+              "p": 17
+            },
+            {
+              "r": 5,
+              "c": 3,
+              "p": 16
+            },
+            {
+              "r": 5,
+              "c": 4,
+              "p": 7
+            },
+            {
+              "r": 5,
+              "c": 5,
+              "p": 7
+            },
+            {
+              "r": 5,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 4,
+              "p": 13
+            },
+            {
+              "r": 6,
+              "c": 5,
+              "p": 20
+            },
+            {
+              "r": 6,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 9,
+              "p": null
+            }
+          ],
+          "top3": 0,
+          "top10": 5,
+          "top20": 7,
+          "none": 88,
+          "unavailable": 0,
+          "found": 12,
+          "total": 100
+        },
+        "observed": {
+          "groups": 100,
+          "top3": 0,
+          "top10": 5,
+          "top20": 7,
+          "none": 88,
+          "unavailable": 0,
+          "labels": 12,
+          "statTop3": 0,
+          "statTop10": 5,
+          "statTop20": 7,
+          "statNone": 88,
+          "statUnavailable": 0,
+          "summary": "Handyman services: the listing appeared in 12 of 100 sampled locations, with 5 in positions 4–10, 7 in positions 11–20 and 0 unavailable measurements.",
+          "pressed": "handyman services"
+        },
+        "pass": true
+      },
+      {
+        "keyword": "handyman rates",
+        "expected": {
+          "cells": [
+            {
+              "r": 0,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 0,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 1,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 2,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 3,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 4,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 5,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 6,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 7,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 8,
+              "c": 9,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 0,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 1,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 2,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 3,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 4,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 5,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 6,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 7,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 8,
+              "p": null
+            },
+            {
+              "r": 9,
+              "c": 9,
+              "p": null
+            }
+          ],
+          "top3": 0,
+          "top10": 0,
+          "top20": 0,
+          "none": 100,
+          "unavailable": 0,
+          "found": 0,
+          "total": 100
+        },
+        "observed": {
+          "groups": 100,
+          "top3": 0,
+          "top10": 0,
+          "top20": 0,
+          "none": 100,
+          "unavailable": 0,
+          "labels": 0,
+          "statTop3": 0,
+          "statTop10": 0,
+          "statTop20": 0,
+          "statNone": 100,
+          "statUnavailable": 0,
+          "summary": "Handyman rates: the listing was not found within the first 20 at any of the 100 sampled locations, with 0 unavailable measurements.",
+          "pressed": "handyman rates"
+        },
+        "pass": true
+      }
+    ],
+    "allPass": true
+  },
+  "services": {
+    "optionCount": 9,
+    "states": {
+      "initial": {
+        "previewChips": [],
+        "preparedChips": [],
+        "previewSummary": "No services confirmed. Select only services you currently offer.",
+        "serviceCount": "0 confirmed services",
+        "selectionStatus": "No services confirmed",
+        "preparedCount": "0 confirmed services. Select from the questionnaire to prepare this draft.",
+        "description": "Select at least one service you currently offer to generate this draft. No unconfirmed website suggestion is included by default.",
+        "descriptionStatus": "Not generated · select services",
+        "descriptionNote": "The description remains empty because no service has been confirmed in this prototype. Contact details remain unapproved and are omitted until you confirm which address and phone number are current."
+      },
+      "one": {
+        "previewChips": [
+          "Plumbing"
+        ],
+        "preparedChips": [
+          "Plumbing"
+        ],
+        "previewSummary": "1 confirmed service: Plumbing. Nothing has been saved or published.",
+        "serviceCount": "1 confirmed service from website suggestions",
+        "selectionStatus": "Selected by you · 1",
+        "preparedCount": "1 confirmed service — 1 website suggestion.",
+        "description": "Vlad Can Fix Anything in NYC is a handyman service offering Plumbing for apartments, homes, and properties. Contact Vlad for help with repairs, installations, and property upkeep.",
+        "descriptionStatus": "Draft · needs confirmation",
+        "descriptionNote": "Generated only from the 1 service you selected in this prototype. The address and phone number are omitted until you confirm current contact details. Nothing has been saved or published."
+      },
+      "multiple": {
+        "previewChips": [
+          "Plumbing",
+          "Electrical",
+          "Maintenance"
+        ],
+        "preparedChips": [
+          "Plumbing",
+          "Electrical",
+          "Maintenance"
+        ],
+        "previewSummary": "3 confirmed services: Plumbing, Electrical and Maintenance. Nothing has been saved or published.",
+        "serviceCount": "3 confirmed services from website suggestions",
+        "selectionStatus": "Selected by you · 3",
+        "preparedCount": "3 confirmed services — 3 website suggestions.",
+        "description": "Vlad Can Fix Anything in NYC is a handyman service offering Plumbing, Electrical and Maintenance for apartments, homes, and properties. Contact Vlad for help with repairs, installations, and property upkeep.",
+        "descriptionStatus": "Draft · needs confirmation",
+        "descriptionNote": "Generated only from the 3 services you selected in this prototype. The address and phone number are omitted until you confirm current contact details. Nothing has been saved or published."
+      },
+      "all": {
+        "previewChips": [
+          "Plumbing",
+          "Electrical",
+          "Maintenance",
+          "Carpentry",
+          "HVAC",
+          "Mechanical repair",
+          "Installation",
+          "Project management",
+          "Construction"
+        ],
+        "preparedChips": [
+          "Plumbing",
+          "Electrical",
+          "Maintenance",
+          "Carpentry",
+          "HVAC",
+          "Mechanical repair",
+          "Installation",
+          "Project management",
+          "Construction"
+        ],
+        "previewSummary": "9 confirmed services: Plumbing, Electrical, Maintenance, Carpentry, HVAC, Mechanical repair, Installation, Project management and Construction. Nothing has been saved or published.",
+        "serviceCount": "9 confirmed services from website suggestions",
+        "selectionStatus": "Selected by you · 9",
+        "preparedCount": "9 confirmed services — 9 website suggestions.",
+        "description": "Vlad Can Fix Anything in NYC is a handyman service offering Plumbing, Electrical, Maintenance, Carpentry, HVAC, Mechanical repair, Installation, Project management and Construction for apartments, homes, and properties. Contact Vlad for help with repairs, installations, and property upkeep.",
+        "descriptionStatus": "Draft · needs confirmation",
+        "descriptionNote": "Generated only from the 9 services you selected in this prototype. The address and phone number are omitted until you confirm current contact details. Nothing has been saved or published."
+      },
+      "deselected": {
+        "previewChips": [],
+        "preparedChips": [],
+        "previewSummary": "No services confirmed. Select only services you currently offer.",
+        "serviceCount": "0 confirmed services",
+        "selectionStatus": "No services confirmed",
+        "preparedCount": "0 confirmed services. Select from the questionnaire to prepare this draft.",
+        "description": "Select at least one service you currently offer to generate this draft. No unconfirmed website suggestion is included by default.",
+        "descriptionStatus": "Not generated · select services",
+        "descriptionNote": "The description remains empty because no service has been confirmed in this prototype. Contact details remain unapproved and are omitted until you confirm which address and phone number are current."
+      },
+      "reselected": {
+        "previewChips": [
+          "Construction"
+        ],
+        "preparedChips": [
+          "Construction"
+        ],
+        "previewSummary": "1 confirmed service: Construction. Nothing has been saved or published.",
+        "serviceCount": "1 confirmed service from website suggestions",
+        "selectionStatus": "Selected by you · 1",
+        "preparedCount": "1 confirmed service — 1 website suggestion.",
+        "description": "Vlad Can Fix Anything in NYC is a handyman service offering Construction for apartments, homes, and properties. Contact Vlad for help with repairs, installations, and property upkeep.",
+        "descriptionStatus": "Draft · needs confirmation",
+        "descriptionNote": "Generated only from the 1 service you selected in this prototype. The address and phone number are omitted until you confirm current contact details. Nothing has been saved or published."
+      },
+      "ownerProvided": {
+        "previewChips": [
+          "Construction",
+          "Owner test offering (owner-provided)"
+        ],
+        "preparedChips": [
+          "Construction",
+          "Owner test offering (owner-provided)"
+        ],
+        "previewSummary": "2 confirmed services: Construction and Owner test offering. Nothing has been saved or published.",
+        "serviceCount": "2 confirmed services — 1 website suggestion and 1 owner-provided service",
+        "selectionStatus": "Selected by you · 2",
+        "preparedCount": "2 confirmed services — 1 website suggestion and 1 owner-provided service.",
+        "description": "Vlad Can Fix Anything in NYC is a handyman service offering Construction and Owner test offering for apartments, homes, and properties. Contact Vlad for help with repairs, installations, and property upkeep.",
+        "descriptionStatus": "Draft · needs confirmation",
+        "descriptionNote": "Generated only from the 2 services you selected in this prototype, including your owner-provided entry. The address and phone number are omitted until you confirm current contact details. Nothing has been saved or published."
+      },
+      "ownerRemoved": {
+        "previewChips": [
+          "Construction"
+        ],
+        "preparedChips": [
+          "Construction"
+        ],
+        "previewSummary": "1 confirmed service: Construction. Nothing has been saved or published.",
+        "serviceCount": "1 confirmed service from website suggestions",
+        "selectionStatus": "Selected by you · 1",
+        "preparedCount": "1 confirmed service — 1 website suggestion.",
+        "description": "Vlad Can Fix Anything in NYC is a handyman service offering Construction for apartments, homes, and properties. Contact Vlad for help with repairs, installations, and property upkeep.",
+        "descriptionStatus": "Draft · needs confirmation",
+        "descriptionNote": "Generated only from the 1 service you selected in this prototype. The address and phone number are omitted until you confirm current contact details. Nothing has been saved or published."
+      },
+      "preparedForScreenshot": {
+        "previewChips": [
+          "Plumbing",
+          "Electrical",
+          "Construction"
+        ],
+        "preparedChips": [
+          "Plumbing",
+          "Electrical",
+          "Construction"
+        ],
+        "previewSummary": "3 confirmed services: Plumbing, Electrical and Construction. Nothing has been saved or published.",
+        "serviceCount": "3 confirmed services from website suggestions",
+        "selectionStatus": "Selected by you · 3",
+        "preparedCount": "3 confirmed services — 3 website suggestions.",
+        "description": "Vlad Can Fix Anything in NYC is a handyman service offering Plumbing, Electrical and Construction for apartments, homes, and properties. Contact Vlad for help with repairs, installations, and property upkeep.",
+        "descriptionStatus": "Draft · needs confirmation",
+        "descriptionNote": "Generated only from the 3 services you selected in this prototype. The address and phone number are omitted until you confirm current contact details. Nothing has been saved or published."
+      }
+    },
+    "assertions": {
+      "hasNineSuggestions": true,
+      "startsEmpty": true,
+      "oneSynchronized": true,
+      "multipleSynchronized": true,
+      "allSynchronized": true,
+      "deselectedInvalidated": true,
+      "reselectedSynchronized": true,
+      "ownerProvidedSynchronized": true,
+      "ownerRemoved": true,
+      "contactDetailsOmitted": true
+    },
+    "allPass": true
+  },
+  "calculator": {
+    "initial": {
+      "jobs": "1",
+      "invalid": false
+    },
+    "cases": [
+      {
+        "name": "150_minus_50",
+        "revenue": "150",
+        "cost": "50",
+        "expectedJobs": "1",
+        "expectValid": true,
+        "observedJobs": "1",
+        "observedInvalid": false,
+        "pass": true
+      },
+      {
+        "name": "149.99_minus_49.99",
+        "revenue": "149.99",
+        "cost": "49.99",
+        "expectedJobs": "1",
+        "expectValid": true,
+        "observedJobs": "1",
+        "observedInvalid": false,
+        "pass": true
+      },
+      {
+        "name": "200_minus_150",
+        "revenue": "200",
+        "cost": "150",
+        "expectedJobs": "2",
+        "expectValid": true,
+        "observedJobs": "2",
+        "observedInvalid": false,
+        "pass": true
+      },
+      {
+        "name": "99_minus_0",
+        "revenue": "99",
+        "cost": "0",
+        "expectedJobs": "1",
+        "expectValid": true,
+        "observedJobs": "1",
+        "observedInvalid": false,
+        "pass": true
+      },
+      {
+        "name": "100.01_minus_100",
+        "revenue": "100.01",
+        "cost": "100",
+        "expectedJobs": "9,900",
+        "expectValid": true,
+        "observedJobs": "9,900",
+        "observedInvalid": false,
+        "pass": true
+      },
+      {
+        "name": "empty_revenue",
+        "revenue": "",
+        "cost": "50",
+        "expectedJobs": "—",
+        "expectValid": false,
+        "observedJobs": "—",
+        "observedInvalid": true,
+        "pass": true
+      },
+      {
+        "name": "zero_revenue",
+        "revenue": "0",
+        "cost": "50",
+        "expectedJobs": "—",
+        "expectValid": false,
+        "observedJobs": "—",
+        "observedInvalid": true,
+        "pass": true
+      },
+      {
+        "name": "negative_revenue",
+        "revenue": "-10",
+        "cost": "50",
+        "expectedJobs": "—",
+        "expectValid": false,
+        "observedJobs": "—",
+        "observedInvalid": true,
+        "pass": true
+      },
+      {
+        "name": "negative_cost",
+        "revenue": "150",
+        "cost": "-10",
+        "expectedJobs": "—",
+        "expectValid": false,
+        "observedJobs": "—",
+        "observedInvalid": true,
+        "pass": true
+      },
+      {
+        "name": "zero_contribution",
+        "revenue": "50",
+        "cost": "50",
+        "expectedJobs": "—",
+        "expectValid": false,
+        "observedJobs": "—",
+        "observedInvalid": true,
+        "pass": true
+      },
+      {
+        "name": "negative_contribution",
+        "revenue": "40",
+        "cost": "50",
+        "expectedJobs": "—",
+        "expectValid": false,
+        "observedJobs": "—",
+        "observedInvalid": true,
+        "pass": true
+      }
+    ],
+    "allPass": true
+  },
+  "errors": [],
+  "checks": {
+    "sourceV2211Unchanged": true,
+    "noBrowserErrors": true,
+    "noHorizontalOverflow": true,
+    "noClippedControls": true,
+    "allControlsNamed": true,
+    "oneH1": true,
+    "sevenMainSections": true,
+    "singleColumnStorytelling": true,
+    "directComparisonsMayRemainSideBySide": true,
+    "noindexPresent": true,
+    "measurementBannerRemoved": true,
+    "ctaVisibleFirstViewport": true,
+    "internalLinksResolve": true,
+    "completeSectionStructure": true,
+    "mapMatchesPipelineData": true,
+    "competitorTableMatchesPipelineData": true,
+    "serviceFlowPass": true,
+    "calculatorPass": true,
+    "formulaCollapsed": true,
+    "noHistorical7x7Claim": true,
+    "noOld49PointReferences": true,
+    "current10x10ReferencesPresent": true,
+    "twoListingsDistinguished": true,
+    "servicesUnknownNotEmpty": true,
+    "competitorReviewRangeCorrect": true,
+    "shareLinkPointsToV222": true,
+    "upperWestClassificationExplained": true,
+    "section1HeadlineExact": true,
+    "section1LeadExact": true,
+    "section1CtaExact": true,
+    "section1ReassuranceExact": true,
+    "section1DiscoveryExact": true,
+    "section1OpportunitiesComplete": true,
+    "section1VisibilityBars": true
+  },
+  "allPass": true
+}

@@ -1,0 +1,53 @@
+{
+  "generatedAt": "2026-12-23T14:54:26.819Z",
+  "evidenceDir": "public/design-v2-2-2-vlad-growth-report",
+  "summary": {
+    "pass": 6,
+    "warn": 0,
+    "fail": 0
+  },
+  "checks": [
+    {
+      "id": 1,
+      "name": "manifest_files_present",
+      "status": "pass",
+      "detail": "14 manifest-referenced evidence file(s) exist.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "checksum_verified",
+      "status": "pass",
+      "detail": "23 files verified against checksums.sha256.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "duplicate_screenshot_bytes",
+      "status": "pass",
+      "detail": "No byte-identical screenshots found.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "near_identical_screenshots",
+      "status": "pass",
+      "detail": "No near-identical screenshot pairs found.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "test_count_mismatch",
+      "status": "pass",
+      "detail": "1 delivered test log count(s) parsed; no explicit summary claim found.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "name": "sensitive_content",
+      "status": "pass",
+      "detail": "No obvious credentials, keys or long tokens found in text evidence.",
+      "files": []
+    }
+  ]
+}

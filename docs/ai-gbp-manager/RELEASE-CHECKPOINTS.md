@@ -768,3 +768,37 @@ preserved unchanged at its original public URL.
 Decision: complete for independent review. **Independent ChatGPT review and
 explicit owner approval are required.** Do not begin Section 1 until
 V2.2.1.1 is accepted.
+
+## Business Growth Report V2.2.2 — Section 1 personalized growth summary
+
+23 December 2026 — implementation record, not an acceptance verdict. Branch
+`refactor/ai-gbp-manager`, baseline revision
+`2c6eefb80bdfeb06b28748a7df5d7327a8d7ac21`. Only Section 1 changed.
+
+- Preserved V2.2.1.1 byte-for-byte and delivered a separate complete V2.2.2
+  report with the exact specified opening headline, supporting statement and
+  plain-language introduction.
+- Replaced the Section 1 opening with compact vertical segmented visibility
+  bars for "handyman plumber" (95 found of 100, 16 top three) and "handyman
+  services" (12 found of 100, 0 top three), using the retained 10×10
+  measurements and the standard semantic colors with one shared legend.
+- Added the "Something worth checking" card for the 254 W 98th St listing
+  with 68 reviews without assuming ownership.
+- Replaced the three growth opportunities with the specified short copies and
+  linked them to the existing move-contact, move-services and move-reviews
+  actions.
+- Preserved Sections 2–7, competitor table, action plan, questionnaire,
+  calculator and monthly table.
+- No new provider scans; retained provider cost remains USD 0.6054, AI cost
+  USD 0.00.
+- Browser QA passed across 1440/768/390/320 with 10/10 questionnaire
+  assertions, 11/11 calculator cases and 300/300 pipeline map cells; zero
+  browser errors, overflow or clipped controls. Evidence validation 6 pass,
+  0 warn, 0 fail.
+- Live report and evidence are public on dev.greplio.com (see REVIEW-INDEX).
+  Evidence ZIP SHA-256:
+  `730d550a6765f342eac866b1a07d63346313efd2d85ecea2023af7a5619c5966`.
+
+Decision: STOP after Section 1. **Independent ChatGPT review and explicit
+owner approval are required.** Do not begin Section 2 until V2.2.2 is
+accepted.
