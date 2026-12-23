@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-12-23T21:57:52.365Z",
+  "url": "file:///root/project/greplio/docs/ai-gbp-manager/evidence/package-1-production/2026-12-23-owner-first-integration/report.html",
+  "errors": [],
+  "viewports": {
+    "desktop": {
+      "width": 1440,
+      "sections": 10,
+      "mapCells": 100,
+      "overflow": false,
+      "ctaVisible": true,
+      "height": 5654,
+      "words": 964
+    },
+    "tablet": {
+      "width": 768,
+      "sections": 10,
+      "mapCells": 100,
+      "overflow": false,
+      "ctaVisible": true,
+      "height": 5718,
+      "words": 964
+    },
+    "mobile": {
+      "width": 390,
+      "sections": 10,
+      "mapCells": 100,
+      "overflow": false,
+      "ctaVisible": true,
+      "height": 8732,
+      "words": 964
+    },
+    "small": {
+      "width": 320,
+      "sections": 10,
+      "mapCells": 100,
+      "overflow": false,
+      "ctaVisible": true,
+      "height": 9336,
+      "words": 964
+    }
+  },
+  "checks": {
+    "noErrors": true,
+    "noOverflow": true,
+    "tenSections": true,
+    "mapCells": true,
+    "ctaVisible": true,
+    "allPass": true
+  }
+}

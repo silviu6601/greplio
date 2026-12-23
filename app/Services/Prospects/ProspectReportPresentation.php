@@ -187,6 +187,7 @@ class ProspectReportPresentation
             'executive_summary' => $this->executiveSummary($report),
             'thirty_second_summary' => $this->thirtySecondSummary($report),
             'business_overview' => $this->businessOverview($report),
+            'v3_headline' => $this->v3Headline($report),
             'ai_manager_features' => $this->aiManagerFeatures(),
             'ai_manager_groups' => $this->aiManagerGroups(),
             'ai_manager_price' => $this->aiManagerPricePerLocation(),
@@ -207,6 +208,7 @@ class ProspectReportPresentation
             'competitor_intelligence' => $this->competitorIntelligence($report),
             'competitor_stats' => $this->competitorStats($report),
             'reputation' => $this->reputation($report),
+            'customer_decision_factors' => $this->customerDecisionFactors($report),
             'opening_hours' => $this->openingHours((array) $report->business_snapshot),
             'tracking_keywords' => $this->trackingKeywords($report),
             'identity_verification' => $this->identityVerification($report),
@@ -278,6 +280,37 @@ class ProspectReportPresentation
     }
 
     /**
+     * Short, owner-first opening headline derived only from verified current
+     * evidence. It never promises customers, rankings or revenue.
+     */
+    public function v3Headline(ProspectReport $report): string
+    {
+        $visibility = app(LocalVisibilityService::class)->computeForReport($report);
+        $valid = (int) ($visibility['valid_observations'] ?? 0);
+        $top3 = (int) ($visibility['top_three_observations'] ?? 0);
+        $found = (int) ($visibility['found_observations'] ?? 0);
+        $rating = data_get($report->business_snapshot, 'rating');
+        $reviews = data_get($report->business_snapshot, 'review_count');
+        $category = mb_strtolower(trim((string) Str::before((string) $report->category, '/')), 'UTF-8');
+        $category = $category === '' ? 'local business' : $category;
+        $name = trim((string) $report->business_name) !== '' ? trim((string) $report->business_name) : 'Your business';
+
+        if ($valid > 0 && $found === 0) {
+            return "Nearby customers often don't see {$name} first.";
+        }
+
+        if ($valid > 0 && $top3 / $valid < 0.5) {
+            return "Customers near you often see other {$category} businesses first.";
+        }
+
+        if (is_numeric($rating) && is_numeric($reviews) && (int) $reviews >= 20) {
+            return "{$name} is already easy to find and choose nearby.";
+        }
+
+        return "Here's how more customers can find and choose {$name}.";
+    }
+
+    /**
      * Plain-English Business Overview composed deterministically from the
      * shared business-understanding contract and the immutable report
      * snapshot. HTML and PDF render the same structure without a second AI
@@ -295,6 +328,79 @@ class ProspectReportPresentation
             'standout' => $this->businessOverviewStandout($dimensions),
             'customer_reading' => $this->customerReading($dimensions),
             'uncertainties' => $this->businessOverviewUncertainties($report, $dimensions),
+        ];
+    }
+
+    /**
+     * Customer-decision factors compared with verified public evidence for
+     * this business. Percentages are survey context, never a forecast for the
+     * individual business.
+     *
+     * @return array<int, array{factor: string, percent: int, what_we_saw: string, status: string}>
+     */
+    public function customerDecisionFactors(ProspectReport $report): array
+    {
+        $snapshot = (array) $report->business_snapshot;
+        $reputation = $this->reputation($report);
+        $competitorReviews = data_get($report->competitor_comparison, 'review_count');
+        $competitorRange = null;
+        if (is_array($competitorReviews) && (isset($competitorReviews['min']) || isset($competitorReviews['max']))) {
+            $min = trim((string) ($competitorReviews['min'] ?? ''));
+            $max = trim((string) ($competitorReviews['max'] ?? ''));
+            if ($min !== '' || $max !== '') {
+                $competitorRange = $min === '' ? $max : ($max === '' ? $min : $min.'–'.$max);
+            }
+        }
+        $rating = $reputation['rating'] ?? null;
+        $reviews = $reputation['review_count'] ?? null;
+        $phone = trim((string) ($snapshot['phone'] ?? ''));
+        $website = trim((string) ($snapshot['website'] ?? ''));
+        $address = trim((string) $report->address);
+        $contactStatus = $phone !== '' && $website !== '' && $address !== '' ? 'Working for you' : 'Needs your confirmation';
+
+        return [
+            [
+                'factor' => 'Clear, complete information',
+                'percent' => 32,
+                'what_we_saw' => $contactStatus === 'Working for you'
+                    ? 'Your listing shows an address, phone and website.'
+                    : 'Some core details were not visible together, so the owner should confirm the current address, phone or website.',
+                'status' => $contactStatus,
+            ],
+            [
+                'factor' => 'The most or best reviews',
+                'percent' => 30,
+                'what_we_saw' => is_numeric($reviews)
+                    ? number_format((int) $reviews).' public review'.((int) $reviews === 1 ? '' : 's').($competitorRange !== null ? ', compared with '.$competitorRange.' among displayed competitors' : '')
+                    : 'No review count was available in the public profile.',
+                'status' => is_numeric($reviews) && (int) $reviews < 20 ? 'Biggest opportunity' : 'Working for you',
+            ],
+            [
+                'factor' => 'Clear pricing or a deal/offer',
+                'percent' => 29,
+                'what_we_saw' => 'No public price or offer was visible. That does not mean the pricing is wrong.',
+                'status' => 'Not checked yet',
+            ],
+            [
+                'factor' => 'The closest, or able to come to your home',
+                'percent' => 27,
+                'what_we_saw' => 'Set largely by location and service area. Greplio can check the service area after the owner connects the Google profile.',
+                'status' => 'Not checked yet',
+            ],
+            [
+                'factor' => 'The best star rating',
+                'percent' => 27,
+                'what_we_saw' => is_numeric($rating)
+                    ? number_format((float) $rating, 1).' stars from the latest public Google data.'
+                    : 'No public rating was available.',
+                'status' => is_numeric($rating) && (float) $rating >= 4.5 ? 'Working for you' : 'Opportunity',
+            ],
+            [
+                'factor' => 'The best photos',
+                'percent' => 18,
+                'what_we_saw' => 'Photos were not compared with competitors in this report.',
+                'status' => 'Not assessed',
+            ],
         ];
     }
 

@@ -17,8 +17,9 @@ class ProspectReportController extends Controller
     {
         $report = $access->resolve($token);
         $access->recordView($report, $request);
+        $detailed = $request->boolean('detailed');
 
-        return response()->view('prospects.report', compact('report', 'token'))
+        return response()->view('prospects.report', compact('report', 'token', 'detailed'))
             ->header('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->header('Cache-Control', 'private, no-store, max-age=0');
     }
