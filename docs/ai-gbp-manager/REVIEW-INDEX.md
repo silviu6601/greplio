@@ -15,18 +15,18 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - V2.2.3 data reference (unchanged):
   https://dev.greplio.com/design-v2-2-3-vlad-growth-report/index.html
 - Commit-pinned report HTML:
-  https://raw.githubusercontent.com/silviu6601/greplio/f9832a6f4bcec934ca7dcf56fab9b38e57474b16/public/design-v3-0-1-vlad-growth-report/index.html
+  https://raw.githubusercontent.com/silviu6601/greplio/2e49c3cebefbe92d2aa32f12de91ff7781c80b2c/public/design-v3-0-1-vlad-growth-report/index.html
 - Factual verification:
-  https://raw.githubusercontent.com/silviu6601/greplio/f9832a6f4bcec934ca7dcf56fab9b38e57474b16/public/design-v3-0-1-vlad-growth-report/evidence/factual-verification.md
+  https://raw.githubusercontent.com/silviu6601/greplio/2e49c3cebefbe92d2aa32f12de91ff7781c80b2c/public/design-v3-0-1-vlad-growth-report/evidence/factual-verification.md
 - Browser QA:
-  https://raw.githubusercontent.com/silviu6601/greplio/f9832a6f4bcec934ca7dcf56fab9b38e57474b16/public/design-v3-0-1-vlad-growth-report/evidence/qa-v3-0-1.json
+  https://raw.githubusercontent.com/silviu6601/greplio/2e49c3cebefbe92d2aa32f12de91ff7781c80b2c/public/design-v3-0-1-vlad-growth-report/evidence/qa-v3-0-1.json
 - Complete evidence ZIP (commit-pinned):
-  https://raw.githubusercontent.com/silviu6601/greplio/fc093e624e47904dd57614a98dec9710b434a3b7/public/design-v3-0-1-vlad-growth-report.zip
+  https://raw.githubusercontent.com/silviu6601/greplio/2e49c3cebefbe92d2aa32f12de91ff7781c80b2c/public/design-v3-0-1-vlad-growth-report.zip
 - ZIP SHA-256:
-  https://raw.githubusercontent.com/silviu6601/greplio/fc093e624e47904dd57614a98dec9710b434a3b7/public/design-v3-0-1-vlad-growth-report.zip.sha256
-- Tested report commit: `f9832a6f4bcec934ca7dcf56fab9b38e57474b16` ·
-  evidence commit: `fc093e624e47904dd57614a98dec9710b434a3b7` ·
-  evidence ZIP SHA-256: `e45810f1fa5f4bab6e249f3d646044c5ca71c3f53c137853385e9c99b79b2b7d`
+  https://raw.githubusercontent.com/silviu6601/greplio/2e49c3cebefbe92d2aa32f12de91ff7781c80b2c/public/design-v3-0-1-vlad-growth-report.zip.sha256
+- Tested report commit: `2e49c3cebefbe92d2aa32f12de91ff7781c80b2c` ·
+  evidence commit: `2e49c3cebefbe92d2aa32f12de91ff7781c80b2c` ·
+  evidence ZIP SHA-256: `5419968286d1fad346c7bb580d44433ace5091f948aff5a9582350b6cf5d230d`
 - Preserves the nine V3.0 sections and technical appendix while restoring the
   purple opening, first-mobile-viewport CTA, readable ranking numbers with no
   white marker centres, one shared legend, expandable coordinate maps,

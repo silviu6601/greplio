@@ -853,8 +853,8 @@ accepted.
 23 December 2026 — implementation record, not an acceptance verdict. Branch
 `refactor/ai-gbp-manager`, baseline revision
 `cc22ac4b95ff0418e8e510cb0aa67bee184be964` (V3.0), implementation revision
-`f9832a6f4bcec934ca7dcf56fab9b38e57474b16`, evidence revision
-`fc093e624e47904dd57614a98dec9710b434a3b7`.
+`2e49c3cebefbe92d2aa32f12de91ff7781c80b2c`, evidence revision
+`2e49c3cebefbe92d2aa32f12de91ff7781c80b2c`.
 
 - Preserved V3.0, V2.2.3 and all previous report versions unchanged and
   delivered a separate complete V3.0.1 report with the same nine sections and
@@ -886,7 +886,7 @@ accepted.
 - Live report, evidence JSON, screenshots and complete evidence ZIP were
   verified on dev.greplio.com on 23 December 2026.
 - Evidence ZIP SHA-256:
-  `e45810f1fa5f4bab6e249f3d646044c5ca71c3f53c137853385e9c99b79b2b7d`.
+  `5419968286d1fad346c7bb580d44433ace5091f948aff5a9582350b6cf5d230d`.
 
 Decision: complete for independent review. **Independent ChatGPT
 visual/commercial review and explicit owner approval are required.** Do not
