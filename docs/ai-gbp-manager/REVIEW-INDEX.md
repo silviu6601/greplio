@@ -6,6 +6,28 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Business Growth Report Package 1 — production integration (2026-12-23)
+
+- Implemented `resources/views/components/prospects/report-content-v3.blade.php`
+  and made the public report route render the owner-first V3.0.1 design from
+  existing report-presentation data. The previous detailed technical report
+  remains available at the same URL with `?detailed=1`.
+- Added deterministic `customerDecisionFactors()` and `v3Headline()` methods in
+  `ProspectReportPresentation`, and bumped `ReportSnapshot` presentation
+  version to 16.
+- Added focused feature tests in
+  `tests/Feature/OwnerFirstReportV3Test.php`; 4 tests passed.
+- Genuine 10×10 evidence: a fresh application-generated report for Vlad was
+  completed by the real pipeline. Browser QA passed at 1440/768/390/320 with
+  10 sections, 100 map cells, no overflow or browser errors.
+- Remaining mandatory gap: fresh reports for the independent plumber, dental,
+  restaurant and performing-well controls are not complete; the benchmark
+  pipeline was still processing the second business when this pass ended.
+- Evidence:
+  `docs/ai-gbp-manager/evidence/package-1-production/2026-12-23-owner-first-integration/`.
+- STOP for independent review and owner acceptance. Production replacement is
+  not authorized.
+
 ## Business Growth Report V3.0.1 — owner-first refinement (2026-12-23)
 
 - Full live V3.0.1 report:

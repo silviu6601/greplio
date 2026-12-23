@@ -891,3 +891,26 @@ accepted.
 Decision: complete for independent review. **Independent ChatGPT
 visual/commercial review and explicit owner approval are required.** Do not
 replace the production report until V3.0.1 is accepted.
+
+## Business Growth Report Package 1 — production integration (2026-12-23)
+
+23 December 2026 — implementation record, not an acceptance verdict. Branch
+`refactor/ai-gbp-manager`, implementation revision
+`67e09f899d51709232237e849714add34438a119`.
+
+- Made the public report route render the owner-first V3.0.1 design from the
+  existing `ProspectReportPresentation` data; the detailed technical report is
+  preserved with `?detailed=1`.
+- Added deterministic `customerDecisionFactors()` and `v3Headline()` methods,
+  bumped `ReportSnapshot::PRESENTATION_VERSION` to 16, and added focused
+  feature tests.
+- Genuine 10×10 application-generated evidence was completed for Vlad:
+  provider cost USD 0.419400, deterministic fallback, browser QA pass at
+  1440/768/390/320 with 10 sections and 100 map cells.
+- Mandatory gap: the independent plumber, dental, restaurant and
+  performing-well controls were not completed in this pass. The benchmark
+  pipeline completed Vlad and was still processing the second business when
+  stopped.
+
+Decision: implementation incomplete for full delivery. **Independent review
+and explicit owner approval remain required.** Do not deploy to production.
