@@ -1,0 +1,169 @@
+{
+  "schema": "greplio-design-evidence-v1",
+  "release": "Design V3.0 — owner-first Business Growth Report",
+  "business": "Vlad Can Fix Anything NYC",
+  "status": "ready_for_independent_review",
+  "testedReportSha256": "e7f1eb543b1a427945df0278148a0c4c8b4d617a08afa09e0854e7709aa3912f",
+  "generatedAt": "2026-12-23T17:31:03.653Z",
+  "requirements": [
+    {
+      "id": "V30-01",
+      "requirement": "Preserve V2.2.3 and all previous report versions unchanged.",
+      "expected": "V2.2.3 and earlier public/design-* packages remain untouched.",
+      "observed": "V3.0 is a new public/design-v3-0-vlad-growth-report package; no existing report file was modified.",
+      "status": "pass",
+      "evidence": [
+        "index.html"
+      ]
+    },
+    {
+      "id": "V30-02",
+      "requirement": "Section 1 owner-first headline, business identity and three calculated indicators.",
+      "expected": "Exact headline, supporting statement, audited address and three indicators from retained evidence.",
+      "observed": "Headline and supporting statement render; indicators show 5% top-three (16/300), 1 Google review and 3 moves.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v3-0.json",
+        "screenshots/section1-opening.webp"
+      ]
+    },
+    {
+      "id": "V30-03",
+      "requirement": "Section 2 customer decision factors with independently verified source scope.",
+      "expected": "Six commercially relevant factors with verified BrightLocal source and no manufactured problems.",
+      "observed": "Six rows render with percentages and a separate source citation for the 1,227-consumer decision survey.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/factual-verification.md",
+        "screenshots/section2-decision.webp"
+      ]
+    },
+    {
+      "id": "V30-04",
+      "requirement": "Section 3 genuine 300/300 ranking positions, compact comparisons and interactive coordinate maps.",
+      "expected": "Three measured searches render 300 map cells matching the retained pipeline data with one concise legend.",
+      "observed": "Browser QA confirms 3/3 keyword cases and 300/300 map cells match the pipeline scans.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v3-0.json",
+        "screenshots/section3-visibility.webp",
+        "screenshots/ranking-handyman-plumber.webp",
+        "screenshots/ranking-handyman-services.webp",
+        "screenshots/ranking-handyman-rates.webp"
+      ]
+    },
+    {
+      "id": "V30-05",
+      "requirement": "Section 4 audited listing and five relevant competitors with the second Vlad listing separate.",
+      "expected": "Six table rows with no ownership assumption and no taking-customers claim.",
+      "observed": "Six table rows render; the second listing is a separate duplicate note; no causal or ownership claim is made.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v3-0.json",
+        "screenshots/section4-competitors.webp"
+      ]
+    },
+    {
+      "id": "V30-06",
+      "requirement": "Section 5 three vertical action cards and synchronized prepared work.",
+      "expected": "Three four-part actions in the required order, plus prepared drafts that update from the questionnaire.",
+      "observed": "Three actions each with What we saw / Why customers care / Greplio does / You do, plus four prepared-work cards.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v3-0.json",
+        "screenshots/section5-moves.webp"
+      ]
+    },
+    {
+      "id": "V30-07",
+      "requirement": "Section 6 monthly management table distinguishing available, connection and planned capabilities.",
+      "expected": "Five rows with honest statuses and a planned $99/month offer.",
+      "observed": "Five rows render with Available today, After you connect and Planned statuses; $99 is labelled not purchasable yet.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v3-0.json",
+        "screenshots/section6-monthly.webp"
+      ]
+    },
+    {
+      "id": "V30-08",
+      "requirement": "Section 7 break-even calculator with contribution formula and expandable math.",
+      "expected": "Jobs = ceiling(99 / (revenue - direct cost)); valid and invalid cases handled; disclaimer present.",
+      "observed": "Browser QA confirms seven calculator cases pass and the result is presented prominently.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v3-0.json",
+        "screenshots/section7-calculator.webp"
+      ]
+    },
+    {
+      "id": "V30-09",
+      "requirement": "Section 8 questionnaire with nine website-derived suggestions, zero confirmed initially and owner-provided service.",
+      "expected": "Shared selection state updates proposed services list, prepared-work draft and business description.",
+      "observed": "Browser QA confirms initial zero confirmed, one/multiple selection synchronization and owner-provided support.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v3-0.json",
+        "screenshots/section8-questionnaire.webp"
+      ]
+    },
+    {
+      "id": "V30-10",
+      "requirement": "Section 9 conversion section with primary CTA \"Create my free account\".",
+      "expected": "One clear primary CTA to the working registration route and four simple next steps.",
+      "observed": "Primary CTA renders as \"Create my free account\" and points to https://dev.greplio.com/register.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v3-0.json",
+        "screenshots/section9-get-started.webp"
+      ]
+    },
+    {
+      "id": "V30-11",
+      "requirement": "Appendix keeps technical evidence expandable and out of the main business report.",
+      "expected": "Measurement, keyword, identity and limitation details behind expandable sections.",
+      "observed": "Four expandable appendix details render after the nine report sections.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v3-0.json",
+        "screenshots/appendix.webp"
+      ]
+    },
+    {
+      "id": "V30-12",
+      "requirement": "Responsive 1440/768/390/320 verification with no overflow, clipping or errors.",
+      "expected": "Zero horizontal overflow, clipped controls, unnamed controls, browser errors.",
+      "observed": "Browser QA reports zero errors, zero horizontal overflow, zero clipped or unnamed controls across all four widths.",
+      "status": "pass",
+      "evidence": [
+        "evidence/qa-v3-0.json",
+        "evidence/browser-test-results.txt",
+        "screenshots/desktop-1440.webp",
+        "screenshots/tablet-768.webp",
+        "screenshots/mobile-390.webp",
+        "screenshots/small-320.webp"
+      ]
+    },
+    {
+      "id": "V30-13",
+      "requirement": "Stop for independent ChatGPT visual/commercial review and explicit owner acceptance.",
+      "expected": "No self-acceptance, no production report replacement, no billing or PDF work.",
+      "observed": "Independent review and owner acceptance remain pending; current production report is unchanged.",
+      "status": "untested",
+      "evidence": [
+        "evidence/README.md"
+      ]
+    }
+  ],
+  "allPass": true
+}

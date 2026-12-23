@@ -1,0 +1,248 @@
+{
+  "schema": "greplio-design-v3-0-measurements-v1",
+  "generated_at": "2026-12-23T17:31:03.649Z",
+  "business": "Vlad Can Fix Anything NYC",
+  "report_version": "V3.0",
+  "baseline_report_version": "V2.2.3",
+  "verified_identity": {
+    "place_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+    "cid": "6648227339355164269",
+    "title": "Handyman Service & Apartment Repair & Property Maintenance & Electrician & Plumber & Painter | Vlad Can Fix Anything In NYC",
+    "address": "158 W 72nd St, New York, NY 10023",
+    "phone": "+1917-214-2054",
+    "website": "http://vladfix.nyc/",
+    "rating": {
+      "rating_type": "Max5",
+      "value": 5,
+      "votes_count": 1,
+      "rating_max": null
+    },
+    "services_status": "unknown"
+  },
+  "scan_profile": {
+    "grid": "10x10",
+    "points_per_keyword": 100,
+    "total_combinations": 300,
+    "centre": {
+      "latitude": 40.778028,
+      "longitude": -73.980971
+    },
+    "radius_meters": 5000,
+    "depth": 20,
+    "device": "desktop",
+    "os": "windows",
+    "language": "en",
+    "country": "US",
+    "provider": "DataForSEO"
+  },
+  "per_keyword": {
+    "handyman services": {
+      "found": 12,
+      "top3": 0,
+      "positions_4_to_10": 5,
+      "positions_11_to_20": 7,
+      "not_found_within_20": 88,
+      "provider_failures": 0,
+      "valid_points": 100,
+      "observed_at": "2026-12-23T11:48:11+00:00",
+      "cost_usd": 0.2
+    },
+    "handyman plumber": {
+      "found": 95,
+      "top3": 16,
+      "positions_4_to_10": 56,
+      "positions_11_to_20": 23,
+      "not_found_within_20": 5,
+      "provider_failures": 0,
+      "valid_points": 100,
+      "observed_at": "2026-12-23T11:50:24+00:00",
+      "cost_usd": 0.2
+    },
+    "handyman rates": {
+      "found": 0,
+      "top3": 0,
+      "positions_4_to_10": 0,
+      "positions_11_to_20": 0,
+      "not_found_within_20": 100,
+      "provider_failures": 0,
+      "valid_points": 100,
+      "observed_at": "2026-12-23T11:51:56+00:00",
+      "cost_usd": 0.2
+    }
+  },
+  "business_summary": {
+    "top3_total": 16,
+    "top10_total": 77,
+    "found_total": 107,
+    "notes": "Business-level totals describe only the audited 158 W 72nd St listing. The second listing with the same name/website is reported separately and is not merged into these totals."
+  },
+  "competitor_table": [
+    {
+      "name": "Vlad Can Fix Anything NYC",
+      "is_business": true,
+      "rating": 5,
+      "reviews": 1,
+      "top3": 16
+    },
+    {
+      "name": "Upper West Handyman & Repair",
+      "is_business": false,
+      "rating": 4.9,
+      "reviews": 76,
+      "top3": 167,
+      "top10": 229
+    },
+    {
+      "name": "NYC 24/7 Handyman",
+      "is_business": false,
+      "rating": 3.7,
+      "reviews": 10,
+      "top3": 99,
+      "top10": 178
+    },
+    {
+      "name": "Soho Handyman Services",
+      "is_business": false,
+      "rating": 4.9,
+      "reviews": 158,
+      "top3": 42,
+      "top10": 150
+    },
+    {
+      "name": "Mr NYC Handyman",
+      "is_business": false,
+      "rating": 4.9,
+      "reviews": 132,
+      "top3": 40,
+      "top10": 109
+    },
+    {
+      "name": "Astoria Handyman Services",
+      "is_business": false,
+      "rating": 4.7,
+      "reviews": 100,
+      "top3": 32,
+      "top10": 86
+    }
+  ],
+  "excluded_duplicate": {
+    "name": "Handyman Service & Apartment Repair & Property Maintenance & Electrician & Plumber & Painter | Vlad Can Fix Anything In NYC",
+    "address": "254 W 98th St, New York, NY 10025",
+    "domain": "vladfix.nyc",
+    "place_id": "ChIJITWYtcH3wokRiW3rLaSBnjI",
+    "rating": 5,
+    "reviews": 68,
+    "per_keyword": {
+      "handyman plumber": {
+        "top3": 81,
+        "top10": 100
+      }
+    },
+    "reason": "Same business name and website as the verified listing; reported separately at listing level, not merged and not counted as a competitor."
+  },
+  "competitor_review_range": {
+    "min": 10,
+    "max": 158,
+    "source": "computed from the five competitor rows in the comparison table"
+  },
+  "corrections": [
+    "Distinguish the two Vlad listings at listing level; ownership is not assumed.",
+    "Treat the null Google services field as unknown, not empty.",
+    "Compute the competitor review range dynamically from the five displayed competitors.",
+    "Point the report-sharing link at the V2.2.1.1 report.",
+    "Explain the Upper West Handyman & Repair classification change from possible duplicate to separately listed comparison business.",
+    "Remove the redundant technical measurement banner; measurement details remain in evidence."
+  ],
+  "section_one": {
+    "headline": "Customers near you often see other handymen first.",
+    "supporting": "Here are three changes to help more customers find and choose you.",
+    "lead": "We checked how easily customers can find your 72nd Street Google listing when searching nearby.",
+    "visibility": {
+      "handyman plumber": {
+        "found": 95,
+        "top3": 16,
+        "positions_4_to_10": 56,
+        "positions_11_to_20": 23,
+        "not_found": 5,
+        "unavailable": 0
+      },
+      "handyman services": {
+        "found": 12,
+        "top3": 0,
+        "positions_4_to_10": 5,
+        "positions_11_to_20": 7,
+        "not_found": 88,
+        "unavailable": 0
+      }
+    },
+    "opportunities": [
+      {
+        "title": "Confirm the right Google profile.",
+        "detail": "Help customers reach the right business.",
+        "target": "#move-contact"
+      },
+      {
+        "title": "Make your services easier to discover.",
+        "detail": "Show customers the jobs you actually do.",
+        "target": "#move-services"
+      },
+      {
+        "title": "Build trust with more genuine reviews.",
+        "detail": "Help customers choose your business with confidence.",
+        "target": "#move-reviews"
+      }
+    ]
+  },
+  "section_two": {
+    "heading": "Help more customers discover the jobs you do.",
+    "lede": "The public Google profile did not show a services list, so that detail is unknown — not empty. I measured how often your 72nd Street listing appeared in three nearby Google Maps searches and found nine possible services on your website for you to confirm.",
+    "ranking_intelligence": {
+      "handyman plumber": {
+        "found": 95,
+        "top3": 16,
+        "positions_4_to_10": 56,
+        "positions_11_to_20": 23,
+        "not_found": 5,
+        "unavailable": 0
+      },
+      "handyman services": {
+        "found": 12,
+        "top3": 0,
+        "positions_4_to_10": 5,
+        "positions_11_to_20": 7,
+        "not_found": 88,
+        "unavailable": 0
+      },
+      "handyman rates": {
+        "found": 0,
+        "top3": 0,
+        "positions_4_to_10": 0,
+        "positions_11_to_20": 0,
+        "not_found": 100,
+        "unavailable": 0
+      },
+      "scope": "Audited 158 W 72nd St listing only. Ranking appearances are sampled map positions, not search volume, customer traffic or lost sales."
+    },
+    "service_intelligence": {
+      "heading": "We found nine possible services on your website.",
+      "supporting": "Confirm which services you currently offer, so Greplio can prepare a more detailed Google profile for you.",
+      "suggestions": [
+        "Plumbing",
+        "Electrical",
+        "Maintenance",
+        "Carpentry",
+        "HVAC",
+        "Mechanical repair",
+        "Installation",
+        "Project management",
+        "Construction"
+      ],
+      "initial_confirmed_count": 0,
+      "preselected": false,
+      "owner_provided_option": true,
+      "unconfirmed_facts_policy": "Unconfirmed suggestions never enter the generated business description as established business facts."
+    },
+    "prepared_work_link": "#prepared-work"
+  },
+  "notes": "Retained genuine 10x10 measurements from V2.2.3. No new paid provider scans were performed for the V3.0 presentation redesign."
+}

@@ -1,0 +1,16 @@
+Greplio Design V3.0 browser QA
+Report SHA-256: e7f1eb543b1a427945df0278148a0c4c8b4d617a08afa09e0854e7709aa3912f
+Generated: 2026-12-23T17:29:10.797Z
+Viewports: desktop 1440px (10455px tall), tablet 768px (10821px tall), mobile 390px (15918px tall), small 320px (17613px tall)
+Errors: none
+Horizontal overflow: none
+Clipped controls: none
+Unnamed controls: none
+Main sections: 10 (9 report sections + appendix)
+Mobile 390px page length: 15918px
+Visible words (main): 2410
+Map cases: 3/3 pass
+Service flow: pass
+Calculator cases: 7/7 pass
+Internal links: 6/6 resolve
+Overall: PASS

@@ -318,6 +318,53 @@ Recorded 23 December 2026. Do not implement all of these in this package.
 - Clearly distinguish suggested and confirmed services.
 - Ensure every owner question corresponds to its recommendation.
 - Generate category-appropriate prepared work.
+
+## Business Growth Report V3.0 owner-first record (23 December 2026)
+
+Owner-directed full-report implementation using the original owner-first
+audit mockup as the primary visual and structural reference, and V2.2.3 as the
+verified data and functionality reference. The complete V3.0 report is
+delivered as a new static design package:
+
+`public/design-v3-0-vlad-growth-report/index.html`
+
+V2.2.3 and all previous report versions remain preserved unchanged. The
+current production report is not replaced until independent review and owner
+acceptance.
+
+### Permanent V3.0 design rules
+
+- Customer acquisition is the primary objective of every section.
+- Use the original owner-first mockup’s commercial simplicity: compact,
+  vertical, single-column storytelling.
+- Permit side-by-side layouts only for direct data comparisons.
+- Use the standard semantic chart colors only: green 1–3, light green 4–10,
+  orange 11–20, red not found in the first 20, gray unavailable, and blue
+  informational. Never rely on color alone.
+- Keep body text at least 16px; never add repetitive explanations, decorative
+  labels or cards, generic AI marketing filler, or fabricated urgency.
+- Never fabricate data or promise customers, rankings, reviews or revenue.
+- Distinguish available today, available after connecting and planned
+  functionality; never claim unfinished work is operational.
+- Keep the detailed technical evidence in expandable sections or the preserved
+  technical audit, never mixed into the main business report.
+
+### Required V3.0 section order and owner question
+
+1. Personalized opening — why this report matters to this business.
+2. What customers compare before they call — what customers weigh.
+3. Where customers find you — where genuine visibility opportunities exist.
+4. Who customers see instead — who else appears in the same searches.
+5. Your first three moves — what Greplio can do and what the owner does.
+6. What Greplio does each month — why it is worth $99/month per location.
+7. What would one extra job mean — transparent break-even illustration.
+8. One question for you — which services the business actually offers.
+9. Get started — how to take the next working step.
+
+Every section must answer a meaningful owner question or help the owner take
+an action. Confirmed services update the proposed-services list, prepared-work
+draft and business description through the shared selection state; unconfirmed
+services are never treated as established facts.
 - Keep owner approval mandatory.
 
 ### Future Section 6 — Monthly management

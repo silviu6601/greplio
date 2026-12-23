@@ -1,0 +1,61 @@
+{
+  "generatedAt": "2026-12-23T17:30:58.184Z",
+  "evidenceDir": "public/design-v3-0-vlad-growth-report",
+  "summary": {
+    "pass": 4,
+    "warn": 1,
+    "fail": 1
+  },
+  "checks": [
+    {
+      "id": 1,
+      "name": "manifest_files_present",
+      "status": "pass",
+      "detail": "22 manifest-referenced evidence file(s) exist.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "checksum_failure",
+      "status": "fail",
+      "detail": "2 checksum entry missing on disk, 3 digest mismatch(es).",
+      "files": [
+        "public/design-v3-0-vlad-growth-report/evidence/qa-evidence-validation/evidence-validation.json",
+        "public/design-v3-0-vlad-growth-report/evidence/qa-evidence-validation/evidence-validation.md",
+        "public/design-v3-0-vlad-growth-report/checksums.sha256",
+        "public/design-v3-0-vlad-growth-report/qa-evidence-validation/evidence-validation.json",
+        "public/design-v3-0-vlad-growth-report/qa-evidence-validation/evidence-validation.md"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "duplicate_screenshot_bytes",
+      "status": "pass",
+      "detail": "No byte-identical screenshots found.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "near_identical_screenshots",
+      "status": "pass",
+      "detail": "No near-identical screenshot pairs found.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "test_count_mismatch",
+      "status": "warn",
+      "detail": "No delivered test log counts could be parsed from evidence.",
+      "files": [
+        "public/design-v3-0-vlad-growth-report"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "sensitive_content",
+      "status": "pass",
+      "detail": "No obvious credentials, keys or long tokens found in text evidence.",
+      "files": []
+    }
+  ]
+}

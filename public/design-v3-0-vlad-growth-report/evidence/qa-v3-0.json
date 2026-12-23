@@ -1,0 +1,408 @@
+{
+  "schema": "greplio-design-v3-0-browser-qa-v1",
+  "generatedAt": "2026-12-23T17:29:10.797Z",
+  "business": "Vlad Can Fix Anything NYC",
+  "url": "file:///root/project/greplio/public/design-v3-0-vlad-growth-report/index.html",
+  "operator": "automated browser (Chromium via Playwright)",
+  "testedReportSha256": "e7f1eb543b1a427945df0278148a0c4c8b4d617a08afa09e0854e7709aa3912f",
+  "status": "ready_for_independent_review",
+  "mobilePageLengthPx": 15918,
+  "smallMobilePageLengthPx": 17613,
+  "viewports": {
+    "desktop": {
+      "width": 1440,
+      "fullHeight": 10455,
+      "horizontalOverflow": false,
+      "overflowingElements": [],
+      "clippedElements": [],
+      "unnamedControls": [],
+      "h1Count": 1,
+      "mainSectionCount": 10,
+      "noindex": true
+    },
+    "tablet": {
+      "width": 768,
+      "fullHeight": 10821,
+      "horizontalOverflow": false,
+      "overflowingElements": [],
+      "clippedElements": [],
+      "unnamedControls": [],
+      "h1Count": 1,
+      "mainSectionCount": 10,
+      "noindex": true
+    },
+    "mobile": {
+      "width": 390,
+      "fullHeight": 15918,
+      "horizontalOverflow": false,
+      "overflowingElements": [
+        "TH."
+      ],
+      "clippedElements": [],
+      "unnamedControls": [],
+      "h1Count": 1,
+      "mainSectionCount": 10,
+      "noindex": true
+    },
+    "small": {
+      "width": 320,
+      "fullHeight": 17613,
+      "horizontalOverflow": false,
+      "overflowingElements": [
+        "TH."
+      ],
+      "clippedElements": [],
+      "unnamedControls": [],
+      "h1Count": 1,
+      "mainSectionCount": 10,
+      "noindex": true
+    }
+  },
+  "report": {
+    "h1": "Customers near you often see other handymen first.",
+    "businessName": "Vlad Can Fix Anything NYC",
+    "mainSectionCount": 10,
+    "indicatorValues": [
+      "5%",
+      "1",
+      "3"
+    ],
+    "decisionRows": 6,
+    "competitorRows": 6,
+    "actions": 3,
+    "actionParts": [
+      4,
+      4,
+      4
+    ],
+    "preparedCards": 4,
+    "monthlyRows": 5,
+    "priorities": 3,
+    "ctaHref": "https://dev.greplio.com/register",
+    "ctaText": "Create my free account",
+    "sectionWordCounts": [
+      {
+        "id": "opening",
+        "words": 173
+      },
+      {
+        "id": "decision",
+        "words": 263
+      },
+      {
+        "id": "visibility",
+        "words": 236
+      },
+      {
+        "id": "competitors",
+        "words": 309
+      },
+      {
+        "id": "growth-actions",
+        "words": 772
+      },
+      {
+        "id": "monthly",
+        "words": 204
+      },
+      {
+        "id": "break-even",
+        "words": 94
+      },
+      {
+        "id": "service-questionnaire",
+        "words": 225
+      },
+      {
+        "id": "get-started",
+        "words": 98
+      },
+      {
+        "id": "appendix",
+        "words": 36
+      }
+    ],
+    "totalVisibleWords": 2410
+  },
+  "map": {
+    "cases": [
+      {
+        "keyword": "handyman services",
+        "expected": {
+          "top3": 0,
+          "top10": 5,
+          "top20": 7,
+          "none": 88,
+          "unavailable": 0,
+          "found": 12
+        },
+        "observed": {
+          "groups": 100,
+          "top3": 0,
+          "top10": 5,
+          "top20": 7,
+          "none": 88,
+          "unavailable": 0,
+          "pressed": "handyman services"
+        },
+        "pass": true
+      },
+      {
+        "keyword": "handyman plumber",
+        "expected": {
+          "top3": 16,
+          "top10": 56,
+          "top20": 23,
+          "none": 5,
+          "unavailable": 0,
+          "found": 95
+        },
+        "observed": {
+          "groups": 100,
+          "top3": 16,
+          "top10": 56,
+          "top20": 23,
+          "none": 5,
+          "unavailable": 0,
+          "pressed": "handyman plumber"
+        },
+        "pass": true
+      },
+      {
+        "keyword": "handyman rates",
+        "expected": {
+          "top3": 0,
+          "top10": 0,
+          "top20": 0,
+          "none": 100,
+          "unavailable": 0,
+          "found": 0
+        },
+        "observed": {
+          "groups": 100,
+          "top3": 0,
+          "top10": 0,
+          "top20": 0,
+          "none": 100,
+          "unavailable": 0,
+          "pressed": "handyman rates"
+        },
+        "pass": true
+      }
+    ],
+    "allPass": true
+  },
+  "services": {
+    "initial": {
+      "confirmed": [],
+      "previewChips": [
+        "Plumbing",
+        "Electrical",
+        "Maintenance",
+        "Carpentry",
+        "HVAC",
+        "Mechanical repair",
+        "Installation",
+        "Project management",
+        "Construction"
+      ],
+      "preparedChips": [],
+      "serviceCount": "0 confirmed services",
+      "selectionStatus": "No services confirmed",
+      "preparedCount": "0 confirmed services. Select from the questionnaire to prepare this draft.",
+      "description": "Select at least one service you currently offer to generate this draft. No unconfirmed website suggestion is included by default."
+    },
+    "one": {
+      "confirmed": [
+        "Plumbing"
+      ],
+      "previewChips": [
+        "Plumbing · confirmed",
+        "Electrical",
+        "Maintenance",
+        "Carpentry",
+        "HVAC",
+        "Mechanical repair",
+        "Installation",
+        "Project management",
+        "Construction"
+      ],
+      "preparedChips": [
+        "Plumbing"
+      ],
+      "serviceCount": "1 confirmed service from website suggestions",
+      "selectionStatus": "Selected by you · 1",
+      "preparedCount": "1 confirmed service — 1 website suggestion.",
+      "description": "Vlad Can Fix Anything in NYC is a handyman service offering Plumbing for apartments, homes, and properties. Contact Vlad for help with repairs, installations, and property upkeep."
+    },
+    "multiple": {
+      "confirmed": [
+        "Plumbing",
+        "Electrical"
+      ],
+      "previewChips": [
+        "Plumbing · confirmed",
+        "Electrical · confirmed",
+        "Maintenance",
+        "Carpentry",
+        "HVAC",
+        "Mechanical repair",
+        "Installation",
+        "Project management",
+        "Construction"
+      ],
+      "preparedChips": [
+        "Plumbing",
+        "Electrical"
+      ],
+      "serviceCount": "2 confirmed services from website suggestions",
+      "selectionStatus": "Selected by you · 2",
+      "preparedCount": "2 confirmed services — 2 website suggestions.",
+      "description": "Vlad Can Fix Anything in NYC is a handyman service offering Plumbing and Electrical for apartments, homes, and properties. Contact Vlad for help with repairs, installations, and property upkeep."
+    }
+  },
+  "calculator": {
+    "cases": [
+      {
+        "name": "150_minus_50",
+        "revenue": "150",
+        "cost": "50",
+        "expectedJobs": "1",
+        "expectValid": true,
+        "observed": {
+          "jobs": "1",
+          "invalid": false
+        },
+        "pass": true
+      },
+      {
+        "name": "200_minus_150",
+        "revenue": "200",
+        "cost": "150",
+        "expectedJobs": "2",
+        "expectValid": true,
+        "observed": {
+          "jobs": "2",
+          "invalid": false
+        },
+        "pass": true
+      },
+      {
+        "name": "99_minus_0",
+        "revenue": "99",
+        "cost": "0",
+        "expectedJobs": "1",
+        "expectValid": true,
+        "observed": {
+          "jobs": "1",
+          "invalid": false
+        },
+        "pass": true
+      },
+      {
+        "name": "100.01_minus_100",
+        "revenue": "100.01",
+        "cost": "100",
+        "expectedJobs": "9,900",
+        "expectValid": true,
+        "observed": {
+          "jobs": "9,900",
+          "invalid": false
+        },
+        "pass": true
+      },
+      {
+        "name": "empty_revenue",
+        "revenue": "",
+        "cost": "50",
+        "expectedJobs": "—",
+        "expectValid": false,
+        "observed": {
+          "jobs": "—",
+          "invalid": true
+        },
+        "pass": true
+      },
+      {
+        "name": "zero_contribution",
+        "revenue": "50",
+        "cost": "50",
+        "expectedJobs": "—",
+        "expectValid": false,
+        "observed": {
+          "jobs": "—",
+          "invalid": true
+        },
+        "pass": true
+      },
+      {
+        "name": "negative_contribution",
+        "revenue": "40",
+        "cost": "50",
+        "expectedJobs": "—",
+        "expectValid": false,
+        "observed": {
+          "jobs": "—",
+          "invalid": true
+        },
+        "pass": true
+      }
+    ],
+    "allPass": true
+  },
+  "internalLinks": {
+    "links": [
+      {
+        "href": "#main",
+        "exists": true
+      },
+      {
+        "href": "#move-contact",
+        "exists": true
+      },
+      {
+        "href": "#move-services",
+        "exists": true
+      },
+      {
+        "href": "#move-reviews",
+        "exists": true
+      },
+      {
+        "href": "#service-questionnaire",
+        "exists": true
+      },
+      {
+        "href": "#prepared-work",
+        "exists": true
+      }
+    ],
+    "allResolve": true
+  },
+  "errors": [],
+  "checks": {
+    "noBrowserErrors": true,
+    "noHorizontalOverflow": true,
+    "noClippedControls": true,
+    "allControlsNamed": true,
+    "oneH1": true,
+    "reportSections": true,
+    "noindexPresent": true,
+    "mapMatchesPipelineData": true,
+    "competitorRows": true,
+    "actions": true,
+    "actionParts": true,
+    "preparedCards": true,
+    "monthlyRows": true,
+    "priorities": true,
+    "serviceFlowPass": true,
+    "calculatorPass": true,
+    "internalLinksResolve": true,
+    "ctaIsCreateFreeAccount": true,
+    "ctaHrefResolves": true,
+    "threeIndicators": true,
+    "decisionRows": true,
+    "allPass": true
+  },
+  "allPass": true
+}

@@ -6,6 +6,36 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Business Growth Report V3.0 — owner-first complete report (2026-12-23)
+
+- Full live V3.0 report (projected DEV path):
+  https://dev.greplio.com/design-v3-0-vlad-growth-report/index.html
+- V2.2.3 data reference (unchanged):
+  https://dev.greplio.com/design-v2-2-3-vlad-growth-report/index.html
+- Genuine ranking evidence:
+  https://dev.greplio.com/design-v3-0-vlad-growth-report/evidence/scan-provenance.json
+- Factual verification:
+  https://dev.greplio.com/design-v3-0-vlad-growth-report/evidence/factual-verification.md
+- Browser QA:
+  https://dev.greplio.com/design-v3-0-vlad-growth-report/evidence/qa-v3-0.json
+- Complete evidence ZIP:
+  https://dev.greplio.com/design-v3-0-vlad-growth-report.zip
+- ZIP SHA-256:
+  https://dev.greplio.com/design-v3-0-vlad-growth-report.zip.sha256
+- Complete V3.0 owner-first report: personalized opening, customer-decision
+  factors, genuine 10×10 visibility comparisons with interactive coordinate
+  maps, competitor table with the second Vlad listing separate, three
+  four-part moves, monthly management table, break-even calculator, shared
+  service-selection questionnaire and prepared-work synchronization, get
+  started, and an expandable technical appendix.
+- Retained V2.2.3 genuine 10×10 measurements are reused; no new provider or AI
+  calls were required. V2.2.3 and all previous versions are preserved.
+- Browser QA: 300/300 map cells across three keywords, service synchronization
+  and calculator cases pass at 1440/768/390/320 px with zero browser errors,
+  horizontal overflow, clipped or unnamed controls.
+- STOP for independent ChatGPT visual/commercial review and explicit owner
+  approval before production implementation or replacing the current report.
+
 ## Business Growth Report V2.2.2 — Section 1 personalized growth summary
 
 - Full live V2.2.2 report:
