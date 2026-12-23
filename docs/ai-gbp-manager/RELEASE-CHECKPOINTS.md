@@ -730,3 +730,41 @@ application code `8f43efef4d1995fce22c23e5dcd39fe4d90919ca`.
 Decision: complete for independent baseline review. **Independent ChatGPT
 visual/commercial review and explicit owner approval are required.** Do not
 begin the Section 1 package until V2.2.1 is accepted.
+
+## Business Growth Report V2.2.1.1 — baseline corrections delivery record
+
+23 December 2026 — implementation record, not an acceptance verdict. Branch
+`refactor/ai-gbp-manager`, starting revision
+`a43e660060218d2af16da7e33cadd900e1469525`. The V2.2.1 report delivery is
+preserved unchanged at its original public URL.
+
+- Preserved V2.2.1 and V2.2 byte-for-byte and delivered a separate complete
+  V2.2.1.1 report with all seven sections and approved interactive controls.
+- Distinguished the two Google listings that use the name/website
+  `vladfix.nyc` at listing level. Audited 158 W 72nd St listing: 1 review and
+  16 of 300 combined top-three appearances. Second 254 W 98th St listing:
+  68 reviews and 81 of 100 top-three appearances for "handyman plumber".
+  Common ownership is not assumed and the listings are not merged.
+- Treated `services: null` from the latest business information as unknown,
+  not as a confirmed empty service list.
+- Computed the competitor review range dynamically from the five displayed
+  competitors: 10–158.
+- Fixed the report-sharing link to the V2.2.1.1 report URL.
+- Explained Upper West Handyman & Repair's classification change from
+  possible duplicate to separately listed comparison business; ownership is
+  not confirmed either way.
+- Removed the redundant technical measurement banner; measurement details
+  remain in scan provenance, factual verification and measurements evidence.
+- No new provider scans were required; the genuine 10×10 measurement snapshot
+  is reused as-is.
+- Browser QA: all checks passed, 10/10 questionnaire assertions, 11/11
+  calculator cases and 300/300 pipeline map cells passed at 1440/768/390/320
+  px; zero browser errors, overflow or clipped controls. Evidence validation
+  6 pass, 0 warn, 0 fail.
+- Live report and evidence are public on dev.greplio.com (see REVIEW-INDEX).
+  Evidence ZIP SHA-256:
+  `618c7176485b6ebd827f7c50e76d8cfc329d3dc5fc863d3ab9b623974df8abe6`.
+
+Decision: complete for independent review. **Independent ChatGPT review and
+explicit owner approval are required.** Do not begin Section 1 until
+V2.2.1.1 is accepted.

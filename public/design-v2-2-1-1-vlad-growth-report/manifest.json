@@ -1,0 +1,132 @@
+{
+  "schema": "greplio-design-evidence-v1",
+  "release": "Design V2.2.1.1 — Baseline corrections on genuine 10×10 report",
+  "business": "Vlad Can Fix Anything NYC",
+  "status": "ready_for_independent_baseline_review",
+  "tested_revision": {
+    "branch": "refactor/ai-gbp-manager",
+    "note": "Static design package; report files are public assets. No new paid provider scans were required."
+  },
+  "requirements": [
+    {
+      "id": "V2211-01",
+      "requirement": "Preserve V2.2.1, V2.2 and all previous report versions unchanged.",
+      "expected": "V2.2.1 index SHA-256 remains 87650fc056ee8ba2230225ad6bad3bd6b1756386bf6cca3c4ffd62b2cb9a2aea; V2.2 index SHA-256 remains 5598821e8881d433882dd05420d47b8af2fa7d2d59bdb6443b661cd95b5e625d.",
+      "observed": "Both baseline SHA-256 values are unchanged; previous versions remain in public/design-* directories.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v2-2-1-1.json"
+      ]
+    },
+    {
+      "id": "V2211-02",
+      "requirement": "Distinguish the two Vlad listings without assuming common ownership.",
+      "expected": "Audited listing totals remain 16 of 300; second listing 254 W 98th St is reported separately with 68 reviews and 81/100 top-three appearances for handyman plumber.",
+      "observed": "Report includes a two-listing note with listing-level measurements and no common-ownership assumption; comparison table uses only the audited listing.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/measurements.json",
+        "evidence/factual-verification.md",
+        "evidence/qa-v2-2-1-1.json"
+      ]
+    },
+    {
+      "id": "V2211-03",
+      "requirement": "Treat the null Google services field as unknown, not empty.",
+      "expected": "No customer-facing claim that the public services list is empty.",
+      "observed": "All former empty-services statements now say the retrieved profile did not show a services list and that this is unknown.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/business-info.json",
+        "evidence/factual-verification.md",
+        "evidence/qa-v2-2-1-1.json"
+      ]
+    },
+    {
+      "id": "V2211-04",
+      "requirement": "Correct the competitor review range and calculate it dynamically.",
+      "expected": "Range shows 10–158 public reviews from the five displayed competitors.",
+      "observed": "Range is computed from the five competitor rows and renders as 10–158.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/measurements.json",
+        "evidence/qa-v2-2-1-1.json"
+      ]
+    },
+    {
+      "id": "V2211-05",
+      "requirement": "Fix the report-sharing link.",
+      "expected": "Share link points to the V2.2.1.1 report URL.",
+      "observed": "Share-by-email body uses https://dev.greplio.com/design-v2-2-1-1-vlad-growth-report/index.html.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v2-2-1-1.json"
+      ]
+    },
+    {
+      "id": "V2211-06",
+      "requirement": "Explain the Upper West Handyman & Repair classification change.",
+      "expected": "No silent change from possible duplicate to confirmed competitor.",
+      "observed": "Report explains it is now shown as a separately listed comparison business based on distinct name/address/website, without confirming ownership.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/factual-verification.md",
+        "evidence/qa-v2-2-1-1.json"
+      ]
+    },
+    {
+      "id": "V2211-07",
+      "requirement": "Remove the redundant technical measurement banner.",
+      "expected": "Measurement details remain in supporting evidence, not in an on-page banner.",
+      "observed": "Measurement banner removed; measurement details remain in scan provenance, factual verification and measurements evidence.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/scan-provenance.json",
+        "evidence/qa-v2-2-1-1.json"
+      ]
+    },
+    {
+      "id": "V2211-08",
+      "requirement": "Preserve all seven sections, genuine measurements and interactive functionality.",
+      "expected": "Seven sections, 300 map cells, questionnaire sync, calculator cases and no layout regressions.",
+      "observed": "Browser QA confirms seven sections, 300/300 map cells, 10/10 questionnaire assertions and 11/11 calculator cases across 1440/768/390/320.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v2-2-1-1.json",
+        "evidence/browser-test-results.txt"
+      ]
+    },
+    {
+      "id": "V2211-09",
+      "requirement": "Verify no horizontal overflow, clipped content or console/page errors.",
+      "expected": "Zero overflow, clipped controls, unnamed controls or errors at 1440/768/390/320.",
+      "observed": "Browser QA reports zero browser errors, horizontal overflow, clipped or unnamed controls.",
+      "status": "pass",
+      "evidence": [
+        "evidence/qa-v2-2-1-1.json",
+        "screenshots/desktop-1440.webp",
+        "screenshots/tablet-768.webp",
+        "screenshots/mobile-390.webp",
+        "screenshots/small-320.webp"
+      ]
+    },
+    {
+      "id": "V2211-10",
+      "requirement": "Stop for independent review and owner approval before Section 1.",
+      "expected": "No Section 1 redesign or production implementation in this package.",
+      "observed": "No later section was redesigned; independent review and owner approval remain pending.",
+      "status": "untested",
+      "evidence": [
+        "evidence/README.md"
+      ]
+    }
+  ]
+}

@@ -6,6 +6,37 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Business Growth Report V2.2.1.1 — baseline corrections (2026-12-23)
+
+- Full live V2.2.1.1 report:
+  https://dev.greplio.com/design-v2-2-1-1-vlad-growth-report/index.html
+- V2.2.1 baseline (unchanged):
+  https://dev.greplio.com/design-v2-2-1-vlad-growth-report/index.html
+- Approved V2.2 baseline (unchanged):
+  https://dev.greplio.com/design-v2-2-vlad-growth-report/index.html
+- Genuine ranking evidence:
+  https://dev.greplio.com/design-v2-2-1-1-vlad-growth-report/evidence/scan-provenance.json
+- Factual verification:
+  https://dev.greplio.com/design-v2-2-1-1-vlad-growth-report/evidence/factual-verification.md
+- Browser QA:
+  https://dev.greplio.com/design-v2-2-1-1-vlad-growth-report/evidence/qa-v2-2-1-1.json
+- Complete evidence ZIP:
+  https://dev.greplio.com/design-v2-2-1-1-vlad-growth-report.zip
+- ZIP SHA-256:
+  https://dev.greplio.com/design-v2-2-1-1-vlad-growth-report.zip.sha256
+- Six baseline corrections applied on the accepted V2.2.1 report: two Vlad
+  listings distinguished at listing level without assuming ownership,
+  `services: null` treated as unknown rather than empty, competitor review
+  range computed dynamically as 10–158, share link fixed to V2.2.1.1, Upper
+  West Handyman & Repair classification explained, and the redundant
+  technical measurement banner removed.
+- No new provider scans were required; the genuine 10×10 measurement snapshot
+  and all seven sections, competitor table, questionnaire, prepared work,
+  calculator and conversion journey are preserved.
+- Browser QA: all checks passed, 10/10 questionnaire assertions, 11/11
+  calculator cases and 300/300 pipeline map cells at 1440/768/390/320 px.
+- STOP for independent review and explicit owner approval before Section 1.
+
 ## Business Growth Report V2.2.1 — genuine 10×10 (2026-12-23)
 
 - Full live V2.2.1 report:

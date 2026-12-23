@@ -1,0 +1,9 @@
+Design V2.2.1.1 browser QA — Vlad Can Fix Anything NYC
+Browser: Firefox via Playwright
+URL: file:///root/project/greplio/public/design-v2-2-1-1-vlad-growth-report/index.html
+Viewports: 1440×900, 768×900, 390×844, 320×568
+Checks: 27/27
+27 passed.
+Browser errors: 0
+Horizontal overflow: 0
+Measurement status: genuine 10×10 measurements from the DataForSEO pipeline.

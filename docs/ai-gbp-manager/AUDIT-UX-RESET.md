@@ -343,3 +343,27 @@ Recorded 23 December 2026. Do not implement all of these in this package.
   https://dev.greplio.com/design-v2-2-1-vlad-growth-report/index.html
 - STOP for independent ChatGPT review and explicit owner approval before
   beginning the Section 1 package.
+
+## Business Growth Report V2.2.1.1 — baseline corrections (23 December 2026)
+
+- V2.2.1.1 is a separate complete report that preserves V2.2.1 and applies
+  the six mandatory baseline corrections accepted after independent review.
+- The two Google listings that use the name and website `vladfix.nyc` are
+  distinguished at listing level. The audited 158 W 72nd St listing remains
+  1 review and 16 of 300 combined top-three appearances; the 254 W 98th St
+  listing is reported separately as 68 reviews and 81 of 100 top-three
+  appearances for "handyman plumber". Common ownership is not assumed and the
+  two listings are not merged into a business-level result.
+- The latest Google business information returned `services: null`, which is
+  treated as unknown, not as a confirmed empty service list.
+- The competitor review range is computed dynamically from the five displayed
+  competitors (10–158).
+- The report-sharing link points to the V2.2.1.1 report.
+- Upper West Handyman & Repair's classification change is explained: it is
+  shown as a separately listed comparison business, not a confirmed duplicate
+  or confirmed unrelated business.
+- The redundant technical measurement banner is removed; measurement details
+  remain in the supporting evidence.
+- Live report:
+  https://dev.greplio.com/design-v2-2-1-1-vlad-growth-report/index.html
+- STOP for independent review and explicit owner approval before Section 1.

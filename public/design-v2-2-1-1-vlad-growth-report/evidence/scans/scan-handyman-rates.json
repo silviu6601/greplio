@@ -1,0 +1,1326 @@
+{
+  "keyword": "handyman rates",
+  "language_code": "en",
+  "observed_at": "2026-12-23T11:51:56+00:00",
+  "radius_meters": 5000,
+  "grid": {
+    "columns": 10,
+    "rows": 10,
+    "ring_points_per_ring": null,
+    "rings": null
+  },
+  "scope": "Bounded DataForSEO Maps coordinate scan; sampled observations, not a universal ranking.",
+  "request": {
+    "endpoint": "serp/google/maps/live/advanced",
+    "keyword": "handyman rates",
+    "language_code": "en",
+    "location": "one coordinate per grid point",
+    "centre": {
+      "lat": 40.778028,
+      "lng": -73.980972
+    },
+    "map_zoom": 10,
+    "measurement_version": 2,
+    "search_this_area": true,
+    "search_places": true,
+    "results": "organic only",
+    "rank_field": "rank_group",
+    "identity_match": "place_id, then cid, then exact name and address",
+    "points": 100,
+    "radius_meters": 5000,
+    "depth": 20,
+    "device": "desktop",
+    "os": "windows"
+  },
+  "first_point_results": [
+    {
+      "position": 1,
+      "name": "NYC 24/7 Handyman",
+      "category": "Handyman/Handywoman/Handyperson",
+      "is_this_business": false
+    },
+    {
+      "position": 2,
+      "name": "Mounting Building Services",
+      "category": "Handyman/Handywoman/Handyperson",
+      "is_this_business": false
+    },
+    {
+      "position": 3,
+      "name": "Odd Jobs By Ankit",
+      "category": "Handyman/Handywoman/Handyperson",
+      "is_this_business": false
+    },
+    {
+      "position": 4,
+      "name": "JL Handyman",
+      "category": "Handyman/Handywoman/Handyperson",
+      "is_this_business": false
+    },
+    {
+      "position": 5,
+      "name": "Mr. Handyman of Paramus and NE Bergen County",
+      "category": "Handyman/Handywoman/Handyperson",
+      "is_this_business": false
+    },
+    {
+      "position": 6,
+      "name": "Ace Handyman Services Bergen County",
+      "category": "Handyman/Handywoman/Handyperson",
+      "is_this_business": false
+    },
+    {
+      "position": 7,
+      "name": "Frank The Handyman Llc",
+      "category": "Handyman/Handywoman/Handyperson",
+      "is_this_business": false
+    },
+    {
+      "position": 8,
+      "name": "Mr. Handyman Tri-County",
+      "category": "Handyman/Handywoman/Handyperson",
+      "is_this_business": false
+    },
+    {
+      "position": 9,
+      "name": "Handy Blast Improvements",
+      "category": "Handyman/Handywoman/Handyperson",
+      "is_this_business": false
+    },
+    {
+      "position": 10,
+      "name": "Fair Value Handyman",
+      "category": "Handyman/Handywoman/Handyperson",
+      "is_this_business": false
+    }
+  ],
+  "points": [
+    {
+      "lat": 40.822944,
+      "lng": -74.040286,
+      "row": 0,
+      "column": 0,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.822944,
+      "lng": -74.027105,
+      "row": 0,
+      "column": 1,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.822944,
+      "lng": -74.013924,
+      "row": 0,
+      "column": 2,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.822944,
+      "lng": -74.000743,
+      "row": 0,
+      "column": 3,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.822944,
+      "lng": -73.987562,
+      "row": 0,
+      "column": 4,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.822944,
+      "lng": -73.974381,
+      "row": 0,
+      "column": 5,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.822944,
+      "lng": -73.9612,
+      "row": 0,
+      "column": 6,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.822944,
+      "lng": -73.948019,
+      "row": 0,
+      "column": 7,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.822944,
+      "lng": -73.934838,
+      "row": 0,
+      "column": 8,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.822944,
+      "lng": -73.921657,
+      "row": 0,
+      "column": 9,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.812962,
+      "lng": -74.040286,
+      "row": 1,
+      "column": 0,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.812962,
+      "lng": -74.027105,
+      "row": 1,
+      "column": 1,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.812962,
+      "lng": -74.013924,
+      "row": 1,
+      "column": 2,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.812962,
+      "lng": -74.000743,
+      "row": 1,
+      "column": 3,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.812962,
+      "lng": -73.987562,
+      "row": 1,
+      "column": 4,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.812962,
+      "lng": -73.974381,
+      "row": 1,
+      "column": 5,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.812962,
+      "lng": -73.9612,
+      "row": 1,
+      "column": 6,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.812962,
+      "lng": -73.948019,
+      "row": 1,
+      "column": 7,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.812962,
+      "lng": -73.934838,
+      "row": 1,
+      "column": 8,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.812962,
+      "lng": -73.921657,
+      "row": 1,
+      "column": 9,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.802981,
+      "lng": -74.040286,
+      "row": 2,
+      "column": 0,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.802981,
+      "lng": -74.027105,
+      "row": 2,
+      "column": 1,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.802981,
+      "lng": -74.013924,
+      "row": 2,
+      "column": 2,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.802981,
+      "lng": -74.000743,
+      "row": 2,
+      "column": 3,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.802981,
+      "lng": -73.987562,
+      "row": 2,
+      "column": 4,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.802981,
+      "lng": -73.974381,
+      "row": 2,
+      "column": 5,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.802981,
+      "lng": -73.9612,
+      "row": 2,
+      "column": 6,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.802981,
+      "lng": -73.948019,
+      "row": 2,
+      "column": 7,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.802981,
+      "lng": -73.934838,
+      "row": 2,
+      "column": 8,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.802981,
+      "lng": -73.921657,
+      "row": 2,
+      "column": 9,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.793,
+      "lng": -74.040286,
+      "row": 3,
+      "column": 0,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.793,
+      "lng": -74.027105,
+      "row": 3,
+      "column": 1,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.793,
+      "lng": -74.013924,
+      "row": 3,
+      "column": 2,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.793,
+      "lng": -74.000743,
+      "row": 3,
+      "column": 3,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.793,
+      "lng": -73.987562,
+      "row": 3,
+      "column": 4,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.793,
+      "lng": -73.974381,
+      "row": 3,
+      "column": 5,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.793,
+      "lng": -73.9612,
+      "row": 3,
+      "column": 6,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.793,
+      "lng": -73.948019,
+      "row": 3,
+      "column": 7,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.793,
+      "lng": -73.934838,
+      "row": 3,
+      "column": 8,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.793,
+      "lng": -73.921657,
+      "row": 3,
+      "column": 9,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.783019,
+      "lng": -74.040286,
+      "row": 4,
+      "column": 0,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.783019,
+      "lng": -74.027105,
+      "row": 4,
+      "column": 1,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.783019,
+      "lng": -74.013924,
+      "row": 4,
+      "column": 2,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.783019,
+      "lng": -74.000743,
+      "row": 4,
+      "column": 3,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.783019,
+      "lng": -73.987562,
+      "row": 4,
+      "column": 4,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.783019,
+      "lng": -73.974381,
+      "row": 4,
+      "column": 5,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.783019,
+      "lng": -73.9612,
+      "row": 4,
+      "column": 6,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.783019,
+      "lng": -73.948019,
+      "row": 4,
+      "column": 7,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.783019,
+      "lng": -73.934838,
+      "row": 4,
+      "column": 8,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.783019,
+      "lng": -73.921657,
+      "row": 4,
+      "column": 9,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.773037,
+      "lng": -74.040286,
+      "row": 5,
+      "column": 0,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.773037,
+      "lng": -74.027105,
+      "row": 5,
+      "column": 1,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.773037,
+      "lng": -74.013924,
+      "row": 5,
+      "column": 2,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.773037,
+      "lng": -74.000743,
+      "row": 5,
+      "column": 3,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.773037,
+      "lng": -73.987562,
+      "row": 5,
+      "column": 4,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.773037,
+      "lng": -73.974381,
+      "row": 5,
+      "column": 5,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.773037,
+      "lng": -73.9612,
+      "row": 5,
+      "column": 6,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.773037,
+      "lng": -73.948019,
+      "row": 5,
+      "column": 7,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.773037,
+      "lng": -73.934838,
+      "row": 5,
+      "column": 8,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.773037,
+      "lng": -73.921657,
+      "row": 5,
+      "column": 9,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.763056,
+      "lng": -74.040286,
+      "row": 6,
+      "column": 0,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.763056,
+      "lng": -74.027105,
+      "row": 6,
+      "column": 1,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.763056,
+      "lng": -74.013924,
+      "row": 6,
+      "column": 2,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.763056,
+      "lng": -74.000743,
+      "row": 6,
+      "column": 3,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.763056,
+      "lng": -73.987562,
+      "row": 6,
+      "column": 4,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.763056,
+      "lng": -73.974381,
+      "row": 6,
+      "column": 5,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.763056,
+      "lng": -73.9612,
+      "row": 6,
+      "column": 6,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.763056,
+      "lng": -73.948019,
+      "row": 6,
+      "column": 7,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.763056,
+      "lng": -73.934838,
+      "row": 6,
+      "column": 8,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.763056,
+      "lng": -73.921657,
+      "row": 6,
+      "column": 9,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.753075,
+      "lng": -74.040286,
+      "row": 7,
+      "column": 0,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.753075,
+      "lng": -74.027105,
+      "row": 7,
+      "column": 1,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.753075,
+      "lng": -74.013924,
+      "row": 7,
+      "column": 2,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.753075,
+      "lng": -74.000743,
+      "row": 7,
+      "column": 3,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.753075,
+      "lng": -73.987562,
+      "row": 7,
+      "column": 4,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.753075,
+      "lng": -73.974381,
+      "row": 7,
+      "column": 5,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.753075,
+      "lng": -73.9612,
+      "row": 7,
+      "column": 6,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.753075,
+      "lng": -73.948019,
+      "row": 7,
+      "column": 7,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.753075,
+      "lng": -73.934838,
+      "row": 7,
+      "column": 8,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.753075,
+      "lng": -73.921657,
+      "row": 7,
+      "column": 9,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.743094,
+      "lng": -74.040286,
+      "row": 8,
+      "column": 0,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.743094,
+      "lng": -74.027105,
+      "row": 8,
+      "column": 1,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.743094,
+      "lng": -74.013924,
+      "row": 8,
+      "column": 2,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.743094,
+      "lng": -74.000743,
+      "row": 8,
+      "column": 3,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.743094,
+      "lng": -73.987562,
+      "row": 8,
+      "column": 4,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.743094,
+      "lng": -73.974381,
+      "row": 8,
+      "column": 5,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.743094,
+      "lng": -73.9612,
+      "row": 8,
+      "column": 6,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.743094,
+      "lng": -73.948019,
+      "row": 8,
+      "column": 7,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.743094,
+      "lng": -73.934838,
+      "row": 8,
+      "column": 8,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.743094,
+      "lng": -73.921657,
+      "row": 8,
+      "column": 9,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.733113,
+      "lng": -74.040286,
+      "row": 9,
+      "column": 0,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.733113,
+      "lng": -74.027105,
+      "row": 9,
+      "column": 1,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.733113,
+      "lng": -74.013924,
+      "row": 9,
+      "column": 2,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.733113,
+      "lng": -74.000743,
+      "row": 9,
+      "column": 3,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.733113,
+      "lng": -73.987562,
+      "row": 9,
+      "column": 4,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.733113,
+      "lng": -73.974381,
+      "row": 9,
+      "column": 5,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.733113,
+      "lng": -73.9612,
+      "row": 9,
+      "column": 6,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.733113,
+      "lng": -73.948019,
+      "row": 9,
+      "column": 7,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.733113,
+      "lng": -73.934838,
+      "row": 9,
+      "column": 8,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    },
+    {
+      "lat": 40.733113,
+      "lng": -73.921657,
+      "row": 9,
+      "column": 9,
+      "query": "handyman rates",
+      "position": null,
+      "status": "observed"
+    }
+  ],
+  "competitors": [
+    {
+      "name": "NYC 24/7 Handyman",
+      "place_id": "ChIJw-kNchb2wokRMNTcs3N_YF8",
+      "cid": "6872633166282937392",
+      "address": "370 W 116th St, New York, NY 10026",
+      "website": "",
+      "domain": "",
+      "latitude": 40.8051493,
+      "longitude": -73.9577702,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 3.7,
+      "review_count": 10,
+      "top_three_cells": 67,
+      "top_ten_cells": 95
+    },
+    {
+      "name": "Upper West Handyman & Repair",
+      "place_id": "ChIJjw82lQz3wokRO2uvQb4Tt68",
+      "cid": "12661610585242168123",
+      "address": "164 W 76th St Apt g, New York, NY 10023",
+      "website": "https://www.upperwesthandymanrepair.com/",
+      "domain": "www.upperwesthandymanrepair.com",
+      "latitude": 40.7806834,
+      "longitude": -73.9790809,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 4.9,
+      "review_count": 76,
+      "top_three_cells": 28,
+      "top_ten_cells": 46
+    },
+    {
+      "name": "Mr NYC Handyman",
+      "place_id": "ChIJ12yH7vRZwokRpcIrCNSpft0",
+      "cid": "15960380857582863013",
+      "address": "155 W 29th St, New York, NY 10001",
+      "website": "http://www.mrnychandymanservices.com/",
+      "domain": "www.mrnychandymanservices.com",
+      "latitude": 40.7477151,
+      "longitude": -73.9921437,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 4.9,
+      "review_count": 132,
+      "top_three_cells": 19,
+      "top_ten_cells": 27
+    },
+    {
+      "name": "Fair Value Handyman",
+      "place_id": "ChIJI6IGa-Mko6oRh_SN4b6jyiw",
+      "cid": "3227572123187672199",
+      "address": "505 4th St, Hoboken, NJ 07030",
+      "website": "https://fairvaluehandyman.com/",
+      "domain": "fairvaluehandyman.com",
+      "latitude": 40.7423089,
+      "longitude": -74.0374023,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 5,
+      "review_count": 49,
+      "top_three_cells": 16,
+      "top_ten_cells": 38
+    },
+    {
+      "name": "Mounting Building Services",
+      "place_id": "ChIJH64NtQP3wokRg8gMs2aXET4",
+      "cid": "4472522372302030979",
+      "address": "8555 Tonnelle Ave Ste 211, North Bergen, NJ 07047",
+      "website": "https://www.mountingbs.com/?utm_source=google&utm_medium=wix_google_business_profile&utm_campaign=18409580844702377384",
+      "domain": "www.mountingbs.com",
+      "latitude": 40.811158299999995,
+      "longitude": -74.0143039,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 5,
+      "review_count": 14,
+      "top_three_cells": 16,
+      "top_ten_cells": 32
+    },
+    {
+      "name": "Harlem Handyman Services",
+      "place_id": "ChIJq34fZzT3wokRG6KzkE2Qhm4",
+      "cid": "7964211653865873947",
+      "address": "170 W 136th St Unit 3C, New York, NY 10030",
+      "website": "",
+      "domain": "",
+      "latitude": 40.815621,
+      "longitude": -73.9427558,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 5,
+      "review_count": 9,
+      "top_three_cells": 16,
+      "top_ten_cells": 19
+    },
+    {
+      "name": "Midtown Manhattan fast handyman",
+      "place_id": "ChIJhxw18RhZwokRI3k6bmtXq74",
+      "cid": "13739171207146273059",
+      "address": "330 E 54th St Apt 4c, New York, NY 10022",
+      "website": "https://www.midtownmanhattanfasthandyman.com/",
+      "domain": "www.midtownmanhattanfasthandyman.com",
+      "latitude": 40.7567525,
+      "longitude": -73.9656742,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 4.9,
+      "review_count": 71,
+      "top_three_cells": 10,
+      "top_ten_cells": 43
+    },
+    {
+      "name": "Long Island City Handyman & Repair Services",
+      "place_id": "ChIJOfukIDh8AS8RBQOriCQS6e4",
+      "cid": "17215310998721463045",
+      "address": "11-25 44th Rd, Long Island City, NY 11101",
+      "website": "https://longislandcityhandymanrepair.com/",
+      "domain": "longislandcityhandymanrepair.com",
+      "latitude": 40.7493651,
+      "longitude": -73.948544,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 5,
+      "review_count": 25,
+      "top_three_cells": 10,
+      "top_ten_cells": 13
+    },
+    {
+      "name": "JT Handyman Service",
+      "place_id": "ChIJk0KR9cb3wokR92jzhkvmKQE",
+      "cid": "83851280144099575",
+      "address": "117 Hamilton Ave, Fairview, NJ 07022",
+      "website": "https://handyman-networkusa.com/handyman-in-fairview/",
+      "domain": "handyman-networkusa.com",
+      "latitude": 40.8129431,
+      "longitude": -73.9977337,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 4.5,
+      "review_count": 2,
+      "top_three_cells": 9,
+      "top_ten_cells": 21
+    },
+    {
+      "name": "Soho Handyman Services",
+      "place_id": "ChIJ_1PTa1BZwokRgIhZa67mtuc",
+      "cid": "16696786305322420352",
+      "address": "125 Sullivan St Apt 3, New York, NY 10012",
+      "website": "http://soho-handyman-services.com/",
+      "domain": "soho-handyman-services.com",
+      "latitude": 40.7263107,
+      "longitude": -74.0023315,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 4.9,
+      "review_count": 158,
+      "top_three_cells": 8,
+      "top_ten_cells": 55
+    },
+    {
+      "name": "Handyman on the Hudson",
+      "place_id": "ChIJE_TvbkdZwokROcJGoeNp2GQ",
+      "cid": "7266674425146556985",
+      "address": "2 Marine Vw Plz, Hoboken, NJ 07030",
+      "website": "https://www.handymanonthehudson.com/",
+      "domain": "www.handymanonthehudson.com",
+      "latitude": 40.7408633,
+      "longitude": -74.02809529999999,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 4.9,
+      "review_count": 68,
+      "top_three_cells": 8,
+      "top_ten_cells": 26
+    },
+    {
+      "name": "Quick Sidekick Handyman Weehawken",
+      "place_id": "ChIJP9w1uO5ZwokRF78Inb5mojM",
+      "cid": "3720649211025866519",
+      "address": "37-41 Hackensack Plank Rd, Weehawken Township, NJ 07086",
+      "website": "https://www.quicksidekick.com/weehawken/",
+      "domain": "www.quicksidekick.com",
+      "latitude": 40.760083,
+      "longitude": -74.0287354,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 4.5,
+      "review_count": 19,
+      "top_three_cells": 8,
+      "top_ten_cells": 10
+    },
+    {
+      "name": "JS handyman",
+      "place_id": "ChIJL6LyhFH3wokRWhC4szl7f1g",
+      "cid": "6376951085138448474",
+      "address": "208 Undercliff Ave, Edgewater, NJ 07020",
+      "website": "http://jshandymannj.com/",
+      "domain": "jshandymannj.com",
+      "latitude": 40.8211855,
+      "longitude": -73.9798544,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 4.9,
+      "review_count": 82,
+      "top_three_cells": 7,
+      "top_ten_cells": 25
+    },
+    {
+      "name": "Upper East Side Handyman",
+      "place_id": "ChIJ-wkpBnT3wokRAD3RKXoFYSY",
+      "cid": "2765497668427922688",
+      "address": "80 E 110th St #8G, New York, NY 10029",
+      "website": "",
+      "domain": "",
+      "latitude": 40.7953955,
+      "longitude": -73.9466592,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 5,
+      "review_count": 2,
+      "top_three_cells": 7,
+      "top_ten_cells": 15
+    },
+    {
+      "name": "Astoria Handyman Services",
+      "place_id": "ChIJBwg6r91fwokR7mbBXcc3PDc",
+      "cid": "3980117500099651310",
+      "address": "34-38 Crescent St, Astoria, NY 11106",
+      "website": "http://astoria-handymanservices.com/",
+      "domain": "astoria-handymanservices.com",
+      "latitude": 40.7604852,
+      "longitude": -73.9316556,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 4.7,
+      "review_count": 100,
+      "top_three_cells": 6,
+      "top_ten_cells": 26
+    },
+    {
+      "name": "Handyman Services GTBerg",
+      "place_id": "ChIJnaqqqt9ZwokRrAh2syZCxA0",
+      "cid": "991990551915399340",
+      "address": "6935 Bergenline Ave, Guttenberg, NJ 07093",
+      "website": "https://www.handymanservicesgtberg.com/",
+      "domain": "www.handymanservicesgtberg.com",
+      "latitude": 40.796028,
+      "longitude": -74.01113339999999,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 4.3,
+      "review_count": 15,
+      "top_three_cells": 5,
+      "top_ten_cells": 19
+    },
+    {
+      "name": "Astoria handyman same day",
+      "place_id": "ChIJFfAcdFZZwokR2Dc-egjTLO4",
+      "cid": "17162324313366214616",
+      "address": "27-02 Astoria Blvd, Astoria, NY 11102",
+      "website": "http://astoriahandymansameday.com/",
+      "domain": "astoriahandymansameday.com",
+      "latitude": 40.7707532,
+      "longitude": -73.9213393,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 4.7,
+      "review_count": 35,
+      "top_three_cells": 4,
+      "top_ten_cells": 31
+    },
+    {
+      "name": "Cristian NYC Handyman",
+      "place_id": "ChIJGxWGSGNZwokRkuHD-3Xn1ds",
+      "cid": "15840821758266696082",
+      "address": "21 W 16th St, New York, NY 10011",
+      "website": "https://nychandyman.com/",
+      "domain": "nychandyman.com",
+      "latitude": 40.7381689,
+      "longitude": -73.99413659999999,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 5,
+      "review_count": 332,
+      "top_three_cells": 4,
+      "top_ten_cells": 28
+    },
+    {
+      "name": "Mr. Handy NYC",
+      "place_id": "ChIJi7Z7iOFewokRyYCIxT7p90A",
+      "cid": "4681466793486221513",
+      "address": "58-28 44th Ave, Woodside, NY 11377",
+      "website": "http://mrhandynyc.com/",
+      "domain": "mrhandynyc.com",
+      "latitude": 40.742165899999996,
+      "longitude": -73.90640619999999,
+      "category": "Contractor",
+      "rating": 4.9,
+      "review_count": 174,
+      "top_three_cells": 4,
+      "top_ten_cells": 14
+    },
+    {
+      "name": "UPPER EASTSIDE HANDYMAN",
+      "place_id": "ChIJB-qgbrBYwokRmgMop7xuK-k",
+      "cid": "16801644591373091738",
+      "address": "434 E 89th St, New York, NY 10128",
+      "website": "http://handyman-nyc.com/id4.html",
+      "domain": "handyman-nyc.com",
+      "latitude": 40.778022,
+      "longitude": -73.9467109,
+      "category": "Handyman/Handywoman/Handyperson",
+      "rating": 4.4,
+      "review_count": 13,
+      "top_three_cells": 3,
+      "top_ten_cells": 37
+    }
+  ],
+  "cost_usd": 0.2,
+  "configuration": {
+    "place_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+    "cid": "6648227339355164269",
+    "country": "US",
+    "language": "en",
+    "keyword": "handyman rates",
+    "latitude": 40.778028,
+    "longitude": -73.980971,
+    "radius_meters": 5000,
+    "points": 100,
+    "depth": 20,
+    "grid_columns": 10,
+    "grid_rows": 10,
+    "device": "desktop",
+    "os": "windows",
+    "map_zoom": 10,
+    "measurement_version": 2,
+    "search_this_area": true,
+    "search_places": true,
+    "results": "organic only",
+    "rank_field": "rank_group",
+    "identity_match": "place_id, then cid, then exact name and address",
+    "fingerprint": "0729d9aa1f1e11fe26882ea61942064c5bcaf9da7794df9d7ca2c4bacf3ba58d"
+  }
+}
