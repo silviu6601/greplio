@@ -282,19 +282,19 @@ downloadable.
 ## Verified repository URLs (commit \`b987dbb2a5be5050c36b3a4c8ca20b686b2aaeef\`)
 
 - Report HTML (raw):
-  https://raw.githubusercontent.com/silviu6601/greplio/__COMMIT__/public/design-v3-0-1-vlad-growth-report/index.html
+  https://raw.githubusercontent.com/silviu6601/greplio/__REPORT_COMMIT__/public/design-v3-0-1-vlad-growth-report/index.html
 - Evidence README (this file):
-  https://raw.githubusercontent.com/silviu6601/greplio/__COMMIT__/public/design-v3-0-1-vlad-growth-report/evidence/README.md
+  https://raw.githubusercontent.com/silviu6601/greplio/__REPORT_COMMIT__/public/design-v3-0-1-vlad-growth-report/evidence/README.md
 - Genuine ranking evidence:
-  https://raw.githubusercontent.com/silviu6601/greplio/__COMMIT__/public/design-v3-0-1-vlad-growth-report/evidence/scan-provenance.json
+  https://raw.githubusercontent.com/silviu6601/greplio/__REPORT_COMMIT__/public/design-v3-0-1-vlad-growth-report/evidence/scan-provenance.json
 - Factual verification:
-  https://raw.githubusercontent.com/silviu6601/greplio/__COMMIT__/public/design-v3-0-1-vlad-growth-report/evidence/factual-verification.md
+  https://raw.githubusercontent.com/silviu6601/greplio/__REPORT_COMMIT__/public/design-v3-0-1-vlad-growth-report/evidence/factual-verification.md
 - Browser QA:
-  https://raw.githubusercontent.com/silviu6601/greplio/__COMMIT__/public/design-v3-0-1-vlad-growth-report/evidence/qa-v3-0-1.json
+  https://raw.githubusercontent.com/silviu6601/greplio/__REPORT_COMMIT__/public/design-v3-0-1-vlad-growth-report/evidence/qa-v3-0-1.json
 - Complete evidence ZIP:
-  https://raw.githubusercontent.com/silviu6601/greplio/__COMMIT__/public/design-v3-0-1-vlad-growth-report.zip
+  https://raw.githubusercontent.com/silviu6601/greplio/__EVIDENCE_COMMIT__/public/design-v3-0-1-vlad-growth-report.zip
 - ZIP SHA-256:
-  https://raw.githubusercontent.com/silviu6601/greplio/__COMMIT__/public/design-v3-0-1-vlad-growth-report.zip.sha256
+  https://raw.githubusercontent.com/silviu6601/greplio/__EVIDENCE_COMMIT__/public/design-v3-0-1-vlad-growth-report.zip.sha256
 
 ## Projected DEV URLs
 
