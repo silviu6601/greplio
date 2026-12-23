@@ -28,6 +28,29 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - STOP after Section 1 for independent ChatGPT review and explicit owner
   approval before Section 2.
 
+## Business Growth Report V2.2.3 — Section 2 be discovered
+
+- Full live V2.2.3 report:
+  https://dev.greplio.com/design-v2-2-3-vlad-growth-report/index.html
+- V2.2.2 baseline (unchanged):
+  https://dev.greplio.com/design-v2-2-2-vlad-growth-report/index.html
+- Factual verification:
+  https://dev.greplio.com/design-v2-2-3-vlad-growth-report/evidence/factual-verification.md
+- Browser QA:
+  https://dev.greplio.com/design-v2-2-3-vlad-growth-report/evidence/qa-v2-2-3.json
+- Complete evidence ZIP:
+  https://dev.greplio.com/design-v2-2-3-vlad-growth-report.zip
+- ZIP SHA-256:
+  https://dev.greplio.com/design-v2-2-3-vlad-growth-report.zip.sha256
+- Section 2 only: plain-language discovery, preserved interactive 10×10
+  coordinate grid, one shared ranking legend, nine unconfirmed website
+  service suggestions with live confirmation and Section 5 synchronization.
+- Section 1 and Sections 3–7, competitor table, action plan, questionnaire,
+  calculator and monthly table are preserved unchanged; retained 10×10
+  measurements are reused with no new provider scans.
+- STOP after Section 2 for independent ChatGPT review and explicit owner
+  approval before Section 3.
+
 ## Business Growth Report V2.2.1.1 — baseline corrections (2026-12-23)
 
 - Full live V2.2.1.1 report:

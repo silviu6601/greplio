@@ -409,3 +409,34 @@ Recorded 23 December 2026. Do not implement all of these in this package.
   https://dev.greplio.com/design-v2-2-2-vlad-growth-report/index.html
 - STOP after Section 1 for independent ChatGPT review and explicit owner
   approval before beginning Section 2.
+
+## Business Growth Report V2.2.3 — Section 2 be discovered
+
+- V2.2.3 is a separate complete report that preserves V2.2.2 unchanged and
+  improves only Section 2.
+- Section 2 heading is "Help more customers discover the jobs you do." The
+  opening explains that the latest profile services field is unknown rather
+  than empty and that the three measured searches are sampled map positions,
+  not search volume, customer traffic or lost sales.
+- The interactive numbered coordinate grid, keyword selector and real
+  coordinates are preserved. All 300 retained 10×10 cells remain tied to the
+  audited 158 W 72nd St listing.
+- Plain-language results explain each measured search and are followed by one
+  shared semantic ranking legend.
+- Service intelligence heading: "We found nine possible services on your
+  website." with the supporting line "Confirm which services you currently
+  offer, so Greplio can prepare a more detailed Google profile for you."
+- Nine website-derived suggestions are shown unconfirmed with zero initially
+  confirmed and no preselected checkboxes. The proposed-services list stays
+  visibly populated, shows confirmed/unconfirmed states live, keeps the
+  owner-provided additional service option, and links to the existing
+  prepared-work section.
+- Shared selection state still updates the Section 5 prepared drafts. Only
+  confirmed services enter the generated business description; unconfirmed
+  suggestions never become established business facts.
+- Section 1 and Sections 3–7, the competitor table, action plan, calculator
+  and monthly table are preserved unchanged.
+- Live report:
+  https://dev.greplio.com/design-v2-2-3-vlad-growth-report/index.html
+- STOP after Section 2 for independent ChatGPT review and explicit owner
+  approval before beginning Section 3.

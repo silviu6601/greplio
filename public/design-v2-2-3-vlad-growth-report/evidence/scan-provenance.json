@@ -1,0 +1,120 @@
+{
+  "schema": "greplio-design-v2-2-3-scan-provenance-v1",
+  "generated_at": "2026-12-23T16:30:37.189Z",
+  "report_business": "Vlad Can Fix Anything NYC",
+  "verified_identity": {
+    "place_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+    "cid": "6648227339355164269",
+    "title": "Handyman Service & Apartment Repair & Property Maintenance & Electrician & Plumber & Painter | Vlad Can Fix Anything In NYC",
+    "address": "158 W 72nd St, New York, NY 10023",
+    "phone": "+1917-214-2054",
+    "website": "http://vladfix.nyc/"
+  },
+  "grid": "10x10",
+  "points_per_keyword": 100,
+  "total_search_location_combinations": 300,
+  "center": {
+    "latitude": 40.778028,
+    "longitude": -73.980971
+  },
+  "radius_meters": 5000,
+  "depth": 20,
+  "device": "desktop",
+  "os": "windows",
+  "language": "en",
+  "country": "US",
+  "provider": "DataForSEO serp/google/maps/live/advanced",
+  "measurement_version": 2,
+  "keywords": [
+    {
+      "keyword": "handyman services",
+      "observed_at": "2026-12-23T11:48:11+00:00",
+      "points": 100,
+      "provider_failures": 0,
+      "cost_usd": 0.2,
+      "request": {
+        "endpoint": "serp/google/maps/live/advanced",
+        "keyword": "handyman services",
+        "language_code": "en",
+        "location": "one coordinate per grid point",
+        "centre": {
+          "lat": 40.778028,
+          "lng": -73.980972
+        },
+        "map_zoom": 10,
+        "measurement_version": 2,
+        "search_this_area": true,
+        "search_places": true,
+        "results": "organic only",
+        "rank_field": "rank_group",
+        "identity_match": "place_id, then cid, then exact name and address",
+        "points": 100,
+        "radius_meters": 5000,
+        "depth": 20,
+        "device": "desktop",
+        "os": "windows"
+      }
+    },
+    {
+      "keyword": "handyman plumber",
+      "observed_at": "2026-12-23T11:50:24+00:00",
+      "points": 100,
+      "provider_failures": 0,
+      "cost_usd": 0.2,
+      "request": {
+        "endpoint": "serp/google/maps/live/advanced",
+        "keyword": "handyman plumber",
+        "language_code": "en",
+        "location": "one coordinate per grid point",
+        "centre": {
+          "lat": 40.778028,
+          "lng": -73.980972
+        },
+        "map_zoom": 10,
+        "measurement_version": 2,
+        "search_this_area": true,
+        "search_places": true,
+        "results": "organic only",
+        "rank_field": "rank_group",
+        "identity_match": "place_id, then cid, then exact name and address",
+        "points": 100,
+        "radius_meters": 5000,
+        "depth": 20,
+        "device": "desktop",
+        "os": "windows"
+      }
+    },
+    {
+      "keyword": "handyman rates",
+      "observed_at": "2026-12-23T11:51:56+00:00",
+      "points": 100,
+      "provider_failures": 0,
+      "cost_usd": 0.2,
+      "request": {
+        "endpoint": "serp/google/maps/live/advanced",
+        "keyword": "handyman rates",
+        "language_code": "en",
+        "location": "one coordinate per grid point",
+        "centre": {
+          "lat": 40.778028,
+          "lng": -73.980972
+        },
+        "map_zoom": 10,
+        "measurement_version": 2,
+        "search_this_area": true,
+        "search_places": true,
+        "results": "organic only",
+        "rank_field": "rank_group",
+        "identity_match": "place_id, then cid, then exact name and address",
+        "points": 100,
+        "radius_meters": 5000,
+        "depth": 20,
+        "device": "desktop",
+        "os": "windows"
+      }
+    }
+  ],
+  "pipeline": "app/Services/Prospects/GeographicRankingScanService::scan with internalValidation=true",
+  "historical_grid_usage": "The 20 December 2026 7×7 snapshot remains historical only and was not pooled, extrapolated or relabelled as a current 10×10 measurement.",
+  "provider_cost_usd": 0.6054
+}

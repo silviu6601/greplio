@@ -1,0 +1,21 @@
+{
+  "schema": "greplio-business-info-v1",
+  "checked_at": "2026-12-23T11:55:44+00:00",
+  "cost_usd": 0.0054,
+  "identity": {
+    "place_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+    "cid": "6648227339355164269"
+  },
+  "title": "Handyman Service & Apartment Repair & Property Maintenance & Electrician & Plumber & Painter | Vlad Can Fix Anything In NYC",
+  "address": "158 W 72nd St, New York, NY 10023",
+  "phone": "+1917-214-2054",
+  "url": "http://vladfix.nyc/",
+  "rating": {
+    "rating_type": "Max5",
+    "value": 5,
+    "votes_count": 1,
+    "rating_max": null
+  },
+  "directory": null,
+  "services": null
+}

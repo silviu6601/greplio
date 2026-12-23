@@ -1,0 +1,145 @@
+{
+  "schema": "greplio-design-evidence-v1",
+  "release": "Design V2.2.3 — Section 2 be discovered",
+  "business": "Vlad Can Fix Anything NYC",
+  "status": "ready_for_independent_baseline_review",
+  "tested_revision": {
+    "branch": "refactor/ai-gbp-manager",
+    "note": "Static design package; only Section 2 changed. No new paid provider scans were required."
+  },
+  "requirements": [
+    {
+      "id": "V223-01",
+      "requirement": "Preserve V2.2.2 and all previous report versions unchanged.",
+      "expected": "V2.2.2 index SHA-256 remains 5b1ce065a9b108a675ecd3b38e5eb30296fa1d39dd3b465e0d5a7e52cd0af45b.",
+      "observed": "V2.2.2 index SHA-256 unchanged; previous versions remain in public/design-* directories.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v2-2-3.json"
+      ]
+    },
+    {
+      "id": "V223-02",
+      "requirement": "Exact Section 2 heading and honest services statement.",
+      "expected": "Heading \"Help more customers discover the jobs you do.\" with services: null treated as unknown, not empty.",
+      "observed": "Browser QA confirms the exact heading and unknown-not-empty language.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/measurements.json",
+        "evidence/qa-v2-2-3.json"
+      ]
+    },
+    {
+      "id": "V223-03",
+      "requirement": "Preserve the interactive numbered coordinate grid and genuine retained measurements.",
+      "expected": "Three keyword selections render 300 cells matching the retained 10×10 provider scans.",
+      "observed": "Browser QA confirms 300/300 cells and all three keyword selections match the pipeline scans.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/measurements.json",
+        "evidence/qa-v2-2-3.json",
+        "screenshots/ranking-handyman-plumber.webp",
+        "screenshots/ranking-handyman-services.webp",
+        "screenshots/ranking-handyman-rates.webp"
+      ]
+    },
+    {
+      "id": "V223-04",
+      "requirement": "Plain-language ranking explanations with no demand or traffic claims.",
+      "expected": "Three short explanations use only retained counts and describe sampled rankings, not search volume, traffic or lost sales.",
+      "observed": "Browser QA confirms three plain-language items and the sample caveat.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/factual-verification.md",
+        "evidence/qa-v2-2-3.json"
+      ]
+    },
+    {
+      "id": "V223-05",
+      "requirement": "Nine website-derived service suggestions, zero initially confirmed, no preselection.",
+      "expected": "Nine unconfirmed suggestions visible; initial confirmed count 0; no checkbox preselected.",
+      "observed": "Browser QA confirms nine suggestions, zero confirmed initially and no preselection.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/measurements.json",
+        "evidence/qa-v2-2-3.json",
+        "screenshots/section2-before.webp"
+      ]
+    },
+    {
+      "id": "V223-06",
+      "requirement": "Live confirmation counter, proposed list updates and Section 5 synchronization.",
+      "expected": "Selecting, deselecting, multiple, all and owner-provided services update both previews and the prepared description from confirmed services only.",
+      "observed": "Browser QA confirms all service questionnaire transitions and Section 5 synchronization.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v2-2-3.json",
+        "screenshots/section2-after.webp"
+      ]
+    },
+    {
+      "id": "V223-07",
+      "requirement": "Unconfirmed suggestions never enter the generated business description.",
+      "expected": "The description is empty until a service is confirmed and contains only confirmed service names.",
+      "observed": "Browser QA confirms the description omits unconfirmed suggestions and contact details.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v2-2-3.json"
+      ]
+    },
+    {
+      "id": "V223-08",
+      "requirement": "Proposed-services card is never empty and links to prepared work.",
+      "expected": "All nine suggestions are shown in a labelled unconfirmed state and a link points to #prepared-work.",
+      "observed": "Browser QA confirms the populated proposed list and the prepared-work link.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v2-2-3.json"
+      ]
+    },
+    {
+      "id": "V223-09",
+      "requirement": "Preserve Section 1 and Sections 3–7 and all approved controls.",
+      "expected": "Section 1 copy, competitor table, action plan, questionnaire, calculator and monthly table remain unchanged.",
+      "observed": "Browser QA confirms Section 1 copy, seven sections, six competitor rows, three four-part actions, four prepared cards, five monthly rows and working calculator.",
+      "status": "pass",
+      "evidence": [
+        "index.html",
+        "evidence/qa-v2-2-3.json",
+        "evidence/browser-test-results.txt"
+      ]
+    },
+    {
+      "id": "V223-10",
+      "requirement": "Responsive 1440/768/390/320 verification with no overflow, clipping or errors.",
+      "expected": "Zero overflow, clipped controls, unnamed controls, console or page errors.",
+      "observed": "Browser QA reports zero browser errors, horizontal overflow, clipped or unnamed controls across all four widths.",
+      "status": "pass",
+      "evidence": [
+        "evidence/qa-v2-2-3.json",
+        "screenshots/desktop-1440.webp",
+        "screenshots/tablet-768.webp",
+        "screenshots/mobile-390.webp",
+        "screenshots/small-320.webp"
+      ]
+    },
+    {
+      "id": "V223-11",
+      "requirement": "Stop after Section 2 for independent review and owner approval.",
+      "expected": "No Sections 3–7 redesign, no billing, production, email or Google publishing changes.",
+      "observed": "Only Section 2 changed; independent review and owner approval remain pending.",
+      "status": "untested",
+      "evidence": [
+        "evidence/README.md"
+      ]
+    }
+  ]
+}
