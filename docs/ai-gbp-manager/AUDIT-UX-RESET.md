@@ -348,6 +348,14 @@ acceptance.
   functionality; never claim unfinished work is operational.
 - Keep the detailed technical evidence in expandable sections or the preserved
   technical audit, never mixed into the main business report.
+- Keep the opening purple, with the primary CTA visible in the first mobile
+  viewport; do not duplicate the full three-action summary in the opening.
+- Keep one shared ranking legend only, and make detailed coordinate maps
+  expandable beneath the compact keyword comparisons.
+- Show the website-derived service suggestions as visibly unconfirmed, with
+  zero preselected, even when no service has been confirmed.
+- Make secondary draft and questionnaire details expandable rather than
+  repeating instructions or showing large empty cards.
 
 ### Required V3.0 section order and owner question
 
@@ -366,6 +374,58 @@ an action. Confirmed services update the proposed-services list, prepared-work
 draft and business description through the shared selection state; unconfirmed
 services are never treated as established facts.
 - Keep owner approval mandatory.
+
+## Business Growth Report V3.0.1 — owner-first refinement (23 December 2026)
+
+Owner-directed refinement of the accepted V3.0 structure. The nine sections
+and technical appendix are preserved; V3.0, V2.2.3 and all previous report
+versions remain unchanged. The current production report is not replaced.
+
+Delivered as a new static design package:
+
+`public/design-v3-0-1-vlad-growth-report/index.html`
+
+### V3.0.1 refinements
+
+- Restored the original mockup’s strong purple opening with the primary CTA
+  “Show me my 3 growth opportunities” linking to the action plan, visible in
+  the first mobile viewport. The full three-action summary is no longer
+  repeated in the opening.
+- The measurement is explained as three searches across 100 nearby locations
+  around the audited listing, not as 300 Google Maps results.
+- Fixed top-three ranking markers so they no longer draw a white centre over
+  the ranking number. Every observed ranking marker shows its actual number
+  with sufficient contrast; no labels or legends are duplicated.
+- Detailed coordinate maps are now expandable beneath the compact keyword
+  comparisons; one concise shared legend remains.
+- Customer decision and competitor tables are preserved with compact factual
+  rows; the second Vlad listing remains clearly separated and no competitor
+  findings are repeated across the report.
+- Three four-part actions are condensed to one or two sentences per part while
+  preserving all factual findings.
+- Prepared-work secondary details are expandable, and the proposed-services
+  draft now shows all nine website-derived suggestions as visibly unconfirmed
+  when zero services are confirmed.
+- Monthly value and the $99/month planned offer are preserved with accurate
+  current, connection-dependent and planned capability status.
+- Break-even calculator and shared service-selection state are preserved;
+  repeated questionnaire instructions are removed while all nine suggestions,
+  zero-initial confirmation, additional-service entry and draft
+  synchronization remain.
+- Closing conversion section is visually distinct, with the free-account CTA
+  and honest next steps that do not claim unimplemented persistence or
+  publishing.
+
+### V3.0.1 verification record
+
+- Browser QA passed at 1440, 768, 390 and 320 px: 3/3 ranking keyword cases,
+  300/300 map cells, service synchronization, 7/7 calculator cases, zero
+  browser errors, zero horizontal overflow, zero clipped or unnamed controls.
+- Mobile 390px page length reduced from 15,918px to 14,648px; main visible
+  words reduced from about 2,410 to about 2,158, with no loss of the nine
+  sections or technical evidence.
+- STOP for independent ChatGPT visual/commercial review and explicit owner
+  acceptance. No production replacement, billing or PDF work.
 
 ### Future Section 6 — Monthly management
 
