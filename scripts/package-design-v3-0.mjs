@@ -267,7 +267,31 @@ unchanged. The current production report is not replaced.
 **Independent ChatGPT visual/commercial review and explicit owner acceptance
 are required. No self-acceptance.**
 
-## Live URLs (projected DEV paths)
+## Deployment status
+
+Shared DEV deployment credentials remain unavailable, so the signed
+\`dev.greplio.com\` URLs below are **projected paths, not yet verified live**.
+The commit-pinned GitHub raw URLs in the next section are verified and
+downloadable.
+
+## Verified repository URLs (commit \`e12cdc6d2e873ae5a945aa297e9e35533e9b5163\`)
+
+- Report HTML (raw):
+  https://raw.githubusercontent.com/silviu6601/greplio/e12cdc6d2e873ae5a945aa297e9e35533e9b5163/public/design-v3-0-vlad-growth-report/index.html
+- Evidence README (this file):
+  https://raw.githubusercontent.com/silviu6601/greplio/e12cdc6d2e873ae5a945aa297e9e35533e9b5163/public/design-v3-0-vlad-growth-report/evidence/README.md
+- Genuine ranking evidence:
+  https://raw.githubusercontent.com/silviu6601/greplio/e12cdc6d2e873ae5a945aa297e9e35533e9b5163/public/design-v3-0-vlad-growth-report/evidence/scan-provenance.json
+- Factual verification:
+  https://raw.githubusercontent.com/silviu6601/greplio/e12cdc6d2e873ae5a945aa297e9e35533e9b5163/public/design-v3-0-vlad-growth-report/evidence/factual-verification.md
+- Browser QA:
+  https://raw.githubusercontent.com/silviu6601/greplio/e12cdc6d2e873ae5a945aa297e9e35533e9b5163/public/design-v3-0-vlad-growth-report/evidence/qa-v3-0.json
+- Complete evidence ZIP:
+  https://raw.githubusercontent.com/silviu6601/greplio/e12cdc6d2e873ae5a945aa297e9e35533e9b5163/public/design-v3-0-vlad-growth-report.zip
+- ZIP SHA-256:
+  https://raw.githubusercontent.com/silviu6601/greplio/e12cdc6d2e873ae5a945aa297e9e35533e9b5163/public/design-v3-0-vlad-growth-report.zip.sha256
+
+## Projected DEV URLs
 
 - Full live V3.0 report:
   https://dev.greplio.com/design-v3-0-vlad-growth-report/index.html
