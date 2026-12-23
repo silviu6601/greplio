@@ -8,7 +8,7 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
 ## Business Growth Report V3.0.1 — owner-first refinement (2026-12-23)
 
-- Full live V3.0.1 report (projected DEV path):
+- Full live V3.0.1 report:
   https://dev.greplio.com/design-v3-0-1-vlad-growth-report/index.html
 - V3.0 baseline (unchanged):
   https://dev.greplio.com/design-v3-0-vlad-growth-report/index.html
@@ -21,12 +21,12 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - Browser QA:
   https://raw.githubusercontent.com/silviu6601/greplio/f9832a6f4bcec934ca7dcf56fab9b38e57474b16/public/design-v3-0-1-vlad-growth-report/evidence/qa-v3-0-1.json
 - Complete evidence ZIP (commit-pinned):
-  https://raw.githubusercontent.com/silviu6601/greplio/2d8e8d34d15cf8e7e01ff3a83d93ff6ee1c4aef8/public/design-v3-0-1-vlad-growth-report.zip
+  https://raw.githubusercontent.com/silviu6601/greplio/d9cdac3d2dcf4a4de0dbe9e80f8631387e709471/public/design-v3-0-1-vlad-growth-report.zip
 - ZIP SHA-256:
-  https://raw.githubusercontent.com/silviu6601/greplio/2d8e8d34d15cf8e7e01ff3a83d93ff6ee1c4aef8/public/design-v3-0-1-vlad-growth-report.zip.sha256
+  https://raw.githubusercontent.com/silviu6601/greplio/d9cdac3d2dcf4a4de0dbe9e80f8631387e709471/public/design-v3-0-1-vlad-growth-report.zip.sha256
 - Tested report commit: `f9832a6f4bcec934ca7dcf56fab9b38e57474b16` ·
-  evidence commit: `2d8e8d34d15cf8e7e01ff3a83d93ff6ee1c4aef8` ·
-  evidence ZIP SHA-256: `71becc44bd2d8d53ec4be3c355d7bdc35b33f6abf0c7bb3a144093a62e7b8b84`
+  evidence commit: `d9cdac3d2dcf4a4de0dbe9e80f8631387e709471` ·
+  evidence ZIP SHA-256: `07cc4fa4e3d6be0230f17af7e8c5f1bed4e8173768bc96afd9f0ad61a2697e5f`
 - Preserves the nine V3.0 sections and technical appendix while restoring the
   purple opening, first-mobile-viewport CTA, readable ranking numbers with no
   white marker centres, one shared legend, expandable coordinate maps,

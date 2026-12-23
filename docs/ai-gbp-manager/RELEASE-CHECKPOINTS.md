@@ -854,7 +854,7 @@ accepted.
 `refactor/ai-gbp-manager`, baseline revision
 `cc22ac4b95ff0418e8e510cb0aa67bee184be964` (V3.0), implementation revision
 `f9832a6f4bcec934ca7dcf56fab9b38e57474b16`, evidence revision
-`2d8e8d34d15cf8e7e01ff3a83d93ff6ee1c4aef8`.
+`d9cdac3d2dcf4a4de0dbe9e80f8631387e709471`.
 
 - Preserved V3.0, V2.2.3 and all previous report versions unchanged and
   delivered a separate complete V3.0.1 report with the same nine sections and
@@ -884,8 +884,10 @@ accepted.
 - Mobile 390px page length reduced from 15,918px to 14,648px; main visible
   words reduced from about 2,410 to about 2,158 with no loss of sections or
   evidence.
+- Live report, evidence JSON, screenshots and complete evidence ZIP were
+  verified on dev.greplio.com on 23 December 2026.
 - Evidence ZIP SHA-256:
-  `71becc44bd2d8d53ec4be3c355d7bdc35b33f6abf0c7bb3a144093a62e7b8b84`.
+  `07cc4fa4e3d6be0230f17af7e8c5f1bed4e8173768bc96afd9f0ad61a2697e5f`.
 
 Decision: complete for independent review. **Independent ChatGPT
 visual/commercial review and explicit owner approval are required.** Do not
