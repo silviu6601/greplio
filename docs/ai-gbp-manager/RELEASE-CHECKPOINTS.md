@@ -847,3 +847,46 @@ changed.
 Decision: STOP after Section 2. **Independent ChatGPT review and explicit
 owner approval are required.** Do not begin Section 3 until V2.2.3 is
 accepted.
+
+## Business Growth Report V3.0.1 — owner-first refinement delivery record
+
+23 December 2026 — implementation record, not an acceptance verdict. Branch
+`refactor/ai-gbp-manager`, baseline revision
+`cc22ac4b95ff0418e8e510cb0aa67bee184be964` (V3.0), implementation revision
+`f9832a6f4bcec934ca7dcf56fab9b38e57474b16`, evidence revision
+`2d8e8d34d15cf8e7e01ff3a83d93ff6ee1c4aef8`.
+
+- Preserved V3.0, V2.2.3 and all previous report versions unchanged and
+  delivered a separate complete V3.0.1 report with the same nine sections and
+  technical appendix.
+- Restored the original mockup’s purple opening, primary CTA “Show me my 3
+  growth opportunities” visible in the first mobile viewport, and removed the
+  duplicated three-action summary from the opening.
+- Re-explained the measurement as three searches across 100 nearby locations,
+  not 300 Google Maps results.
+- Fixed ranking markers so every observed position shows its number with
+  sufficient contrast; removed white marker centres and duplicate legends,
+  and made detailed maps expandable beneath the compact keyword comparisons.
+- Preserved both customer-decision and competitor tables with concise rows,
+  condensed the three four-part actions to one or two sentences per part,
+  made secondary prepared-work details expandable, and showed the nine
+  website-derived services as visibly unconfirmed when none are selected.
+- Preserved monthly value, break-even calculator, questionnaire and shared
+  selection state while removing repeated questionnaire instructions; the
+  closing conversion section is visually distinct and does not claim
+  unimplemented persistence or publishing.
+- No new provider scans; retained provider cost remains USD 0.6054, AI cost
+  USD 0.00.
+- Browser QA passed across 1440/768/390/320 with 300/300 pipeline map cells,
+  all service-selection transitions and Section 5 synchronization, 7/7
+  calculator cases and 4/4 internal links; zero browser errors, horizontal
+  overflow, clipped or unnamed controls.
+- Mobile 390px page length reduced from 15,918px to 14,648px; main visible
+  words reduced from about 2,410 to about 2,158 with no loss of sections or
+  evidence.
+- Evidence ZIP SHA-256:
+  `71becc44bd2d8d53ec4be3c355d7bdc35b33f6abf0c7bb3a144093a62e7b8b84`.
+
+Decision: complete for independent review. **Independent ChatGPT
+visual/commercial review and explicit owner approval are required.** Do not
+replace the production report until V3.0.1 is accepted.

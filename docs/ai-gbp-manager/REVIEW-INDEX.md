@@ -6,6 +6,42 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Business Growth Report V3.0.1 — owner-first refinement (2026-12-23)
+
+- Full live V3.0.1 report (projected DEV path):
+  https://dev.greplio.com/design-v3-0-1-vlad-growth-report/index.html
+- V3.0 baseline (unchanged):
+  https://dev.greplio.com/design-v3-0-vlad-growth-report/index.html
+- V2.2.3 data reference (unchanged):
+  https://dev.greplio.com/design-v2-2-3-vlad-growth-report/index.html
+- Commit-pinned report HTML:
+  https://raw.githubusercontent.com/silviu6601/greplio/f9832a6f4bcec934ca7dcf56fab9b38e57474b16/public/design-v3-0-1-vlad-growth-report/index.html
+- Factual verification:
+  https://raw.githubusercontent.com/silviu6601/greplio/f9832a6f4bcec934ca7dcf56fab9b38e57474b16/public/design-v3-0-1-vlad-growth-report/evidence/factual-verification.md
+- Browser QA:
+  https://raw.githubusercontent.com/silviu6601/greplio/f9832a6f4bcec934ca7dcf56fab9b38e57474b16/public/design-v3-0-1-vlad-growth-report/evidence/qa-v3-0-1.json
+- Complete evidence ZIP (commit-pinned):
+  https://raw.githubusercontent.com/silviu6601/greplio/2d8e8d34d15cf8e7e01ff3a83d93ff6ee1c4aef8/public/design-v3-0-1-vlad-growth-report.zip
+- ZIP SHA-256:
+  https://raw.githubusercontent.com/silviu6601/greplio/2d8e8d34d15cf8e7e01ff3a83d93ff6ee1c4aef8/public/design-v3-0-1-vlad-growth-report.zip.sha256
+- Tested report commit: `f9832a6f4bcec934ca7dcf56fab9b38e57474b16` ·
+  evidence commit: `2d8e8d34d15cf8e7e01ff3a83d93ff6ee1c4aef8` ·
+  evidence ZIP SHA-256: `71becc44bd2d8d53ec4be3c355d7bdc35b33f6abf0c7bb3a144093a62e7b8b84`
+- Preserves the nine V3.0 sections and technical appendix while restoring the
+  purple opening, first-mobile-viewport CTA, readable ranking numbers with no
+  white marker centres, one shared legend, expandable coordinate maps,
+  compact four-part actions, visibly unconfirmed prepared-work suggestions,
+  and a visually distinct closing conversion section.
+- Mobile 390px page length reduced from 15,918px (V3.0) to 14,648px; main
+  visible words reduced from about 2,410 to about 2,158 with no factual or
+  section loss.
+- Browser QA: 300/300 map cells across three keywords, all service-selection
+  states, 7/7 calculator cases and 4/4 internal links pass at
+  1440/768/390/320 px with zero browser errors, horizontal overflow, clipped
+  or unnamed controls.
+- STOP for independent ChatGPT visual/commercial review and explicit owner
+  approval before production implementation or replacing the current report.
+
 ## Business Growth Report V3.0 — owner-first complete report (2026-12-23)
 
 - Full live V3.0 report (projected DEV path):
