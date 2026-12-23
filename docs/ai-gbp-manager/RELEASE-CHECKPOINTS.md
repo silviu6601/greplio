@@ -589,3 +589,138 @@ application revision `87cc9b07345501e7ac785460c9e1376c2db94985`; evidence
 Remaining gates: independent visual and functional review (no self-acceptance),
 DEV deployment/signed HTTPS delivery, live Google OAuth connected flow, and a
 fresh previously-unseen business run.
+
+## Design V2.4 additional commercial validation — implementation record
+
+22 December 2026 — implementation record, not an acceptance verdict. Tested
+revision `a43e660060218d2af16da7e33cadd900e1469525`; evidence index
+`docs/ai-gbp-manager/evidence/v2-4/2026-12-22-additional-commercial-validation/`.
+
+- Added ten independent real-business V2.4 review reports across plumbing,
+  veterinary care, restaurant dining, music retail, utilities contracting,
+  cafeteria/deli, hotel, salon, auto repair and souvenir retail. The five
+  existing report versions remain preserved.
+- Extended `AUDIT-UX-RESET.md` with intelligent headline validation,
+  business-specific keyword selection, the 10×10 standard, the exact
+  100-point commercial rubric, noindex requirements, single-column storytelling
+  and the independent review gate.
+- Retained actual-pipeline snapshots were replayed with explicit 7×7 or 3×3
+  denominators. **0 of 10 new reports meet the genuine 10×10 gate.** A live
+  pipeline attempt failed at MySQL before any provider or AI call; no data was
+  fabricated, interpolated or extrapolated.
+- Browser QA: 152 checks, 90 questionnaire assertions, 110 calculator cases
+  and 29 count-matrix cases passed across 1440/768/390/320 px, with zero
+  browser errors, horizontal overflow, clipped controls or unnamed controls.
+- Evidence verification: zero failures across eleven directories; one expected
+  warning per directory because no PHPUnit log applies to this static design
+  task. Archive integrity and SHA-256 passed; new V2.4 spend USD 0.00.
+
+Decision: complete as a retained-evidence design-validation deliverable;
+**independent ChatGPT visual/commercial review and owner approval pending.**
+The 10×10 measurement gate is open and is not claimed as passed. No production
+implementation, publishing, billing, customer data or external writes.
+
+## Design V2.5 opening recovery — implementation record
+
+23 December 2026 — implementation record, not an acceptance verdict. Tested
+revision `a43e660060218d2af16da7e33cadd900e1469525`; evidence index
+`docs/ai-gbp-manager/evidence/v2-5/2026-12-23-opening-recovery/`.
+
+- Independent review rejected V2.4 as the customer-facing design direction.
+  V2.5 scopes only the opening section and uses V2.2 as the baseline.
+- Added standalone opening prototypes for Vlad Can Fix Anything NYC and
+  Roto-Rooter Chicago. Previous versions and all later report sections remain
+  unchanged.
+- Each opening contains visible identity, a short commercial headline, one
+  supporting sentence, one clear two-search visibility visual, exact semantic
+  ranking colors, a visible legend, compact measurement explanation and one
+  primary CTA.
+- Browser QA: 22 checks passed per prototype at 1440/768/390/320 px. CTA is
+  visible in the first viewport at every width; single-column flow holds; zero
+  browser errors, overflow, clipped controls, internal terminology or visible
+  URLs in the opening.
+- Evidence validation: zero failures in both directories; one expected warning
+  per directory because no PHPUnit log applies. Archive integrity and SHA-256
+  passed. New spend USD 0.00.
+
+Decision: complete for opening-section review only. **Independent ChatGPT
+visual review and explicit owner approval are pending. Do not modify another
+report section.**
+
+## Design V2.5 reverted — V2.2 restored
+
+23 December 2026 — owner-directed rollback. The active design direction is
+restored to the approved V2.2 Business Growth Report:
+
+https://dev.greplio.com/design-v2-2-vlad-growth-report/index.html
+
+- V2.2 remains unchanged at its original URL and ZIP path.
+- The V2.5 opening prototypes, screenshots, ZIP and checksum were moved out of
+  active public paths into `public/design-archive/design-v2-5-opening/`.
+- The V2.5 generator, QA and packaging scripts were moved into the V2.5
+  evidence archive.
+- The V2.5 specification section was removed from `AUDIT-UX-RESET.md`.
+- V1.3, V2.0, V2.1, V2.3 and V2.4 remain preserved as historical versions.
+- No later report section was modified during V2.5 or the rollback.
+- No production implementation, publishing, billing or external writes.
+
+No independent design acceptance was awarded to V2.5. V2.2 is the active
+design baseline.
+
+## Business Growth Report V2.2 recovery baseline — blocked measurement record
+
+23 December 2026 — implementation record, not an acceptance verdict. Tested
+revision `a43e660060218d2af16da7e33cadd900e1469525`.
+
+- Preserved V2.2 byte-for-byte and created a separate complete recovery working
+  copy preserving all seven sections, competitor table, questionnaire,
+  prepared work, calculator and conversion journey.
+- Applied single-column storytelling with side-by-side layouts retained only
+  for direct data comparisons. The working copy visibly states that ranking
+  figures are the historical V2.2 7×7 baseline and not current measurements.
+- Recorded permanent customer-first and measurement requirements in
+  `AUDIT-UX-RESET.md`.
+- Browser QA: 21/21 checks, 10/10 questionnaire assertions, 11/11 calculator
+  cases and 147/147 historical map cells passed at 1440/768/390/320 px; zero
+  browser errors, overflow or clipped controls. Evidence validation 6 pass,
+  0 warn, 0 fail.
+- **Genuine 10×10 refresh blocked:** `CODEX_SANDBOX_NETWORK_DISABLED` is set;
+  MySQL raised PDOException, Redis raised RedisException, DNS resolution for
+  the provider failed, local services cannot bind writable sockets/data in
+  the sandbox, and the configured server route failed with Operation not
+  permitted. Provider calls 0; spend USD 0.00.
+
+Decision: baseline recovery copy delivered for design/functionality review;
+**genuine 10×10 measurement requirement is unmet and the task is blocked.**
+Do not begin Section 1 improvements until the measurements are completed and
+independently accepted.
+
+## Business Growth Report V2.2.1 — genuine 10×10 delivery record
+
+23 December 2026 — implementation record, not an acceptance verdict.
+
+- Environment blocker resolved: MySQL, Redis and outbound DNS/HTTPS are
+  working in the current execution environment. The previous blocked
+  measurement record is superseded for this package.
+- Genuine 10×10 measurements were created through the real
+  `GeographicRankingScanService` DataForSEO pipeline for Vlad Can Fix Anything
+  NYC: handyman plumber, handyman services and handyman rates. Each scan has
+  100 unique sampled locations; 300 search-location combinations total.
+  Provider failures: 0. Scans spend USD 0.60; verified identity read USD
+  0.0054; AI spend USD 0.00.
+- Verified identity: place ID `ChIJna-z0TJZwokRbQ5OlIo_Q1w`, CID
+  `6648227339355164269`, 158 W 72nd St, New York, NY 10023. Settings: center
+  40.778028, -73.980971; radius 5,000 m; depth 20; desktop; English; US.
+- Delivered the complete V2.2 report as V2.2.1 with single-column storytelling
+  and every affected statistic recomputed from the new snapshot only. The
+  historical V2.2 7×7 snapshot remains preserved and unrelabelled.
+- Browser QA: 22/22 checks, 10/10 questionnaire assertions, 11/11 calculator
+  cases and 300/300 pipeline map cells passed at 1440/768/390/320 px; zero
+  browser errors, overflow or clipped controls.
+- Live report and evidence are public on dev.greplio.com (see REVIEW-INDEX).
+  Evidence ZIP SHA-256:
+  `69c4f1bbef8a29fe43d7abcccb3d5bab9985d55d7505af858a1ac87e9a99d314`.
+
+Decision: complete for independent baseline review. **Independent ChatGPT
+visual/commercial review and explicit owner approval are required.** Do not
+begin the Section 1 package until V2.2.1 is accepted.

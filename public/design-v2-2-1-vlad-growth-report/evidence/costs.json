@@ -1,0 +1,40 @@
+{
+  "schema": "greplio-design-v2-2-1-costs-v1",
+  "generated_at": "2026-12-23T12:02:35.688Z",
+  "provider": "dataforseo",
+  "currency": "USD",
+  "operations": [
+    {
+      "operation": "geographic_10x10_scan",
+      "keyword": "handyman services",
+      "points": 100,
+      "observed_at": "2026-12-23T11:48:11+00:00",
+      "cost_usd": 0.2
+    },
+    {
+      "operation": "geographic_10x10_scan",
+      "keyword": "handyman plumber",
+      "points": 100,
+      "observed_at": "2026-12-23T11:50:24+00:00",
+      "cost_usd": 0.2
+    },
+    {
+      "operation": "geographic_10x10_scan",
+      "keyword": "handyman rates",
+      "points": 100,
+      "observed_at": "2026-12-23T11:51:56+00:00",
+      "cost_usd": 0.2
+    },
+    {
+      "operation": "business_info_identity_read",
+      "place_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "cid": "6648227339355164269",
+      "checked_at": "2026-12-23T11:55:44+00:00",
+      "cost_usd": 0.0054
+    }
+  ],
+  "provider_cost_usd": 0.6054,
+  "ai_cost_usd": 0,
+  "total_cost_usd": 0.6054,
+  "notes": "No AI model calls were required for this static report regeneration; all ranking counts were computed deterministically from the provider observations."
+}

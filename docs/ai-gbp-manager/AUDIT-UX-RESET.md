@@ -46,7 +46,6 @@ Research informing this rule (survey findings are context, not forecasts for ind
 - Google Business Profile performance metric definitions: https://support.google.com/business/answer/9918094
 - Christensen Institute, Jobs to Be Done: https://www.christenseninstitute.org/theory/jobs-to-be-done/
 
-
 ## Owner clarification: earn trust, deliver real value, deserve referrals (21 Dec 2026)
 
 Greplio must behave like a professional growth partner, not a high-pressure SEO sales product. The goal is to deliver useful, sustained management that helps owners attract suitable customers, earns voluntary renewals and makes satisfied owners willing to recommend Greplio to other businesses. A persuasive report that overpromises or hides material uncertainty fails acceptance, even if it increases initial signups.
@@ -59,3 +58,288 @@ Greplio must behave like a professional growth partner, not a high-pressure SEO 
 - At the real owner pilot, evaluate perceived usefulness, time saved, voluntary renewal and referrals alongside report conversion and observed customer outcomes. Obtain actual consented feedback; do not substitute AI opinions for customer testimony, invent testimonials or auto-send referral requests. Independent acceptance must separately assess commercial clarity, factual accuracy, supported service delivery and limitations.
 
 The supplied Claude owner-first audit mockup is design inspiration only, not an accepted specification or runtime evidence. Keep its useful customer-decision lens, plain-language maps and clear owner/Greplio responsibilities; independently verify its figures and claims before any adoption. Preserve the existing detailed audit and design-first approval gate.
+
+## Active Business Growth Report baseline (V2.3, 22 December 2026)
+
+- V2.3 is restored as the active cross-business Business Growth Report
+  validation baseline.
+- The approved V2.2 Vlad report remains available at its original public URL
+  as an independent preserved version.
+- V1.3 and the earlier report versions remain preserved unchanged.
+- V2.0 and V2.1 remain archived under `public/design-archive/`.
+- New full geographic scans remain 10x10 by default: 100 sampled locations per
+  measured keyword, with the configured default grid size of 10 and maximum of
+  100 points.
+- V2.3 reports must keep their real measurement denominators, factual traces,
+  category-specific copy, shared service-selection state, consistent competitor
+  comparison, preparation synchronization and contribution calculator.
+- The retained V1.3 Vlad snapshot remains a clearly labelled historical 7x7
+  sample. It must not be relabelled as 10x10 or extrapolated.
+
+## Design V2.4 — Additional commercial validation requirements (22 December 2026)
+
+### Intelligent headline generation
+
+- The opening headline must communicate the most commercially meaningful
+  verified opportunity for the individual business.
+- Do not generate the headline solely from the strongest ranking statistic.
+  Recognise weak visibility, strong visibility, mixed service visibility,
+  reputation opportunities and contact inconsistencies.
+- Avoid generic praise, artificial urgency, unsupported negative claims and
+  rigid headline templates.
+- Words such as "all", "every", "most" and "never" require explicit supporting
+  evidence within the stated measurement scope.
+- Validate every generated headline against the structured evidence before
+  rendering it. Record the evidence basis and validation result.
+
+### Intelligent keyword selection
+
+- Standardize full geographic measurement on genuine 10x10 grids: 100 unique
+  sampled locations per measured keyword.
+- Do not standardize an arbitrary set or number of keywords across unrelated
+  businesses. Choose commercially relevant searches from verified services,
+  categories, website evidence, local demand, search intent and competitor
+  intelligence.
+- Cover the important services the business actually offers.
+- Clearly distinguish owner-confirmed services from evidence-backed services
+  and potential services that still require owner confirmation.
+- Do not make visibility claims about unmeasured services. Unmeasured searches
+  remain explicitly unclaimed.
+
+### Realistic prospect validation
+
+- Preserve the existing five business reports for regression testing.
+- Select ten independent local businesses representative of Greplio's
+  $99/month target customer across multiple industries and existing visibility
+  levels.
+- Generate each new report from genuine data using the actual Greplio
+  intelligence pipeline.
+- Keep every review report unlisted and prevent search-engine indexing with
+  `noindex, nofollow, noarchive`.
+
+### Commercial acceptance rubric
+
+Evaluate every report independently against:
+
+- Commercial relevance: 20 points.
+- Customer acquisition opportunities: 20 points.
+- Personalization: 15 points.
+- Factual accuracy: 15 points.
+- Prepared-work usefulness: 10 points.
+- Opening clarity: 10 points.
+- Recurring subscription value: 5 points.
+- Visual design and usability: 5 points.
+
+Factual accuracy is a mandatory acceptance gate regardless of total score. An
+unsupported material claim blocks acceptance. For each report, identify what
+the owner receives immediately and what genuine recurring value Greplio can
+provide. Implementer scoring is provisional; only an independent reviewer may
+award acceptance.
+
+### Permanent design preservation
+
+- Apply the mandatory single-column vertical storytelling strategy.
+- Preserve all previously approved sections, interactive questionnaires,
+  calculators, semantic chart colours and evidence-backed comparisons.
+- Do not introduce unrelated redesigns.
+
+### Delivery and review gate
+
+- Provide working HTTPS report links, a central review index, desktop and
+  mobile screenshots, factual evidence, AI provenance, the cross-business
+  commercial evaluation and the complete downloadable ZIP with SHA-256.
+- Record these requirements in the permanent project specification.
+- STOP for independent ChatGPT review and owner approval.
+- Do not begin production implementation.
+
+## Business Growth Report V2.2 recovery baseline (23 December 2026)
+
+The approved starting design is the complete V2.2 Business Growth Report:
+
+https://dev.greplio.com/design-v2-2-vlad-growth-report/index.html
+
+V2.4 and V2.5 are not the approved design direction.
+
+### Permanent customer-first rules
+
+- The report exists to help local businesses identify genuine opportunities to
+  attract more customers.
+- Think from the business owner's perspective. The owner wants more customers,
+  not technical SEO metrics.
+- Use only verified business evidence. Never fabricate search volume, rankings,
+  customer losses, revenue, acquisition figures or expected outcomes.
+- Every recommendation must have meaningful commercial value and a traceable
+  evidence chain: observed evidence, customer decision affected, supported
+  Greplio action, owner confirmation or next step.
+- Never guarantee rankings, reviews, customers, calls, revenue or other
+  commercial results.
+- Distinguish observed evidence, reasonable opportunities, owner-confirmation
+  items, unavailable data and planned capabilities.
+- Preserve the complete report and all approved functionality. Do not remove,
+  replace or simplify approved sections while working on another section.
+- Future iterations must deliver the entire functioning report while modifying
+  only the currently authorized section.
+- Keep one clear primary action per screen and make the customer's next step
+  unambiguous.
+
+### Layout rules
+
+- Apply the single-column vertical storytelling strategy throughout the report.
+- Side-by-side layouts are permitted only for direct data comparisons.
+- Preserve the semantic ranking and business-indicator color system.
+- Never rely on color alone; include readable labels, numbers, shapes or a clear
+  legend.
+
+### Measurement rules
+
+- New full ranking measurements use genuine 10×10 grids: 100 unique geographic
+  sampling locations per measured keyword.
+- Select commercially relevant keywords from verified business information,
+  services, categories, search intent and local evidence.
+- Never reuse historical 3×3 or 7×7 grids as current measurements.
+- Recompute ranking counts, maps, competitor comparisons and supporting
+  statements from the new snapshot.
+- Never mix historical and new denominators as a single current measurement.
+- Do not ask for repeated approval for routine measurement cost already
+  authorized by the owner.
+
+### Scope and delivery
+
+- Preserve V2.2 and all previous versions.
+- Preserve all seven sections, the competitor table, questionnaire, prepared
+  work, calculator and conversion journey.
+- Do not change billing, production functionality or PDF functionality.
+- Deliver the complete report, desktop and mobile full-page screenshots,
+  measurement provenance, factual verification, browser QA and a complete
+  evidence ZIP.
+- Stop for independent review and owner approval before modifying Section 1.
+
+## Permanent customer-first and design rules (V2.2.1 record)
+
+Every report section must help the owner understand at least one of:
+
+- Be discovered by more potential customers.
+- Be chosen instead of competing businesses.
+- Make it easier for customers to call, book or visit.
+- Discover new opportunities and improve continuously.
+
+Design requirements:
+
+- Single-column vertical storytelling on desktop, tablet and mobile.
+- Side-by-side layouts only for meaningful direct comparisons.
+- Plain, natural language for local business owners.
+- Personalized headlines generated from verified evidence.
+- Strong visual hierarchy and the standard semantic colors: green, light green,
+  orange, red, blue and gray.
+- Never rely on color alone; include readable labels, numbers, shapes or a
+  legend.
+- Body text approximately 16px or larger.
+- Remove unnecessary repetition and internal engineering terminology.
+- Preserve the detailed technical audit separately; no PDF functionality.
+
+Factual accuracy:
+
+- Every factual claim must be traceable to evidence.
+- Never invent search volume, ranking positions, competitors or customer
+  losses.
+- Never guarantee customers, calls, rankings or revenue.
+- Distinguish observed facts, AI interpretations, suggestions and
+  owner-confirmed information.
+- Never claim that correlation proves causation.
+- Never represent planned functionality as currently available.
+
+Development discipline:
+
+- Work on one report section at a time.
+- Every delivery contains the complete functioning report, not an isolated
+  section.
+- Previously approved sections remain unchanged unless explicitly authorized.
+- No general redesigns.
+
+## Approved improvement roadmap (future packages)
+
+Recorded 23 December 2026. Do not implement all of these in this package.
+
+### Future Section 1 — Personalized opening
+
+- Five-second comprehension.
+- Short personalized headline.
+- Clear visual evidence.
+- Three meaningful growth opportunities.
+- One clear primary CTA.
+
+### Future Section 2 — Be discovered
+
+- Local search demand intelligence.
+- Commercially relevant keywords.
+- Genuine ranking measurements.
+- Service-specific opportunities.
+- Personalized owner questions.
+- Relevant profile optimization proposals.
+
+### Future Section 3 — Be chosen
+
+- Complete competitor comparison.
+- Reputation intelligence.
+- Genuine review opportunities.
+- Meaningful competitive differences.
+- No unsupported conclusions about ranking causes.
+
+### Future Section 4 — Be contacted
+
+- Verify relevant contact information.
+- Interactive confirmation of business details.
+- Storefront versus service-area business distinction.
+- Booking and contact opportunities.
+- Possible duplicate listing investigation where applicable.
+
+### Future Section 5 — Growth plan and prepared work
+
+- Preserve the four-part recommendation structure.
+- Eliminate repeated explanations.
+- Show useful evidence-backed drafts immediately.
+- Clearly distinguish suggested and confirmed services.
+- Ensure every owner question corresponds to its recommendation.
+- Generate category-appropriate prepared work.
+- Keep owner approval mandatory.
+
+### Future Section 6 — Monthly management
+
+- Demonstrate genuine recurring value.
+- Continuous service and keyword intelligence.
+- Competitor monitoring.
+- Ranking progress.
+- Reputation management.
+- Meaningful profile improvements.
+- Transparent capability status.
+- Preserve the interactive revenue-minus-direct-cost break-even calculator.
+
+### Future Section 7 — Conversion journey
+
+- Free account creation.
+- Preserve report context during registration.
+- Carry forward owner-confirmed information.
+- Minimize unnecessary onboarding friction.
+- Design email capture without implementing unrelated backend functionality
+  prematurely.
+
+## Business Growth Report V2.2.1 — genuine 10×10 delivery record (23 December 2026)
+
+- The complete V2.2 report is preserved and delivered as V2.2.1 with
+  single-column storytelling and every affected statistic recomputed from a
+  genuine 10×10 measurement snapshot.
+- Three commercially selected Vlad keywords were measured through the real
+  Greplio DataForSEO pipeline: handyman plumber, handyman services and
+  handyman rates. Each has 100 unique sampled locations; 300 search-location
+  combinations total.
+- Verified business identity: place ID
+  `ChIJna-z0TJZwokRbQ5OlIo_Q1w`, CID `6648227339355164269`, 158 W 72nd St,
+  New York, NY 10023.
+- Scan settings: center 40.778028, -73.980971; radius 5,000 m; depth 20;
+  desktop; English; United States.
+- The historical 7×7 snapshot remains only in the preserved V2.2 baseline and
+  was not pooled, extrapolated or relabelled.
+- Live report:
+  https://dev.greplio.com/design-v2-2-1-vlad-growth-report/index.html
+- STOP for independent ChatGPT review and explicit owner approval before
+  beginning the Section 1 package.

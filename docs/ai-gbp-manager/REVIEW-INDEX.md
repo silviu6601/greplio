@@ -6,6 +6,131 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Business Growth Report V2.2.1 — genuine 10×10 (2026-12-23)
+
+- Full live V2.2.1 report:
+  https://dev.greplio.com/design-v2-2-1-vlad-growth-report/index.html
+- Approved V2.2 baseline (unchanged):
+  https://dev.greplio.com/design-v2-2-vlad-growth-report/index.html
+- Genuine ranking evidence:
+  https://dev.greplio.com/design-v2-2-1-vlad-growth-report/evidence/scan-provenance.json
+- Factual verification:
+  https://dev.greplio.com/design-v2-2-1-vlad-growth-report/evidence/factual-verification.md
+- Browser QA:
+  https://dev.greplio.com/design-v2-2-1-vlad-growth-report/evidence/qa-v2-2-1.json
+- Complete evidence ZIP:
+  https://dev.greplio.com/design-v2-2-1-vlad-growth-report.zip
+- ZIP SHA-256:
+  https://dev.greplio.com/design-v2-2-1-vlad-growth-report.zip.sha256
+- Complete V2.2 report preserved with single-column storytelling; every
+  affected statistic recomputed from the new 10×10 snapshot.
+- Genuine 10×10 scans: three keywords × 100 locations = 300 combinations,
+  zero provider failures, USD 0.60 provider spend plus USD 0.0054 identity
+  read; AI spend USD 0.00.
+- Browser QA: 22/22 checks, 10/10 questionnaire assertions, 11/11 calculator
+  cases and 300/300 pipeline map cells passed at 1440/768/390/320 px.
+- Independent ChatGPT visual/commercial review and owner approval are
+  required before the Section 1 package.
+
+## Business Growth Report V2.2 recovery baseline (2026-12-23)
+
+- Recovery working copy:
+  https://dev.greplio.com/design-v2-2-recovery-vlad-growth-report/index.html
+- Approved V2.2 baseline (unchanged):
+  https://dev.greplio.com/design-v2-2-vlad-growth-report/index.html
+- Recovery evidence ZIP:
+  https://dev.greplio.com/design-v2-2-recovery-vlad-growth-report.zip
+- ZIP checksum:
+  https://dev.greplio.com/design-v2-2-recovery-vlad-growth-report.zip.sha256
+- Evidence index:
+  [docs/ai-gbp-manager/evidence/v2-2-recovery/2026-12-23-vlad-baseline](evidence/v2-2-recovery/2026-12-23-vlad-baseline/README.md).
+- Complete V2.2 working copy preserves all seven sections, competitor table,
+  questionnaire, prepared work, calculator and conversion journey.
+- Single-column storytelling applied; direct data comparisons retain permitted
+  side-by-side layouts.
+- Browser QA: 21/21 checks, 10/10 questionnaire assertions, 11/11 calculator
+  cases and 147/147 historical map cells passed; zero browser errors,
+  horizontal overflow or clipped controls.
+- **Blocked:** genuine 10×10 measurement refresh could not execute because
+  sandbox network is disabled, MySQL/Redis are unavailable and DNS/server
+  socket access failed. No data was fabricated; no provider calls or spend.
+- The working copy visibly labels its ranking data as historical V2.2 7×7
+  baseline, not current measurements. It is not acceptance-ready until the
+  genuine 10×10 refresh is completed and independently reviewed.
+
+## Active design direction — V2.2 restored (2026-12-23)
+
+- Approved active report:
+  https://dev.greplio.com/design-v2-2-vlad-growth-report/index.html
+- Active evidence package:
+  https://dev.greplio.com/design-v2-2-vlad-growth-report.zip
+- Active ZIP checksum:
+  https://dev.greplio.com/design-v2-2-vlad-growth-report.zip.sha256
+- Owner decision: revert the V2.5 opening direction to the approved V2.2
+  design. V2.2 remains unchanged at its original public URL.
+- V2.5 opening recovery was archived. It is no longer active public design:
+  `public/design-archive/design-v2-5-opening/`.
+- V1.3, V2.0, V2.1, V2.3 and V2.4 remain preserved as historical versions.
+- No later report section was changed during the V2.5 work or this rollback.
+
+## Design V2.4 — additional commercial validation (2026-12-22)
+
+- Central review index:
+  https://dev.greplio.com/design-v2-4-business-validation/index.html
+- Complete evidence ZIP:
+  https://dev.greplio.com/design-v2-4-business-validation.zip
+- ZIP checksum:
+  https://dev.greplio.com/design-v2-4-business-validation.zip.sha256
+- Cross-business commercial review:
+  https://dev.greplio.com/design-v2-4-business-validation/evidence/cross-business-commercial-review.md
+- Evidence index:
+  [docs/ai-gbp-manager/evidence/v2-4/2026-12-22-additional-commercial-validation](evidence/v2-4/2026-12-22-additional-commercial-validation/README.md).
+- Ten new independent business reports cover plumbing, veterinary care,
+  restaurant dining, music retail, utilities contracting, cafeteria/deli,
+  hotel, salon, auto repair and souvenir retail.
+- Preserved regression reports: V2.2 Vlad and the four V2.3 reports. All remain
+  at their original URLs.
+- Browser QA: 152 checks, 90 questionnaire assertions, 110 calculator cases and
+  29 count-matrix checks passed across 1440/768/390/320 px with zero browser
+  errors and zero horizontal overflow.
+- Evidence validation: zero failures across eleven directories; one expected
+  warning per directory because this static design task has no PHPUnit log.
+- Measurement status: 0 of 10 new reports meet the genuine 10×10 gate. Seven
+  retained 7×7 and three retained 3×3 snapshots are labelled; no data was
+  fabricated. The live pipeline failed at MySQL before any provider call.
+- New V2.4 provider and AI spend: USD 0.00.
+- Independent ChatGPT visual/commercial review and owner approval remain
+  pending. No production implementation or publishing was enabled.
+
+## Design V2.3 — preserved validation baseline (2026-12-22)
+
+- Review index:
+  https://dev.greplio.com/design-v2-3-business-validation/index.html
+- Complete evidence ZIP:
+  https://dev.greplio.com/design-v2-3-business-validation.zip
+- ZIP checksum:
+  https://dev.greplio.com/design-v2-3-business-validation.zip.sha256
+- Business reports:
+  - https://dev.greplio.com/design-v2-3-radiant-growth-report/index.html
+  - https://dev.greplio.com/design-v2-3-downtown-dental-growth-report/index.html
+  - https://dev.greplio.com/design-v2-3-deljo-growth-report/index.html
+  - https://dev.greplio.com/design-v2-3-blue-bottle-growth-report/index.html
+- Preserved approved V2.2 report:
+  https://dev.greplio.com/design-v2-2-vlad-growth-report/index.html
+- Preserved V1.3 report:
+  https://dev.greplio.com/design-v1-3-vlad-growth-report/index.html
+- Evidence index:
+  [docs/ai-gbp-manager/evidence/v2-3/2026-12-22-business-validation](evidence/v2-3/2026-12-22-business-validation/README.md).
+- Historical owner decision: V2.3 was restored as the validation package after
+  the interim V1.3 rollback. The current owner decision on 23 December 2026
+  restores V2.2 as the active design direction. V2.2 remains at its original
+  URL. V2.0, V2.1 and V2.5 stay archived under `public/design-archive/`.
+- 10x10 functionality remains active with a 10-column/10-row default and a
+  100-point maximum. The retained historical sample remains clearly labelled.
+- V2.3 browser QA remains preserved in
+  `public/design-v2-3-business-validation/evidence/qa-v2.3.json`; no visual
+  acceptance is self-awarded.
+
 ## R5.1 core completion — implementation record (2026-12-20)
 
 - Starting SHA: `321ae10532e7860ded2f2a647e1785ad26cdeb97`. Tested
