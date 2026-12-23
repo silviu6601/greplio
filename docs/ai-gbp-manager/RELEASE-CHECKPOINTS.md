@@ -807,9 +807,9 @@ accepted.
 
 23 December 2026 — implementation record, not an acceptance verdict. Branch
 `refactor/ai-gbp-manager`, baseline revision
-`1004224e95bc651734ad279eb34bdfd18d5e56d4` (V2.2.2), committed revision
-`fc356305` (implementation) plus this checkpoint-record commit. Only
-Section 2 changed.
+`1004224e95bc651734ad279eb34bdfd18d5e56d4` (V2.2.2), implementation
+revision `fc356305`, checkpoint-record revision `9d3517c4`. Only Section 2
+changed.
 
 - Preserved V2.2.2 byte-for-byte and delivered a separate complete V2.2.3
   report with the exact Section 2 heading "Help more customers discover the
