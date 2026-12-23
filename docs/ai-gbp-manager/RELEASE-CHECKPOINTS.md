@@ -697,7 +697,11 @@ independently accepted.
 
 ## Business Growth Report V2.2.1 — genuine 10×10 delivery record
 
-23 December 2026 — implementation record, not an acceptance verdict.
+23 December 2026 — implementation record, not an acceptance verdict. Branch
+`refactor/ai-gbp-manager`, starting revision
+`a43e660060218d2af16da7e33cadd900e1469525`. Committed revisions:
+report delivery `9763e4e1cf57589fc20c78fbd69083bf7ab66c68`, canonical 10×10
+application code `8f43efef4d1995fce22c23e5dcd39fe4d90919ca`.
 
 - Environment blocker resolved: MySQL, Redis and outbound DNS/HTTPS are
   working in the current execution environment. The previous blocked
@@ -717,6 +721,8 @@ independently accepted.
 - Browser QA: 22/22 checks, 10/10 questionnaire assertions, 11/11 calculator
   cases and 300/300 pipeline map cells passed at 1440/768/390/320 px; zero
   browser errors, overflow or clipped controls.
+- Affected tests re-run on the committed revision: 14 unit tests and 35
+  feature tests passed (the two service files plus four test files).
 - Live report and evidence are public on dev.greplio.com (see REVIEW-INDEX).
   Evidence ZIP SHA-256:
   `69c4f1bbef8a29fe43d7abcccb3d5bab9985d55d7505af858a1ac87e9a99d314`.
