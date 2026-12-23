@@ -1960,18 +1960,15 @@ class ProspectReportService
         $scans = [];
         $profile = app(LocalVisibilityService::class)->scanProfile($business);
         $historical = collect((array) ($visibility['geographic'] ?? []));
+        // Historical grid sizes stay in history; every new full scan uses the current canonical profile.
+        $gridColumns = (int) $profile['grid_columns'];
+        $gridRows = (int) $profile['grid_rows'];
 
         foreach (array_slice($queries, 0, 3) as $query) {
             $prior = $historical->firstWhere('keyword', $query);
             $radiusMeters = is_numeric(data_get($prior, 'radius_meters'))
                 ? (int) data_get($prior, 'radius_meters')
                 : ($radiusMetersOverride ?? (int) $profile['radius_meters']);
-            $gridColumns = is_numeric(data_get($prior, 'grid.columns'))
-                ? (int) data_get($prior, 'grid.columns')
-                : (int) $profile['grid_columns'];
-            $gridRows = is_numeric(data_get($prior, 'grid.rows'))
-                ? (int) data_get($prior, 'grid.rows')
-                : (int) $profile['grid_rows'];
 
             $scans[] = $this->geographicScan->scan(
                 $query,

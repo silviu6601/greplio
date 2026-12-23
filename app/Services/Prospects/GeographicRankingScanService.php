@@ -57,21 +57,23 @@ class GeographicRankingScanService
         int $depth = 20,
         bool $internalValidation = false,
         ?string $reference = null,
-        int $gridColumns = 0,
-        int $gridRows = 0,
+        ?int $gridColumns = null,
+        ?int $gridRows = null,
         ?string $country = null,
     ): array {
         $radiusMeters = max(250, min((int) config('services.prospect_intelligence.geo_scan_max_radius_meters', 5000), $radiusMeters));
         $perRing = max(1, min((int) config('services.prospect_intelligence.geo_scan_max_per_ring', 8), $perRing));
         $rings = max(1, min((int) config('services.prospect_intelligence.geo_scan_max_rings', 3), $rings));
         $depth = max(10, min((int) config('services.prospect_intelligence.geo_scan_max_depth', 20), $depth));
-        $gridColumns = max(0, min(21, $gridColumns));
-        $gridRows = max(0, min(21, $gridRows));
+        // Omitted dimensions use the canonical audit grid; explicit zero keeps lightweight radial sampling.
+        $defaultGridSize = max(1, min(21, (int) config('services.prospect_intelligence.geo_scan_grid_size', 10)));
+        $gridColumns = $gridColumns === null ? $defaultGridSize : max(0, min(21, $gridColumns));
+        $gridRows = $gridRows === null ? $defaultGridSize : max(0, min(21, $gridRows));
         $points = $gridColumns > 0 && $gridRows > 0
             ? $this->rectangularGrid($center, $radiusMeters, $gridColumns, $gridRows)
             : $this->grid($center, $radiusMeters, $rings, $perRing);
 
-        if (count($points) > (int) config('services.prospect_intelligence.geo_scan_max_points', 25)) {
+        if (count($points) > (int) config('services.prospect_intelligence.geo_scan_max_points', 100)) {
             throw new ProspectIntelligenceException('geo_scan_too_large', 'The requested geographic scan exceeds the maximum point budget.');
         }
 

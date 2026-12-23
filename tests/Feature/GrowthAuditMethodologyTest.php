@@ -61,7 +61,15 @@ class GrowthAuditMethodologyTest extends TestCase
             $mock->shouldReceive('settle');
         });
 
-        $scan = app(GeographicRankingScanService::class)->scan('bar', 'Iași', [47.16, 27.54], ['business_name' => 'Demo Bar', 'place_id' => 'demo', 'country_code' => 'RO'], 'ro');
+        $scan = app(GeographicRankingScanService::class)->scan(
+            'bar',
+            'Iași',
+            [47.16, 27.54],
+            ['business_name' => 'Demo Bar', 'place_id' => 'demo', 'country_code' => 'RO'],
+            'ro',
+            gridColumns: 0,
+            gridRows: 0,
+        );
 
         $this->assertNull($scan['points'][0]['position']);
         $this->assertSame(['Rival'], array_column($scan['competitors'], 'name'));

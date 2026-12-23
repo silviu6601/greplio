@@ -46,6 +46,8 @@ class GeographicRankingScanServiceTest extends TestCase
             1500,
             4,
             1,
+            gridColumns: 0,
+            gridRows: 0,
         );
 
         $this->assertCount(5, $result['points']);
@@ -82,6 +84,8 @@ class GeographicRankingScanServiceTest extends TestCase
             1000,
             4,
             1,
+            gridColumns: 0,
+            gridRows: 0,
         );
 
         $this->assertCount(5, $result['points']);
@@ -130,8 +134,10 @@ class GeographicRankingScanServiceTest extends TestCase
         $this->assertLessThan(23.600, $lngs->max());
     }
 
-    public function test_scan_supports_the_canonical_ten_by_ten_grid(): void
+    public function test_scan_defaults_to_the_canonical_ten_by_ten_grid(): void
     {
+        config()->set('services.prospect_intelligence.geo_scan_grid_size', 10);
+
         $client = Mockery::mock(DataForSeoClient::class);
         $client->shouldReceive('googleMapsLiveAdvancedBatch')
             ->andReturnUsing(function (array $searches): array {
@@ -158,8 +164,6 @@ class GeographicRankingScanServiceTest extends TestCase
             [46.77, 23.58],
             ['business_name' => 'Demo Dental', 'place_id' => 'demo-place', 'address' => ''],
             'ro',
-            gridColumns: 10,
-            gridRows: 10,
         );
 
         $this->assertCount(100, $result['points']);
@@ -200,6 +204,8 @@ class GeographicRankingScanServiceTest extends TestCase
             1500,
             4,
             1,
+            gridColumns: 0,
+            gridRows: 0,
         );
 
         $names = collect($result['competitors'])->pluck('name')->all();
