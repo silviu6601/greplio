@@ -13,7 +13,7 @@ unchanged. The current production report is not replaced.
 **Independent ChatGPT visual/commercial review and explicit owner acceptance
 are required. No self-acceptance.**
 
-Tested report commit: `f9832a6f4bcec934ca7dcf56fab9b38e57474b16`.
+Tested report commit: `refactor/ai-gbp-manager`.
 Evidence commit: `refactor/ai-gbp-manager`.
 
 ## Deployment status
@@ -26,15 +26,15 @@ section are also verified and downloadable.
 ## Verified repository URLs (commit `b987dbb2a5be5050c36b3a4c8ca20b686b2aaeef`)
 
 - Report HTML (raw):
-  https://raw.githubusercontent.com/silviu6601/greplio/f9832a6f4bcec934ca7dcf56fab9b38e57474b16/public/design-v3-0-1-vlad-growth-report/index.html
+  https://raw.githubusercontent.com/silviu6601/greplio/refactor/ai-gbp-manager/public/design-v3-0-1-vlad-growth-report/index.html
 - Evidence README (this file):
-  https://raw.githubusercontent.com/silviu6601/greplio/f9832a6f4bcec934ca7dcf56fab9b38e57474b16/public/design-v3-0-1-vlad-growth-report/evidence/README.md
+  https://raw.githubusercontent.com/silviu6601/greplio/refactor/ai-gbp-manager/public/design-v3-0-1-vlad-growth-report/evidence/README.md
 - Genuine ranking evidence:
-  https://raw.githubusercontent.com/silviu6601/greplio/f9832a6f4bcec934ca7dcf56fab9b38e57474b16/public/design-v3-0-1-vlad-growth-report/evidence/scan-provenance.json
+  https://raw.githubusercontent.com/silviu6601/greplio/refactor/ai-gbp-manager/public/design-v3-0-1-vlad-growth-report/evidence/scan-provenance.json
 - Factual verification:
-  https://raw.githubusercontent.com/silviu6601/greplio/f9832a6f4bcec934ca7dcf56fab9b38e57474b16/public/design-v3-0-1-vlad-growth-report/evidence/factual-verification.md
+  https://raw.githubusercontent.com/silviu6601/greplio/refactor/ai-gbp-manager/public/design-v3-0-1-vlad-growth-report/evidence/factual-verification.md
 - Browser QA:
-  https://raw.githubusercontent.com/silviu6601/greplio/f9832a6f4bcec934ca7dcf56fab9b38e57474b16/public/design-v3-0-1-vlad-growth-report/evidence/qa-v3-0-1.json
+  https://raw.githubusercontent.com/silviu6601/greplio/refactor/ai-gbp-manager/public/design-v3-0-1-vlad-growth-report/evidence/qa-v3-0-1.json
 - Complete evidence ZIP:
   https://raw.githubusercontent.com/silviu6601/greplio/refactor/ai-gbp-manager/public/design-v3-0-1-vlad-growth-report.zip
 - ZIP SHA-256:

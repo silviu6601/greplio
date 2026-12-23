@@ -1,10 +1,10 @@
 {
   "schema": "greplio-design-v3-0-1-browser-qa-v1",
-  "generatedAt": "2026-12-23T21:15:53.588Z",
+  "generatedAt": "2026-12-23T21:22:48.265Z",
   "business": "Vlad Can Fix Anything NYC",
   "url": "file:///root/project/greplio/public/design-v3-0-1-vlad-growth-report/index.html",
   "operator": "automated browser (Chromium via Playwright)",
-  "testedReportSha256": "14f39c9e4f743d06a563ad44f0e9e39ad7d8ef3012b830028a86838288f698b0",
+  "testedReportSha256": "f4805f7fe30d9106e752f7814c12dc256f5c12a37e8da12dc49ffdc7a75eb1ff",
   "status": "ready_for_independent_review",
   "mobilePageLengthPx": 14648,
   "smallMobilePageLengthPx": 15891,
