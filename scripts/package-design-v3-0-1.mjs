@@ -274,10 +274,10 @@ Evidence commit: \`__EVIDENCE_COMMIT__\`.
 
 ## Deployment status
 
-Shared DEV deployment credentials remain unavailable, so the signed
-\`dev.greplio.com\` URLs below are **projected paths, not yet verified live**.
-The commit-pinned GitHub raw URLs in the next section are verified and
-downloadable.
+DEV deployment was verified on 23 December 2026: the \`dev.greplio.com\` URLs
+below return HTTP 200 and the served HTML, evidence JSON, screenshots and ZIP
+match the committed artifacts. The commit-pinned GitHub raw URLs in the next
+section are also verified and downloadable.
 
 ## Verified repository URLs (commit \`b987dbb2a5be5050c36b3a4c8ca20b686b2aaeef\`)
 
@@ -296,7 +296,7 @@ downloadable.
 - ZIP SHA-256:
   https://raw.githubusercontent.com/silviu6601/greplio/__EVIDENCE_COMMIT__/public/design-v3-0-1-vlad-growth-report.zip.sha256
 
-## Projected DEV URLs
+## Verified DEV URLs
 
 - Full live V3.0.1 report:
   https://dev.greplio.com/design-v3-0-1-vlad-growth-report/index.html
