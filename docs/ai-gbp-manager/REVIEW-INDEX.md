@@ -21,20 +21,19 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - Browser QA:
   https://raw.githubusercontent.com/silviu6601/greplio/f9832a6f4bcec934ca7dcf56fab9b38e57474b16/public/design-v3-0-1-vlad-growth-report/evidence/qa-v3-0-1.json
 - Complete evidence ZIP (commit-pinned):
-  https://raw.githubusercontent.com/silviu6601/greplio/d9cdac3d2dcf4a4de0dbe9e80f8631387e709471/public/design-v3-0-1-vlad-growth-report.zip
+  https://raw.githubusercontent.com/silviu6601/greplio/fc093e624e47904dd57614a98dec9710b434a3b7/public/design-v3-0-1-vlad-growth-report.zip
 - ZIP SHA-256:
-  https://raw.githubusercontent.com/silviu6601/greplio/d9cdac3d2dcf4a4de0dbe9e80f8631387e709471/public/design-v3-0-1-vlad-growth-report.zip.sha256
+  https://raw.githubusercontent.com/silviu6601/greplio/fc093e624e47904dd57614a98dec9710b434a3b7/public/design-v3-0-1-vlad-growth-report.zip.sha256
 - Tested report commit: `f9832a6f4bcec934ca7dcf56fab9b38e57474b16` ·
-  evidence commit: `d9cdac3d2dcf4a4de0dbe9e80f8631387e709471` ·
-  evidence ZIP SHA-256: `07cc4fa4e3d6be0230f17af7e8c5f1bed4e8173768bc96afd9f0ad61a2697e5f`
+  evidence commit: `fc093e624e47904dd57614a98dec9710b434a3b7` ·
+  evidence ZIP SHA-256: `e45810f1fa5f4bab6e249f3d646044c5ca71c3f53c137853385e9c99b79b2b7d`
 - Preserves the nine V3.0 sections and technical appendix while restoring the
   purple opening, first-mobile-viewport CTA, readable ranking numbers with no
   white marker centres, one shared legend, expandable coordinate maps,
   compact four-part actions, visibly unconfirmed prepared-work suggestions,
   and a visually distinct closing conversion section.
-- Mobile 390px page length reduced from 15,918px (V3.0) to 14,648px; main
-  visible words reduced from about 2,410 to about 2,158 with no factual or
-  section loss.
+- Mobile 390px page length reduced from 15,918px (V3.0) to 14,648px; initial
+  visible words reduced from 2,503 to 2,054 with no factual or section loss.
 - Browser QA: 300/300 map cells across three keywords, all service-selection
   states, 7/7 calculator cases and 4/4 internal links pass at
   1440/768/390/320 px with zero browser errors, horizontal overflow, clipped
