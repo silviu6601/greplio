@@ -13,6 +13,9 @@ unchanged. The current production report is not replaced.
 **Independent ChatGPT visual/commercial review and explicit owner acceptance
 are required. No self-acceptance.**
 
+Tested report commit: `e12cdc6d2e873ae5a945aa297e9e35533e9b5163`.
+Evidence commit: `29307a7320411e386f212f57cc7503bf298e8134`.
+
 ## Deployment status
 
 Shared DEV deployment credentials remain unavailable, so the signed
@@ -20,22 +23,22 @@ Shared DEV deployment credentials remain unavailable, so the signed
 The commit-pinned GitHub raw URLs in the next section are verified and
 downloadable.
 
-## Verified repository URLs (commit `e12cdc6d2e873ae5a945aa297e9e35533e9b5163`)
+## Verified repository URLs (commit `29307a7320411e386f212f57cc7503bf298e8134`)
 
 - Report HTML (raw):
-  https://raw.githubusercontent.com/silviu6601/greplio/e12cdc6d2e873ae5a945aa297e9e35533e9b5163/public/design-v3-0-vlad-growth-report/index.html
+  https://raw.githubusercontent.com/silviu6601/greplio/29307a7320411e386f212f57cc7503bf298e8134/public/design-v3-0-vlad-growth-report/index.html
 - Evidence README (this file):
-  https://raw.githubusercontent.com/silviu6601/greplio/e12cdc6d2e873ae5a945aa297e9e35533e9b5163/public/design-v3-0-vlad-growth-report/evidence/README.md
+  https://raw.githubusercontent.com/silviu6601/greplio/29307a7320411e386f212f57cc7503bf298e8134/public/design-v3-0-vlad-growth-report/evidence/README.md
 - Genuine ranking evidence:
-  https://raw.githubusercontent.com/silviu6601/greplio/e12cdc6d2e873ae5a945aa297e9e35533e9b5163/public/design-v3-0-vlad-growth-report/evidence/scan-provenance.json
+  https://raw.githubusercontent.com/silviu6601/greplio/29307a7320411e386f212f57cc7503bf298e8134/public/design-v3-0-vlad-growth-report/evidence/scan-provenance.json
 - Factual verification:
-  https://raw.githubusercontent.com/silviu6601/greplio/e12cdc6d2e873ae5a945aa297e9e35533e9b5163/public/design-v3-0-vlad-growth-report/evidence/factual-verification.md
+  https://raw.githubusercontent.com/silviu6601/greplio/29307a7320411e386f212f57cc7503bf298e8134/public/design-v3-0-vlad-growth-report/evidence/factual-verification.md
 - Browser QA:
-  https://raw.githubusercontent.com/silviu6601/greplio/e12cdc6d2e873ae5a945aa297e9e35533e9b5163/public/design-v3-0-vlad-growth-report/evidence/qa-v3-0.json
+  https://raw.githubusercontent.com/silviu6601/greplio/29307a7320411e386f212f57cc7503bf298e8134/public/design-v3-0-vlad-growth-report/evidence/qa-v3-0.json
 - Complete evidence ZIP:
-  https://raw.githubusercontent.com/silviu6601/greplio/e12cdc6d2e873ae5a945aa297e9e35533e9b5163/public/design-v3-0-vlad-growth-report.zip
+  https://raw.githubusercontent.com/silviu6601/greplio/29307a7320411e386f212f57cc7503bf298e8134/public/design-v3-0-vlad-growth-report.zip
 - ZIP SHA-256:
-  https://raw.githubusercontent.com/silviu6601/greplio/e12cdc6d2e873ae5a945aa297e9e35533e9b5163/public/design-v3-0-vlad-growth-report.zip.sha256
+  https://raw.githubusercontent.com/silviu6601/greplio/29307a7320411e386f212f57cc7503bf298e8134/public/design-v3-0-vlad-growth-report.zip.sha256
 
 ## Projected DEV URLs
 

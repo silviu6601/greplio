@@ -23,7 +23,8 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 - ZIP SHA-256:
   https://dev.greplio.com/design-v3-0-vlad-growth-report.zip.sha256
 - Tested report commit: `e12cdc6d2e873ae5a945aa297e9e35533e9b5163` ·
-  evidence ZIP SHA-256: `2d7ed2c51379c547308851ee67c908f0bebd8194b34a65d0c9e1881eb8da9ff9`
+  evidence commit: `29307a7320411e386f212f57cc7503bf298e8134` ·
+  evidence ZIP SHA-256: `50e121255d2e9e3bb8efe059f8560b12229f87ce0b148d4b41f059ffaef8e18e`
 - Complete V3.0 owner-first report: personalized opening, customer-decision
   factors, genuine 10×10 visibility comparisons with interactive coordinate
   maps, competitor table with the second Vlad listing separate, three
