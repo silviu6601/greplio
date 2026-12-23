@@ -802,3 +802,48 @@ V2.2.1.1 is accepted.
 Decision: STOP after Section 1. **Independent ChatGPT review and explicit
 owner approval are required.** Do not begin Section 2 until V2.2.2 is
 accepted.
+
+## Business Growth Report V2.2.3 — Section 2 be discovered
+
+23 December 2026 — implementation record, not an acceptance verdict. Branch
+`refactor/ai-gbp-manager`, baseline revision
+`1004224e95bc651734ad279eb34bdfd18d5e56d4` (V2.2.2), committed revision
+`fc356305` (implementation) plus this checkpoint-record commit. Only
+Section 2 changed.
+
+- Preserved V2.2.2 byte-for-byte and delivered a separate complete V2.2.3
+  report with the exact Section 2 heading "Help more customers discover the
+  jobs you do."
+- Kept the interactive numbered 10×10 coordinate grid, keyword selector and
+  real coordinates. All 300 retained cells match the pipeline scans and
+  remain specific to the audited 158 W 72nd St listing.
+- Added plain-language explanations for the three measured searches and one
+  shared semantic ranking legend. The section states these are sampled map
+  positions, not search volume, customer traffic or lost sales, and that the
+  three queries are not proof of visibility for every service.
+- Used the exact service heading "We found nine possible services on your
+  website." and the specified supporting line. Nine website-derived
+  suggestions are shown unconfirmed with zero initially confirmed and no
+  preselected checkboxes.
+- The proposed-services list remains visibly populated, updates confirmed and
+  unconfirmed states live, keeps the owner-provided additional service option
+  and links to the existing prepared-work section.
+- Shared selection state still updates the Section 5 prepared drafts. Only
+  confirmed services enter the generated business description; unconfirmed
+  suggestions never become established facts.
+- Preserved Section 1 and Sections 3–7, the competitor table, action plan,
+  questionnaire, calculator and monthly table. No billing, production, email,
+  Google publishing or PDF changes.
+- No new provider scans; retained provider cost remains USD 0.6054, AI cost
+  USD 0.00.
+- Browser QA passed across 1440/768/390/320 with 300/300 pipeline map cells,
+  all service-questionnaire transitions and Section 5 synchronization, and
+  the full calculator regression; zero browser errors, overflow or clipped
+  controls. Evidence validation 6 pass, 0 warn, 0 fail.
+- Live report and evidence are public on dev.greplio.com (see REVIEW-INDEX).
+  Evidence ZIP SHA-256:
+  `d5b7a9caa63aece816350545f2f97c9f7bc3599ef77c070ea293b65b92e02ace`.
+
+Decision: STOP after Section 2. **Independent ChatGPT review and explicit
+owner approval are required.** Do not begin Section 3 until V2.2.3 is
+accepted.
