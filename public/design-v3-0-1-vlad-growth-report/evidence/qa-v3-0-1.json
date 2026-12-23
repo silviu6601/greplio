@@ -1,6 +1,6 @@
 {
   "schema": "greplio-design-v3-0-1-browser-qa-v1",
-  "generatedAt": "2026-12-23T21:10:04.192Z",
+  "generatedAt": "2026-12-23T21:15:53.588Z",
   "business": "Vlad Can Fix Anything NYC",
   "url": "file:///root/project/greplio/public/design-v3-0-1-vlad-growth-report/index.html",
   "operator": "automated browser (Chromium via Playwright)",
@@ -96,7 +96,7 @@
       },
       {
         "id": "visibility",
-        "words": 241
+        "words": 134
       },
       {
         "id": "competitors",
@@ -104,7 +104,7 @@
       },
       {
         "id": "growth-actions",
-        "words": 618
+        "words": 623
       },
       {
         "id": "monthly",
@@ -112,11 +112,11 @@
       },
       {
         "id": "break-even",
-        "words": 94
+        "words": 103
       },
       {
         "id": "service-questionnaire",
-        "words": 174
+        "words": 163
       },
       {
         "id": "get-started",
@@ -127,7 +127,7 @@
         "words": 36
       }
     ],
-    "totalVisibleWords": 2158
+    "totalVisibleWords": 2054
   },
   "map": {
     "cases": [
@@ -226,6 +226,7 @@
         "Construction"
       ],
       "preparedUnconfirmedCount": 9,
+      "preparedOwnerProvidedChips": [],
       "serviceCount": "0 confirmed services",
       "selectionStatus": "No services confirmed",
       "preparedCount": "0 confirmed services. Select from the questionnaire to prepare this draft.",
@@ -250,6 +251,7 @@
         "Plumbing"
       ],
       "preparedUnconfirmedCount": 0,
+      "preparedOwnerProvidedChips": [],
       "serviceCount": "1 confirmed service from website suggestions",
       "selectionStatus": "Selected by you · 1",
       "preparedCount": "1 confirmed service — 1 website suggestion.",
@@ -276,10 +278,42 @@
         "Electrical"
       ],
       "preparedUnconfirmedCount": 0,
+      "preparedOwnerProvidedChips": [],
       "serviceCount": "2 confirmed services from website suggestions",
       "selectionStatus": "Selected by you · 2",
       "preparedCount": "2 confirmed services — 2 website suggestions.",
       "description": "Vlad Can Fix Anything in NYC is a handyman service offering Plumbing and Electrical for apartments, homes, and properties. Contact Vlad for help with repairs, installations, and property upkeep."
+    },
+    "ownerProvided": {
+      "confirmed": [
+        "Plumbing",
+        "Electrical"
+      ],
+      "previewChips": [
+        "Plumbing · confirmed",
+        "Electrical · confirmed",
+        "Maintenance",
+        "Carpentry",
+        "HVAC",
+        "Mechanical repair",
+        "Installation",
+        "Project management",
+        "Construction",
+        "Drywall repair (owner-provided)"
+      ],
+      "preparedChips": [
+        "Plumbing",
+        "Electrical",
+        "Drywall repair (owner-provided)"
+      ],
+      "preparedUnconfirmedCount": 0,
+      "preparedOwnerProvidedChips": [
+        "Drywall repair (owner-provided)"
+      ],
+      "serviceCount": "3 confirmed services — 2 website suggestions and 1 owner-provided service",
+      "selectionStatus": "Selected by you · 3",
+      "preparedCount": "3 confirmed services — 2 website suggestions and 1 owner-provided service.",
+      "description": "Vlad Can Fix Anything in NYC is a handyman service offering Plumbing, Electrical and Drywall repair for apartments, homes, and properties. Contact Vlad for help with repairs, installations, and property upkeep."
     }
   },
   "calculator": {

@@ -144,6 +144,32 @@ const run = async () => {
   await captureFullPageJpeg(page, path.join(screenshotDir, 'desktop-1440-full.jpg'));
   await convertWebp(page, path.join(screenshotDir, 'desktop-1440.webp'));
 
+  const reportData = await page.evaluate(() => ({
+    h1: document.querySelector('h1')?.textContent.trim(),
+    businessName: document.querySelector('.business-identity-text strong')?.textContent.trim(),
+    mainSectionCount: document.querySelectorAll('main > section').length,
+    indicatorValues: [...document.querySelectorAll('.indicator-value strong')].map((el) => el.textContent.trim()),
+    decisionRows: document.querySelectorAll('.decision-table tbody tr').length,
+    competitorRows: document.querySelectorAll('.comparison-table tbody tr').length,
+    actions: document.querySelectorAll('.growth-action').length,
+    actionParts: [...document.querySelectorAll('.growth-action .action-details')].map((el) => el.children.length),
+    preparedCards: document.querySelectorAll('.prepared-grid .prepared-card').length,
+    monthlyRows: document.querySelectorAll('.monthly-table tbody tr').length,
+    priorities: document.querySelectorAll('.priority-list li').length,
+    openingCtaText: document.querySelector('#opening .hero-actions .btn')?.textContent.trim(),
+    openingCtaHref: document.querySelector('#opening .hero-actions .btn')?.getAttribute('href'),
+    ctaHref: document.querySelector('#get-started .btn-primary')?.getAttribute('href'),
+    ctaText: document.querySelector('#get-started .btn-primary')?.textContent.trim(),
+    legendCount: document.querySelectorAll('.legend').length,
+    shapeCount: document.querySelectorAll('.shape').length,
+    top3CoreCount: document.querySelectorAll('.map-point-top3-core').length,
+    sectionWordCounts: [...document.querySelectorAll('main > section')].map((section) => ({
+      id: section.id,
+      words: (section.innerText || '').trim().split(/\s+/).filter(Boolean).length,
+    })),
+    totalVisibleWords: (document.querySelector('main')?.innerText || '').trim().split(/\s+/).filter(Boolean).length,
+  }));
+
   await page.locator('.map-details').evaluate((el) => { el.open = true; });
   await page.waitForTimeout(100);
 
@@ -187,6 +213,7 @@ const run = async () => {
       previewChips: [...document.querySelectorAll('#service-preview-list .service-chip')].map((chip) => chip.textContent.trim()),
       preparedChips: [...document.querySelectorAll('#prepared-services-preview .service-chip')].map((chip) => chip.textContent.trim()),
       preparedUnconfirmedCount: document.querySelectorAll('#prepared-services-preview .service-chip.unconfirmed').length,
+      preparedOwnerProvidedChips: [...document.querySelectorAll('#prepared-services-preview .service-chip.owner-provided')].map((chip) => chip.textContent.trim()),
       serviceCount: document.getElementById('service-count').textContent,
       selectionStatus: document.getElementById('selection-status').textContent,
       preparedCount: document.getElementById('prepared-services-count').textContent,
@@ -200,6 +227,13 @@ const run = async () => {
     boxes[1].click();
     boxes[1].dispatchEvent(new Event('change', { bubbles: true }));
     result.multiple = getState();
+    const otherToggle = document.getElementById('other-service-toggle');
+    const otherName = document.getElementById('other-service-name');
+    otherToggle.click();
+    otherToggle.dispatchEvent(new Event('change', { bubbles: true }));
+    otherName.value = 'Drywall repair';
+    otherName.dispatchEvent(new Event('input', { bubbles: true }));
+    result.ownerProvided = getState();
     return result;
   });
   await page.waitForTimeout(50);
@@ -229,31 +263,6 @@ const run = async () => {
   });
 
   const internalLinks = await page.evaluate(() => [...document.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')).filter((href) => href && href !== '#').map((href) => ({ href, exists: Boolean(document.querySelector(href)) })));
-  const reportData = await page.evaluate(() => ({
-    h1: document.querySelector('h1')?.textContent.trim(),
-    businessName: document.querySelector('.business-identity-text strong')?.textContent.trim(),
-    mainSectionCount: document.querySelectorAll('main > section').length,
-    indicatorValues: [...document.querySelectorAll('.indicator-value strong')].map((el) => el.textContent.trim()),
-    decisionRows: document.querySelectorAll('.decision-table tbody tr').length,
-    competitorRows: document.querySelectorAll('.comparison-table tbody tr').length,
-    actions: document.querySelectorAll('.growth-action').length,
-    actionParts: [...document.querySelectorAll('.growth-action .action-details')].map((el) => el.children.length),
-    preparedCards: document.querySelectorAll('.prepared-grid .prepared-card').length,
-    monthlyRows: document.querySelectorAll('.monthly-table tbody tr').length,
-    priorities: document.querySelectorAll('.priority-list li').length,
-    openingCtaText: document.querySelector('#opening .hero-actions .btn')?.textContent.trim(),
-    openingCtaHref: document.querySelector('#opening .hero-actions .btn')?.getAttribute('href'),
-    ctaHref: document.querySelector('#get-started .btn-primary')?.getAttribute('href'),
-    ctaText: document.querySelector('#get-started .btn-primary')?.textContent.trim(),
-    legendCount: document.querySelectorAll('.legend').length,
-    shapeCount: document.querySelectorAll('.shape').length,
-    top3CoreCount: document.querySelectorAll('.map-point-top3-core').length,
-    sectionWordCounts: [...document.querySelectorAll('main > section')].map((section) => ({
-      id: section.id,
-      words: (section.innerText || '').trim().split(/\s+/).filter(Boolean).length,
-    })),
-    totalVisibleWords: (document.querySelector('main')?.innerText || '').trim().split(/\s+/).filter(Boolean).length,
-  }));
 
   await page.setViewportSize(viewports.tablet);
   await page.goto(reportUrl, { waitUntil: 'load' });
@@ -320,7 +329,9 @@ const run = async () => {
         && services.initial.preparedUnconfirmedCount === 9
         && services.one.confirmed.length === 1
         && services.multiple.confirmed.length === 2
-        && services.one.description !== services.multiple.description,
+        && services.one.description !== services.multiple.description
+        && services.ownerProvided.preparedOwnerProvidedChips.length === 1
+        && services.ownerProvided.description.includes('Drywall repair'),
       calculatorPass: calculator.every((entry) => entry.pass),
       internalLinksResolve: internalLinks.every((link) => link.exists),
       ctaIsCreateFreeAccount: reportData.ctaText === 'Create my free account',
