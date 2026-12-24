@@ -20,13 +20,12 @@ class ProfileAssessmentPresentation
         'description.exists' => ['Your profile has no description.', 'Your profile has a description.'],
         'description.offering_clear' => ['Your description does not plainly say which jobs you do.', 'Your description says what you do.'],
         'description.useful_information' => ['Your description gives little practical information, such as how to get in touch or what to expect.', null],
-        'description.compliant_content' => ['Your description makes a claim that cannot be supported.', null],
-        'reviews.reply_quality' => ['Your replies are polite but do not respond to what the customer said.', 'Your replies respond to what customers said.'],
+        'description.compliant_content' => ['Your description includes a claim you should be able to back up.', null],
+        'reviews.reply_quality' => ['The replies we read are polite but do not respond to what the customer said.', 'The replies we read respond to what customers said.'],
         'services.exists' => ['No service list is published.', 'A public service list is visible.'],
         'photos.real_business' => ['The photos we could view do not clearly show your own business or work.', 'The photos we could view appear to show your own business.'],
         'photos.category_coverage' => ['The photos we could view cover only some of the things customers want to see.', 'The photos we could view cover the main things customers want to see.'],
         'photos.sharpness' => ['Some photos are unclear.', null],
-        'posts.latest' => ['Your newest visible post is old.', 'You have a recent post.'],
         'website.loads' => ['Your website did not load.', 'Your website loads.'],
         'website.mobile_usable' => ['Parts of your website do not fit a phone screen.', 'Your website fits a phone screen.'],
         'website.readable' => ['Some website text is small on a phone.', null],
@@ -36,7 +35,7 @@ class ProfileAssessmentPresentation
         'website.enquiry_path' => ['It is not obvious how to send an enquiry.', 'Visitors can see how to enquire.'],
         'booking.action_available' => ['No clear way to contact or book was found.', 'Customers can contact you.'],
         'booking.clear_journey' => ['The next step on your website could be clearer.', 'The next step is clear.'],
-        'phone.click_to_call' => ['Your website phone number cannot be tapped to call.', 'Visitors can tap your website number to call.'],
+        'phone.click_to_call' => ['No tap-to-call link was found on the website pages we opened.', 'Visitors can tap a phone number on your website to call.'],
         'hours.regular' => ['No opening hours are shown.', 'Your listing shows opening hours.'],
         'address.complete' => ['The listed address looks incomplete.', 'Your listed address is complete.'],
         'address.website_match' => ['Your website shows a different address.', 'Your website shows the same street address.'],
@@ -45,12 +44,12 @@ class ProfileAssessmentPresentation
     ];
 
     /** Notes from these checks are measured facts and are shown as they are. */
-    private const NOTED = ['phone.website_match', 'reviews.count', 'reviews.rating', 'reviews.new_90', 'reviews.reply_coverage', 'photos.quantity', 'posts.activity_90', 'posts.action_share'];
+    private const NOTED = ['services.exists', 'posts.latest', 'phone.website_match', 'reviews.count', 'reviews.rating', 'reviews.new_90', 'reviews.reply_coverage', 'photos.quantity', 'posts.activity_90', 'posts.action_share'];
 
     /** [why it matters, what is still unverified, what to do when nothing failed] */
     private const AREA = [
         'identity' => ['A clear, recognizable name helps customers know they found the right business.', 'Your real trading name still needs your confirmation.', 'Confirm your trading name.'],
-        'categories' => ['The right category helps Google show you to people searching for your kind of work.', 'Additional categories are not fully verified.', 'Confirm which additional categories describe work you really do.'],
+        'categories' => ['The right category helps Google show you to people searching for your kind of work.', 'Additional categories and Google’s full category list were not checked.', 'Confirm which additional categories describe work you really do.'],
         'keywords' => ['Clear wording connects you with people searching for the work you actually do.', 'Matching your wording to customer searches needs your confirmed services.', 'Confirm your services, then describe each one in plain words.'],
         'services' => ['Customers can see whether you do the exact job they need.', 'The public data does not show your full service list.', 'Confirm which services you offer so a list can be prepared.'],
         'description' => ['A clear description helps a customer decide quickly whether to contact you.', 'Some details need your confirmation.', 'Confirm the facts a new description should include.'],
@@ -60,7 +59,7 @@ class ProfileAssessmentPresentation
         'service_areas' => ['Customers can tell whether you work where they are.', 'The service areas set on your profile cannot be seen publicly.', 'Confirm the towns or neighborhoods you serve.'],
         'hours' => ['Customers know when they can reach you before they try.', 'Holiday hours and real availability are not verified.', 'Confirm your hours, including holidays.'],
         'website' => ['An easy website turns interested visitors into enquiries.', 'Parts of the visitor journey are not verified.', 'Keep contact and service information easy to find on a phone.'],
-        'photos' => ['Real photographs help customers judge your work before they contact you.', 'The date of your latest photo cannot be seen publicly.', 'Add recent photos of your own work, premises or team.'],
+        'photos' => ['Real photographs help customers judge your work before they contact you.', 'Photo subjects and quality were not assessed.', 'Add recent photos of your own work, premises or team.'],
         'posts' => ['Current updates show customers what you offer now.', 'No posts were returned. That does not prove you have never posted.', 'Confirm whether you post. If not, start with one update about a service you offer.'],
         'products' => ['Customers can see what they can buy before they visit or ask.', 'Your product list cannot be seen publicly.', 'Confirm your main products so a list can be prepared.'],
         'booking' => ['Fewer steps between finding you and contacting you means fewer people give up.', 'Booking and messaging options are not fully verified.', 'Confirm the one action you most want customers to take.'],
@@ -68,6 +67,19 @@ class ProfileAssessmentPresentation
         'social' => ['Genuine social accounts let customers check you out further.', 'Whether these accounts are yours is not confirmed.', 'Tell us which social accounts are yours, if any.'],
         'category_features' => ['Customers of your kind of business look for particular details before choosing.', 'These are assessed in the rows above where public evidence allows.', 'Confirm which of these apply to you.'],
         'integrity' => ['An accurate profile that you control protects how customers find and reach you.', 'Verification and account control cannot be seen publicly.', 'Confirm you control this listing and that no other listing is yours.'],
+    ];
+
+    /** What a customer of each kind of business wants to see. */
+    private const PHOTOS = [
+        'home_services' => 'your completed work, tools, projects and team', 'dental_health' => 'your reception, practice, clinicians and facilities',
+        'restaurant' => 'your food, dining area, exterior and atmosphere', 'retail' => 'your products, showroom and storefront',
+        'hotel' => 'your rooms, facilities, entrance and amenities',
+    ];
+
+    /** An area improvement can cover several checks; these name only the one that fell short. */
+    private const SPECIFIC = [
+        'website.https' => 'Use a secure connection (HTTPS).', 'website.performance' => 'Make your website load faster on a phone.',
+        'description.compliant_content' => 'Check that you can back up each claim in your description.', 'reviews.rating' => 'Read your lower-rated reviews and fix what repeats.', 'phone.click_to_call' => 'Make your number tappable on your website.',
     ];
 
     private const ALERT = [
@@ -93,38 +105,58 @@ class ProfileAssessmentPresentation
             $found = [];
             foreach ([...$lost, ...array_filter($records, fn (array $r): bool => $r['state'] === 'PASS' && $r['in_scope'])] as $record) {
                 $said = in_array($record['check'], self::NOTED, true)
-                    ? preg_replace(['/^1 public reviews/', '/; adjusted for sample size: \d+\.\d+/'], ['1 public review', ''], $record['explanation'])
+                    ? preg_replace(['/^1 public reviews/', '/; adjusted for sample size: \d+\.\d+/'], ['1 public review', ''],
+                        preg_replace_callback('/\b\d{4,}(?= public reviews|\.\z| comparable)|(?<=stars from )\d{4,}|(?<=listings is )\d{4,}/', fn (array $m): string => number_format((int) $m[0]), $record['explanation']))
                     : (self::SAY[$record['check']][$record['state'] === 'PASS' ? 1 : 0] ?? null);
                 if ($said !== null && count($found) < 3) {
                     $found[$said] = $said;
                 }
             }
             // Observations worth telling the owner even though they cannot settle a check.
+            $conflicts = [];
             foreach ($records as $record) {
-                if ($record['state'] === 'UNKNOWN' && in_array($record['evidence_status'], ['conflict', 'unavailable'], true) && str_starts_with($record['explanation'], 'Your ')) {
-                    $found[$record['explanation']] = $record['explanation'];
+                if ($record['state'] === 'UNKNOWN' && in_array($record['evidence_status'], ['conflict', 'unavailable'], true) && preg_match('/^(Your|No owner|No website|None of) /', $record['explanation'])) {
+                    $found = $record['evidence_status'] === 'conflict' ? [$record['explanation'] => $record['explanation']] + $found : $found + [$record['explanation'] => $record['explanation']];
+                    if ($record['evidence_status'] === 'conflict' && $record['in_scope']) {
+                        $conflicts[] = $record['check'];
+                    }
                 }
             }
+            // The reply count already says that nobody replied.
+            if (preg_grep('/^(0 of \d+ inspected|None of the \d+ newest)/', $found)) {
+                $found = array_filter($found, fn (string $text): bool => ! str_starts_with($text, 'No owner replies'));
+            }
+            $gaps = array_values(array_filter(array_map(fn (array $r): ?string => self::SAY[$r['check']][0] ?? null, $lost)));
             $open = array_filter($records, fn (array $r): bool => $r['in_scope'] && $r['state'] === 'UNKNOWN' && ($r['weight'] > 0 || $r['access'] !== 'PUBLIC_OBSERVABLE'));
-            $actions = array_slice(array_values(array_unique(array_column($lost, 'improvement'))), 0, 2);
+            $actions = array_slice(array_values(array_unique(array_map(fn (array $r): string => self::SPECIFIC[$r['check']] ?? $r['improvement'], $lost))), 0, 2);
             $action = $actions !== [] ? implode(' ', $actions) : $confirm;
             // Posts that were returned must never be described as "no posts returned".
             if ($key === 'posts' && array_filter($records, fn (array $r): bool => in_array($r['state'], ['PASS', 'PARTIAL', 'FAIL'], true)) !== []) {
                 [$unverified, $confirm] = ['Public data shows only a sample of posts, without their publication status.', 'Keep posting current updates.'];
+            }
+            if ($key === 'photos' && ($subjects = self::PHOTOS[$result['business']['vertical'] ?? ''] ?? null) !== null) {
+                $confirm = "Check that your gallery shows {$subjects}, and add recent real photos where it does not.";
+            }
+            if ($key === 'website' && ($result['business']['website'] ?? null) === '') {
+                [$unverified, $action] = ['', 'Tell us whether you have a website. If not, consider adding one or a booking page.'];
             }
             $coverage = $area['coverage'];
             $row = [
                 'number' => $number + 1, 'key' => $key, 'label' => $area['title'], 'status' => $area['status'], 'why' => $why,
                 'score' => $area['score'], 'display' => $area['display'], 'band' => $area['band'], 'coverage' => $coverage,
                 'value' => $area['display'] === null ? 'Needs verification' : $area['display'].'%',
-                'note' => $coverage === null ? '' : ($coverage + 1e-9 >= 100 ? 'All public checks verified' : (int) floor($coverage + 0.5).'% of public checks verified'),
+                'note' => $coverage === null ? '' : ($coverage + 1e-9 >= 100 ? 'All public checks for this area verified' : (int) floor($coverage + 0.5).'% of this area verified'),
             ];
+
+            if ($key === 'services' && preg_grep('/^Your listing shows \d+ service/', $found)) {
+                $action = 'Check these services are current and add any that are missing.';
+            }
 
             // An area judged only on a narrower public question is never shown as "Excellent".
             $assessed = array_filter($records, fn (array $r): bool => $r['weight'] > 0 && in_array($r['state'], ['PASS', 'PARTIAL', 'FAIL'], true));
             if ($area['status'] === 'scored' && $area['display'] >= config('profile_score.incomplete_band.from')
                 && $assessed !== [] && array_filter($assessed, fn (array $r): bool => $r['access'] !== 'PUBLIC_PARTIALLY_OBSERVABLE') === []) {
-                $row = [...$row, 'band' => config('profile_score.incomplete_band'), 'note' => 'Narrower public check only'];
+                $row = [...$row, 'value' => 'Good so far', 'display' => null, 'band' => config('profile_score.incomplete_band'), 'note' => 'Only a narrower public question could be checked'];
             }
 
             if ($area['status'] === 'not_applicable') {
@@ -138,12 +170,13 @@ class ProfileAssessmentPresentation
                 $severity = $result['alerts'][0]['severity'] ?? null;
                 $duplicate = in_array('integrity.possible_duplicate', array_column($result['alerts'], 'check'), true);
                 $row = [...$row, 'value' => match (true) {
-                    $severity === 'critical' => 'Action required',
+                    in_array('integrity.closure', array_column($result['alerts'], 'check'), true), $severity === 'critical' => 'Action required',
                     $duplicate => 'Potential conflict',
                     $severity !== null => 'Needs confirmation',
                     default => 'Not verified',
                 }, 'note' => 'A status, not a score'];
-                $found = array_map(fn (array $a): string => self::ALERT[$a['check']] ?? $a['label'].': please confirm.', $result['alerts']);
+                $notes = array_column($result['records'], 'explanation', 'check');
+                $found = array_map(fn (array $a): string => $a['check'] === 'integrity.closure' ? $notes[$a['check']] : (self::ALERT[$a['check']] ?? $a['label'].': please confirm.'), $result['alerts']);
                 $found[] = $unverified;
             } elseif ($key === 'category_features') {
                 $features = config('profile_assessment.verticals.'.($result['business']['vertical'] ?? '').'.features', []);
@@ -153,7 +186,17 @@ class ProfileAssessmentPresentation
                 $found[] = $unverified;
             }
 
-            $rows[] = [...$row, 'found' => implode(' ', $found) ?: 'Nothing could be verified from public data.', 'action' => $action];
+            if ($area['status'] === 'scored') {
+                if (in_array('phone.website_match', $conflicts, true)) {
+                    [$row['value'], $row['display'], $action] = ['Needs confirmation', null, 'Confirm which number is current, then make the information consistent.'];
+                } elseif ($area['display'] === 100 && $coverage + 1e-9 < 100) {
+                    // A partly verified area is never shown as completely optimized.
+                    [$row['value'], $row['display']] = ['Good so far', null];
+                    $row['note'] = 'All verified checks passed; '.(int) floor($coverage + 0.5).'% of this area verified';
+                }
+            }
+
+            $rows[] = [...$row, 'gaps' => array_slice($gaps, 0, 2), 'found' => implode(' ', $found) ?: 'Nothing could be verified from public data.', 'action' => $action];
         }
 
         return $rows;

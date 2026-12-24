@@ -18,7 +18,7 @@ $area = fn (?string $parent, float $points, string $title, string $outcome, arra
 $watch = fn (string $what, string $can, string $frequency, string $draft, string $verify): array => compact('what', 'can', 'frequency', 'draft') + ['publish' => 'Not available in this prototype', 'verify' => $verify];
 
 return [
-    'version' => '1.5',
+    'version' => '1.6',
     'status' => 'proposed',
     // Greplio targets, not Google requirements.
     'review_activity_target_90_days' => 3,
@@ -356,7 +356,7 @@ return [
                 'booking_link' => 'Booking link destination works|bool|C|G-LINKS',
             ]],
             'information' => [15, 'Describe your services or products on the site.', ['offering_information' => 'Relevant service or product information|state|E|G-RANK|ai']],
-            'technical' => [10, 'Serve the site over HTTPS and keep it fast.', [
+            'technical' => [10, 'Keep the site secure and fast to load.', [
                 'https' => 'Uses HTTPS|bool|C|G-GUIDE',
                 'performance' => 'Acceptable public performance|state|C|G-GUIDE',
             ]],
@@ -442,6 +442,6 @@ return [
     ],
     // Areas that do not apply to a business type. Everything else stays applicable or unknown.
     'not_applicable' => [
-        'service_areas' => ['hotel', 'retail', 'dental_health', 'beauty'],
+        'service_areas' => ['hotel', 'retail', 'dental_health', 'beauty', 'restaurant'],
     ],
 ];

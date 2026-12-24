@@ -603,3 +603,10 @@ Never guarantee new customers, rankings or revenue.
 - Unknown reads "Needs verification"; not applicable reads "Not applicable"; integrity uses status words.
 - The public report gives value before connection; every area explains the customer consequence.
 - A strong business gets no invented problem. Priorities that are only confirmations are labelled "Needs confirmation".
+
+## Permanent report rules (FINAL-CANDIDATE-02.3.1, proposed)
+
+- The headline and priorities come from observed evidence (visibility, reputation, contact, booking, content), never from the score alone.
+- Each priority answers: what was found, why the owner should care, how it could help, what Greplio can do, what the owner confirms.
+- A strong business gets maintenance or a supported opportunity, not an invented problem.
+- The build fails when one section contradicts a fact established in another.

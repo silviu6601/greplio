@@ -119,3 +119,10 @@ See `BUSINESS-PROFILE-ASSESSMENT-STANDARD.md`. Parent weights are unchanged from
 - The connected score is reported only for a genuine connected profile.
 - One observation is deducted once. An area judged only on a narrower public question is never "Excellent".
 - Full rules and registry: BUSINESS-PROFILE-ASSESSMENT-STANDARD.md.
+
+## Standard 1.6 rules (FINAL-CANDIDATE-02.3.1, proposed)
+
+- Coverage is weighted by importance and is labelled so; the raw count of public checks with a result is shown beside it.
+- A partly verified area is never shown as 100%; it reads "Good so far". An unresolved phone difference reads "Needs confirmation" and is not scored.
+- A different website number is not proof of an error. Reply quality requires observed replies. A business that travels to customers is not asked to publish a street address.
+- Listing images from Google Maps Platform are not downloaded or analysed (terms 3.2.3).

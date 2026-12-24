@@ -1,0 +1,3647 @@
+{
+ "generated_at": "2026-12-24T19:51:55.182Z",
+ "checks": 520,
+ "failed": 0,
+ "results": [
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "grid keyword handyman plumber",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "grid keyword handyman services",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "grid keyword handyman rates",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "grid keyword handyman plumber",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "grid keyword handyman services",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "grid keyword handyman rates",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 768,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "grid keyword handyman plumber",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "grid keyword handyman services",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "grid keyword handyman rates",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "grid keyword handyman plumber",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "grid keyword handyman services",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "grid keyword handyman rates",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 320,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "grid keyword plumber for garbage disposal repair",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "grid keyword plumber near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "grid keyword drain cleaning in Giddings",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 1440,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "grid keyword plumber for garbage disposal repair",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "grid keyword plumber near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "grid keyword drain cleaning in Giddings",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 768,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "grid keyword plumber for garbage disposal repair",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "grid keyword plumber near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "grid keyword drain cleaning in Giddings",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 390,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "grid keyword plumber for garbage disposal repair",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "grid keyword plumber near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "grid keyword drain cleaning in Giddings",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "plumber",
+   "width": 320,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "grid keyword dentist near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "grid keyword nearest emergency dentist to me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "grid keyword dental implants",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 1440,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "grid keyword dentist near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "grid keyword nearest emergency dentist to me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "grid keyword dental implants",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 768,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "grid keyword dentist near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "grid keyword nearest emergency dentist to me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "grid keyword dental implants",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 390,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "grid keyword dentist near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "grid keyword nearest emergency dentist to me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "grid keyword dental implants",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "dental",
+   "width": 320,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "grid keyword barbecue restaurant near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 1440,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "grid keyword barbecue restaurant near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 768,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "grid keyword barbecue restaurant near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 390,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "grid keyword barbecue restaurant near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "restaurant",
+   "width": 320,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "grid keyword guitar tuner",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "grid keyword electric guitar",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "grid keyword music store near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 1440,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "grid keyword guitar tuner",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "grid keyword electric guitar",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "grid keyword music store near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 768,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "grid keyword guitar tuner",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "grid keyword electric guitar",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "grid keyword music store near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 390,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "grid keyword guitar tuner",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "grid keyword electric guitar",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "grid keyword music store near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "retail",
+   "width": 320,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "grid keyword hotel chicago",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "grid keyword hotel near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 1440,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "grid keyword hotel chicago",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "grid keyword hotel near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 768,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "grid keyword hotel chicago",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "grid keyword hotel near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 390,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "19 rows in permanent order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "numbered 1 to 19",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "five columns, none empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "five headers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "table cells not clipped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "headline uses the full width",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "sections numbered in sequence",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "no contradictory post finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "no score without a finding",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "three priorities",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "in-page links resolve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "grid expanded with 100 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "grid keyword hotel chicago",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "grid keyword hotel near me",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "selections reach both drafts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "calculator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "CTA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "hotel",
+   "width": 320,
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 1440,
+   "name": "final conversion section unchanged",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "handyman",
+   "width": 390,
+   "name": "final conversion section unchanged",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "ai-results.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "ai-results.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "before-after.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "before-after.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "check-registry.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "check-registry.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "cross-business.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "cross-business.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "factual-verification.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "factual-verification.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "independent-review.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "independent-review.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "photo-evidence.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "photo-evidence.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "posts-evidence.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "posts-evidence.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "products-evidence.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "products-evidence.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "review.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "review.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "scoring-connected.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "scoring-connected.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "scoring-public.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "scoring-public.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "services-evidence.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "services-evidence.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "source-matrix.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "source-matrix.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "website-evidence.html",
+   "width": 390,
+   "name": "no internal wording",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "report": "website-evidence.html",
+   "width": 390,
+   "name": "no horizontal overflow",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

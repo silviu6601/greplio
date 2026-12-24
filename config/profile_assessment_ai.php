@@ -8,7 +8,7 @@
 $task = fn (string $title, array $checks, array $evidence, string $instruction): array => compact('title', 'checks', 'evidence', 'instruction');
 
 return [
-    'version' => '1',
+    'version' => '2',
     'tasks' => [
         'identity' => $task('Business identity', ['identity.identity_agreement'], ['listing', 'website'], 'Does the listing name agree with how the business identifies itself? Point out inserted services or places.'),
         'categories' => $task('Categories', ['categories.primary_accurate', 'categories.specificity', 'categories.offering_consistency'], ['listing', 'website'], 'Judge whether the category names the core business. Never suggest a category for work the evidence does not show.'),
@@ -28,7 +28,7 @@ return [
         'social' => $task('Social identity', [], ['listing', 'website'], 'List social accounts that appear in the evidence and what needs confirmation. Invent no account.'),
         'integrity' => $task('Profile integrity explanation', [], ['listing', 'website', 'flags'], 'Explain each supplied integrity flag in plain words and the safe next step. Do not claim suspension, ownership or duplication is established.'),
         'industry' => $task('Industry-specific evaluation', ['attributes.customer_fit'], ['listing', 'website', 'features'], 'Say which of the listed category features matter for this business and what evidence exists for each.'),
-        'growth' => $task('Prioritized opportunities', [], ['listing', 'flags', 'findings'], 'Choose up to three actions most useful to customers from the supplied findings. Promise no results.'),
-        'headline' => $task('Customer headline', [], ['listing', 'findings'], 'Write one honest headline and one supporting sentence from the supplied findings. A strong business gets no invented problem.'),
+        'growth' => $task('Prioritized opportunities', [], ['listing', 'search', 'flags', 'findings'], 'Choose up to three actions most useful to customers from the supplied findings. Promise no results.'),
+        'headline' => $task('Customer headline', [], ['listing', 'search', 'findings'], 'Write one honest headline and one supporting sentence from the supplied findings. A strong business gets no invented problem.'),
     ],
 ];

@@ -1366,3 +1366,10 @@ Full-width headline, numbered sections and assessment rows.
 - Evidence notes: docs/ai-gbp-manager/evidence/assessment-1.5/README.md
 - Standard 1.5 (proposed). Six businesses. 99 tests; browser results in the review index.
 - Independent review: pending. Not accepted.
+
+## FINAL-CANDIDATE-02.3.1 (24 December 2026) — awaiting independent owner acceptance
+
+- Review index: https://dev.greplio.com/design-final-candidate-02-3-1/review.html
+- Evidence notes: docs/ai-gbp-manager/evidence/assessment-1.6/README.md
+- Standard 1.6 (proposed). Starting revision 48cda9e603926b2919b26ebb5d4d6928c24b751a.
+- Not accepted.

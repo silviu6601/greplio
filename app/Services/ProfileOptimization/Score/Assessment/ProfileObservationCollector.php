@@ -120,6 +120,7 @@ class ProfileObservationCollector
             $names = array_map(fn (mixed $s): string => trim((string) (is_array($s) ? ($s['title'] ?? $s['name'] ?? '') : $s)), $services);
             $see('services.exists', true, 'listing.services', $listingScope, ['observed_at' => $collectedAt]);
             $see('services.listed_count', count($names), 'listing.services');
+            $o['services.exists']['note'] = 'Your listing shows '.count($names).' '.(count($names) === 1 ? 'service' : 'services').', for example '.collect($names)->take(3)->join(', ', ' and ').'.';
             $see('services.no_duplicates', count(array_unique(array_map($plain, $names))) === count($names), 'listing.services');
             $see('services.compliant', preg_match('/(\$\s?\d|\d{3}\D?\d{3}\D?\d{4})/', implode(' | ', $names)) !== 1, 'listing.services');
         }
@@ -159,7 +160,10 @@ class ProfileObservationCollector
             $see('phone.format', preg_match('/^\+?1?\D?\d{3}\D?\d{3}\D?\d{4}$/', $phone) === 1, 'listing.phone', $listingScope);
         }
         $match = $previous['contact.consistency'] ?? null;
-        if (in_array($match['state'] ?? null, ['PASS', 'PARTIAL', 'FAIL'], true)) {
+        if (in_array($match['state'] ?? null, ['PARTIAL', 'FAIL'], true)) {
+            $mark('phone.website_match', 'conflict', $match['explanation'].' Different numbers can be correct, so please confirm which to use.');
+            $mark('phone.no_conflicts', 'conflict', $match['explanation']);
+        } elseif (($match['state'] ?? null) === 'PASS') {
             $see('phone.website_match', $match['state'], 'listing.phone,website.phone', 'PUBLIC_WEBSITE', ['note' => $match['explanation']]);
             $see('phone.no_conflicts', $match['state'] === 'PASS', 'listing.phone,website.phone', 'PUBLIC_WEBSITE', ['note' => $match['explanation']]);
         }
@@ -170,7 +174,13 @@ class ProfileObservationCollector
             if (in_array($vertical, ['restaurant', 'hotel', 'retail', 'dental_health', 'beauty', 'automotive'], true)) {
                 $see('address.address_available', true, 'listing.address', $listingScope);
             }
-            $see('address.complete', preg_match('/\d+.*,.*\b[A-Z]{2} \d{5}/', $address) === 1, 'listing.address', $listingScope);
+            $storefront = in_array($vertical, ['restaurant', 'hotel', 'retail', 'dental_health', 'beauty', 'automotive'], true);
+            if (! $storefront && preg_match('/^\s*\d/', $address) !== 1) {
+                // A business that travels to customers may rightly show no street address.
+                $mark('address.complete', 'not_applicable', 'No street address is shown, which is right for a business that travels to customers.');
+            } else {
+                $see('address.complete', preg_match('/\d+.*,.*\b[A-Z]{2} \d{5}/', $address) === 1, 'listing.address', $listingScope);
+            }
             $street = $plain(explode(',', $address)[0]);
             if ($text !== '' && str_contains($plain($text), $street)) {
                 $see('address.website_match', true, 'website.address', 'PUBLIC_WEBSITE');
@@ -186,6 +196,8 @@ class ProfileObservationCollector
         $website = (string) ($f['website'] ?? '');
         if ($website !== '') {
             $see('website.exists', true, 'listing.website', $listingScope);
+        } else {
+            $mark('website.exists', 'unavailable', 'No website was listed in the public data we retrieved.');
         }
         if ($pages !== []) {
             $see('website.loads', true, 'website.p1', 'PUBLIC_WEBSITE');
@@ -226,7 +238,7 @@ class ProfileObservationCollector
             $see('photos.total_count', $count, 'listing.total_photos');
             // Competitor counts stay context; the measure is Google's suggestion of three per relevant kind.
             $see('photos.quantity', min(1, $count / $target), 'listing.total_photos', $listingScope, ['observed_at' => $collectedAt,
-                'note' => "{$count} public ".($count === 1 ? 'photo' : 'photos')."; we suggest at least {$target} for your kind of business.", 'benchmark' => $o['photos.quantity']['benchmark'] ?? null]);
+                'note' => number_format($count).' public '.($count === 1 ? 'photo is' : 'photos are')." listed; we suggest at least {$target} for your kind of business. None were inspected, and photo dates and videos are not provided.", 'benchmark' => $o['photos.quantity']['benchmark'] ?? null]);
         }
         if (isset($info['is_claimed'])) {
             $see('integrity.verification', $info['is_claimed'] ? 'claimed (public flag, not proof of verification)' : 'public source shows it as unclaimed; needs owner confirmation', 'listing.is_claimed', 'PUBLIC_PROVIDER', ['concern' => ! $info['is_claimed']]);
@@ -236,6 +248,14 @@ class ProfileObservationCollector
         }
         if ($vertical !== null) {
             $see('category_features.vertical', $vertical, 'listing.category');
+        }
+
+        if ($this->evidence->offers($f, 'products') !== false && preg_grep('#/(products?|collections|shop)/#i', array_column($pages, 'url'))) {
+            $mark('products.names', 'unavailable', 'Your website shows a product catalog. That does not show these products are on your Google profile.');
+        }
+        $mentioned = array_slice(array_column((array) ($ai['service_opportunities']['items'] ?? []), 'title'), 0, 4);
+        if (! isset($o['services.exists']) && $mentioned !== [] && $this->evidence->offers($f, 'services') !== false) {
+            $mark('services.exists', 'unavailable', 'Your website or listing appears to mention '.collect($mentioned)->map(fn (string $s): string => (ctype_upper(substr($s, 1, 1)) ? $s : lcfirst($s)))->join(', ', ' and ').'. None is confirmed as a Google service.');
         }
 
         $catalogue = $this->assessment->catalogue();
@@ -282,19 +302,22 @@ class ProfileObservationCollector
         }
         $site('website.performance', $web['load_ms'] <= 2500 ? 'PASS' : ($web['load_ms'] <= 5000 ? 'PARTIAL' : 'FAIL'), 'Single load test on a phone-sized screen.');
 
-        $ten = fn (string $value): string => substr(preg_replace('/\D/', '', $value), -10);
+        // Links can be URL-encoded; decode first so an encoded space never becomes digits.
+        $ten = fn (string $value): string => substr(preg_replace('/\D/', '', rawurldecode($value)), -10);
         $listed = $ten((string) ($f['phone'] ?? ''));
         $dialable = array_values(array_unique(array_filter(array_map($ten, (array) ($web['tel_links'] ?? [])))));
+        // Whether a number can be tapped is separate from whether it is the listing's number.
+        $site('phone.click_to_call', $dialable !== []);
         if ($listed !== '') {
-            $site('phone.click_to_call', in_array($listed, $dialable, true) ? true : ($dialable === [] ? false : 'partial'));
             $onPage = str_contains(preg_replace('/\D/', '', implode(' ', array_column((array) $web['pages'], 'text'))), $listed);
             if (in_array($listed, $dialable, true) || $onPage) {
-                $see('phone.website_match', count($dialable) > 1 ? 'PARTIAL' : 'PASS', 'listing.phone,website.phone', 'PUBLIC_WEBSITE',
+                $see('phone.website_match', 'PASS', 'listing.phone,website.phone', 'PUBLIC_WEBSITE',
                     [...$more, 'note' => count($dialable) > 1 ? 'Your listing number appears on your website, along with other numbers.' : 'Your website shows the same phone number as your listing.']);
+                $see('phone.no_conflicts', true, 'listing.phone,website.phone', 'PUBLIC_WEBSITE', $more);
                 $site('website.owned', true);
             } elseif ($dialable !== []) {
-                $see('phone.website_match', 'FAIL', 'listing.phone,website.phone', 'PUBLIC_WEBSITE',
-                    [...$more, 'note' => 'Your Google listing shows a phone number ending '.substr($listed, -4).'; your website shows one ending '.substr($dialable[0], -4).'.']);
+                $mark('phone.website_match', 'conflict', 'Your Google listing shows a phone number ending '.substr($listed, -4).'; the website pages we opened show '.collect($dialable)->map(fn (string $n): string => 'one ending '.substr($n, -4))->join(', ', ' and ').'. Different numbers can be correct (locations, departments or call tracking), so please confirm.');
+                $mark('phone.no_conflicts', 'conflict', 'Different numbers were seen.');
             }
         }
 
@@ -302,6 +325,8 @@ class ProfileObservationCollector
             $site('booking.action_available', true);
         }
         if (($web['booking_links'] ?? []) !== []) {
+            // A booking or ordering link is itself a way to enquire.
+            $site('website.enquiry_path', 'PASS');
             $site('website.booking_link', true);
         } elseif (in_array($vertical, ['restaurant', 'hotel', 'dental_health', 'beauty'], true)) {
             $site('website.booking_link', 'partial', 'No booking or ordering link was found on the pages opened.');
@@ -329,7 +354,19 @@ class ProfileObservationCollector
         if (isset($collected['reviews']['error'])) {
             $mark('reviews.latest', 'provider_error', 'The review source could not be read.');
         }
+        // A customer saying the business has closed outranks every growth suggestion.
+        $closed = array_values(array_filter($items, fn (array $row): bool => preg_match('/out of bu\w*ness|permanently closed|closed (down|permanently|for good)|(phone|number) (is |has been )?disconnected|no longer in business/i', (string) ($row['review_text'] ?? '')) === 1));
+        if ($closed !== []) {
+            $latest = max(array_map(fn (array $row): int => (int) strtotime((string) ($row['timestamp'] ?? '')), $closed));
+            $see('integrity.closure', count($closed).' public reviews report closure', 'reviews.closure', 'PUBLIC_PROVIDER', ['concern' => true,
+                'note' => (count($closed) === 1 ? 'A public review' : count($closed).' public reviews').' (latest '.date('F j, Y', $latest).') '.(count($closed) === 1 ? 'says' : 'say').' this business has closed or its phone is disconnected. Please confirm it is open.']);
+        }
+
         $rows = [];
+        if ($items !== [] && array_filter($items, fn (array $row): bool => filled($row['owner_answer'] ?? null)) === []) {
+            // Without a reply there is no reply quality to judge.
+            $mark('reviews.reply_quality', 'unavailable', 'No owner replies were seen in the '.count($items).' '.(count($items) === 1 ? 'review' : 'reviews').' inspected.');
+        }
         foreach ($items as $row) {
             $time = strtotime((string) ($row['timestamp'] ?? ''));
             if ($time !== false) {
@@ -361,9 +398,12 @@ class ProfileObservationCollector
         $due = array_filter($rows, fn (array $r): bool => $r['reply'] || $r['time'] <= $grace);
         if ($due !== []) {
             $replied = count(array_filter($due, fn (array $r): bool => $r['reply']));
-            $note = "{$replied} of ".count($due).' reviews in the sample have a reply.';
+            $note = "{$replied} of ".count($due).' inspected reviews that are more than a week old have a reply.';
             $see('reviews.reply_coverage', $replied / count($due), 'reviews.sample', 'PUBLIC_PROVIDER', [...$more, 'note' => $note]);
             $see('reviews.unanswered', count($due) - $replied, 'reviews.sample', 'PUBLIC_PROVIDER', $more);
+        }
+        if ($due === []) {
+            $mark('reviews.reply_coverage', 'unavailable', 'None of the '.count($rows).' newest reviews has a reply yet. All are less than a week old, so this is not scored.');
         }
         // A reply dated before its review is not a usable response time.
         $timed = array_filter($rows, fn (array $r): bool => $r['reply'] && $r['replied_at'] !== null && $r['replied_at'] >= $r['time'] - 86400);
@@ -395,7 +435,14 @@ class ProfileObservationCollector
         }
         $more = ['observed_at' => $at];
         $within = fn (int $from, int $to): int => count(array_filter($times, fn (int $t): bool => $t > $now - $to * 86400 && $t <= $now - $from * 86400));
-        $see('posts.latest', date('c', max($times)), 'posts.newest', 'PUBLIC_PROVIDER', $more);
+        $age = (int) floor(($now - max($times)) / 86400);
+        $windows = [];
+        foreach ([30, 60, 90] as $days) {
+            if (count($items) < 20 || min($times) < $now - $days * 86400) {
+                $windows[] = $within(0, $days)." in the last {$days} days";
+            }
+        }
+        $see('posts.latest', date('c', max($times)), 'posts.newest', 'PUBLIC_PROVIDER', [...$more, 'note' => count($live).' recent posts were inspected. The newest is dated '.date('F j, Y', max($times))." ({$age} days before this check)".($windows === [] ? '' : '; '.implode(', ', $windows)).'.']);
         // A newest-first sample that reaches past the window counts it completely.
         if (min($times) < $now - 90 * 86400 || count($items) < 20) {
             $count = $within(0, 90);

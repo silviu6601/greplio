@@ -1,0 +1,19 @@
+{
+ "rules": "ReportConsistency",
+ "sections_checked": {
+  "handyman": 8,
+  "plumber": 8,
+  "dental": 8,
+  "restaurant": 8,
+  "retail": 8,
+  "hotel": 8
+ },
+ "violations": {
+  "handyman": [],
+  "plumber": [],
+  "dental": [],
+  "restaurant": [],
+  "retail": [],
+  "hotel": []
+ }
+}

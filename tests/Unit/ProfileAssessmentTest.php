@@ -367,7 +367,7 @@ class ProfileAssessmentTest extends TestCase
         $areaRows = array_column($presentation->rows($this->engine()->assess(
             ['place_id' => 'p', 'vertical' => 'home_services'], ['service_areas.website_consistency' => $this->seen($this->values('state')[0], 'AI_DERIVED_FROM_VERIFIED_EVIDENCE')], self::NOW, 'public'
         )), null, 'key');
-        $this->assertSame('Good so far', $areaRows['service_areas']['band']['label']);
+        $this->assertSame('Good so far', $areaRows['service_areas']['value']);
         $this->assertStringContainsString('same broad area', $areaRows['service_areas']['found']);
 
         $posts = array_column($presentation->rows($this->assess(['posts.latest' => $this->seen($this->values('recency:posts')[1], 'PUBLIC_PROVIDER')])), null, 'key')['posts'];
