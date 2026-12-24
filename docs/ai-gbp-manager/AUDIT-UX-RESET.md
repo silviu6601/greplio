@@ -565,3 +565,10 @@ Never guarantee new customers, rankings or revenue.
 - Never infer actual lost sales from ranking observations.
 - Display every selected measured search, including weak and zero-visibility results.
 - Generate personalized explanations dynamically for future businesses.
+
+## Profile Optimization Score in Section 1 (FINAL-CANDIDATE-02, 24 December 2026)
+
+- Owner brief supersedes the earlier opening-summary rule: the second-listing comparison is not
+  in Section 1; it stays in Section 4.
+- Customer name: "Greplio Profile Optimization Score". Purple is brand and calls to action only.
+- No overall percentage below the coverage threshold. See `PROFILE-OPTIMIZATION-SCORE.md`.

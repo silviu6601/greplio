@@ -1,0 +1,959 @@
+{
+  "checks": 188,
+  "failed": 0,
+  "tables": [
+    3,
+    4
+  ],
+  "headingsNotInCandidate": [
+    "Which Google listing is yours?"
+  ],
+  "baselineTextChanged": [
+    "Which Google listing is yours?",
+    "158 W 72nd St1 review · top three for “handyman plumber” at 16 of 100 sampled locations",
+    "254 W 98th St68 reviews · top three for “handyman plumber” at 81 of 100 sampled locations",
+    "This report measures the 72nd Street listing. Is the 98th Street listing also yours? See the contact check"
+  ],
+  "results": [
+    {
+      "id": "early-cta@1440",
+      "pass": true,
+      "observed": "bottom 555px of 900px"
+    },
+    {
+      "id": "grid-open-by-default@1440",
+      "pass": true,
+      "observed": "100 markers on load"
+    },
+    {
+      "id": "hero-headline@1440",
+      "pass": true,
+      "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
+    },
+    {
+      "id": "sections-2-7-unchanged@1440",
+      "pass": true,
+      "observed": "91472 vs 91472 characters"
+    },
+    {
+      "id": "score-ring-round@1440",
+      "pass": true,
+      "observed": "96x96"
+    },
+    {
+      "id": "section1-order@1440",
+      "pass": true,
+      "observed": "identity, headline, score, table, visibility, opportunity, priorities, CTA"
+    },
+    {
+      "id": "no-listing-comparison-in-section1@1440",
+      "pass": true,
+      "observed": "0 found"
+    },
+    {
+      "id": "overall-score-insufficient-state@1440",
+      "pass": true,
+      "observed": " — Greplio Profile Optimization Score Profile assessment in progress I do not have enough verified information to give you a reliable overall score yet. I could verify 64% of my checklist and I need a"
+    },
+    {
+      "id": "ten-rows-match-evidence@1440",
+      "pass": true,
+      "observed": "categories 100%, services Not assessed, keywords 63%, description 60%, contact 59%, hours 83%, reviews 49%, photos Not enough evidence, posts Not assessed, actions 100%"
+    },
+    {
+      "id": "table-layout@1440",
+      "pass": true,
+      "observed": "stacked false"
+    },
+    {
+      "id": "score-text-contrast@1440",
+      "pass": true,
+      "observed": "7.08"
+    },
+    {
+      "id": "no-purple-in-score@1440",
+      "pass": true,
+      "observed": "false"
+    },
+    {
+      "id": "three-searches@1440",
+      "pass": true,
+      "observed": "16/56/23/5,0/5/7/88,0/0/0/100"
+    },
+    {
+      "id": "opportunity-links@1440",
+      "pass": true,
+      "observed": "#move-contact,#move-services,#move-reviews"
+    },
+    {
+      "id": "score-method-keyboard@1440",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "score-breakdown-keyboard@1440",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "accordions-closed-by-default@1440",
+      "pass": true,
+      "observed": "both closed"
+    },
+    {
+      "id": "measurement-details-opens-by-keyboard@1440",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "management-details-opens-by-keyboard@1440",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "fourteen-capabilities@1440",
+      "pass": true,
+      "observed": "14 rows"
+    },
+    {
+      "id": "seven-benefits-in-order@1440",
+      "pass": true,
+      "observed": "7 benefits, 7 icons, single column true"
+    },
+    {
+      "id": "one-pricing-block@1440",
+      "pass": true,
+      "observed": "1 offer, 1 availability note"
+    },
+    {
+      "id": "conversion-contrast@1440",
+      "pass": true,
+      "observed": "10.03"
+    },
+    {
+      "id": "conversion-destinations@1440",
+      "pass": true,
+      "observed": "[[\"Create my free account\",\"https://dev.greplio.com/register\",57],[\"Share by email\",\"mailto:\",57]]"
+    },
+    {
+      "id": "none-preselected@1440",
+      "pass": true,
+      "observed": "0 checked"
+    },
+    {
+      "id": "grid-collapses-and-reopens-by-keyboard@1440",
+      "pass": true,
+      "observed": "Enter twice on summary"
+    },
+    {
+      "id": "map handyman plumber@1440",
+      "pass": true,
+      "observed": "16/56/23/5/0 ; 95 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman services@1440",
+      "pass": true,
+      "observed": "0/5/7/88/0 ; 12 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman rates@1440",
+      "pass": true,
+      "observed": "0/0/0/100/0 ; 0 numbered, zero labels: 0"
+    },
+    {
+      "id": "no-point-hidden-by-label@1440",
+      "pass": true,
+      "observed": "0 covered"
+    },
+    {
+      "id": "calculator 150-50@1440",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 80-50@1440",
+      "pass": true,
+      "observed": "4"
+    },
+    {
+      "id": "calculator 149-50@1440",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 148-50@1440",
+      "pass": true,
+      "observed": "2"
+    },
+    {
+      "id": "calculator 50-50@1440",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 40-50@1440",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator empty-50@1440",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 100--1@1440",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "description-selected-only@1440",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYC offers these services: Plumbing and Drywall repair. Get in touch to ask about your job."
+    },
+    {
+      "id": "services-draft-synced@1440",
+      "pass": true,
+      "observed": "Plumbing|Drywall repair (owner-provided)"
+    },
+    {
+      "id": "services-count-synced@1440",
+      "pass": true,
+      "observed": "2 confirmed services — 1 website suggestion and 1 owner-provided service."
+    },
+    {
+      "id": "drafts-reset@1440",
+      "pass": true,
+      "observed": "empty state restored"
+    },
+    {
+      "id": "action-order@1440",
+      "pass": true,
+      "observed": "Confirm the right Google profile / Make your services easier to discover / Build trust with more genuine reviews"
+    },
+    {
+      "id": "anchors@1440",
+      "pass": true,
+      "observed": "all resolve"
+    },
+    {
+      "id": "no-horizontal-overflow@1440",
+      "pass": true,
+      "observed": "0px"
+    },
+    {
+      "id": "no-errors-or-external-requests@1440",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "early-cta@768",
+      "pass": true,
+      "observed": "bottom 506px of 1024px"
+    },
+    {
+      "id": "grid-open-by-default@768",
+      "pass": true,
+      "observed": "100 markers on load"
+    },
+    {
+      "id": "hero-headline@768",
+      "pass": true,
+      "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
+    },
+    {
+      "id": "sections-2-7-unchanged@768",
+      "pass": true,
+      "observed": "91472 vs 91472 characters"
+    },
+    {
+      "id": "score-ring-round@768",
+      "pass": true,
+      "observed": "96x96"
+    },
+    {
+      "id": "section1-order@768",
+      "pass": true,
+      "observed": "identity, headline, score, table, visibility, opportunity, priorities, CTA"
+    },
+    {
+      "id": "no-listing-comparison-in-section1@768",
+      "pass": true,
+      "observed": "0 found"
+    },
+    {
+      "id": "overall-score-insufficient-state@768",
+      "pass": true,
+      "observed": " — Greplio Profile Optimization Score Profile assessment in progress I do not have enough verified information to give you a reliable overall score yet. I could verify 64% of my checklist and I need a"
+    },
+    {
+      "id": "ten-rows-match-evidence@768",
+      "pass": true,
+      "observed": "categories 100%, services Not assessed, keywords 63%, description 60%, contact 59%, hours 83%, reviews 49%, photos Not enough evidence, posts Not assessed, actions 100%"
+    },
+    {
+      "id": "table-layout@768",
+      "pass": true,
+      "observed": "stacked true"
+    },
+    {
+      "id": "score-text-contrast@768",
+      "pass": true,
+      "observed": "7.08"
+    },
+    {
+      "id": "no-purple-in-score@768",
+      "pass": true,
+      "observed": "false"
+    },
+    {
+      "id": "three-searches@768",
+      "pass": true,
+      "observed": "16/56/23/5,0/5/7/88,0/0/0/100"
+    },
+    {
+      "id": "opportunity-links@768",
+      "pass": true,
+      "observed": "#move-contact,#move-services,#move-reviews"
+    },
+    {
+      "id": "score-method-keyboard@768",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "score-breakdown-keyboard@768",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "accordions-closed-by-default@768",
+      "pass": true,
+      "observed": "both closed"
+    },
+    {
+      "id": "measurement-details-opens-by-keyboard@768",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "management-details-opens-by-keyboard@768",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "fourteen-capabilities@768",
+      "pass": true,
+      "observed": "14 rows"
+    },
+    {
+      "id": "seven-benefits-in-order@768",
+      "pass": true,
+      "observed": "7 benefits, 7 icons, single column true"
+    },
+    {
+      "id": "one-pricing-block@768",
+      "pass": true,
+      "observed": "1 offer, 1 availability note"
+    },
+    {
+      "id": "conversion-contrast@768",
+      "pass": true,
+      "observed": "10.03"
+    },
+    {
+      "id": "conversion-destinations@768",
+      "pass": true,
+      "observed": "[[\"Create my free account\",\"https://dev.greplio.com/register\",57],[\"Share by email\",\"mailto:\",57]]"
+    },
+    {
+      "id": "none-preselected@768",
+      "pass": true,
+      "observed": "0 checked"
+    },
+    {
+      "id": "grid-collapses-and-reopens-by-keyboard@768",
+      "pass": true,
+      "observed": "Enter twice on summary"
+    },
+    {
+      "id": "map handyman plumber@768",
+      "pass": true,
+      "observed": "16/56/23/5/0 ; 95 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman services@768",
+      "pass": true,
+      "observed": "0/5/7/88/0 ; 12 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman rates@768",
+      "pass": true,
+      "observed": "0/0/0/100/0 ; 0 numbered, zero labels: 0"
+    },
+    {
+      "id": "no-point-hidden-by-label@768",
+      "pass": true,
+      "observed": "0 covered"
+    },
+    {
+      "id": "calculator 150-50@768",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 80-50@768",
+      "pass": true,
+      "observed": "4"
+    },
+    {
+      "id": "calculator 149-50@768",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 148-50@768",
+      "pass": true,
+      "observed": "2"
+    },
+    {
+      "id": "calculator 50-50@768",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 40-50@768",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator empty-50@768",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 100--1@768",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "description-selected-only@768",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYC offers these services: Plumbing and Drywall repair. Get in touch to ask about your job."
+    },
+    {
+      "id": "services-draft-synced@768",
+      "pass": true,
+      "observed": "Plumbing|Drywall repair (owner-provided)"
+    },
+    {
+      "id": "services-count-synced@768",
+      "pass": true,
+      "observed": "2 confirmed services — 1 website suggestion and 1 owner-provided service."
+    },
+    {
+      "id": "drafts-reset@768",
+      "pass": true,
+      "observed": "empty state restored"
+    },
+    {
+      "id": "action-order@768",
+      "pass": true,
+      "observed": "Confirm the right Google profile / Make your services easier to discover / Build trust with more genuine reviews"
+    },
+    {
+      "id": "anchors@768",
+      "pass": true,
+      "observed": "all resolve"
+    },
+    {
+      "id": "no-horizontal-overflow@768",
+      "pass": true,
+      "observed": "0px"
+    },
+    {
+      "id": "no-errors-or-external-requests@768",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "early-cta@390",
+      "pass": true,
+      "observed": "bottom 584px of 844px"
+    },
+    {
+      "id": "grid-open-by-default@390",
+      "pass": true,
+      "observed": "100 markers on load"
+    },
+    {
+      "id": "hero-headline@390",
+      "pass": true,
+      "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
+    },
+    {
+      "id": "sections-2-7-unchanged@390",
+      "pass": true,
+      "observed": "91472 vs 91472 characters"
+    },
+    {
+      "id": "score-ring-round@390",
+      "pass": true,
+      "observed": "96x96"
+    },
+    {
+      "id": "section1-order@390",
+      "pass": true,
+      "observed": "identity, headline, score, table, visibility, opportunity, priorities, CTA"
+    },
+    {
+      "id": "no-listing-comparison-in-section1@390",
+      "pass": true,
+      "observed": "0 found"
+    },
+    {
+      "id": "overall-score-insufficient-state@390",
+      "pass": true,
+      "observed": " — Greplio Profile Optimization Score Profile assessment in progress I do not have enough verified information to give you a reliable overall score yet. I could verify 64% of my checklist and I need a"
+    },
+    {
+      "id": "ten-rows-match-evidence@390",
+      "pass": true,
+      "observed": "categories 100%, services Not assessed, keywords 63%, description 60%, contact 59%, hours 83%, reviews 49%, photos Not enough evidence, posts Not assessed, actions 100%"
+    },
+    {
+      "id": "table-layout@390",
+      "pass": true,
+      "observed": "stacked true"
+    },
+    {
+      "id": "score-text-contrast@390",
+      "pass": true,
+      "observed": "7.08"
+    },
+    {
+      "id": "no-purple-in-score@390",
+      "pass": true,
+      "observed": "false"
+    },
+    {
+      "id": "three-searches@390",
+      "pass": true,
+      "observed": "16/56/23/5,0/5/7/88,0/0/0/100"
+    },
+    {
+      "id": "opportunity-links@390",
+      "pass": true,
+      "observed": "#move-contact,#move-services,#move-reviews"
+    },
+    {
+      "id": "score-method-keyboard@390",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "score-breakdown-keyboard@390",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "accordions-closed-by-default@390",
+      "pass": true,
+      "observed": "both closed"
+    },
+    {
+      "id": "measurement-details-opens-by-keyboard@390",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "management-details-opens-by-keyboard@390",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "fourteen-capabilities@390",
+      "pass": true,
+      "observed": "14 rows"
+    },
+    {
+      "id": "seven-benefits-in-order@390",
+      "pass": true,
+      "observed": "7 benefits, 7 icons, single column true"
+    },
+    {
+      "id": "one-pricing-block@390",
+      "pass": true,
+      "observed": "1 offer, 1 availability note"
+    },
+    {
+      "id": "conversion-contrast@390",
+      "pass": true,
+      "observed": "10.03"
+    },
+    {
+      "id": "conversion-destinations@390",
+      "pass": true,
+      "observed": "[[\"Create my free account\",\"https://dev.greplio.com/register\",57],[\"Share by email\",\"mailto:\",57]]"
+    },
+    {
+      "id": "none-preselected@390",
+      "pass": true,
+      "observed": "0 checked"
+    },
+    {
+      "id": "grid-collapses-and-reopens-by-keyboard@390",
+      "pass": true,
+      "observed": "Enter twice on summary"
+    },
+    {
+      "id": "map handyman plumber@390",
+      "pass": true,
+      "observed": "16/56/23/5/0 ; 95 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman services@390",
+      "pass": true,
+      "observed": "0/5/7/88/0 ; 12 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman rates@390",
+      "pass": true,
+      "observed": "0/0/0/100/0 ; 0 numbered, zero labels: 0"
+    },
+    {
+      "id": "no-point-hidden-by-label@390",
+      "pass": true,
+      "observed": "0 covered"
+    },
+    {
+      "id": "calculator 150-50@390",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 80-50@390",
+      "pass": true,
+      "observed": "4"
+    },
+    {
+      "id": "calculator 149-50@390",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 148-50@390",
+      "pass": true,
+      "observed": "2"
+    },
+    {
+      "id": "calculator 50-50@390",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 40-50@390",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator empty-50@390",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 100--1@390",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "description-selected-only@390",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYC offers these services: Plumbing and Drywall repair. Get in touch to ask about your job."
+    },
+    {
+      "id": "services-draft-synced@390",
+      "pass": true,
+      "observed": "Plumbing|Drywall repair (owner-provided)"
+    },
+    {
+      "id": "services-count-synced@390",
+      "pass": true,
+      "observed": "2 confirmed services — 1 website suggestion and 1 owner-provided service."
+    },
+    {
+      "id": "drafts-reset@390",
+      "pass": true,
+      "observed": "empty state restored"
+    },
+    {
+      "id": "action-order@390",
+      "pass": true,
+      "observed": "Confirm the right Google profile / Make your services easier to discover / Build trust with more genuine reviews"
+    },
+    {
+      "id": "anchors@390",
+      "pass": true,
+      "observed": "all resolve"
+    },
+    {
+      "id": "no-horizontal-overflow@390",
+      "pass": true,
+      "observed": "0px"
+    },
+    {
+      "id": "no-errors-or-external-requests@390",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "early-cta@320",
+      "pass": true,
+      "observed": "bottom 543px of 640px"
+    },
+    {
+      "id": "grid-open-by-default@320",
+      "pass": true,
+      "observed": "100 markers on load"
+    },
+    {
+      "id": "hero-headline@320",
+      "pass": true,
+      "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
+    },
+    {
+      "id": "sections-2-7-unchanged@320",
+      "pass": true,
+      "observed": "91472 vs 91472 characters"
+    },
+    {
+      "id": "score-ring-round@320",
+      "pass": true,
+      "observed": "96x96"
+    },
+    {
+      "id": "section1-order@320",
+      "pass": true,
+      "observed": "identity, headline, score, table, visibility, opportunity, priorities, CTA"
+    },
+    {
+      "id": "no-listing-comparison-in-section1@320",
+      "pass": true,
+      "observed": "0 found"
+    },
+    {
+      "id": "overall-score-insufficient-state@320",
+      "pass": true,
+      "observed": " — Greplio Profile Optimization Score Profile assessment in progress I do not have enough verified information to give you a reliable overall score yet. I could verify 64% of my checklist and I need a"
+    },
+    {
+      "id": "ten-rows-match-evidence@320",
+      "pass": true,
+      "observed": "categories 100%, services Not assessed, keywords 63%, description 60%, contact 59%, hours 83%, reviews 49%, photos Not enough evidence, posts Not assessed, actions 100%"
+    },
+    {
+      "id": "table-layout@320",
+      "pass": true,
+      "observed": "stacked true"
+    },
+    {
+      "id": "score-text-contrast@320",
+      "pass": true,
+      "observed": "7.08"
+    },
+    {
+      "id": "no-purple-in-score@320",
+      "pass": true,
+      "observed": "false"
+    },
+    {
+      "id": "three-searches@320",
+      "pass": true,
+      "observed": "16/56/23/5,0/5/7/88,0/0/0/100"
+    },
+    {
+      "id": "opportunity-links@320",
+      "pass": true,
+      "observed": "#move-contact,#move-services,#move-reviews"
+    },
+    {
+      "id": "score-method-keyboard@320",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "score-breakdown-keyboard@320",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "accordions-closed-by-default@320",
+      "pass": true,
+      "observed": "both closed"
+    },
+    {
+      "id": "measurement-details-opens-by-keyboard@320",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "management-details-opens-by-keyboard@320",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "fourteen-capabilities@320",
+      "pass": true,
+      "observed": "14 rows"
+    },
+    {
+      "id": "seven-benefits-in-order@320",
+      "pass": true,
+      "observed": "7 benefits, 7 icons, single column true"
+    },
+    {
+      "id": "one-pricing-block@320",
+      "pass": true,
+      "observed": "1 offer, 1 availability note"
+    },
+    {
+      "id": "conversion-contrast@320",
+      "pass": true,
+      "observed": "10.03"
+    },
+    {
+      "id": "conversion-destinations@320",
+      "pass": true,
+      "observed": "[[\"Create my free account\",\"https://dev.greplio.com/register\",57],[\"Share by email\",\"mailto:\",57]]"
+    },
+    {
+      "id": "none-preselected@320",
+      "pass": true,
+      "observed": "0 checked"
+    },
+    {
+      "id": "grid-collapses-and-reopens-by-keyboard@320",
+      "pass": true,
+      "observed": "Enter twice on summary"
+    },
+    {
+      "id": "map handyman plumber@320",
+      "pass": true,
+      "observed": "16/56/23/5/0 ; 95 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman services@320",
+      "pass": true,
+      "observed": "0/5/7/88/0 ; 12 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman rates@320",
+      "pass": true,
+      "observed": "0/0/0/100/0 ; 0 numbered, zero labels: 0"
+    },
+    {
+      "id": "no-point-hidden-by-label@320",
+      "pass": true,
+      "observed": "0 covered"
+    },
+    {
+      "id": "calculator 150-50@320",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 80-50@320",
+      "pass": true,
+      "observed": "4"
+    },
+    {
+      "id": "calculator 149-50@320",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 148-50@320",
+      "pass": true,
+      "observed": "2"
+    },
+    {
+      "id": "calculator 50-50@320",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 40-50@320",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator empty-50@320",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 100--1@320",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "description-selected-only@320",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYC offers these services: Plumbing and Drywall repair. Get in touch to ask about your job."
+    },
+    {
+      "id": "services-draft-synced@320",
+      "pass": true,
+      "observed": "Plumbing|Drywall repair (owner-provided)"
+    },
+    {
+      "id": "services-count-synced@320",
+      "pass": true,
+      "observed": "2 confirmed services — 1 website suggestion and 1 owner-provided service."
+    },
+    {
+      "id": "drafts-reset@320",
+      "pass": true,
+      "observed": "empty state restored"
+    },
+    {
+      "id": "action-order@320",
+      "pass": true,
+      "observed": "Confirm the right Google profile / Make your services easier to discover / Build trust with more genuine reviews"
+    },
+    {
+      "id": "anchors@320",
+      "pass": true,
+      "observed": "all resolve"
+    },
+    {
+      "id": "no-horizontal-overflow@320",
+      "pass": true,
+      "observed": "0px"
+    },
+    {
+      "id": "no-errors-or-external-requests@320",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "sections-preserved",
+      "pass": true,
+      "observed": "growth-summary,be-discovered,be-chosen,be-contacted,prepared-work,monthly-management,get-started"
+    },
+    {
+      "id": "element-ids-preserved",
+      "pass": true,
+      "observed": "only the listing comparison removed from Section 1 as requested: listing-check-title"
+    },
+    {
+      "id": "controls-preserved",
+      "pass": true,
+      "observed": "13 inputs, 3 buttons"
+    },
+    {
+      "id": "competitors-unchanged",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYCYour business | Upper West Handyman & Repair | NYC 24/7 Handyman | Soho Handyman Services | Mr NYC Handyman | Astoria Handyman Services"
+    }
+  ]
+}

@@ -1,0 +1,2081 @@
+{
+  "standard_version": "1.0",
+  "standard_status": "proposed",
+  "overall": {
+    "status": "insufficient_evidence",
+    "score": null,
+    "display": null,
+    "band": {
+      "key": "unknown",
+      "label": "Not assessed",
+      "color": "#9CA3AF",
+      "text": "#4B5563"
+    },
+    "coverage": 63.65,
+    "applicable_weight": 100,
+    "assessed_weight": 63.65,
+    "earned_points": 43.1004662004662,
+    "provisional_internal": 67.71479371636481,
+    "identity_confirmed": true
+  },
+  "categories": {
+    "categories": {
+      "label": "Business categories",
+      "weight": 15,
+      "why": "Helps Google understand what you do, so the right customers can find you.",
+      "status": "scored",
+      "score": 100,
+      "display": 100,
+      "band": {
+        "min": 90,
+        "key": "excellent",
+        "label": "Excellent",
+        "color": "#15803D",
+        "text": "#14532D"
+      },
+      "provisional_internal": 100,
+      "coverage": 70
+    },
+    "services": {
+      "label": "Services and products",
+      "weight": 15,
+      "why": "Customers can see whether you do the exact job they need.",
+      "status": "not_assessed",
+      "score": null,
+      "display": null,
+      "band": {
+        "key": "unknown",
+        "label": "Not assessed",
+        "color": "#9CA3AF",
+        "text": "#4B5563"
+      },
+      "provisional_internal": null,
+      "coverage": 0
+    },
+    "keywords": {
+      "label": "Keyword and search relevance",
+      "weight": 10,
+      "why": "Connects you with nearby customers searching for work you actually do.",
+      "status": "scored",
+      "score": 62.5,
+      "display": 63,
+      "band": {
+        "min": 60,
+        "key": "needs_improvement",
+        "label": "Needs improvement",
+        "color": "#F97316",
+        "text": "#9A3412"
+      },
+      "provisional_internal": 62.5,
+      "coverage": 100
+    },
+    "description": {
+      "label": "Business description",
+      "weight": 10,
+      "why": "Helps a customer decide quickly whether you are the right choice.",
+      "status": "scored",
+      "score": 60,
+      "display": 60,
+      "band": {
+        "min": 60,
+        "key": "needs_improvement",
+        "label": "Needs improvement",
+        "color": "#F97316",
+        "text": "#9A3412"
+      },
+      "provisional_internal": 60,
+      "coverage": 100
+    },
+    "contact": {
+      "label": "Contact and location information",
+      "weight": 15,
+      "why": "Makes it easy to reach the right business without doubt.",
+      "status": "scored",
+      "score": 59.375,
+      "display": 59,
+      "band": {
+        "min": 0,
+        "key": "attention",
+        "label": "Requires attention",
+        "color": "#DC2626",
+        "text": "#991B1B"
+      },
+      "provisional_internal": 59.375,
+      "coverage": 80
+    },
+    "hours": {
+      "label": "Opening hours",
+      "weight": 5,
+      "why": "Customers know when you can serve them before they contact you.",
+      "status": "scored",
+      "score": 83.33333333333334,
+      "display": 83,
+      "band": {
+        "min": 80,
+        "key": "good",
+        "label": "Good",
+        "color": "#65A30D",
+        "text": "#3F6212"
+      },
+      "provisional_internal": 83.33333333333334,
+      "coverage": 75
+    },
+    "reviews": {
+      "label": "Reviews and reputation",
+      "weight": 15,
+      "why": "Gives customers more reason to trust and choose you.",
+      "status": "scored",
+      "score": 48.775201406780354,
+      "display": 49,
+      "band": {
+        "min": 0,
+        "key": "attention",
+        "label": "Requires attention",
+        "color": "#DC2626",
+        "text": "#991B1B"
+      },
+      "provisional_internal": 48.775201406780354,
+      "coverage": 95
+    },
+    "photos": {
+      "label": "Photos and videos",
+      "weight": 7,
+      "why": "Shows customers real work before they decide to call.",
+      "status": "insufficient_evidence",
+      "score": null,
+      "display": null,
+      "band": {
+        "key": "unknown",
+        "label": "Not assessed",
+        "color": "#9CA3AF",
+        "text": "#4B5563"
+      },
+      "provisional_internal": 100,
+      "coverage": 15
+    },
+    "posts": {
+      "label": "Google posts and updates",
+      "weight": 5,
+      "why": "Gives customers current information and another reason to choose you.",
+      "status": "not_assessed",
+      "score": null,
+      "display": null,
+      "band": {
+        "key": "unknown",
+        "label": "Not assessed",
+        "color": "#9CA3AF",
+        "text": "#4B5563"
+      },
+      "provisional_internal": null,
+      "coverage": 0
+    },
+    "actions": {
+      "label": "Customer actions and attributes",
+      "weight": 3,
+      "why": "Makes the next step, such as calling you, straightforward.",
+      "status": "scored",
+      "score": 100,
+      "display": 100,
+      "band": {
+        "min": 90,
+        "key": "excellent",
+        "label": "Excellent",
+        "color": "#15803D",
+        "text": "#14532D"
+      },
+      "provisional_internal": 100,
+      "coverage": 70
+    }
+  },
+  "priorities": [
+    {
+      "type": "integrity",
+      "category": "possible_name_policy",
+      "why": "The listing name includes a list of services. Google says names should match the real-world business name and that extra information can lead to suspension. This is a possible issue, not a confirmed violation."
+    },
+    {
+      "type": "integrity",
+      "category": "contact_conflict",
+      "why": "Your Google listing and website show different phone numbers."
+    },
+    {
+      "type": "integrity",
+      "category": "unresolved_listing",
+      "why": "A second listing or address was observed. I have not assumed you own it."
+    },
+    {
+      "type": "gap",
+      "category": "contact",
+      "why": "Makes it easy to reach the right business without doubt.",
+      "points_at_stake": 6.09,
+      "value": 18.28125,
+      "customer_value": 3,
+      "effort": 1,
+      "needs": "owner confirmation"
+    },
+    {
+      "type": "gap",
+      "category": "description",
+      "why": "Helps a customer decide quickly whether you are the right choice.",
+      "points_at_stake": 4,
+      "value": 8,
+      "customer_value": 2,
+      "effort": 1,
+      "needs": "owner approval"
+    },
+    {
+      "type": "gap",
+      "category": "reviews",
+      "why": "Gives customers more reason to trust and choose you.",
+      "points_at_stake": 7.68,
+      "value": 7.683719788982946,
+      "customer_value": 3,
+      "effort": 3,
+      "needs": "ongoing customer requests"
+    },
+    {
+      "type": "gap",
+      "category": "keywords",
+      "why": "Connects you with nearby customers searching for work you actually do.",
+      "points_at_stake": 3.75,
+      "value": 2.5,
+      "customer_value": 2,
+      "effort": 3,
+      "needs": "website change"
+    },
+    {
+      "type": "gap",
+      "category": "hours",
+      "why": "Customers know when you can serve them before they contact you.",
+      "points_at_stake": 0.83,
+      "value": 1.6666666666666656,
+      "customer_value": 2,
+      "effort": 1,
+      "needs": "owner confirmation"
+    },
+    {
+      "type": "confirm",
+      "category": "services",
+      "why": "Customers can see whether you do the exact job they need.",
+      "points_at_stake": null,
+      "value": 22.5,
+      "customer_value": 3,
+      "effort": 2,
+      "needs": "owner confirmation"
+    },
+    {
+      "type": "confirm",
+      "category": "photos",
+      "why": "Shows customers real work before they decide to call.",
+      "points_at_stake": null,
+      "value": 7,
+      "customer_value": 2,
+      "effort": 2,
+      "needs": "owner photos"
+    },
+    {
+      "type": "confirm",
+      "category": "posts",
+      "why": "Gives customers current information and another reason to choose you.",
+      "points_at_stake": null,
+      "value": 2.5,
+      "customer_value": 1,
+      "effort": 2,
+      "needs": "owner approval"
+    }
+  ],
+  "evaluated_at": "2026-12-24T15:07:59+00:00",
+  "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+  "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+  "evidence_mode": "public",
+  "evidence_observed_at": "2026-12-23T21:46:00+00:00",
+  "flags": [
+    {
+      "key": "possible_name_policy",
+      "title": "Your business name may break Google’s naming rules",
+      "detail": "The listing name includes a list of services. Google says names should match the real-world business name and that extra information can lead to suspension. This is a possible issue, not a confirmed violation."
+    },
+    {
+      "key": "contact_conflict",
+      "title": "Contact details differ",
+      "detail": "Your Google listing and website show different phone numbers."
+    },
+    {
+      "key": "unresolved_listing",
+      "title": "Another listing needs your confirmation",
+      "detail": "A second listing or address was observed. I have not assumed you own it."
+    }
+  ],
+  "competitor_benchmark": [
+    {
+      "name": "Upper West Handyman & Repair",
+      "review_count": 76,
+      "km": 0.3
+    },
+    {
+      "name": "NYC 24/7 Handyman",
+      "review_count": 10,
+      "km": 3.6
+    },
+    {
+      "name": "Handyman on the Hudson",
+      "review_count": 68,
+      "km": 5.7
+    },
+    {
+      "name": "JS handyman",
+      "review_count": 83,
+      "km": 4.8
+    },
+    {
+      "name": "Fair Value Handyman",
+      "review_count": 49,
+      "km": 6.2
+    },
+    {
+      "name": "JT Handyman Service",
+      "review_count": 2,
+      "km": 4.1
+    },
+    {
+      "name": "Astoria Handyman Services",
+      "review_count": 100,
+      "km": 4.6
+    },
+    {
+      "name": "Midtown Manhattan fast handyman",
+      "review_count": 71,
+      "km": 2.7
+    },
+    {
+      "name": "Long Island City Handyman & Repair Services",
+      "review_count": 25,
+      "km": 4.2
+    },
+    {
+      "name": "Quick Sidekick Handyman Weehawken",
+      "review_count": 19,
+      "km": 4.5
+    },
+    {
+      "name": "Harlem Handyman Services",
+      "review_count": 9,
+      "km": 5.3
+    },
+    {
+      "name": "Exclusive Handyman Services",
+      "review_count": 72,
+      "km": 6.2
+    }
+  ],
+  "supplement": {
+    "provenance": "Owner-facing Section 4 of FINAL-CANDIDATE-01 (retained earlier measurement): a separate listing at 254 W 98th St (68 reviews). Ownership not assumed. The same address appears on the business website contact page retained with this report.",
+    "facts": {
+      "related_listings": [
+        {
+          "address": "254 W 98th St, New York, NY 10025",
+          "ownership": "unconfirmed"
+        }
+      ]
+    }
+  },
+  "records": [
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "categories",
+      "check_id": "primary_exists",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 10,
+      "earned_points": 10,
+      "maximum_assessed_points": 10,
+      "source_evidence": [
+        "listing.category"
+      ],
+      "basis": "google_requirement",
+      "sources": [
+        "G-CAT",
+        "G-GUIDE"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Primary category: Handyman/Handywoman/Handyperson.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "categories",
+      "check_id": "primary_accurate",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 35,
+      "earned_points": 35,
+      "maximum_assessed_points": 35,
+      "source_evidence": [
+        "listing.category",
+        "website.p1",
+        "website.p3"
+      ],
+      "basis": "ai_assessment",
+      "sources": [
+        "G-CAT",
+        "G-GUIDE"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": 1313,
+      "explanation": "The primary category is Handyman/Handywoman/Handyperson, which matches the handyman business shown on the listing and website.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "categories",
+      "check_id": "specificity",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 15,
+      "earned_points": 15,
+      "maximum_assessed_points": 15,
+      "source_evidence": [
+        "listing.category",
+        "website.p4"
+      ],
+      "basis": "ai_assessment",
+      "sources": [
+        "G-CAT"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": 1313,
+      "explanation": "The handyman category fits a full-service repair business that covers many trades, and no clearly more specific category fits the core business better.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "categories",
+      "check_id": "secondary_coverage",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 20,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "google_recommendation",
+      "sources": [
+        "G-CAT"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Additional categories were not returned by the source.",
+      "suggested_action": null,
+      "owner_confirmation_required": true,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "categories",
+      "check_id": "no_irrelevant",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 10,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "google_requirement",
+      "sources": [
+        "G-GUIDE",
+        "G-INFO"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Additional categories were not returned by the source.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "categories",
+      "check_id": "consistency",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 10,
+      "earned_points": 10,
+      "maximum_assessed_points": 10,
+      "source_evidence": [
+        "listing.category",
+        "website.p1",
+        "website.p4"
+      ],
+      "basis": "ai_assessment",
+      "sources": [
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": 1313,
+      "explanation": "The handyman category agrees with the website, which repeatedly presents Vlad as a handyman and lists handyman-type repair services.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "services",
+      "check_id": "exists",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 15,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "google_recommendation",
+      "sources": [
+        "G-SERV"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "The source does not show whether services are listed.",
+      "suggested_action": null,
+      "owner_confirmation_required": true,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "services",
+      "check_id": "core_coverage",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 35,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "greplio_standard",
+      "sources": [
+        "G-SERV",
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "The source does not show whether services are listed.",
+      "suggested_action": null,
+      "owner_confirmation_required": true,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "services",
+      "check_id": "commercial_coverage",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 20,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "greplio_standard",
+      "sources": [
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "The source does not show whether services are listed.",
+      "suggested_action": null,
+      "owner_confirmation_required": true,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "services",
+      "check_id": "clarity",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 15,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "conversion_practice",
+      "sources": [
+        "G-SERV"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "The source does not show whether services are listed.",
+      "suggested_action": null,
+      "owner_confirmation_required": true,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "services",
+      "check_id": "accuracy",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 10,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "google_requirement",
+      "sources": [
+        "G-GUIDE"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "The source does not show whether services are listed.",
+      "suggested_action": null,
+      "owner_confirmation_required": true,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "services",
+      "check_id": "policy",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 5,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "google_requirement",
+      "sources": [
+        "G-SERV"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "The source does not show whether services are listed.",
+      "suggested_action": null,
+      "owner_confirmation_required": true,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "keywords",
+      "check_id": "intents_identified",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 20,
+      "earned_points": 20,
+      "maximum_assessed_points": 20,
+      "source_evidence": [
+        "search.keywords"
+      ],
+      "basis": "greplio_standard",
+      "sources": [
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "8 relevant searches identified by Greplio research (research readiness, not an owner action).",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "keywords",
+      "check_id": "intent_mapping",
+      "applicable": true,
+      "state": "PARTIAL",
+      "weight": 25,
+      "earned_points": 12.5,
+      "maximum_assessed_points": 25,
+      "source_evidence": [
+        "search.keywords",
+        "website.p1",
+        "website.p4"
+      ],
+      "basis": "ai_assessment",
+      "sources": [
+        "G-RANK",
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": 1313,
+      "explanation": "The priority searches are handyman-related and map to handyman services advertised on the website, but no owner confirmation appears in the evidence.",
+      "suggested_action": "Priority searches map to offerings the owner confirmed.",
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "keywords",
+      "check_id": "website_relevance",
+      "applicable": true,
+      "state": "PARTIAL",
+      "weight": 30,
+      "earned_points": 15,
+      "maximum_assessed_points": 30,
+      "source_evidence": [
+        "website.p1",
+        "website.p4"
+      ],
+      "basis": "ai_assessment",
+      "sources": [
+        "G-RANK",
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": 1313,
+      "explanation": "Handyman-related terms appear on the website, but the service descriptions are brief one-line mentions rather than substantive multi-sentence sections or pages for each priority service.",
+      "suggested_action": "Each priority service has substantive website content (its own section of several sentences or a page).",
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "keywords",
+      "check_id": "local_relevance",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 15,
+      "earned_points": 15,
+      "maximum_assessed_points": 15,
+      "source_evidence": [
+        "website.p2",
+        "website.p3",
+        "website.p4"
+      ],
+      "basis": "greplio_standard",
+      "sources": [
+        "G-RANK"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": 1313,
+      "explanation": "The website names New York City and the Upper West Side, and gives a New York address.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "keywords",
+      "check_id": "natural_language",
+      "applicable": true,
+      "state": "FAIL",
+      "weight": 10,
+      "earned_points": 0,
+      "maximum_assessed_points": 10,
+      "source_evidence": [
+        "listing.name",
+        "website.p2",
+        "website.p3",
+        "website.p4"
+      ],
+      "basis": "google_requirement",
+      "sources": [
+        "G-GUIDE",
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": 1313,
+      "explanation": "Keyword lists dominate the business name and page titles, with long strings of service and location terms rather than natural language.",
+      "suggested_action": "Page titles and text read naturally.",
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "description",
+      "check_id": "exists",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 10,
+      "earned_points": 10,
+      "maximum_assessed_points": 10,
+      "source_evidence": [
+        "listing.description"
+      ],
+      "basis": "google_recommendation",
+      "sources": [
+        "G-STRENGTH",
+        "G-INFO"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "A description is published.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "description",
+      "check_id": "core_business",
+      "applicable": true,
+      "state": "PARTIAL",
+      "weight": 25,
+      "earned_points": 12.5,
+      "maximum_assessed_points": 25,
+      "source_evidence": [
+        "listing.description"
+      ],
+      "basis": "ai_assessment",
+      "sources": [
+        "G-GUIDE",
+        "G-INFO"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": 1313,
+      "explanation": "The description identifies Vlad as a handyman, but it mainly offers praise and does not plainly state what the business does.",
+      "suggested_action": "States plainly what kind of business this is and what it does.",
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "description",
+      "check_id": "offerings",
+      "applicable": true,
+      "state": "PARTIAL",
+      "weight": 25,
+      "earned_points": 12.5,
+      "maximum_assessed_points": 25,
+      "source_evidence": [
+        "listing.description"
+      ],
+      "basis": "ai_assessment",
+      "sources": [
+        "G-INFO"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": 1313,
+      "explanation": "The description only generically mentions repair and handyman work, without naming specific offerings.",
+      "suggested_action": "Names the main offerings.",
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "description",
+      "check_id": "local_context",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 10,
+      "earned_points": 10,
+      "maximum_assessed_points": 10,
+      "source_evidence": [
+        "listing.description"
+      ],
+      "basis": "conversion_practice",
+      "sources": [
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": 1313,
+      "explanation": "The description explicitly names NYC as the service area.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "description",
+      "check_id": "customer_language",
+      "applicable": true,
+      "state": "PARTIAL",
+      "weight": 15,
+      "earned_points": 7.5,
+      "maximum_assessed_points": 15,
+      "source_evidence": [
+        "listing.description"
+      ],
+      "basis": "ai_assessment",
+      "sources": [
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": 1313,
+      "explanation": "The description is understandable but is mostly self-praise and superlatives rather than being focused on what the customer needs.",
+      "suggested_action": "Clear, plain and focused on what the customer needs.",
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "description",
+      "check_id": "accuracy_compliance",
+      "applicable": true,
+      "state": "PARTIAL",
+      "weight": 15,
+      "earned_points": 7.5,
+      "maximum_assessed_points": 15,
+      "source_evidence": [
+        "listing.description"
+      ],
+      "basis": "ai_assessment",
+      "sources": [
+        "G-GUIDE",
+        "G-INFO"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": 1313,
+      "explanation": "The description contains the superlative claim 'best handyman in NYC' and a 'customers all agree' claim that the supplied evidence does not support, though it has no links, prices or promotions.",
+      "suggested_action": "No links, prices, promotions or unsupported claims.",
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "contact",
+      "check_id": "primary_contact",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 20,
+      "earned_points": 20,
+      "maximum_assessed_points": 20,
+      "source_evidence": [
+        "listing.phone",
+        "listing.website"
+      ],
+      "basis": "google_recommendation",
+      "sources": [
+        "G-STRENGTH",
+        "G-GUIDE"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "A phone number or website is shown.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "contact",
+      "check_id": "consistency",
+      "applicable": true,
+      "state": "FAIL",
+      "weight": 25,
+      "earned_points": 0,
+      "maximum_assessed_points": 25,
+      "source_evidence": [
+        "listing.phone",
+        "website.phone"
+      ],
+      "basis": "greplio_standard",
+      "sources": [
+        "G-RANK",
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Listing phone ends 2054; website shows 3330.",
+      "suggested_action": "Listing and website contact details match.",
+      "owner_confirmation_required": true,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "contact",
+      "check_id": "address_suitability",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 20,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "google_requirement",
+      "sources": [
+        "G-GUIDE"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "It is not known whether customers are served at the listed address.",
+      "suggested_action": null,
+      "owner_confirmation_required": true,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "contact",
+      "check_id": "destination",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 15,
+      "earned_points": 15,
+      "maximum_assessed_points": 15,
+      "source_evidence": [
+        "listing.website"
+      ],
+      "basis": "conversion_practice",
+      "sources": [
+        "G-GUIDE"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "A website is linked.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "contact",
+      "check_id": "identity",
+      "applicable": true,
+      "state": "PARTIAL",
+      "weight": 15,
+      "earned_points": 7.5,
+      "maximum_assessed_points": 15,
+      "source_evidence": [
+        "listing.place_id"
+      ],
+      "basis": "greplio_standard",
+      "sources": [
+        "G-GUIDE",
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Listing identified by place ID; a related listing is unresolved.",
+      "suggested_action": "Listing identified by stable ID with no unresolved related listing.",
+      "owner_confirmation_required": true,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "contact",
+      "check_id": "functional",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 5,
+      "earned_points": 5,
+      "maximum_assessed_points": 5,
+      "source_evidence": [
+        "website.p1"
+      ],
+      "basis": "conversion_practice",
+      "sources": [
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "The website loaded when checked.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "hours",
+      "check_id": "regular",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 30,
+      "earned_points": 30,
+      "maximum_assessed_points": 30,
+      "source_evidence": [
+        "listing.hours"
+      ],
+      "basis": "google_recommendation",
+      "sources": [
+        "G-RANK",
+        "G-STRENGTH"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Regular hours are shown.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "hours",
+      "check_id": "complete",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 20,
+      "earned_points": 20,
+      "maximum_assessed_points": 20,
+      "source_evidence": [
+        "listing.hours"
+      ],
+      "basis": "greplio_standard",
+      "sources": [
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "7 of 7 days stated.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "hours",
+      "check_id": "consistency",
+      "applicable": true,
+      "state": "PARTIAL",
+      "weight": 25,
+      "earned_points": 12.5,
+      "maximum_assessed_points": 25,
+      "source_evidence": [
+        "listing.hours",
+        "website.p2"
+      ],
+      "basis": "greplio_standard",
+      "sources": [
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "The website advertises 24-hour emergency service but publishes no weekly schedule.",
+      "suggested_action": "Website or owner states the same weekly hours.",
+      "owner_confirmation_required": true,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "hours",
+      "check_id": "special_hours",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 15,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "google_recommendation",
+      "sources": [
+        "G-RANK",
+        "G-INFO"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Holiday hours cannot be inspected publicly.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "hours",
+      "check_id": "availability",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 10,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "greplio_standard",
+      "sources": [
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Only the owner can confirm real availability.",
+      "suggested_action": null,
+      "owner_confirmation_required": true,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "reviews",
+      "check_id": "count",
+      "applicable": true,
+      "state": "PARTIAL",
+      "weight": 25,
+      "earned_points": 0.4273504273504274,
+      "maximum_assessed_points": 25,
+      "source_evidence": [
+        "listing.reviews",
+        "competitors"
+      ],
+      "basis": "competitor_benchmark",
+      "sources": [
+        "G-RANK",
+        "BL-AUDIT"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "1 public reviews; median of 12 comparable listings is 58.5.",
+      "suggested_action": "min(1, reviews / valid competitor median) (continuous).",
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "reviews",
+      "check_id": "rating",
+      "applicable": true,
+      "state": "PARTIAL",
+      "weight": 20,
+      "earned_points": 10.909090909090908,
+      "maximum_assessed_points": 20,
+      "source_evidence": [
+        "listing.reviews"
+      ],
+      "basis": "greplio_standard",
+      "sources": [
+        "G-RANK",
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "5.0 stars from 1; adjusted for sample size: 4.09.",
+      "suggested_action": "Sample-size adjusted rating (continuous).",
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "reviews",
+      "check_id": "recency",
+      "applicable": true,
+      "state": "PARTIAL",
+      "weight": 20,
+      "earned_points": 10,
+      "maximum_assessed_points": 20,
+      "source_evidence": [
+        "listing.reviews"
+      ],
+      "basis": "greplio_standard",
+      "sources": [
+        "BL-SCORE",
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Newest accessible review was 164 days old when observed.",
+      "suggested_action": "Newest public review is at most 90 days old.",
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "reviews",
+      "check_id": "response_coverage",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 20,
+      "earned_points": 20,
+      "maximum_assessed_points": 20,
+      "source_evidence": [
+        "listing.reviews"
+      ],
+      "basis": "google_recommendation",
+      "sources": [
+        "G-REV",
+        "G-RANK"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "complete",
+      "ai_execution_id": null,
+      "explanation": "1 of 1 accessible reviews have a reply (complete).",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "reviews",
+      "check_id": "reply_quality",
+      "applicable": true,
+      "state": "PARTIAL",
+      "weight": 10,
+      "earned_points": 5,
+      "maximum_assessed_points": 10,
+      "source_evidence": [
+        "review.r1"
+      ],
+      "basis": "ai_assessment",
+      "sources": [
+        "G-REV"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": 1313,
+      "explanation": "The owner reply 'Thank you' is polite but generic and does not engage with the details of the review.",
+      "suggested_action": "Replies are polite, personal and relevant to the review.",
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "reviews",
+      "check_id": "themes",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 5,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "ai_assessment",
+      "sources": [
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Too few reviews to identify recurring feedback.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "photos",
+      "check_id": "exists",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 15,
+      "earned_points": 15,
+      "maximum_assessed_points": 15,
+      "source_evidence": [
+        "listing.photo_count"
+      ],
+      "basis": "google_recommendation",
+      "sources": [
+        "G-PHOTO",
+        "G-STRENGTH"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "6 public photos.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "photos",
+      "check_id": "coverage",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 25,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "google_recommendation",
+      "sources": [
+        "G-BIZPHOTO"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Only a photo count is available; the images were not reviewed.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "photos",
+      "check_id": "authenticity",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 25,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "google_requirement",
+      "sources": [
+        "G-PHOTO",
+        "G-BIZPHOTO"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Only a photo count is available; the images were not reviewed.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "photos",
+      "check_id": "quality",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 15,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "google_recommendation",
+      "sources": [
+        "G-PHOTO"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Only a photo count is available; the images were not reviewed.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "photos",
+      "check_id": "recent",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 10,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "greplio_standard",
+      "sources": [
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Only a photo count is available; the images were not reviewed.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "photos",
+      "check_id": "identity",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 10,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "google_recommendation",
+      "sources": [
+        "G-PHOTO"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Only a photo count is available; the images were not reviewed.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "posts",
+      "check_id": "exists",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 15,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "google_recommendation",
+      "sources": [
+        "G-POST",
+        "G-STRENGTH"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "No posts were observed; that does not prove none exist.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "posts",
+      "check_id": "current",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 20,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "greplio_standard",
+      "sources": [
+        "G-POST"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "No posts were observed; that does not prove none exist.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "posts",
+      "check_id": "relevance",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 25,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "conversion_practice",
+      "sources": [
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "No posts were observed; that does not prove none exist.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "posts",
+      "check_id": "action",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 15,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "conversion_practice",
+      "sources": [
+        "G-POST"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "No posts were observed; that does not prove none exist.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "posts",
+      "check_id": "compliance",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 15,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "google_requirement",
+      "sources": [
+        "G-POST",
+        "G-GUIDE"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "No posts were observed; that does not prove none exist.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "posts",
+      "check_id": "activity",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 10,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "greplio_standard",
+      "sources": [
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "No posts were observed; that does not prove none exist.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "actions",
+      "check_id": "action_available",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 40,
+      "earned_points": 40,
+      "maximum_assessed_points": 40,
+      "source_evidence": [
+        "listing.phone",
+        "listing.website"
+      ],
+      "basis": "conversion_practice",
+      "sources": [
+        "G-INFO",
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Customers can call or visit the website.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "actions",
+      "check_id": "links_work",
+      "applicable": true,
+      "state": "PASS",
+      "weight": 30,
+      "earned_points": 30,
+      "maximum_assessed_points": 30,
+      "source_evidence": [
+        "website.p1"
+      ],
+      "basis": "conversion_practice",
+      "sources": [
+        "GR"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "The website destination loaded. No forms were submitted.",
+      "suggested_action": null,
+      "owner_confirmation_required": false,
+      "standard_version": "1.0"
+    },
+    {
+      "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
+      "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
+      "category_id": "actions",
+      "check_id": "attributes",
+      "applicable": true,
+      "state": "UNKNOWN",
+      "weight": 30,
+      "earned_points": null,
+      "maximum_assessed_points": 0,
+      "source_evidence": [],
+      "basis": "google_recommendation",
+      "sources": [
+        "G-RANK"
+      ],
+      "observed_at": "2026-12-23T21:46:00+00:00",
+      "evidence_scope": "public",
+      "ai_execution_id": null,
+      "explanation": "Attributes were not returned by the source.",
+      "suggested_action": null,
+      "owner_confirmation_required": true,
+      "standard_version": "1.0"
+    }
+  ],
+  "ai_execution": {
+    "execution_id": 1313,
+    "prompt_id": 135,
+    "prompt_version": 1,
+    "prompt_status": "draft",
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "input_tokens": 2772,
+    "output_tokens": 3474,
+    "estimated_cost_usd": 0.0025,
+    "executed_at": "2026-12-24T15:06:38+00:00",
+    "evidence_sent": {
+      "listing.name": "Handyman Service & Apartment Repair & Property Maintenance & Electrician & Plumber & Painter | Vlad Can Fix Anything In NYC",
+      "listing.category": "Handyman/Handywoman/Handyperson",
+      "listing.description": "Vlad is the right man for the job, no matter how impossible your repair might seem. He offers a level of quality and professionalism that you could only expect from a skilled master craftsman. His customers all agree- Vlad is the best handyman in NYC!",
+      "search.keywords": "handyman services New York; hire handyman in New York; handyman near me; handyman services; handyman work; affordable handyman services; pro handyman services; find handyman",
+      "website.p1": "http://vladfix.nyc/ | title: Handyman Upper West - Vlad Can Fix Anything in NYC | Handyman Upper West - Vlad Can Fix Anything in NYC Contact Vlad for a FREE quote!CALL / TEXT ‪646-504-3330‬HomeAbout VladServicesContact VladMoreHomeAbout VladServicesContact VladCALL / TEXT ‪646-504-3330‬HomeAbout VladServicesContact VladBest full service handymanBest full service handymanBest full service handymanContact Vlad The Vlad GUARANTEEIf Vlad can't fix it, there's no charge.And maybe you should just throw it out.Because Vlad can fix practically anything.LEARN ABOUT VLAD I CAN FIX IT- Vlad Copyright © 2023 Vladimir Shulaia - All Rights ReservedVladFix.NYC maintained by Fursh MediaHomeAbout VladServicesContact Vlad",
+      "website.p2": "http://vladfix.nyc/contact-vlad | title: Vlad Can Fix Anything in NYC - Upper West Side, New York, NYC, Property Maintenance, Plumber, Handyman, Carpenter, Electrician, Repair Service, HVAC Contractor, Mechanical Engineer, Construction, Smart Home Installation, TV Mount Installati | Vlad Can Fix Anything in NYC - Upper West Side, New York, NYC, Property Maintenance, Plumber, Handyman, Carpenter, Electrician, Repair Service, HVAC Contractor, Mechanical Engineer, Construction, Smart Home Installation, TV Mount Installation, Apartment Renovation, Painter, Property Maintenance., Local Handyman Services, Upper West Side Manhattan, Handyman Contractor Contact Vlad for a FREE quote!CALL / TEXT ‪646-504-3330‬HomeAbout VladServicesContact VladMoreHomeAbout VladServicesContact VladCALL / TEXT ‪646-504-3330‬HomeAbout VladServicesContact Vlad 24-HOUR EMERGENCY SERVICE IS AVAILABLEFor emergency service, please call 646-504-3330‬For general inquiries, please e-mail [email removed] Contact VladSend Vlad A MessageName*Email*Phone*Zip Code*SendThis site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service apply.254 West 98th Street, New York, New York 10025, United StatesGet directions The Vlad GUARANTEEIf Vlad can't fix it, there's no charge.And maybe you should just throw it out.Because Vlad can fix practically anything.SEND VLAD AN E-MAIL I CAN FIX IT- Vlad Copyright © 2023 Vladimir Shulaia - All Rights ReservedVladFix.NYC maintained by Fursh MediaHomeAbout VladServicesContact Vlad",
+      "website.p3": "http://vladfix.nyc/about-vlad | title: Vlad Can Fix Anything in NYC - Upper West Side, New York, NYC, Property Maintenance, Plumber, Handyman, Carpenter, Electrician, Repair Service, HVAC Contractor, Mechanical Engineer, Construction, Smart Home Installation, TV Mount Installati | Vlad Can Fix Anything in NYC - Upper West Side, New York, NYC, Property Maintenance, Plumber, Handyman, Carpenter, Electrician, Repair Service, HVAC Contractor, Mechanical Engineer, Construction, Smart Home Installation, TV Mount Installation, Apartment Renovation, Painter, Property Maintenance, Local Handyman Services, Upper West Side Manhattan, Handyman Contractor Contact Vlad for a FREE quote!CALL / TEXT ‪646-504-3330‬HomeAbout VladServicesContact VladMoreHomeAbout VladServicesContact VladCALL / TEXT ‪646-504-3330‬HomeAbout VladServicesContact Vlad About VladYour NYC Repair ProfessionalBorn and raised in Georgia (the country- not the state), Vlad learned from an early age how to fix whatever needed fixing. From repairing his bicycle as a child, to working in construction as a teen- Vlad became a skilled master craftsman that many people in Eastern Europe came to rely and depend on.In addition to his Bachelor's degree in Electrical Engineering at Georgian Technical University, Vlad has worked as a cable technician, plumber, and carpenter. Thanks to his many years on the job, Vlad is also skilled in mechanical engineering and project management.Since 2011, Vlad has been living and working in New York City as a building superintendent and facilities coordinator. For over a decade, Vlad has been fixing things all around this great city.Vlad is the right man for the job, no matter how impossible your repair might seem. He offers a level of quality and professionalism that you could only expect from a skilled master craftsman. His customers all agree- Vlad is the best handyman in NYC!Contact Vlad Today The Vlad GUARANTEEIf Vlad can't fix it, there's no charge.And maybe you should just throw it out.Because Vlad can fix practically anything.SEE ALL THE THINGS VLAD CAN FIX I CAN FIX IT- Vlad Copyright © 2023 Vladimir Shulaia - All Rights ReservedVladFix.NYC maintained by Fursh MediaHomeAbout VladServicesContact Vlad",
+      "website.p4": "http://vladfix.nyc/services | title: Vlad Can Fix Anything in NYC - Upper West Side, New York, NYC, Property Maintenance, Plumber, Handyman, Carpenter, Electrician, Repair Service, HVAC Contractor, Mechanical Engineer, Construction, Smart Home Installation, TV Mount Installati | Vlad Can Fix Anything in NYC - Upper West Side, New York, NYC, Property Maintenance, Plumber, Handyman, Carpenter, Electrician, Repair Service, HVAC Contractor, Mechanical Engineer, Construction, Smart Home Installation, TV Mount Installation, Apartment Renovation, Painter, Property Maintenance., Local Handyman Services, Upper West Side Manhattan, Handyman Contractor Contact Vlad for a FREE quote!CALL / TEXT ‪646-504-3330‬HomeAbout VladServicesContact VladMoreHomeAbout VladServicesContact VladCALL / TEXT ‪646-504-3330‬HomeAbout VladServicesContact Vlad SERVICESPlumbingMaintenanceElectricalFrom fixing leaks to replacing pipes, Vlad can resolve any plumbing issue.ElectricalMaintenanceElectricalVlad can troubleshoot and execute any rewiring job.MaintenanceMaintenanceMaintenanceVlad can even provide regular maintenance for your property.CarpentryMechanical RepairMaintenanceFrom bookshelves to bird houses, Vlad can build it for you.HVACMechanical RepairMechanical RepairVlad can fix all kinds of heating and air conditioning units.Mechanical RepairMechanical RepairMechanical RepairVlad can repair nearly anything, no matter how difficult or complex it may seem.InstallationProject ManagementProject ManagementFrom mounting your TV to tiling your bathroom, Vlad can do it all.Project ManagementProject ManagementProject ManagementVlad can manage any size job with any number of workers onsite.ConstructionProject ManagementConstructionVlad can even build you a house if that's what you're looking for. THE VLAD GUARANTEE If Vlad can't fix it, there's no charge.And maybe you should just throw it out.Because Vlad can fix practically anything.Contact Vlad Today I CAN FIX IT- Vlad Copyright © 2023 Vladimir Shulaia - All Rights ReservedVladFix.NYC maintained by Fursh MediaHomeAbout VladServicesContact Vlad",
+      "review.r1": "Review: I called late morning and got a call back right away.  He came over that evening and fixed up non-code electrics that a previous resident had set up.  He’s so good at this stuff, he had just the one bag and kept pulling this or that tool or wiring out of it.\nIn one hour he fixed the electrics and helped me install a smart door lock. | Owner reply: Thank you"
+    },
+    "raw": {
+      "assessments": [
+        {
+          "check_id": "categories.primary_accurate",
+          "state": "PASS",
+          "evidence_refs": [
+            "listing.category",
+            "website.p1",
+            "website.p3"
+          ],
+          "explanation": "The primary category is Handyman/Handywoman/Handyperson, which matches the handyman business shown on the listing and website.",
+          "confidence": "high",
+          "owner_confirmation": false
+        },
+        {
+          "check_id": "categories.specificity",
+          "state": "PASS",
+          "evidence_refs": [
+            "listing.category",
+            "website.p4"
+          ],
+          "explanation": "The handyman category fits a full-service repair business that covers many trades, and no clearly more specific category fits the core business better.",
+          "confidence": "medium",
+          "owner_confirmation": false
+        },
+        {
+          "check_id": "categories.consistency",
+          "state": "PASS",
+          "evidence_refs": [
+            "listing.category",
+            "website.p1",
+            "website.p4"
+          ],
+          "explanation": "The handyman category agrees with the website, which repeatedly presents Vlad as a handyman and lists handyman-type repair services.",
+          "confidence": "high",
+          "owner_confirmation": false
+        },
+        {
+          "check_id": "keywords.intent_mapping",
+          "state": "PARTIAL",
+          "evidence_refs": [
+            "search.keywords",
+            "website.p1",
+            "website.p4"
+          ],
+          "explanation": "The priority searches are handyman-related and map to handyman services advertised on the website, but no owner confirmation appears in the evidence.",
+          "confidence": "medium",
+          "owner_confirmation": false
+        },
+        {
+          "check_id": "keywords.website_relevance",
+          "state": "PARTIAL",
+          "evidence_refs": [
+            "website.p1",
+            "website.p4"
+          ],
+          "explanation": "Handyman-related terms appear on the website, but the service descriptions are brief one-line mentions rather than substantive multi-sentence sections or pages for each priority service.",
+          "confidence": "medium",
+          "owner_confirmation": false
+        },
+        {
+          "check_id": "keywords.local_relevance",
+          "state": "PASS",
+          "evidence_refs": [
+            "website.p2",
+            "website.p3",
+            "website.p4"
+          ],
+          "explanation": "The website names New York City and the Upper West Side, and gives a New York address.",
+          "confidence": "high",
+          "owner_confirmation": false
+        },
+        {
+          "check_id": "keywords.natural_language",
+          "state": "FAIL",
+          "evidence_refs": [
+            "listing.name",
+            "website.p2",
+            "website.p3",
+            "website.p4"
+          ],
+          "explanation": "Keyword lists dominate the business name and page titles, with long strings of service and location terms rather than natural language.",
+          "confidence": "high",
+          "owner_confirmation": false
+        },
+        {
+          "check_id": "description.core_business",
+          "state": "PARTIAL",
+          "evidence_refs": [
+            "listing.description"
+          ],
+          "explanation": "The description identifies Vlad as a handyman, but it mainly offers praise and does not plainly state what the business does.",
+          "confidence": "medium",
+          "owner_confirmation": false
+        },
+        {
+          "check_id": "description.offerings",
+          "state": "PARTIAL",
+          "evidence_refs": [
+            "listing.description"
+          ],
+          "explanation": "The description only generically mentions repair and handyman work, without naming specific offerings.",
+          "confidence": "medium",
+          "owner_confirmation": false
+        },
+        {
+          "check_id": "description.local_context",
+          "state": "PASS",
+          "evidence_refs": [
+            "listing.description"
+          ],
+          "explanation": "The description explicitly names NYC as the service area.",
+          "confidence": "high",
+          "owner_confirmation": false
+        },
+        {
+          "check_id": "description.customer_language",
+          "state": "PARTIAL",
+          "evidence_refs": [
+            "listing.description"
+          ],
+          "explanation": "The description is understandable but is mostly self-praise and superlatives rather than being focused on what the customer needs.",
+          "confidence": "high",
+          "owner_confirmation": false
+        },
+        {
+          "check_id": "description.accuracy_compliance",
+          "state": "PARTIAL",
+          "evidence_refs": [
+            "listing.description"
+          ],
+          "explanation": "The description contains the superlative claim 'best handyman in NYC' and a 'customers all agree' claim that the supplied evidence does not support, though it has no links, prices or promotions.",
+          "confidence": "high",
+          "owner_confirmation": false
+        },
+        {
+          "check_id": "reviews.reply_quality",
+          "state": "PARTIAL",
+          "evidence_refs": [
+            "review.r1"
+          ],
+          "explanation": "The owner reply 'Thank you' is polite but generic and does not engage with the details of the review.",
+          "confidence": "high",
+          "owner_confirmation": false
+        }
+      ]
+    },
+    "validated": {
+      "categories.primary_accurate": {
+        "state": "PASS",
+        "proposed_state": "PASS",
+        "explanation": "The primary category is Handyman/Handywoman/Handyperson, which matches the handyman business shown on the listing and website.",
+        "evidence": [
+          "listing.category",
+          "website.p1",
+          "website.p3"
+        ],
+        "source": "ai",
+        "confidence": "high",
+        "owner_confirmation": false
+      },
+      "categories.specificity": {
+        "state": "PASS",
+        "proposed_state": "PASS",
+        "explanation": "The handyman category fits a full-service repair business that covers many trades, and no clearly more specific category fits the core business better.",
+        "evidence": [
+          "listing.category",
+          "website.p4"
+        ],
+        "source": "ai",
+        "confidence": "medium",
+        "owner_confirmation": false
+      },
+      "categories.consistency": {
+        "state": "PASS",
+        "proposed_state": "PASS",
+        "explanation": "The handyman category agrees with the website, which repeatedly presents Vlad as a handyman and lists handyman-type repair services.",
+        "evidence": [
+          "listing.category",
+          "website.p1",
+          "website.p4"
+        ],
+        "source": "ai",
+        "confidence": "high",
+        "owner_confirmation": false
+      },
+      "keywords.intent_mapping": {
+        "state": "PARTIAL",
+        "proposed_state": "PARTIAL",
+        "explanation": "The priority searches are handyman-related and map to handyman services advertised on the website, but no owner confirmation appears in the evidence.",
+        "evidence": [
+          "search.keywords",
+          "website.p1",
+          "website.p4"
+        ],
+        "source": "ai",
+        "confidence": "medium",
+        "owner_confirmation": false
+      },
+      "keywords.website_relevance": {
+        "state": "PARTIAL",
+        "proposed_state": "PARTIAL",
+        "explanation": "Handyman-related terms appear on the website, but the service descriptions are brief one-line mentions rather than substantive multi-sentence sections or pages for each priority service.",
+        "evidence": [
+          "website.p1",
+          "website.p4"
+        ],
+        "source": "ai",
+        "confidence": "medium",
+        "owner_confirmation": false
+      },
+      "keywords.local_relevance": {
+        "state": "PASS",
+        "proposed_state": "PASS",
+        "explanation": "The website names New York City and the Upper West Side, and gives a New York address.",
+        "evidence": [
+          "website.p2",
+          "website.p3",
+          "website.p4"
+        ],
+        "source": "ai",
+        "confidence": "high",
+        "owner_confirmation": false
+      },
+      "keywords.natural_language": {
+        "state": "FAIL",
+        "proposed_state": "FAIL",
+        "explanation": "Keyword lists dominate the business name and page titles, with long strings of service and location terms rather than natural language.",
+        "evidence": [
+          "listing.name",
+          "website.p2",
+          "website.p3",
+          "website.p4"
+        ],
+        "source": "ai",
+        "confidence": "high",
+        "owner_confirmation": false
+      },
+      "description.core_business": {
+        "state": "PARTIAL",
+        "proposed_state": "PARTIAL",
+        "explanation": "The description identifies Vlad as a handyman, but it mainly offers praise and does not plainly state what the business does.",
+        "evidence": [
+          "listing.description"
+        ],
+        "source": "ai",
+        "confidence": "medium",
+        "owner_confirmation": false
+      },
+      "description.offerings": {
+        "state": "PARTIAL",
+        "proposed_state": "PARTIAL",
+        "explanation": "The description only generically mentions repair and handyman work, without naming specific offerings.",
+        "evidence": [
+          "listing.description"
+        ],
+        "source": "ai",
+        "confidence": "medium",
+        "owner_confirmation": false
+      },
+      "description.local_context": {
+        "state": "PASS",
+        "proposed_state": "PASS",
+        "explanation": "The description explicitly names NYC as the service area.",
+        "evidence": [
+          "listing.description"
+        ],
+        "source": "ai",
+        "confidence": "high",
+        "owner_confirmation": false
+      },
+      "description.customer_language": {
+        "state": "PARTIAL",
+        "proposed_state": "PARTIAL",
+        "explanation": "The description is understandable but is mostly self-praise and superlatives rather than being focused on what the customer needs.",
+        "evidence": [
+          "listing.description"
+        ],
+        "source": "ai",
+        "confidence": "high",
+        "owner_confirmation": false
+      },
+      "description.accuracy_compliance": {
+        "state": "PARTIAL",
+        "proposed_state": "PARTIAL",
+        "explanation": "The description contains the superlative claim 'best handyman in NYC' and a 'customers all agree' claim that the supplied evidence does not support, though it has no links, prices or promotions.",
+        "evidence": [
+          "listing.description"
+        ],
+        "source": "ai",
+        "confidence": "high",
+        "owner_confirmation": false
+      },
+      "reviews.reply_quality": {
+        "state": "PARTIAL",
+        "proposed_state": "PARTIAL",
+        "explanation": "The owner reply 'Thank you' is polite but generic and does not engage with the details of the review.",
+        "evidence": [
+          "review.r1"
+        ],
+        "source": "ai",
+        "confidence": "high",
+        "owner_confirmation": false
+      }
+    }
+  }
+}

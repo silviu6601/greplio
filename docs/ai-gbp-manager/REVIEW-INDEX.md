@@ -1322,3 +1322,10 @@ independent review; no application code changed.
 Section 1 refinement (24 December): listing comparison first, three searches
 explained. qa.json 156 checks, 1 failed (early-cta@320). Previous report:
 before-section1-refinement.html. Awaiting independent review.
+
+## Profile Optimization Score V1.0, FINAL-CANDIDATE-02 (24 December 2026) — awaiting review
+- Report: https://dev.greplio.com/design-final-candidate-02-vlad-growth-report/review.html
+- Specification: docs/ai-gbp-manager/PROFILE-OPTIMIZATION-SCORE.md
+- Vlad: no overall score (63.65% coverage, 80% required). 37 tests and 188 browser checks passed.
+- ZIP SHA-256: f71a91ebcd88bd735d1eed8a8abb248e042668b1ab326de81c13b272492a20bc
+- Independent review: pending. Not accepted.

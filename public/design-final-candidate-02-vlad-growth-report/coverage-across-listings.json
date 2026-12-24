@@ -1,0 +1,144 @@
+{
+  "method": "Latest retained public report per listing; AI checks assumed assessable, so these are upper bounds.",
+  "listings": 27,
+  "max": 63.65,
+  "min": 43.3,
+  "at_or_above_80": 0,
+  "rows": [
+    {
+      "business": "Handyman Service & Apartment Repair & Property Maintenance & Electrician & Plumber & Painter | Vlad Can Fix Anything In NYC",
+      "category": "Handyman/Handywoman/Handyperson",
+      "max_coverage": 63.65
+    },
+    {
+      "business": "Deljo Heating, Cooling & Plumbing",
+      "category": "Heating contractor",
+      "max_coverage": 60.65
+    },
+    {
+      "business": "Downtown Dental - Loop",
+      "category": "Dental clinic",
+      "max_coverage": 59.4
+    },
+    {
+      "business": "Manny's Cafeteria & Delicatessen",
+      "category": "Cafeteria",
+      "max_coverage": 58.65
+    },
+    {
+      "business": "Rush University Medical Center",
+      "category": "University hospital",
+      "max_coverage": 57.9
+    },
+    {
+      "business": "Radiant Plumbing, Air Conditioning, & Electrical",
+      "category": "HVAC contractor",
+      "max_coverage": 57.75
+    },
+    {
+      "business": "Terry Black's Barbecue",
+      "category": "Barbecue restaurant",
+      "max_coverage": 57
+    },
+    {
+      "business": "Chicago Athletic Association - The Unbound Collection by Hyatt",
+      "category": "Resort hotel",
+      "max_coverage": 56.9
+    },
+    {
+      "business": "Roto-Rooter Plumbing & Water Cleanup",
+      "category": "Plumber",
+      "max_coverage": 56.25
+    },
+    {
+      "business": "North Center Auto Service",
+      "category": "Auto repair shop",
+      "max_coverage": 56.25
+    },
+    {
+      "business": "Cramer-Krasselt",
+      "category": "Advertising agency",
+      "max_coverage": 55.65
+    },
+    {
+      "business": "Village West Veterinary",
+      "category": "Animal hospital",
+      "max_coverage": 54
+    },
+    {
+      "business": "The Berghoff Restaurant",
+      "category": "German restaurant",
+      "max_coverage": 54
+    },
+    {
+      "business": "Chicago Music Exchange",
+      "category": "Musical instrument store",
+      "max_coverage": 54
+    },
+    {
+      "business": "Lou Malnati's Pizzeria",
+      "category": "Pizza restaurant",
+      "max_coverage": 54
+    },
+    {
+      "business": "Charles Ifergan Salon",
+      "category": "Hair salon",
+      "max_coverage": 54
+    },
+    {
+      "business": "National Underground Group",
+      "category": "Utility contractor",
+      "max_coverage": 53.85
+    },
+    {
+      "business": "Lincoln Park Zoo",
+      "category": "Zoo",
+      "max_coverage": 53.25
+    },
+    {
+      "business": "The Art Institute of Chicago",
+      "category": "Museum",
+      "max_coverage": 53.25
+    },
+    {
+      "business": "Blue Bottle Coffee",
+      "category": "Coffee shop",
+      "max_coverage": 53.25
+    },
+    {
+      "business": "The Chicago Theatre",
+      "category": "Concert hall",
+      "max_coverage": 53.15
+    },
+    {
+      "business": "The Godfrey Hotel Chicago",
+      "category": "Hotel",
+      "max_coverage": 52.4
+    },
+    {
+      "business": "Hotel Chicago Downtown, Autograph Collection",
+      "category": "Hotel",
+      "max_coverage": 50.75
+    },
+    {
+      "business": "My Chicago!",
+      "category": "Souvenir store",
+      "max_coverage": 50.25
+    },
+    {
+      "business": "S & D Plumbing",
+      "category": "Plumber",
+      "max_coverage": 49.75
+    },
+    {
+      "business": "Westchester Square Family Dental.",
+      "category": "Dentist",
+      "max_coverage": 44
+    },
+    {
+      "business": "La Umbrelu\u021be",
+      "category": "Bar",
+      "max_coverage": 43.3
+    }
+  ]
+}
