@@ -28,27 +28,56 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 640]]
     check(`grid-open-by-default${w}`, (await page.locator('#coordinate-map').isVisible()) && (await page.locator('.map-point').count()) === 100, `${await page.locator('.map-point').count()} markers on load`);
     const h1 = (await page.textContent('h1')).trim();
     check(`hero-headline${w}`, h1 === 'Customers near you often see other handymen first. Here are three changes to help more customers find and choose you.' && (await page.locator('.hero-supporting').count()) === 0, h1);
-    await page.locator('#get-started').screenshot({ path: `${dir}/screenshots/conversion-${width}.png`, style: '.masthead { position: static }' });
+    const shot = (selector, name) => page.locator(selector).screenshot({ path: `${dir}/screenshots/${name}-${width}.png`, style: '.masthead { position: static }' });
+    const sectionsOneToFive = () => page.evaluate(() => [...document.querySelectorAll('main section')].slice(0, 5).map((s) => s.outerHTML).join(''));
+    await page.goto(file);
+    const current = await sectionsOneToFive();
+    await page.goto(`file://${dir}/before-commercial-refinement.html`);
+    const before = await sectionsOneToFive();
+    await page.goto(file);
+    check(`sections-1-5-unchanged${w}`, current === before, `${current.length} vs ${before.length} characters`);
+    check(`accordions-closed-by-default${w}`, (await page.locator('#measurement-details[open], #management-details[open]').count()) === 0, 'both closed');
+    await shot('#monthly-management', 'section6');
+    await shot('#get-started', 'section7');
+    for (const id of ['measurement-details', 'management-details']) {
+        const summary = page.locator(`#${id} > summary`);
+        await summary.focus();
+        await page.keyboard.press('Enter');
+        const opened = await page.locator(`#${id}`).evaluate((e) => e.open);
+        const spill = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        check(`${id}-opens-by-keyboard${w}`, opened && spill <= 0, `open ${opened}, overflow ${spill}px`);
+    }
+    await page.evaluate(() => document.activeElement.blur());
+    await shot('#management-details', 'management-table');
+    const table = await page.evaluate(() => ({ rows: document.querySelectorAll('.management-table tbody tr').length, columns: [...document.querySelectorAll('.management-table th')].map((c) => c.textContent) }));
+    check(`fourteen-capabilities${w}`, table.rows === 14 && table.columns.join('|') === 'What Greplio does|Availability|How you can see the value', `${table.rows} rows`);
+    for (const id of ['measurement-details', 'management-details']) {
+        await page.locator(`#${id} > summary`).click();
+    }
     const cv = await page.evaluate(() => {
         const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
         const lum = (c) => rgb(c).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
         const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
         const panel = document.querySelector('.conversion');
         const ground = getComputedStyle(panel).backgroundColor;
-        const contrasts = [...panel.querySelectorAll('p, h2, li, li span, strong, a')].map((e) => {
+        const contrasts = [...panel.querySelectorAll('h2, h3, strong, a, summary, .conversion-lede, .conversion-kicker, .benefit p, .closing p')].map((e) => {
             const style = getComputedStyle(e);
             return ratio(style.color, style.backgroundColor === 'rgba(0, 0, 0, 0)' ? ground : style.backgroundColor);
         });
+        const lefts = [...panel.querySelectorAll('.benefit')].map((e) => Math.round(e.getBoundingClientRect().left));
         return {
             minContrast: Math.min(...contrasts),
-            benefits: panel.querySelectorAll('li').length,
+            titles: [...panel.querySelectorAll('.benefit h3')].map((e) => e.textContent),
+            singleColumn: new Set(lefts).size === 1,
+            icons: panel.querySelectorAll('.benefit svg[aria-hidden="true"]').length,
             buttons: [...panel.querySelectorAll('.btn')].map((e) => [e.textContent, e.getAttribute('href').split('?')[0], Math.round(e.getBoundingClientRect().height)]),
-            pricePanels: document.querySelectorAll('.price-panel').length,
             offers: document.body.innerText.match(/the planned ai manager/gi).length,
-            unavailable: document.body.innerText.match(/not (yet )?(available for purchase|purchasable|available to purchase)/gi).length,
+            unavailable: document.body.innerText.match(/not available for purchase/gi).length,
         };
     });
-    check(`one-pricing-block${w}`, cv.pricePanels === 0 && cv.offers === 1 && cv.unavailable === 1 && cv.benefits === 4, `${cv.offers} offer, ${cv.unavailable} availability note, ${cv.benefits} benefits`);
+    const benefitOrder = ['Help more customers find your business', 'Build trust with more genuine reviews', 'Stay competitive in your local area', 'Show customers everything you offer', 'Make it easy for customers to reach you', 'Give customers more reasons to choose you', 'Understand what is improving'];
+    check(`seven-benefits-in-order${w}`, cv.titles.join('|') === benefitOrder.join('|') && cv.icons === 7 && cv.singleColumn, `${cv.titles.length} benefits, ${cv.icons} icons, single column ${cv.singleColumn}`);
+    check(`one-pricing-block${w}`, cv.offers === 1 && cv.unavailable === 1, `${cv.offers} offer, ${cv.unavailable} availability note`);
     check(`conversion-contrast${w}`, cv.minContrast >= 4.5, cv.minContrast.toFixed(2));
     check(`conversion-destinations${w}`, cv.buttons[0][1] === 'https://dev.greplio.com/register' && cv.buttons[1][1] === 'mailto:' && cv.buttons.every((x) => x[2] >= 48), JSON.stringify(cv.buttons));
     check(`none-preselected${w}`, (await page.locator('#service-questionnaire input:checked').count()) === 0, '0 checked');
@@ -119,7 +148,6 @@ const inventory = async (url) => {
         buttons: document.querySelectorAll('button').length,
         tables: document.querySelectorAll('table').length,
         competitors: [...document.querySelectorAll('.comparison-table tbody tr')].map((r) => r.querySelector('td').textContent.trim().replace(/\s+/g, ' ')),
-        monthlyRows: document.querySelectorAll('.monthly-table tbody tr').length,
         lines: document.body.textContent.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('const ')),
     }));
     await page.close();
@@ -131,7 +159,6 @@ check('sections-preserved', a.sections.join() === b.sections.join(), b.sections.
 check('element-ids-preserved', missing('ids').length === 0, missing('ids').join() || 'all present');
 check('controls-preserved', a.inputs === b.inputs && a.buttons === b.buttons, `${b.inputs} inputs, ${b.buttons} buttons`);
 check('competitors-unchanged', a.competitors.join() === b.competitors.join(), b.competitors.join(' | '));
-check('monthly-five-rows', b.monthlyRows === 5, String(b.monthlyRows));
 await browser.close();
 
 const failed = results.filter((r) => !r.pass);

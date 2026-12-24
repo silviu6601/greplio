@@ -506,21 +506,37 @@
   .conversion .kicker, .conversion-kicker { color: var(--purple-200); }
   .conversion h2 { max-width: 720px; color: var(--surface); font-size: clamp(30px, 4.6vw, 46px); margin-bottom: 16px; }
   .conversion-lede { max-width: 680px; color: var(--purple-100); font-size: 17px; margin-bottom: 0; }
-  .conversion-offer { margin: 30px 0; padding-top: 28px; border-top: 1px solid var(--purple-700); }
+  .conversion-offer { margin-top: 24px; }
   .conversion-kicker { margin-bottom: 6px; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
-  .conversion-price { margin-bottom: 10px; color: var(--purple-100); font-size: 18px; font-weight: 700; }
+  .conversion-price { margin-bottom: 0; color: var(--purple-100); font-size: 18px; font-weight: 700; }
   .conversion-price strong { color: var(--surface); font-size: clamp(56px, 9vw, 76px); line-height: 1; letter-spacing: -.04em; }
-  .conversion-value { max-width: 640px; color: var(--surface); font-size: 21px; font-weight: 700; line-height: 1.35; margin-bottom: 20px; }
-  .conversion ul { list-style: none; display: grid; gap: 12px; margin: 0; padding: 0; color: var(--purple-100); font-size: 15px; }
-  .conversion li span { display: block; color: var(--purple-200); font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+  .benefits { margin: 28px 0; }
+  .benefit { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 16px; padding: 24px 0; border-top: 1px solid var(--purple-700); }
+  .benefit svg { width: 32px; height: 32px; color: var(--purple-200); }
+  .benefit h3 { color: var(--surface); font-size: 21px; margin-bottom: 8px; }
+  .benefit p { max-width: 720px; color: var(--purple-100); font-size: 15px; margin: 0 0 8px; }
+  .benefit p strong { color: var(--surface); }
+  .benefit .benefit-status { margin: 0; color: var(--purple-200); font-size: 13px; }
+  .benefit .benefit-status strong { color: var(--purple-200); }
+  .disclosure > summary { display: list-item; cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 800; font-size: 16px; color: var(--purple-700); }
+  #measurement-details { margin-top: 14px; }
+  #measurement-details h3 { margin: 14px 0 6px; font-size: 17px; }
+  .management { padding: 14px 0; border-top: 1px solid var(--purple-700); border-bottom: 1px solid var(--purple-700); }
+  .management > summary { color: var(--surface); }
+  .management > p { color: var(--purple-100); font-size: 14px; }
+  .management .table-shell { color: var(--ink); }
+  .management-table td:first-child::before { display: block; margin-bottom: 4px; }
+  .closing { margin-top: 32px; }
+  .closing h3 { color: var(--surface); font-size: clamp(24px, 3.4vw, 32px); margin-bottom: 10px; }
+  .closing > p { max-width: 640px; color: var(--purple-100); }
   .conversion .btn { min-height: 56px; padding: 15px 28px; font-size: 16px; }
   .btn-on-dark { background: var(--surface); color: var(--purple-950); }
   .btn-on-dark:hover { background: var(--purple-100); }
   .btn-outline-on-dark { border-color: var(--purple-200); color: var(--surface); }
   .btn-outline-on-dark:hover { background: var(--purple-800); }
   .conversion :focus-visible { outline-color: var(--surface); }
-  .conversion-note { margin: 18px 0 0; color: var(--purple-100); font-size: 13.5px; }
-  @media (max-width: 639px) { .conversion { padding: 30px 20px; } }
+  .closing .conversion-note { margin: 18px 0 0; font-size: 13.5px; }
+  @media (max-width: 639px) { .conversion { padding: 30px 20px; } .benefit { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
 
   /* V2.2.1: single-column storytelling; side-by-side only for direct data comparisons. */
   @media (min-width: 760px) {
@@ -1212,51 +1228,9 @@
   <section id="monthly-management" aria-labelledby="monthly-title">
     <div class="container">
       <div class="section-head">
-        <p class="kicker">6 · Your monthly Greplio management</p>
-        <h2 id="monthly-title">What Greplio does each month, and what still requires you.</h2>
+        <p class="kicker">6 · What it could mean for you</p>
+        <h2 id="monthly-title">Check what $99 a month would need to bring in.</h2>
       </div>
-      <p class="section-lede">Current audit work, draft-only preparation, connection-dependent checks and planned management are shown separately. Nothing is published without your approval.</p>
-
-      <div class="card table-shell">
-        <table class="data-table monthly-table">
-          <caption class="sr-only">Monthly Greplio management capabilities, current operational status and required owner action.</caption>
-          <thead>
-            <tr>
-              <th scope="col">What Greplio does</th>
-              <th scope="col">Status</th>
-              <th scope="col">What you do</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td data-label="What Greplio does">Runs the public profile and website check, then prepares the first service, description, review-request and action-plan drafts.</td>
-              <td data-label="Status"><span class="status-chip status-positive">Available in this audit</span></td>
-              <td data-label="What you do">Review the drafts and confirm the facts.</td>
-            </tr>
-            <tr>
-              <td data-label="What Greplio does">Prepares draft replies for new reviews, Google post drafts and authentic photo prompts from facts you confirm.</td>
-              <td data-label="Status"><span class="status-chip status-fact">Draft preparation today</span></td>
-              <td data-label="What you do">Approve and publish each item yourself.</td>
-            </tr>
-            <tr>
-              <td data-label="What Greplio does">Checks profile fields for unexpected changes.</td>
-              <td data-label="Status"><span class="status-chip status-attention">After you connect</span></td>
-              <td data-label="What you do">Approve any proposed correction.</td>
-            </tr>
-            <tr>
-              <td data-label="What Greplio does">Repeats like-for-like map checks and refreshes the competitor comparison.</td>
-              <td data-label="Status"><span class="status-chip status-neutral">Planned</span></td>
-              <td data-label="What you do">Review the first public audit now; review later changes when available.</td>
-            </tr>
-            <tr>
-              <td data-label="What Greplio does">Sends a plain monthly summary of prepared work, approved changes and measured progress.</td>
-              <td data-label="Status"><span class="status-chip status-neutral">Planned</span></td>
-              <td data-label="What you do">Read the summary and approve the next priorities.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
       <div class="card calculator" id="break-even">
         <span class="card-kicker">Illustrative break-even</span>
         <h3>What would one extra job mean?</h3>
@@ -1279,28 +1253,25 @@
         <details class="calculator-details">
           <summary>How this calculation works</summary>
           <p>Contribution means average revenue per additional job minus its direct cost. Required jobs are calculated as <strong>ceiling(99 ÷ (job revenue − direct job costs))</strong>.</p>
-          <p id="break-even-note">Formula: 99 ÷ (150 − 50). The illustrated result is 0.99 jobs, rounded up to 1. This is illustrative only, not a customer acquisition forecast or promise.</p>
+          <p id="break-even-note">Formula: 99 ÷ (150 − 50). The illustrated result is 0.99 jobs, rounded up to 1.</p>
         </details>
       </div>
 
-      <div class="progress-grid">
-        <article class="card progress-card">
-          <h3>How progress would be measured</h3>
-          <ul>
-            <li><strong>Work completed:</strong> what was prepared, approved and published.</li>
-            <li><strong>Profile and visibility:</strong> repeated same-scope Google Maps checks, rating, review count and owner-reply coverage.</li>
-            <li><strong>Customer interactions:</strong> calls, website clicks and direction requests when Google makes them available.</li>
-          </ul>
-        </article>
-        <article class="card progress-card">
-          <h3>What I will not claim</h3>
-          <ul>
-            <li>Calls and clicks are interactions, not confirmed sales.</li>
-            <li>I will not claim every change caused a result.</li>
-            <li>I cannot promise rankings, calls or revenue.</li>
-          </ul>
-        </article>
-      </div>
+      <details class="card disclosure" id="measurement-details">
+        <summary>How Greplio measures your progress</summary>
+        <h3>What is measured</h3>
+        <ul>
+          <li><strong>Work completed:</strong> what was prepared, approved and published.</li>
+          <li><strong>Profile and visibility:</strong> Google Maps checks repeated over the same searches and area (repeat checks are planned), rating, review count and owner-reply coverage.</li>
+          <li><strong>Customer interactions:</strong> calls, website clicks and direction requests. Planned: Greplio does not collect these yet.</li>
+        </ul>
+        <h3>What I will not claim</h3>
+        <ul>
+          <li>Calls and clicks are interactions, not confirmed sales.</li>
+          <li>I will not claim every change caused a result.</li>
+          <li>I cannot promise rankings, calls or revenue.</li>
+        </ul>
+      </details>
     </div>
   </section>
 
@@ -1308,24 +1279,112 @@
     <div class="container">
       <div class="conversion">
         <p class="kicker">7 · Get started</p>
-        <h2 id="start-title">Start growing your business with Greplio.</h2>
-        <p class="conversion-lede">Create a free account, then connect your Google profile when you’re ready. Greplio will use your personalized report to prepare improvements for your approval.</p>
+        <h2 id="start-title">Let Greplio help you attract more customers.</h2>
+        <p class="conversion-lede">Focus on running your business. Greplio helps you improve how local customers find you, trust you and choose you.</p>
         <div class="conversion-offer">
           <p class="conversion-kicker">The planned AI Manager</p>
           <p class="conversion-price"><strong>$99</strong> <span>/ month per location</span></p>
-          <p class="conversion-value">One manager to help more customers find, choose and contact your business.</p>
-          <ul>
-            <li><span>Today, as drafts</span> Review replies, Google posts and photo prompts for you to approve.</li>
-            <li><span>After you connect</span> Checks of your profile for unexpected changes.</li>
-            <li><span>Planned</span> Repeat map checks and an updated competitor comparison.</li>
-            <li><span>Planned</span> A plain monthly summary of work and measured progress.</li>
-          </ul>
         </div>
-        <div class="button-row">
-          <a class="btn btn-on-dark" href="https://dev.greplio.com/register">Create my free account</a>
-          <!--email_off--><a class="btn btn-outline-on-dark" href="mailto:?subject=Business%20Growth%20Report%20%E2%80%94%20Vlad%20Can%20Fix%20Anything%20NYC&body=Here%20is%20the%20Greplio%20Business%20Growth%20Report%3A%20https%3A%2F%2Fdev.greplio.com%2Fdesign-final-candidate-01-vlad-growth-report%2Findex.html">Share by email</a><!--/email_off-->
+        <div class="benefits">
+          <article class="benefit">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
+            <div>
+              <h3>Help more customers find your business</h3>
+              <p>Nearby customers can only choose you if you show up. Your listing was found in 95 of 100 sampled locations for “handyman plumber”, but in 12 for “handyman services”.</p>
+              <p><strong>Greplio:</strong> Identifies the local searches that matter, finds visibility gaps, looks for new commercially relevant keywords and measures where you appear on Google Maps.</p>
+              <p class="benefit-status"><strong>Availability:</strong> The first keyword research and map check are in this report. Recurring research and monitoring are planned.</p>
+            </div>
+          </article>
+          <article class="benefit">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.8l-5.3 2.8 1.1-5.8-4.3-4.1 5.9-.8z"/></svg>
+            <div>
+              <h3>Build trust with more genuine reviews</h3>
+              <p>People check reviews before they call, and your listing has 1. Genuine reviews help them decide with more confidence.</p>
+              <p><strong>Greplio:</strong> Gives you a neutral message to ask every genuine customer, drafts a personal reply to each review and flags sensitive complaints. Spotting recurring feedback comes later.</p>
+              <p class="benefit-status"><strong>Availability:</strong> The request message is in this report. Reply drafts and complaint flags work after you connect. Recurring feedback analysis is planned. No review count or rating is promised.</p>
+            </div>
+          </article>
+          <article class="benefit">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11h4v9M10 20V4h4v16M16 20v-6h4v6M3 20h18"/></svg>
+            <div>
+              <h3>Stay competitive in your local area</h3>
+              <p>Customers compare you with other businesses nearby, and those businesses keep changing.</p>
+              <p><strong>Greplio:</strong> Compares you with the competitors in your searches, watches for meaningful changes and turns them into practical steps for your business.</p>
+              <p class="benefit-status"><strong>Availability:</strong> The first competitor comparison is in this report. Recurring monitoring is planned.</p>
+            </div>
+          </article>
+          <article class="benefit">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></svg>
+            <div>
+              <h3>Show customers everything you offer</h3>
+              <p>A customer who cannot see that you do their job may call someone else. Your public profile did not show a services list.</p>
+              <p><strong>Greplio:</strong> Finds services to confirm, prepares an accurate service list and a service-focused description, and suggests relevant categories.</p>
+              <p class="benefit-status"><strong>Availability:</strong> The service and description drafts are in this report. Category suggestions work after you connect. You confirm every fact before anything is published.</p>
+            </div>
+          </article>
+          <article class="benefit">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/></svg>
+            <div>
+              <h3>Make it easy for customers to reach you</h3>
+              <p>Wrong hours or an old phone number can stop a customer at the last step. Your Google listing and website show different contact details.</p>
+              <p><strong>Greplio:</strong> Checks your hours and contact details, compares Google with your website and flags unexpected profile changes.</p>
+              <p class="benefit-status"><strong>Availability:</strong> The first website comparison is in this report. Ongoing profile checks need your connected Google profile. You confirm which listings are yours.</p>
+            </div>
+          </article>
+          <article class="benefit">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 16-5-5-8 8"/></svg>
+            <div>
+              <h3>Give customers more reasons to choose you</h3>
+              <p>An empty or outdated profile gives a customer little to judge your work by.</p>
+              <p><strong>Greplio:</strong> Prepares useful Google posts and asks for real photos, based on your actual services, customer questions and reviews.</p>
+              <p class="benefit-status"><strong>Availability:</strong> Post drafts and photo requests work after you connect. Recurring content planning from questions and reviews is planned.</p>
+            </div>
+          </article>
+          <article class="benefit">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16M7 15l4-4 3 3 5-6"/></svg>
+            <div>
+              <h3>Understand what is improving</h3>
+              <p>Without a simple summary, you cannot tell what was done or whether it is worth paying for.</p>
+              <p><strong>Greplio:</strong> Summarizes completed work, profile changes, visibility, review growth and, where available, calls, website clicks and direction requests.</p>
+              <p class="benefit-status"><strong>Availability:</strong> Planned. Calls, clicks and directions are not collected yet, and they are not confirmed sales.</p>
+            </div>
+          </article>
         </div>
-        <p class="conversion-note">Start for free. The $99/month AI Manager plan is not available for purchase yet. Nothing is published without your approval.</p>
+        <details class="disclosure management" id="management-details">
+          <summary>See everything Greplio manages for your business</summary>
+          <p>“After you connect” features are built but not yet proven on a live connected profile. You approve every change, confirm facts and supply your own photos.</p>
+          <div class="card table-shell">
+            <table class="data-table management-table">
+              <caption class="sr-only">The 14 management capabilities, their availability and how you can see the value.</caption>
+              <thead><tr><th scope="col">What Greplio does</th><th scope="col">Availability</th><th scope="col">How you can see the value</th></tr></thead>
+              <tbody>
+<tr><td data-label="What Greplio does">Checks that your opening hours are shown and accurate</td><td data-label="Availability">After you connect</td><td data-label="How you can see the value">Hours shown correctly on your listing.</td></tr>
+<tr><td data-label="What Greplio does">Keeps your phone number consistent between Google and your website</td><td data-label="Availability">Compared once in this report. Repeat checks planned</td><td data-label="How you can see the value">Google and your website show a number you confirmed.</td></tr>
+<tr><td data-label="What Greplio does">Keeps your services and description accurate</td><td data-label="Availability">Draft in this report</td><td data-label="How you can see the value">The description and services match what you confirm.</td></tr>
+<tr><td data-label="What Greplio does">Flags unexpected edits to your profile</td><td data-label="Availability">After you connect</td><td data-label="How you can see the value">Each detected change is shown to you.</td></tr>
+<tr><td data-label="What Greplio does">Repeats comparable ranking measurements</td><td data-label="Availability">Measured once in this report. Repeats planned</td><td data-label="How you can see the value">The same search measured from the same points.</td></tr>
+<tr><td data-label="What Greplio does">Researches relevant keywords</td><td data-label="Availability">Done once in this report. Ongoing research planned</td><td data-label="How you can see the value">New search terms listed with demand where available.</td></tr>
+<tr><td data-label="What Greplio does">Monitors competitors</td><td data-label="Availability">Compared once in this report. Monitoring planned</td><td data-label="How you can see the value">A short note on what changed and what is worth doing.</td></tr>
+<tr><td data-label="What Greplio does">Guides you on authentic photos</td><td data-label="Availability">After you connect</td><td data-label="How you can see the value">New real photos added to your profile.</td></tr>
+<tr><td data-label="What Greplio does">Prepares Google posts</td><td data-label="Availability">After you connect</td><td data-label="How you can see the value">Posts you approved and published.</td></tr>
+<tr><td data-label="What Greplio does">Plans content from customer questions and reviews</td><td data-label="Availability">Planned</td><td data-label="How you can see the value">A short content plan tied to your confirmed facts.</td></tr>
+<tr><td data-label="What Greplio does">Drafts personalized review replies</td><td data-label="Availability">After you connect</td><td data-label="How you can see the value">New reviews with your approved reply.</td></tr>
+<tr><td data-label="What Greplio does">Detects sensitive complaints and recurring themes</td><td data-label="Availability">Complaint flags after you connect. Themes planned</td><td data-label="How you can see the value">Flagged reviews, and themes with the reviews behind them.</td></tr>
+<tr><td data-label="What Greplio does">Sets up a neutral review-request routine</td><td data-label="Availability">Message in this report. Routine is yours to run</td><td data-label="How you can see the value">Recent genuine reviews, whatever each customer says.</td></tr>
+<tr><td data-label="What Greplio does">Sends monthly progress summaries</td><td data-label="Availability">Planned</td><td data-label="How you can see the value">A summary you can read in minutes.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <div class="closing">
+          <h3>Start growing your business with Greplio.</h3>
+          <p>Create your free account and take the first steps identified in your personalized report.</p>
+          <div class="button-row">
+            <a class="btn btn-on-dark" href="https://dev.greplio.com/register">Create my free account</a>
+            <!--email_off--><a class="btn btn-outline-on-dark" href="mailto:?subject=Business%20Growth%20Report%20%E2%80%94%20Vlad%20Can%20Fix%20Anything%20NYC&body=Here%20is%20the%20Greplio%20Business%20Growth%20Report%3A%20https%3A%2F%2Fdev.greplio.com%2Fdesign-final-candidate-01-vlad-growth-report%2Findex.html">Share by email</a><!--/email_off-->
+          </div>
+          <p class="conversion-note">The proposed $99 subscription is not available for purchase yet. Nothing is published without your approval.</p>
+        </div>
       </div>
     </div>
   </section>

@@ -70,6 +70,12 @@ instruction source; `CLAUDE.md` and `CLAUDE.MD` are symlinks to it.
 - Greplio's current social platform scope is Google Business Profile only. Facebook is not implemented, not part of current customer UX, tests, reports, or readiness requirements, and may only be reconsidered if the user explicitly requests it later.
 - Greplio V1 bundle.social integration uses explicit provider reconciliation after OAuth and for state verification. Bundle.social webhooks are not required for Google Business connection, mapping, publishing readiness, or review-reply readiness unless explicitly introduced later.
 
+## Permanent product principle: customer outcomes first (24 December 2026)
+Every customer-facing Greplio feature must explain the customer problem it
+addresses, why it matters and how it can help the business attract, convert or
+retain customers. Communicate business outcomes before technical functionality.
+Never guarantee new customers, rankings or revenue.
+
 ## Communication & brand voice
 - Every customer-facing feature must follow
   `docs/ai-gbp-manager/COMMUNICATION-PRINCIPLES.md` as part of its Definition

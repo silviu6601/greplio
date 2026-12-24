@@ -108,32 +108,137 @@ replace("`Vlad Can Fix Anything in NYC is a handyman service offering ${listText
 replace('<h1 id="growth-title">Customers near you often see other handymen first.</h1>\n        <p class="hero-supporting">Here are three changes to help more customers find and choose you.</p>',
         '<h1 id="growth-title">Customers near you often see other handymen first. Here are three changes to help more customers find and choose you.</h1>')
 
-# One conversion section: the Section 6 price panel moves into Section 7
-panel = re.search(r'      <div class="price-panel">.*?\n      </div>\n\n', html, re.S).group(0)
-replace(panel, '')
+# Section 6: break-even calculator plus one collapsed measurement accordion
+replace('<p class="kicker">6 · Your monthly Greplio management</p>\n        <h2 id="monthly-title">What Greplio does each month, and what still requires you.</h2>',
+        '<p class="kicker">6 · What it could mean for you</p>\n        <h2 id="monthly-title">Check what $99 a month would need to bring in.</h2>')
+a = html.index('      <p class="section-lede">Current audit work, draft-only preparation')
+b = html.index('      <div class="card calculator" id="break-even">')
+html = html[:a] + html[b:]
+replace(' This is illustrative only, not a customer acquisition forecast or promise.</p>', '</p>')
+a = html.index('      <div class="price-panel">') if '<div class="price-panel">' in html[:html.index('id="get-started"')] else None
+if a:
+    html = html.replace(re.search(r'      <div class="price-panel">.*?\n      </div>\n\n', html, re.S).group(0), '', 1)
+a = html.index('      <div class="progress-grid">')
+b = html.index('    </div>\n  </section>', a)
+html = html[:a] + '''      <details class="card disclosure" id="measurement-details">
+        <summary>How Greplio measures your progress</summary>
+        <h3>What is measured</h3>
+        <ul>
+          <li><strong>Work completed:</strong> what was prepared, approved and published.</li>
+          <li><strong>Profile and visibility:</strong> Google Maps checks repeated over the same searches and area (repeat checks are planned), rating, review count and owner-reply coverage.</li>
+          <li><strong>Customer interactions:</strong> calls, website clicks and direction requests. Planned: Greplio does not collect these yet.</li>
+        </ul>
+        <h3>What I will not claim</h3>
+        <ul>
+          <li>Calls and clicks are interactions, not confirmed sales.</li>
+          <li>I will not claim every change caused a result.</li>
+          <li>I cannot promise rankings, calls or revenue.</li>
+        </ul>
+      </details>
+''' + html[b:]
+
+# Section 7: customer benefits, the full capability list, then one call to action
+ICONS = {
+    'search': '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/>',
+    'star': '<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.8l-5.3 2.8 1.1-5.8-4.3-4.1 5.9-.8z"/>',
+    'bars': '<path d="M4 20V11h4v9M10 20V4h4v16M16 20v-6h4v6M3 20h18"/>',
+    'list': '<path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/>',
+    'phone': '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/>',
+    'photo': '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 16-5-5-8 8"/>',
+    'chart': '<path d="M4 4v16h16M7 15l4-4 3 3 5-6"/>',
+}
+BENEFITS = [
+    ('search', 'Help more customers find your business',
+     'Nearby customers can only choose you if you show up. Your listing was found in 95 of 100 sampled locations for “handyman plumber”, but in 12 for “handyman services”.',
+     'Identifies the local searches that matter, finds visibility gaps, looks for new commercially relevant keywords and measures where you appear on Google Maps.',
+     'The first keyword research and map check are in this report. Recurring research and monitoring are planned.'),
+    ('star', 'Build trust with more genuine reviews',
+     'People check reviews before they call, and your listing has 1. Genuine reviews help them decide with more confidence.',
+     'Gives you a neutral message to ask every genuine customer, drafts a personal reply to each review and flags sensitive complaints. Spotting recurring feedback comes later.',
+     'The request message is in this report. Reply drafts and complaint flags work after you connect. Recurring feedback analysis is planned. No review count or rating is promised.'),
+    ('bars', 'Stay competitive in your local area',
+     'Customers compare you with other businesses nearby, and those businesses keep changing.',
+     'Compares you with the competitors in your searches, watches for meaningful changes and turns them into practical steps for your business.',
+     'The first competitor comparison is in this report. Recurring monitoring is planned.'),
+    ('list', 'Show customers everything you offer',
+     'A customer who cannot see that you do their job may call someone else. Your public profile did not show a services list.',
+     'Finds services to confirm, prepares an accurate service list and a service-focused description, and suggests relevant categories.',
+     'The service and description drafts are in this report. Category suggestions work after you connect. You confirm every fact before anything is published.'),
+    ('phone', 'Make it easy for customers to reach you',
+     'Wrong hours or an old phone number can stop a customer at the last step. Your Google listing and website show different contact details.',
+     'Checks your hours and contact details, compares Google with your website and flags unexpected profile changes.',
+     'The first website comparison is in this report. Ongoing profile checks need your connected Google profile. You confirm which listings are yours.'),
+    ('photo', 'Give customers more reasons to choose you',
+     'An empty or outdated profile gives a customer little to judge your work by.',
+     'Prepares useful Google posts and asks for real photos, based on your actual services, customer questions and reviews.',
+     'Post drafts and photo requests work after you connect. Recurring content planning from questions and reviews is planned.'),
+    ('chart', 'Understand what is improving',
+     'Without a simple summary, you cannot tell what was done or whether it is worth paying for.',
+     'Summarizes completed work, profile changes, visibility, review growth and, where available, calls, website clicks and direction requests.',
+     'Planned. Calls, clicks and directions are not collected yet, and they are not confirmed sales.'),
+]
+blocks = ''.join(f'''          <article class="benefit">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{ICONS[icon]}</svg>
+            <div>
+              <h3>{title}</h3>
+              <p>{problem}</p>
+              <p><strong>Greplio:</strong> {does}</p>
+              <p class="benefit-status"><strong>Availability:</strong> {status}</p>
+            </div>
+          </article>
+''' for icon, title, problem, does, status in BENEFITS)
+NOW, DRAFT, CONNECT, LATER = 'In this report', 'Draft in this report', 'After you connect', 'Planned'
+ROWS = [
+    ('Checks that your opening hours are shown and accurate', CONNECT, 'Hours shown correctly on your listing.'),
+    ('Keeps your phone number consistent between Google and your website', 'Compared once in this report. Repeat checks planned', 'Google and your website show a number you confirmed.'),
+    ('Keeps your services and description accurate', DRAFT, 'The description and services match what you confirm.'),
+    ('Flags unexpected edits to your profile', CONNECT, 'Each detected change is shown to you.'),
+    ('Repeats comparable ranking measurements', 'Measured once in this report. Repeats planned', 'The same search measured from the same points.'),
+    ('Researches relevant keywords', 'Done once in this report. Ongoing research planned', 'New search terms listed with demand where available.'),
+    ('Monitors competitors', 'Compared once in this report. Monitoring planned', 'A short note on what changed and what is worth doing.'),
+    ('Guides you on authentic photos', CONNECT, 'New real photos added to your profile.'),
+    ('Prepares Google posts', CONNECT, 'Posts you approved and published.'),
+    ('Plans content from customer questions and reviews', LATER, 'A short content plan tied to your confirmed facts.'),
+    ('Drafts personalized review replies', CONNECT, 'New reviews with your approved reply.'),
+    ('Detects sensitive complaints and recurring themes', 'Complaint flags after you connect. Themes planned', 'Flagged reviews, and themes with the reviews behind them.'),
+    ('Sets up a neutral review-request routine', 'Message in this report. Routine is yours to run', 'Recent genuine reviews, whatever each customer says.'),
+    ('Sends monthly progress summaries', LATER, 'A summary you can read in minutes.'),
+]
+rows = ''.join(f'<tr><td data-label="What Greplio does">{a}</td><td data-label="Availability">{b}</td><td data-label="How you can see the value">{c}</td></tr>\n' for a, b, c in ROWS)
 start = html.index('      <div class="section-head">\n        <p class="kicker">7 · Get started</p>')
 end = html.index('    </div>\n  </section>\n</main>')
 share = re.search(r'<a class="btn btn-secondary" href="(mailto:[^"]*)">Share by email</a>', html[start:end]).group(1)
 conversion = f'''      <div class="conversion">
         <p class="kicker">7 · Get started</p>
-        <h2 id="start-title">Start growing your business with Greplio.</h2>
-        <p class="conversion-lede">Create a free account, then connect your Google profile when you’re ready. Greplio will use your personalized report to prepare improvements for your approval.</p>
+        <h2 id="start-title">Let Greplio help you attract more customers.</h2>
+        <p class="conversion-lede">Focus on running your business. Greplio helps you improve how local customers find you, trust you and choose you.</p>
         <div class="conversion-offer">
           <p class="conversion-kicker">The planned AI Manager</p>
           <p class="conversion-price"><strong>$99</strong> <span>/ month per location</span></p>
-          <p class="conversion-value">One manager to help more customers find, choose and contact your business.</p>
-          <ul>
-            <li><span>Today, as drafts</span> Review replies, Google posts and photo prompts for you to approve.</li>
-            <li><span>After you connect</span> Checks of your profile for unexpected changes.</li>
-            <li><span>Planned</span> Repeat map checks and an updated competitor comparison.</li>
-            <li><span>Planned</span> A plain monthly summary of work and measured progress.</li>
-          </ul>
         </div>
-        <div class="button-row">
-          <a class="btn btn-on-dark" href="https://dev.greplio.com/register">Create my free account</a>
-          <a class="btn btn-outline-on-dark" href="{share}">Share by email</a>
+        <div class="benefits">
+{blocks}        </div>
+        <details class="disclosure management" id="management-details">
+          <summary>See everything Greplio manages for your business</summary>
+          <p>“After you connect” features are built but not yet proven on a live connected profile. You approve every change, confirm facts and supply your own photos.</p>
+          <div class="card table-shell">
+            <table class="data-table management-table">
+              <caption class="sr-only">The 14 management capabilities, their availability and how you can see the value.</caption>
+              <thead><tr><th scope="col">What Greplio does</th><th scope="col">Availability</th><th scope="col">How you can see the value</th></tr></thead>
+              <tbody>
+{rows}              </tbody>
+            </table>
+          </div>
+        </details>
+        <div class="closing">
+          <h3>Start growing your business with Greplio.</h3>
+          <p>Create your free account and take the first steps identified in your personalized report.</p>
+          <div class="button-row">
+            <a class="btn btn-on-dark" href="https://dev.greplio.com/register">Create my free account</a>
+            <a class="btn btn-outline-on-dark" href="{share}">Share by email</a>
+          </div>
+          <p class="conversion-note">The proposed $99 subscription is not available for purchase yet. Nothing is published without your approval.</p>
         </div>
-        <p class="conversion-note">Start for free. The $99/month AI Manager plan is not available for purchase yet. Nothing is published without your approval.</p>
       </div>
 '''
 html = html[:start] + conversion + html[end:]
@@ -141,21 +246,37 @@ replace('  /* V2.2.1: single-column storytelling;', '''  .conversion { margin-to
   .conversion .kicker, .conversion-kicker { color: var(--purple-200); }
   .conversion h2 { max-width: 720px; color: var(--surface); font-size: clamp(30px, 4.6vw, 46px); margin-bottom: 16px; }
   .conversion-lede { max-width: 680px; color: var(--purple-100); font-size: 17px; margin-bottom: 0; }
-  .conversion-offer { margin: 30px 0; padding-top: 28px; border-top: 1px solid var(--purple-700); }
+  .conversion-offer { margin-top: 24px; }
   .conversion-kicker { margin-bottom: 6px; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
-  .conversion-price { margin-bottom: 10px; color: var(--purple-100); font-size: 18px; font-weight: 700; }
+  .conversion-price { margin-bottom: 0; color: var(--purple-100); font-size: 18px; font-weight: 700; }
   .conversion-price strong { color: var(--surface); font-size: clamp(56px, 9vw, 76px); line-height: 1; letter-spacing: -.04em; }
-  .conversion-value { max-width: 640px; color: var(--surface); font-size: 21px; font-weight: 700; line-height: 1.35; margin-bottom: 20px; }
-  .conversion ul { list-style: none; display: grid; gap: 12px; margin: 0; padding: 0; color: var(--purple-100); font-size: 15px; }
-  .conversion li span { display: block; color: var(--purple-200); font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+  .benefits { margin: 28px 0; }
+  .benefit { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 16px; padding: 24px 0; border-top: 1px solid var(--purple-700); }
+  .benefit svg { width: 32px; height: 32px; color: var(--purple-200); }
+  .benefit h3 { color: var(--surface); font-size: 21px; margin-bottom: 8px; }
+  .benefit p { max-width: 720px; color: var(--purple-100); font-size: 15px; margin: 0 0 8px; }
+  .benefit p strong { color: var(--surface); }
+  .benefit .benefit-status { margin: 0; color: var(--purple-200); font-size: 13px; }
+  .benefit .benefit-status strong { color: var(--purple-200); }
+  .disclosure > summary { display: list-item; cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 800; font-size: 16px; color: var(--purple-700); }
+  #measurement-details { margin-top: 14px; }
+  #measurement-details h3 { margin: 14px 0 6px; font-size: 17px; }
+  .management { padding: 14px 0; border-top: 1px solid var(--purple-700); border-bottom: 1px solid var(--purple-700); }
+  .management > summary { color: var(--surface); }
+  .management > p { color: var(--purple-100); font-size: 14px; }
+  .management .table-shell { color: var(--ink); }
+  .management-table td:first-child::before { display: block; margin-bottom: 4px; }
+  .closing { margin-top: 32px; }
+  .closing h3 { color: var(--surface); font-size: clamp(24px, 3.4vw, 32px); margin-bottom: 10px; }
+  .closing > p { max-width: 640px; color: var(--purple-100); }
   .conversion .btn { min-height: 56px; padding: 15px 28px; font-size: 16px; }
   .btn-on-dark { background: var(--surface); color: var(--purple-950); }
   .btn-on-dark:hover { background: var(--purple-100); }
   .btn-outline-on-dark { border-color: var(--purple-200); color: var(--surface); }
   .btn-outline-on-dark:hover { background: var(--purple-800); }
   .conversion :focus-visible { outline-color: var(--surface); }
-  .conversion-note { margin: 18px 0 0; color: var(--purple-100); font-size: 13.5px; }
-  @media (max-width: 639px) { .conversion { padding: 30px 20px; } }
+  .closing .conversion-note { margin: 18px 0 0; font-size: 13.5px; }
+  @media (max-width: 639px) { .conversion { padding: 30px 20px; } .benefit { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
 
   /* V2.2.1: single-column storytelling;''')
 

@@ -1,5 +1,5 @@
 {
-  "checks": 117,
+  "checks": 140,
   "failed": 0,
   "tables": [
     2,
@@ -10,7 +10,9 @@
     "Make your services discoverable",
     "Give customers one clear way to reach you",
     "Build genuine review momentum",
+    "What Greplio does each month, and what still requires you.",
     "One manager for profile accuracy, reputation and visibility.",
+    "How progress would be measured",
     "Start with a free Greplio account."
   ],
   "baselineTextChanged": [
@@ -21,8 +23,33 @@
     "Make your services discoverable",
     "Give customers one clear way to reach you",
     "Build genuine review momentum",
+    "6 · Your monthly Greplio management",
+    "What Greplio does each month, and what still requires you.",
+    "Current audit work, draft-only preparation, connection-dependent checks and planned management are shown separately. Nothing is published without your approval.",
+    "Monthly Greplio management capabilities, current operational status and required owner action.",
+    "What Greplio does",
+    "Status",
+    "What you do",
+    "Runs the public profile and website check, then prepares the first service, description, review-request and action-plan drafts.",
+    "Available in this audit",
+    "Review the drafts and confirm the facts.",
+    "Prepares draft replies for new reviews, Google post drafts and authentic photo prompts from facts you confirm.",
+    "Draft preparation today",
+    "Approve and publish each item yourself.",
+    "Checks profile fields for unexpected changes.",
+    "After you connect",
+    "Approve any proposed correction.",
+    "Repeats like-for-like map checks and refreshes the competitor comparison.",
+    "Planned",
+    "Review the first public audit now; review later changes when available.",
+    "Sends a plain monthly summary of prepared work, approved changes and measured progress.",
+    "Planned",
+    "Read the summary and approve the next priorities.",
     "One manager for profile accuracy, reputation and visibility.",
     "This plan is not available to purchase yet. Today’s audit and prepared drafts are the first step; the free account is the current next step.",
+    "How progress would be measured",
+    "Profile and visibility: repeated same-scope Google Maps checks, rating, review count and owner-reply coverage.",
+    "Customer interactions: calls, website clicks and direction requests when Google makes them available.",
     "Start with a free Greplio account.",
     "Create a free account, then connect your Google profile when you’re ready. I will use the same evidence to check what is current and prepare each change for your approval.",
     "Create a free account",
@@ -47,9 +74,39 @@
       "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
     },
     {
+      "id": "sections-1-5-unchanged@1440",
+      "pass": true,
+      "observed": "82219 vs 82219 characters"
+    },
+    {
+      "id": "accordions-closed-by-default@1440",
+      "pass": true,
+      "observed": "both closed"
+    },
+    {
+      "id": "measurement-details-opens-by-keyboard@1440",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "management-details-opens-by-keyboard@1440",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "fourteen-capabilities@1440",
+      "pass": true,
+      "observed": "14 rows"
+    },
+    {
+      "id": "seven-benefits-in-order@1440",
+      "pass": true,
+      "observed": "7 benefits, 7 icons, single column true"
+    },
+    {
       "id": "one-pricing-block@1440",
       "pass": true,
-      "observed": "1 offer, 1 availability note, 4 benefits"
+      "observed": "1 offer, 1 availability note"
     },
     {
       "id": "conversion-contrast@1440",
@@ -187,9 +244,39 @@
       "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
     },
     {
+      "id": "sections-1-5-unchanged@768",
+      "pass": true,
+      "observed": "82219 vs 82219 characters"
+    },
+    {
+      "id": "accordions-closed-by-default@768",
+      "pass": true,
+      "observed": "both closed"
+    },
+    {
+      "id": "measurement-details-opens-by-keyboard@768",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "management-details-opens-by-keyboard@768",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "fourteen-capabilities@768",
+      "pass": true,
+      "observed": "14 rows"
+    },
+    {
+      "id": "seven-benefits-in-order@768",
+      "pass": true,
+      "observed": "7 benefits, 7 icons, single column true"
+    },
+    {
       "id": "one-pricing-block@768",
       "pass": true,
-      "observed": "1 offer, 1 availability note, 4 benefits"
+      "observed": "1 offer, 1 availability note"
     },
     {
       "id": "conversion-contrast@768",
@@ -327,9 +414,39 @@
       "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
     },
     {
+      "id": "sections-1-5-unchanged@390",
+      "pass": true,
+      "observed": "82219 vs 82219 characters"
+    },
+    {
+      "id": "accordions-closed-by-default@390",
+      "pass": true,
+      "observed": "both closed"
+    },
+    {
+      "id": "measurement-details-opens-by-keyboard@390",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "management-details-opens-by-keyboard@390",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "fourteen-capabilities@390",
+      "pass": true,
+      "observed": "14 rows"
+    },
+    {
+      "id": "seven-benefits-in-order@390",
+      "pass": true,
+      "observed": "7 benefits, 7 icons, single column true"
+    },
+    {
       "id": "one-pricing-block@390",
       "pass": true,
-      "observed": "1 offer, 1 availability note, 4 benefits"
+      "observed": "1 offer, 1 availability note"
     },
     {
       "id": "conversion-contrast@390",
@@ -467,9 +584,39 @@
       "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
     },
     {
+      "id": "sections-1-5-unchanged@320",
+      "pass": true,
+      "observed": "82219 vs 82219 characters"
+    },
+    {
+      "id": "accordions-closed-by-default@320",
+      "pass": true,
+      "observed": "both closed"
+    },
+    {
+      "id": "measurement-details-opens-by-keyboard@320",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "management-details-opens-by-keyboard@320",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "fourteen-capabilities@320",
+      "pass": true,
+      "observed": "14 rows"
+    },
+    {
+      "id": "seven-benefits-in-order@320",
+      "pass": true,
+      "observed": "7 benefits, 7 icons, single column true"
+    },
+    {
       "id": "one-pricing-block@320",
       "pass": true,
-      "observed": "1 offer, 1 availability note, 4 benefits"
+      "observed": "1 offer, 1 availability note"
     },
     {
       "id": "conversion-contrast@320",
@@ -610,11 +757,6 @@
       "id": "competitors-unchanged",
       "pass": true,
       "observed": "Vlad Can Fix Anything NYCYour business | Upper West Handyman & Repair | NYC 24/7 Handyman | Soho Handyman Services | Mr NYC Handyman | Astoria Handyman Services"
-    },
-    {
-      "id": "monthly-five-rows",
-      "pass": true,
-      "observed": "5"
     }
   ]
 }

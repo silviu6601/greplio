@@ -550,3 +550,9 @@ Delivered as a new static design package:
   https://dev.greplio.com/design-v2-2-3-vlad-growth-report/index.html
 - STOP after Section 2 for independent ChatGPT review and explicit owner
   approval before beginning Section 3.
+
+## Permanent product principle: customer outcomes first (24 December 2026)
+Every customer-facing Greplio feature must explain the customer problem it
+addresses, why it matters and how it can help the business attract, convert or
+retain customers. Communicate business outcomes before technical functionality.
+Never guarantee new customers, rankings or revenue.
