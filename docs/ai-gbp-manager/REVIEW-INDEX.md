@@ -1310,7 +1310,7 @@ owner acceptance; nothing replaced. No provider scans, no application code chang
 - Report: https://dev.greplio.com/design-final-candidate-01-vlad-growth-report/index.html
 - Comparison and screenshots: https://dev.greplio.com/design-final-candidate-01-vlad-growth-report/review.html
 - Requirement checklist: public/design-final-candidate-01-vlad-growth-report/README.md; checks: qa.json (117, 0 failed)
-- ZIP SHA-256: `1638578f2c604fff6ce17f1f77977cba4247050d29f35638939150af0d7a47bf`
+- ZIP SHA-256: `1b948336fbb32f3e11a0402e8938e34577eb298aa98a48979ec00346a702f723`
 
 Update (same day, owner request): single hero H1, grid open by default, pricing
 merged into the closing section. Earlier state kept as previous.html.
