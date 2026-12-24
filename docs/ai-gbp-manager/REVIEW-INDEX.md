@@ -1301,3 +1301,13 @@ No new provider scans, no PDFs, no production deployment.
   services and monthly table not reading their data, clipped opening, hardcoded
   search count. Open: no contact-mismatch section, 36-row competitor table,
   long business name, drafts not linked to the questionnaire.
+
+## Design FINAL-CANDIDATE-01 (2026-12-24)
+
+V2.2.3 plus the requested changes only. Awaiting independent visual review and
+owner acceptance; nothing replaced. No provider scans, no application code changes.
+
+- Report: https://dev.greplio.com/design-final-candidate-01-vlad-growth-report/index.html
+- Comparison and screenshots: https://dev.greplio.com/design-final-candidate-01-vlad-growth-report/review.html
+- Requirement checklist: public/design-final-candidate-01-vlad-growth-report/README.md; checks: qa.json (101, 0 failed)
+- ZIP SHA-256: `c502e6a9b84848e738f5e7236eb986cf6b51403b07deddbee6abf5ae69a60004`

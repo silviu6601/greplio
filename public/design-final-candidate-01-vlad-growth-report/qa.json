@@ -1,0 +1,530 @@
+{
+  "checks": 101,
+  "failed": 0,
+  "tables": [
+    2,
+    3
+  ],
+  "headingsNotInCandidate": [
+    "Make your services discoverable",
+    "Give customers one clear way to reach you",
+    "Build genuine review momentum"
+  ],
+  "baselineTextChanged": [
+    "Public data · Observed 23 December 2026 · Design V2.2.3",
+    "Genuine 10×10 sample · 100 Google Maps locations per search · observed 23 December 2026. These are sampled rankings, not customer traffic. The detailed coordinate map is in Section 2.",
+    "Your Google listing and website show different contact details. I cannot tell from public data which are current, so I will not call either one wrong.",
+    "Make your services discoverable",
+    "Give customers one clear way to reach you",
+    "Build genuine review momentum",
+    "Greplio · Design V2.2.3 · Business Growth Report",
+    "preparedDescription.textContent = `Vlad Can Fix Anything in NYC is a handyman service offering ${listText(selected.map((service) => service.name))} for apartments, homes, and properties. Contact Vlad for help with repairs, installations, and property upkeep.`;"
+  ],
+  "results": [
+    {
+      "id": "grid-collapsed@1440",
+      "pass": true,
+      "observed": "hidden on load"
+    },
+    {
+      "id": "none-preselected@1440",
+      "pass": true,
+      "observed": "0 checked"
+    },
+    {
+      "id": "early-cta@1440",
+      "pass": true,
+      "observed": "bottom 505px of 900px"
+    },
+    {
+      "id": "grid-opens-by-keyboard@1440",
+      "pass": true,
+      "observed": "Enter on summary"
+    },
+    {
+      "id": "map handyman plumber@1440",
+      "pass": true,
+      "observed": "16/56/23/5/0 ; 95 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman services@1440",
+      "pass": true,
+      "observed": "0/5/7/88/0 ; 12 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman rates@1440",
+      "pass": true,
+      "observed": "0/0/0/100/0 ; 0 numbered, zero labels: 0"
+    },
+    {
+      "id": "no-point-hidden-by-label@1440",
+      "pass": true,
+      "observed": "0 covered"
+    },
+    {
+      "id": "calculator 150-50@1440",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 80-50@1440",
+      "pass": true,
+      "observed": "4"
+    },
+    {
+      "id": "calculator 149-50@1440",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 148-50@1440",
+      "pass": true,
+      "observed": "2"
+    },
+    {
+      "id": "calculator 50-50@1440",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 40-50@1440",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator empty-50@1440",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 100--1@1440",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "description-selected-only@1440",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYC offers these services: Plumbing and Drywall repair. Get in touch to ask about your job."
+    },
+    {
+      "id": "services-draft-synced@1440",
+      "pass": true,
+      "observed": "Plumbing|Drywall repair (owner-provided)"
+    },
+    {
+      "id": "services-count-synced@1440",
+      "pass": true,
+      "observed": "2 confirmed services — 1 website suggestion and 1 owner-provided service."
+    },
+    {
+      "id": "drafts-reset@1440",
+      "pass": true,
+      "observed": "empty state restored"
+    },
+    {
+      "id": "action-order@1440",
+      "pass": true,
+      "observed": "Confirm the right Google profile / Make your services easier to discover / Build trust with more genuine reviews"
+    },
+    {
+      "id": "anchors@1440",
+      "pass": true,
+      "observed": "all resolve"
+    },
+    {
+      "id": "no-horizontal-overflow@1440",
+      "pass": true,
+      "observed": "0px"
+    },
+    {
+      "id": "no-errors-or-external-requests@1440",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "grid-collapsed@768",
+      "pass": true,
+      "observed": "hidden on load"
+    },
+    {
+      "id": "none-preselected@768",
+      "pass": true,
+      "observed": "0 checked"
+    },
+    {
+      "id": "early-cta@768",
+      "pass": true,
+      "observed": "bottom 437px of 1024px"
+    },
+    {
+      "id": "grid-opens-by-keyboard@768",
+      "pass": true,
+      "observed": "Enter on summary"
+    },
+    {
+      "id": "map handyman plumber@768",
+      "pass": true,
+      "observed": "16/56/23/5/0 ; 95 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman services@768",
+      "pass": true,
+      "observed": "0/5/7/88/0 ; 12 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman rates@768",
+      "pass": true,
+      "observed": "0/0/0/100/0 ; 0 numbered, zero labels: 0"
+    },
+    {
+      "id": "no-point-hidden-by-label@768",
+      "pass": true,
+      "observed": "0 covered"
+    },
+    {
+      "id": "calculator 150-50@768",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 80-50@768",
+      "pass": true,
+      "observed": "4"
+    },
+    {
+      "id": "calculator 149-50@768",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 148-50@768",
+      "pass": true,
+      "observed": "2"
+    },
+    {
+      "id": "calculator 50-50@768",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 40-50@768",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator empty-50@768",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 100--1@768",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "description-selected-only@768",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYC offers these services: Plumbing and Drywall repair. Get in touch to ask about your job."
+    },
+    {
+      "id": "services-draft-synced@768",
+      "pass": true,
+      "observed": "Plumbing|Drywall repair (owner-provided)"
+    },
+    {
+      "id": "services-count-synced@768",
+      "pass": true,
+      "observed": "2 confirmed services — 1 website suggestion and 1 owner-provided service."
+    },
+    {
+      "id": "drafts-reset@768",
+      "pass": true,
+      "observed": "empty state restored"
+    },
+    {
+      "id": "action-order@768",
+      "pass": true,
+      "observed": "Confirm the right Google profile / Make your services easier to discover / Build trust with more genuine reviews"
+    },
+    {
+      "id": "anchors@768",
+      "pass": true,
+      "observed": "all resolve"
+    },
+    {
+      "id": "no-horizontal-overflow@768",
+      "pass": true,
+      "observed": "0px"
+    },
+    {
+      "id": "no-errors-or-external-requests@768",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "grid-collapsed@390",
+      "pass": true,
+      "observed": "hidden on load"
+    },
+    {
+      "id": "none-preselected@390",
+      "pass": true,
+      "observed": "0 checked"
+    },
+    {
+      "id": "early-cta@390",
+      "pass": true,
+      "observed": "bottom 500px of 844px"
+    },
+    {
+      "id": "grid-opens-by-keyboard@390",
+      "pass": true,
+      "observed": "Enter on summary"
+    },
+    {
+      "id": "map handyman plumber@390",
+      "pass": true,
+      "observed": "16/56/23/5/0 ; 95 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman services@390",
+      "pass": true,
+      "observed": "0/5/7/88/0 ; 12 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman rates@390",
+      "pass": true,
+      "observed": "0/0/0/100/0 ; 0 numbered, zero labels: 0"
+    },
+    {
+      "id": "no-point-hidden-by-label@390",
+      "pass": true,
+      "observed": "0 covered"
+    },
+    {
+      "id": "calculator 150-50@390",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 80-50@390",
+      "pass": true,
+      "observed": "4"
+    },
+    {
+      "id": "calculator 149-50@390",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 148-50@390",
+      "pass": true,
+      "observed": "2"
+    },
+    {
+      "id": "calculator 50-50@390",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 40-50@390",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator empty-50@390",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 100--1@390",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "description-selected-only@390",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYC offers these services: Plumbing and Drywall repair. Get in touch to ask about your job."
+    },
+    {
+      "id": "services-draft-synced@390",
+      "pass": true,
+      "observed": "Plumbing|Drywall repair (owner-provided)"
+    },
+    {
+      "id": "services-count-synced@390",
+      "pass": true,
+      "observed": "2 confirmed services — 1 website suggestion and 1 owner-provided service."
+    },
+    {
+      "id": "drafts-reset@390",
+      "pass": true,
+      "observed": "empty state restored"
+    },
+    {
+      "id": "action-order@390",
+      "pass": true,
+      "observed": "Confirm the right Google profile / Make your services easier to discover / Build trust with more genuine reviews"
+    },
+    {
+      "id": "anchors@390",
+      "pass": true,
+      "observed": "all resolve"
+    },
+    {
+      "id": "no-horizontal-overflow@390",
+      "pass": true,
+      "observed": "0px"
+    },
+    {
+      "id": "no-errors-or-external-requests@390",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "grid-collapsed@320",
+      "pass": true,
+      "observed": "hidden on load"
+    },
+    {
+      "id": "none-preselected@320",
+      "pass": true,
+      "observed": "0 checked"
+    },
+    {
+      "id": "early-cta@320",
+      "pass": true,
+      "observed": "bottom 504px of 640px"
+    },
+    {
+      "id": "grid-opens-by-keyboard@320",
+      "pass": true,
+      "observed": "Enter on summary"
+    },
+    {
+      "id": "map handyman plumber@320",
+      "pass": true,
+      "observed": "16/56/23/5/0 ; 95 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman services@320",
+      "pass": true,
+      "observed": "0/5/7/88/0 ; 12 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman rates@320",
+      "pass": true,
+      "observed": "0/0/0/100/0 ; 0 numbered, zero labels: 0"
+    },
+    {
+      "id": "no-point-hidden-by-label@320",
+      "pass": true,
+      "observed": "0 covered"
+    },
+    {
+      "id": "calculator 150-50@320",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 80-50@320",
+      "pass": true,
+      "observed": "4"
+    },
+    {
+      "id": "calculator 149-50@320",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 148-50@320",
+      "pass": true,
+      "observed": "2"
+    },
+    {
+      "id": "calculator 50-50@320",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 40-50@320",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator empty-50@320",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 100--1@320",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "description-selected-only@320",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYC offers these services: Plumbing and Drywall repair. Get in touch to ask about your job."
+    },
+    {
+      "id": "services-draft-synced@320",
+      "pass": true,
+      "observed": "Plumbing|Drywall repair (owner-provided)"
+    },
+    {
+      "id": "services-count-synced@320",
+      "pass": true,
+      "observed": "2 confirmed services — 1 website suggestion and 1 owner-provided service."
+    },
+    {
+      "id": "drafts-reset@320",
+      "pass": true,
+      "observed": "empty state restored"
+    },
+    {
+      "id": "action-order@320",
+      "pass": true,
+      "observed": "Confirm the right Google profile / Make your services easier to discover / Build trust with more genuine reviews"
+    },
+    {
+      "id": "anchors@320",
+      "pass": true,
+      "observed": "all resolve"
+    },
+    {
+      "id": "no-horizontal-overflow@320",
+      "pass": true,
+      "observed": "0px"
+    },
+    {
+      "id": "no-errors-or-external-requests@320",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "sections-preserved",
+      "pass": true,
+      "observed": "growth-summary,be-discovered,be-chosen,be-contacted,prepared-work,monthly-management,get-started"
+    },
+    {
+      "id": "element-ids-preserved",
+      "pass": true,
+      "observed": "all present"
+    },
+    {
+      "id": "controls-preserved",
+      "pass": true,
+      "observed": "13 inputs, 3 buttons"
+    },
+    {
+      "id": "competitors-unchanged",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYCYour business | Upper West Handyman & Repair | NYC 24/7 Handyman | Soho Handyman Services | Mr NYC Handyman | Astoria Handyman Services"
+    },
+    {
+      "id": "monthly-five-rows",
+      "pass": true,
+      "observed": "5"
+    }
+  ]
+}

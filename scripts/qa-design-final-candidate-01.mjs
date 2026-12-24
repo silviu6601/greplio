@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+// Browser QA, screenshots and baseline comparison for FINAL-CANDIDATE-01.
+import { chromium } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const dir = path.resolve('public/design-final-candidate-01-vlad-growth-report');
+const file = `file://${dir}/index.html`;
+const base = `file://${path.resolve('public/design-v2-2-3-vlad-growth-report/index.html')}`;
+fs.mkdirSync(`${dir}/screenshots`, { recursive: true });
+const results = [];
+const check = (id, pass, observed) => results.push({ id, pass: Boolean(pass), observed });
+const browser = await chromium.launch();
+
+for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 640]]) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    const errors = [];
+    const external = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('request', (r) => /^https?:/.test(r.url()) && external.push(r.url()));
+    await page.goto(file);
+    const w = `@${width}`;
+    await page.screenshot({ path: `${dir}/screenshots/${width}.png` });
+    await page.screenshot({ path: `${dir}/screenshots/${width}-full.png`, fullPage: true });
+    check(`grid-collapsed${w}`, !(await page.locator('#coordinate-map').isVisible()), 'hidden on load');
+    check(`none-preselected${w}`, (await page.locator('#service-questionnaire input:checked').count()) === 0, '0 checked');
+    const cta = await page.locator('a[href="#growth-actions"]').boundingBox();
+    check(`early-cta${w}`, cta && cta.y + cta.height <= height, `bottom ${Math.round(cta.y + cta.height)}px of ${height}px`);
+
+    await page.locator('#coordinate-details > summary').focus();
+    await page.keyboard.press('Enter');
+    check(`grid-opens-by-keyboard${w}`, await page.locator('#coordinate-map').isVisible(), 'Enter on summary');
+    const expected = { 'handyman plumber': ['16', '56', '23', '5', '0', 95], 'handyman services': ['0', '5', '7', '88', '0', 12], 'handyman rates': ['0', '0', '0', '100', '0', 0] };
+    for (const [keyword, want] of Object.entries(expected)) {
+        await page.click(`[data-keyword="${keyword}"]`);
+        const got = await page.evaluate(() => ['top3', 'top10', 'top20', 'none', 'unavailable'].map((k) => document.getElementById(`stat-${k}`).textContent));
+        const labels = await page.locator('#map-points text').allTextContents();
+        check(`map ${keyword}${w}`, got.join() === want.slice(0, 5).join() && labels.length === want[5] && !labels.includes('0'), `${got.join('/')} ; ${labels.length} numbered, zero labels: ${labels.filter((l) => l === '0').length}`);
+    }
+    await page.click('[data-keyword="handyman plumber"]');
+    const covered = await page.evaluate(() => {
+        const label = document.querySelector('.map-extent').getBoundingClientRect();
+        return [...document.querySelectorAll('.map-point')].filter((p) => {
+            const r = p.getBoundingClientRect();
+            return r.left < label.right && r.right > label.left && r.top < label.bottom && r.bottom > label.top;
+        }).length;
+    });
+    check(`no-point-hidden-by-label${w}`, covered === 0, `${covered} covered`);
+    await page.locator('#coordinate-details').screenshot({ path: `${dir}/screenshots/${width}-grid-open.png` });
+
+    for (const [revenue, cost, jobs] of [['150', '50', '1'], ['80', '50', '4'], ['149', '50', '1'], ['148', '50', '2'], ['50', '50', '—'], ['40', '50', '—'], ['', '50', '—'], ['100', '-1', '—']]) {
+        await page.fill('#job-revenue', revenue);
+        await page.fill('#direct-cost', cost);
+        const got = (await page.textContent('#break-even-jobs')).trim();
+        check(`calculator ${revenue || 'empty'}-${cost}${w}`, got === jobs, got);
+    }
+
+    const text = async (id) => (await page.textContent(`#${id}`)).trim();
+    await page.check('#service-options input[value="Plumbing"]');
+    await page.check('#other-service-toggle');
+    await page.fill('#other-service-name', 'Drywall repair');
+    const description = await text('prepared-description');
+    check(`description-selected-only${w}`, description === 'Vlad Can Fix Anything NYC offers these services: Plumbing and Drywall repair. Get in touch to ask about your job.', description);
+    const chips = await page.locator('#prepared-services-preview .service-chip').allTextContents();
+    check(`services-draft-synced${w}`, chips.join('|') === 'Plumbing|Drywall repair (owner-provided)', chips.join('|'));
+    check(`services-count-synced${w}`, (await text('prepared-services-count')).startsWith('2 confirmed services'), await text('prepared-services-count'));
+    await page.locator('#prepared-work .prepared-grid').screenshot({ path: `${dir}/screenshots/${width}-drafts-after-selection.png` });
+    await page.uncheck('#service-options input[value="Plumbing"]');
+    await page.uncheck('#other-service-toggle');
+    check(`drafts-reset${w}`, (await text('prepared-description')).startsWith('Select at least one service'), 'empty state restored');
+
+    const order = await page.evaluate(() => [[...document.querySelectorAll('.priority-list a')].map((a) => a.getAttribute('href').slice(1)), [...document.querySelectorAll('.growth-action')].map((a) => a.id), [...document.querySelectorAll('.priority-copy strong')].map((s) => s.textContent.replace(/\.$/, '')), [...document.querySelectorAll('.growth-action h3')].map((h) => h.textContent), [...document.querySelectorAll('.action-number')].map((n) => n.textContent)]);
+    check(`action-order${w}`, order[0].join() === order[1].join() && order[2].join() === order[3].join() && order[4].join() === '1,2,3', order[3].join(' / '));
+    const broken = await page.evaluate(() => [...document.querySelectorAll('a[href^="#"]')].filter((a) => !document.getElementById(a.getAttribute('href').slice(1))).map((a) => a.getAttribute('href')));
+    check(`anchors${w}`, broken.length === 0, broken.join() || 'all resolve');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(`no-horizontal-overflow${w}`, overflow <= 0, `${overflow}px`);
+    check(`no-errors-or-external-requests${w}`, errors.length === 0 && external.length === 0, [...errors, ...external].join() || 'none');
+    await page.close();
+}
+
+// Nothing approved in V2.2.3 may disappear.
+const inventory = async (url) => {
+    const page = await browser.newPage();
+    await page.goto(url);
+    const data = await page.evaluate(() => ({
+        sections: [...document.querySelectorAll('main section')].map((s) => s.id),
+        headings: [...document.querySelectorAll('h1,h2,h3')].map((h) => h.textContent.trim()),
+        ids: [...document.querySelectorAll('[id]')].map((e) => e.id),
+        inputs: document.querySelectorAll('input').length,
+        buttons: document.querySelectorAll('button').length,
+        tables: document.querySelectorAll('table').length,
+        competitors: [...document.querySelectorAll('.comparison-table tbody tr')].map((r) => r.querySelector('td').textContent.trim().replace(/\s+/g, ' ')),
+        monthlyRows: document.querySelectorAll('.monthly-table tbody tr').length,
+        lines: document.body.textContent.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('const ')),
+    }));
+    await page.close();
+    return data;
+};
+const [a, b] = [await inventory(base), await inventory(file)];
+const missing = (k) => a[k].filter((x) => !b[k].includes(x));
+check('sections-preserved', a.sections.join() === b.sections.join(), b.sections.join());
+check('element-ids-preserved', missing('ids').length === 0, missing('ids').join() || 'all present');
+check('controls-preserved', a.inputs === b.inputs && a.buttons === b.buttons, `${b.inputs} inputs, ${b.buttons} buttons`);
+check('competitors-unchanged', a.competitors.join() === b.competitors.join(), b.competitors.join(' | '));
+check('monthly-five-rows', b.monthlyRows === 5, String(b.monthlyRows));
+await browser.close();
+
+const failed = results.filter((r) => !r.pass);
+fs.writeFileSync(`${dir}/qa.json`, JSON.stringify({ checks: results.length, failed: failed.length, tables: [a.tables, b.tables], headingsNotInCandidate: missing('headings'), baselineTextChanged: missing('lines'), results }, null, 2));
+console.log(`${results.length} checks, ${failed.length} failed`, failed, missing('headings'), missing('lines'));
+process.exitCode = failed.length ? 1 : 0;
