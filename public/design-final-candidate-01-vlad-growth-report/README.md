@@ -13,7 +13,9 @@ Status: awaiting independent ChatGPT visual review and owner acceptance. Not sel
 | FC-07 | Zero preselected, drafts sync, confirmed only | none-preselected, description-selected-only, services-* , drafts-reset |
 | FC-08 | 14 capabilities, 3 columns, one collapsed accordion | fourteen-capabilities, accordions-closed-by-default, management-details-opens-by-keyboard |
 | FC-13 | Seven benefits, fixed order, icons, single column | seven-benefits-in-order |
-| FC-14 | Sections 1–5 unchanged | sections-1-5-unchanged |
+| FC-14 | Sections 2–7 unchanged | sections-2-7-unchanged |
+| FC-16 | Listing comparison first, no ownership assumed | section1-order, listing-comparison |
+| FC-17 | All three searches with meaning; three links kept | three-searches, opportunity-links |
 | FC-15 | Calculator kept, measurement notes collapsed | calculator *, measurement-details-opens-by-keyboard |
 | FC-09 | ceil(99 / contribution) | calculator * |
 | FC-11 | Approved single H1 | hero-headline |
@@ -21,6 +23,8 @@ Status: awaiting independent ChatGPT visual review and owner acceptance. Not sel
 | FC-10 | 1440/768/390/320, self-contained | no-horizontal-overflow, no-errors-or-external-requests |
 
 Availability was checked against the code: no code collects calls, website clicks or direction requests (RecurringManagementPlan still says they are available once connected); connection-dependent features are tested on sample data only. For dynamic parity, the benefit wording must adapt to the business category.
+
+Open: early-cta@320 fails. The listing comparison above the exact headline puts the button at 805px on a 640px-high screen.
 
 Static design candidate with retained 23 December 2026 data; no provider scans; no application code changed. No authenticated customer journey applies.
 

@@ -1,6 +1,6 @@
 {
-  "checks": 140,
-  "failed": 0,
+  "checks": 156,
+  "failed": 1,
   "tables": [
     2,
     3
@@ -19,6 +19,10 @@
     "Public data · Observed 23 December 2026 · Design V2.2.3",
     "Customers near you often see other handymen first.",
     "Here are three changes to help more customers find and choose you.",
+    "We checked how easily customers can find your 72nd Street Google listing when searching nearby.",
+    "Something worth checking",
+    "We found another Google listing with your business name and website, at 254 W 98th St, with 68 reviews. Is this also your business?",
+    "See the contact check →",
     "Your Google listing and website show different contact details. I cannot tell from public data which are current, so I will not call either one wrong.",
     "Make your services discoverable",
     "Give customers one clear way to reach you",
@@ -61,7 +65,7 @@
     {
       "id": "early-cta@1440",
       "pass": true,
-      "observed": "bottom 528px of 900px"
+      "observed": "bottom 710px of 900px"
     },
     {
       "id": "grid-open-by-default@1440",
@@ -74,9 +78,29 @@
       "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
     },
     {
-      "id": "sections-1-5-unchanged@1440",
+      "id": "sections-2-7-unchanged@1440",
       "pass": true,
-      "observed": "82219 vs 82219 characters"
+      "observed": "91472 vs 91472 characters"
+    },
+    {
+      "id": "section1-order@1440",
+      "pass": true,
+      "observed": "identity, listing check, headline, searches, opportunity, priorities"
+    },
+    {
+      "id": "listing-comparison@1440",
+      "pass": true,
+      "observed": "158 W 72nd St1 review · top three for “handyman plumber” at 16 of 100 sampled locations | 254 W 98th St68 reviews · top three for “handyman plumber” at 81 of 100 sampled locations"
+    },
+    {
+      "id": "three-searches@1440",
+      "pass": true,
+      "observed": "[[\"Someone searches “handyman plumber”\",\"Found in 95 of 100 locations.\",\"16/56/23/5\"],[\"Someone searches “handyman services”\",\"Found in 12 of 100 locations.\",\"0/5/7/88\"],[\"Someone searches “handyman rates”\",\"Found in 0 of 100 locations.\",\"0/0/0/100\"]]"
+    },
+    {
+      "id": "opportunity-links@1440",
+      "pass": true,
+      "observed": "#move-contact,#move-services,#move-reviews"
     },
     {
       "id": "accordions-closed-by-default@1440",
@@ -231,7 +255,7 @@
     {
       "id": "early-cta@768",
       "pass": true,
-      "observed": "bottom 479px of 1024px"
+      "observed": "bottom 661px of 1024px"
     },
     {
       "id": "grid-open-by-default@768",
@@ -244,9 +268,29 @@
       "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
     },
     {
-      "id": "sections-1-5-unchanged@768",
+      "id": "sections-2-7-unchanged@768",
       "pass": true,
-      "observed": "82219 vs 82219 characters"
+      "observed": "91472 vs 91472 characters"
+    },
+    {
+      "id": "section1-order@768",
+      "pass": true,
+      "observed": "identity, listing check, headline, searches, opportunity, priorities"
+    },
+    {
+      "id": "listing-comparison@768",
+      "pass": true,
+      "observed": "158 W 72nd St1 review · top three for “handyman plumber” at 16 of 100 sampled locations | 254 W 98th St68 reviews · top three for “handyman plumber” at 81 of 100 sampled locations"
+    },
+    {
+      "id": "three-searches@768",
+      "pass": true,
+      "observed": "[[\"Someone searches “handyman plumber”\",\"Found in 95 of 100 locations.\",\"16/56/23/5\"],[\"Someone searches “handyman services”\",\"Found in 12 of 100 locations.\",\"0/5/7/88\"],[\"Someone searches “handyman rates”\",\"Found in 0 of 100 locations.\",\"0/0/0/100\"]]"
+    },
+    {
+      "id": "opportunity-links@768",
+      "pass": true,
+      "observed": "#move-contact,#move-services,#move-reviews"
     },
     {
       "id": "accordions-closed-by-default@768",
@@ -401,7 +445,7 @@
     {
       "id": "early-cta@390",
       "pass": true,
-      "observed": "bottom 543px of 844px"
+      "observed": "bottom 827px of 844px"
     },
     {
       "id": "grid-open-by-default@390",
@@ -414,9 +458,29 @@
       "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
     },
     {
-      "id": "sections-1-5-unchanged@390",
+      "id": "sections-2-7-unchanged@390",
       "pass": true,
-      "observed": "82219 vs 82219 characters"
+      "observed": "91472 vs 91472 characters"
+    },
+    {
+      "id": "section1-order@390",
+      "pass": true,
+      "observed": "identity, listing check, headline, searches, opportunity, priorities"
+    },
+    {
+      "id": "listing-comparison@390",
+      "pass": true,
+      "observed": "158 W 72nd St1 review · top three for “handyman plumber” at 16 of 100 sampled locations | 254 W 98th St68 reviews · top three for “handyman plumber” at 81 of 100 sampled locations"
+    },
+    {
+      "id": "three-searches@390",
+      "pass": true,
+      "observed": "[[\"Someone searches “handyman plumber”\",\"Found in 95 of 100 locations.\",\"16/56/23/5\"],[\"Someone searches “handyman services”\",\"Found in 12 of 100 locations.\",\"0/5/7/88\"],[\"Someone searches “handyman rates”\",\"Found in 0 of 100 locations.\",\"0/0/0/100\"]]"
+    },
+    {
+      "id": "opportunity-links@390",
+      "pass": true,
+      "observed": "#move-contact,#move-services,#move-reviews"
     },
     {
       "id": "accordions-closed-by-default@390",
@@ -570,8 +634,8 @@
     },
     {
       "id": "early-cta@320",
-      "pass": true,
-      "observed": "bottom 510px of 640px"
+      "pass": false,
+      "observed": "bottom 805px of 640px"
     },
     {
       "id": "grid-open-by-default@320",
@@ -584,9 +648,29 @@
       "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
     },
     {
-      "id": "sections-1-5-unchanged@320",
+      "id": "sections-2-7-unchanged@320",
       "pass": true,
-      "observed": "82219 vs 82219 characters"
+      "observed": "91472 vs 91472 characters"
+    },
+    {
+      "id": "section1-order@320",
+      "pass": true,
+      "observed": "identity, listing check, headline, searches, opportunity, priorities"
+    },
+    {
+      "id": "listing-comparison@320",
+      "pass": true,
+      "observed": "158 W 72nd St1 review · top three for “handyman plumber” at 16 of 100 sampled locations | 254 W 98th St68 reviews · top three for “handyman plumber” at 81 of 100 sampled locations"
+    },
+    {
+      "id": "three-searches@320",
+      "pass": true,
+      "observed": "[[\"Someone searches “handyman plumber”\",\"Found in 95 of 100 locations.\",\"16/56/23/5\"],[\"Someone searches “handyman services”\",\"Found in 12 of 100 locations.\",\"0/5/7/88\"],[\"Someone searches “handyman rates”\",\"Found in 0 of 100 locations.\",\"0/0/0/100\"]]"
+    },
+    {
+      "id": "opportunity-links@320",
+      "pass": true,
+      "observed": "#move-contact,#move-services,#move-reviews"
     },
     {
       "id": "accordions-closed-by-default@320",

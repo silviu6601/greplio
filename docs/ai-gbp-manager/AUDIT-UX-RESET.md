@@ -556,3 +556,12 @@ Every customer-facing Greplio feature must explain the customer problem it
 addresses, why it matters and how it can help the business attract, convert or
 retain customers. Communicate business outcomes before technical functionality.
 Never guarantee new customers, rankings or revenue.
+
+## Permanent intelligence rules: opening summary (24 December 2026)
+- Verify which listing is being evaluated before presenting business-wide conclusions.
+- Explain the commercial meaning of ranking measurements.
+- Distinguish top-three visibility from appearances in the first 20 results.
+- Never treat sampled locations as customers.
+- Never infer actual lost sales from ranking observations.
+- Display every selected measured search, including weak and zero-visibility results.
+- Generate personalized explanations dynamically for future businesses.

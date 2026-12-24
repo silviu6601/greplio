@@ -280,6 +280,74 @@ replace('  /* V2.2.1: single-column storytelling;', '''  .conversion { margin-to
 
   /* V2.2.1: single-column storytelling;''')
 
+# Section 1 only: confirm the listing, explain the meaning, all three searches, one opportunity
+hero_start = html.index('<section class="hero"')
+hero_end = html.index('<section id="be-discovered"')
+hero = html[hero_start:hero_end]
+def in_hero(old, new):
+    global hero
+    assert hero.count(old) == 1, old
+    hero = hero.replace(old, new)
+note = re.search(r'      <div class="card discovery-note">.*?\n      </div>\n\n', hero, re.S).group(0)
+in_hero(note, '')
+in_hero('        <p class="kicker">1 · Personalized growth summary</p>', '''        <div class="listing-check" role="group" aria-labelledby="listing-check-title">
+          <h2 id="listing-check-title">Which Google listing is yours?</h2>
+          <ul>
+            <li><strong>158 W 72nd St</strong><span>1 review · top three for “handyman plumber” at 16 of 100 sampled locations</span></li>
+            <li><strong>254 W 98th St</strong><span>68 reviews · top three for “handyman plumber” at 81 of 100 sampled locations</span></li>
+          </ul>
+          <p>This report measures the 72nd Street listing. Is the 98th Street listing also yours? <a href="#move-contact">See the contact check</a></p>
+        </div>
+        <p class="kicker">1 · Personalized growth summary</p>''')
+in_hero('<p class="lede">We checked how easily customers can find your 72nd Street Google listing when searching nearby.</p>',
+        '<p class="lede">Based on your 72nd Street listing, other businesses often appear ahead of you on Google Maps. This gives them an opportunity to attract customers before those customers discover your services.</p>')
+def explain(keyword, text):
+    global hero
+    start = hero.index(f'<h3>Someone searches “{keyword}”</h3>')
+    end = hero.index('</article>', start)
+    hero = hero[:end] + f'  <p class="visibility-meaning">{text}</p>\n          ' + hero[end:]
+explain('handyman plumber', 'You appear in the top three at 16 of 100 locations. At the other 84, competing listings appear ahead of you in the measured results.')
+explain('handyman services', 'You never appear in the top three. At 88 locations, you are not even in the first 20 results.')
+rates = '''          <article class="visibility-card">
+            <div class="visibility-head">
+              <h3>Someone searches “handyman rates”</h3>
+              <p><strong>Found in 0 of 100 locations.</strong> <span>None in the top three.</span></p>
+            </div>
+            <div class="segmented-bar" role="img" aria-label="handyman rates: 0 positions 1 to 3, 0 positions 4 to 10, 0 positions 11 to 20, 100 not found in the first 20, 0 unavailable">
+              <span class="seg seg-none" style="width:100%"></span>
+            </div>
+            <div class="visibility-breakdown" aria-hidden="true">
+              <span><strong>0</strong> positions 1–3</span>
+              <span><strong>0</strong> positions 4–10</span>
+              <span><strong>0</strong> positions 11–20</span>
+              <span><strong>100</strong> not found</span>
+            </div>
+            <p class="visibility-meaning">Your listing does not appear in the first 20 results at any sampled location.</p>
+          </article>
+'''
+in_hero('        </div>\n\n        <div class="legend"', rates + '        </div>\n\n        <div class="legend"')
+in_hero('      <nav id="growth-priorities"', '''      <div class="opportunity-card">
+        <h2>Your growth opportunity</h2>
+        <p>Build on your existing plumbing visibility and help more customers discover the other services you genuinely offer.</p>
+      </div>
+
+      <nav id="growth-priorities"''')
+html = html[:hero_start] + hero + html[hero_end:]
+replace('  /* V2.2.1: single-column storytelling;', '''  .listing-check { margin: 12px 0 16px; padding: 12px 14px; border: 1px solid var(--signal-attention-border); border-radius: 14px; background: var(--signal-attention-bg); }
+  .listing-check h2 { margin: 0 0 6px; font-size: 17px; line-height: 1.3; }
+  .listing-check ul { list-style: none; margin: 0 0 6px; padding: 0; }
+  .listing-check li { display: flex; flex-wrap: wrap; gap: 0 10px; padding: 3px 0; font-size: 13px; line-height: 1.4; }
+  .listing-check li span { color: var(--ink-soft); }
+  .listing-check p { margin: 0; font-size: 13px; line-height: 1.45; }
+  .listing-check a { font-weight: 700; color: var(--purple-700); }
+  .visibility-meaning { margin: 8px 0 0; color: var(--ink); font-size: 13.5px; }
+  .opportunity-card { margin-top: 14px; padding: 14px 16px; border: 1px solid #a7dcb8; border-radius: 16px; background: #ecf8f0; color: #14532d; }
+  .opportunity-card h2 { margin: 0 0 4px; color: #14532d; font-size: 19px; }
+  .opportunity-card p { margin: 0; font-size: 15px; }
+  @media (max-width: 639px) { .hero .business-identity { margin-bottom: 0; } .listing-check { padding: 10px 12px; } }
+
+  /* V2.2.1: single-column storytelling;''')
+
 # Keep Cloudflare from rewriting the mailto link, so a downloaded copy stays self-contained.
 html, shared = re.subn(r'(<a class="btn btn-outline-on-dark" href="mailto:[^"]*">Share by email</a>)', r'<!--email_off-->\1<!--/email_off-->', html)
 assert shared == 1

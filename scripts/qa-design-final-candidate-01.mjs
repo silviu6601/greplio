@@ -29,13 +29,30 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 640]]
     const h1 = (await page.textContent('h1')).trim();
     check(`hero-headline${w}`, h1 === 'Customers near you often see other handymen first. Here are three changes to help more customers find and choose you.' && (await page.locator('.hero-supporting').count()) === 0, h1);
     const shot = (selector, name) => page.locator(selector).screenshot({ path: `${dir}/screenshots/${name}-${width}.png`, style: '.masthead { position: static }' });
-    const sectionsOneToFive = () => page.evaluate(() => [...document.querySelectorAll('main section')].slice(0, 5).map((s) => s.outerHTML).join(''));
+    const otherSections = () => page.evaluate(() => [...document.querySelectorAll('main section')].slice(1).map((s) => s.outerHTML).join(''));
     await page.goto(file);
-    const current = await sectionsOneToFive();
-    await page.goto(`file://${dir}/before-commercial-refinement.html`);
-    const before = await sectionsOneToFive();
+    const current = await otherSections();
+    await page.goto(`file://${dir}/before-section1-refinement.html`);
+    const before = await otherSections();
     await page.goto(file);
-    check(`sections-1-5-unchanged${w}`, current === before, `${current.length} vs ${before.length} characters`);
+    check(`sections-2-7-unchanged${w}`, current === before && current.length > 1000, `${current.length} vs ${before.length} characters`);
+    await shot('#growth-summary', 'section1');
+    const first = await page.evaluate(() => {
+        const hero = document.getElementById('growth-summary');
+        const order = ['.business-identity', '.listing-check', 'h1', '.opening-panel', '.opportunity-card', '#growth-priorities'].map((q) => hero.querySelector(q));
+        return {
+            ordered: order.every((e, i) => e && (i === 0 || order[i - 1].compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)),
+            listings: [...hero.querySelectorAll('.listing-check li')].map((e) => e.textContent),
+            contact: hero.querySelector('.listing-check a').getAttribute('href'),
+            searches: [...hero.querySelectorAll('.visibility-card')].map((c) => [c.querySelector('h3').textContent, c.querySelector('.visibility-head p strong').textContent, [...c.querySelectorAll('.visibility-breakdown strong')].map((e) => e.textContent).join('/'), Boolean(c.querySelector('.visibility-meaning'))]),
+            links: [...hero.querySelectorAll('.priority-list a')].map((a) => a.getAttribute('href')),
+            oldNote: hero.querySelectorAll('.discovery-note').length,
+        };
+    });
+    check(`section1-order${w}`, first.ordered && first.oldNote === 0, 'identity, listing check, headline, searches, opportunity, priorities');
+    check(`listing-comparison${w}`, first.listings.length === 2 && /72nd.*1 review.*16 of 100/.test(first.listings[0]) && /98th.*68 reviews.*81 of 100/.test(first.listings[1]) && first.contact === '#move-contact', first.listings.join(' | '));
+    check(`three-searches${w}`, first.searches.map((x) => x[2]).join() === '16/56/23/5,0/5/7/88,0/0/0/100' && first.searches.every((x) => x[3]), JSON.stringify(first.searches.map((x) => x.slice(0, 3))));
+    check(`opportunity-links${w}`, first.links.join() === '#move-contact,#move-services,#move-reviews', first.links.join());
     check(`accordions-closed-by-default${w}`, (await page.locator('#measurement-details[open], #management-details[open]').count()) === 0, 'both closed');
     await shot('#monthly-management', 'section6');
     await shot('#get-started', 'section7');
