@@ -146,6 +146,9 @@ instruction source; `CLAUDE.md` and `CLAUDE.MD` are symlinks to it.
 - Summarize failures only.
 - If command output is over 80 lines, summarize the important part.
 - Output only the requested handoff.
+- Always include the full, clickable HTTPS URL for every delivered report,
+  screenshot, evidence file, ZIP and checksum. Never hand off a bare local
+  path or filename as the only reference.
 
 ## Development environment and visual acceptance rules
 - Greplio is developed with Codex using DeepSeek as the underlying model. DeepSeek

@@ -212,6 +212,9 @@ V2.4 and V2.5 are not the approved design direction.
 - Deliver the complete report, desktop and mobile full-page screenshots,
   measurement provenance, factual verification, browser QA and a complete
   evidence ZIP.
+- Always provide the full, clickable HTTPS URL for every delivered report,
+  screenshot, evidence file, ZIP and checksum. Never hand off a bare local
+  path or filename as the only reference.
 - Stop for independent review and owner approval before modifying Section 1.
 
 ## Permanent customer-first and design rules (V2.2.1 record)
