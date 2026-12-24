@@ -125,5 +125,34 @@ class OwnerFirstReportV3Test extends TestCase
         $this->assertStringContainsString('v3-service-input', $html);
         $this->assertStringContainsString('id="v3-coordinate-map"', $html);
         $this->assertStringContainsString('const grids =', $html);
+        // Number(null) is 0: without this guard a "not found" point renders as a top-three "0".
+        $this->assertStringContainsString('point.position !== null', $html);
+    }
+
+    public function test_v3_component_shows_the_stored_recommendations_services_and_monthly_plan(): void
+    {
+        $report = $this->report([
+            'business_understanding' => ['dimensions' => ['services_products' => ['value' => ['Sewer line repair']]]],
+            'opportunities' => [[
+                'field' => 'service_list',
+                'title' => 'Publish a consolidated service list',
+                'observed' => 'The public profile shows an empty services list.',
+                'why_it_matters' => 'Service details help customers decide before they call.',
+                'greplio_can_help' => 'Greplio prepares the change and you approve it.',
+            ]],
+        ]);
+
+        $html = Blade::render('<x-prospects.report-content-v3 :report="$report" :token="null" :pdf-url="null" :detailed-url="null" />', [
+            'report' => $report,
+        ]);
+
+        $this->assertStringContainsString('The public profile shows an empty services list.', $html);
+        $this->assertStringContainsString('Service details help customers decide before they call.', $html);
+        $this->assertStringContainsString('Greplio prepares the change and you approve it.', $html);
+        $this->assertStringContainsString('value="Sewer line repair"', $html);
+        $groups = app(ProspectReportPresentation::class)->forReport($report)['recurring']['plan']['groups'];
+        $this->assertNotEmpty($groups);
+        $this->assertStringContainsString(e($groups[0]['items'][0]['text']), $html);
+        $this->assertStringContainsString('We checked 1 relevant search,', $html);
     }
 }

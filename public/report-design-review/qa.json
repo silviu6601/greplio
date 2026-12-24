@@ -1,0 +1,128 @@
+{
+  "package-1@1440": {
+    "errors": [],
+    "external": [],
+    "overflowPx": 0,
+    "map": {
+      "handyman services": {
+        "top3": 0,
+        "top10": 5,
+        "top20": 7,
+        "none": 88
+      },
+      "handyman plumber": {
+        "top3": 16,
+        "top10": 56,
+        "top20": 23,
+        "none": 5
+      },
+      "handyman rates": {
+        "top3": 0,
+        "top10": 0,
+        "top20": 0,
+        "none": 100
+      }
+    },
+    "calculator80minus50": "4",
+    "calculatorCostAboveRevenue": "—",
+    "serviceOptions": 9,
+    "serviceSummaryAfterTwo": "2 confirmed services: Plumbing (leaks, pipe replacement), Electrical (troubleshooting, rewiring).",
+    "tables": 3
+  },
+  "package-1@390": {
+    "errors": [],
+    "external": [],
+    "overflowPx": 0,
+    "map": {
+      "handyman services": {
+        "top3": 0,
+        "top10": 5,
+        "top20": 7,
+        "none": 88
+      },
+      "handyman plumber": {
+        "top3": 16,
+        "top10": 56,
+        "top20": 23,
+        "none": 5
+      },
+      "handyman rates": {
+        "top3": 0,
+        "top10": 0,
+        "top20": 0,
+        "none": 100
+      }
+    },
+    "calculator80minus50": "4",
+    "calculatorCostAboveRevenue": "—",
+    "serviceOptions": 9,
+    "serviceSummaryAfterTwo": "2 confirmed services: Plumbing (leaks, pipe replacement), Electrical (troubleshooting, rewiring).",
+    "tables": 3
+  },
+  "v2-2-3@1440": {
+    "errors": [],
+    "external": [],
+    "overflowPx": 0,
+    "map": {
+      "Handyman plumber": {
+        "top3": "16",
+        "top10": "56",
+        "top20": "23",
+        "none": "5",
+        "unavailable": "0"
+      },
+      "Handyman services": {
+        "top3": "0",
+        "top10": "5",
+        "top20": "7",
+        "none": "88",
+        "unavailable": "0"
+      },
+      "Handyman rates": {
+        "top3": "0",
+        "top10": "0",
+        "top20": "0",
+        "none": "100",
+        "unavailable": "0"
+      }
+    },
+    "calculator80minus50": "4",
+    "calculatorCostAboveRevenue": "—",
+    "serviceOptions": 9,
+    "serviceSummaryAfterTwo": "2 confirmed services from website suggestions",
+    "tables": 2
+  },
+  "v2-2-3@390": {
+    "errors": [],
+    "external": [],
+    "overflowPx": 0,
+    "map": {
+      "Handyman plumber": {
+        "top3": "16",
+        "top10": "56",
+        "top20": "23",
+        "none": "5",
+        "unavailable": "0"
+      },
+      "Handyman services": {
+        "top3": "0",
+        "top10": "5",
+        "top20": "7",
+        "none": "88",
+        "unavailable": "0"
+      },
+      "Handyman rates": {
+        "top3": "0",
+        "top10": "0",
+        "top20": "0",
+        "none": "100",
+        "unavailable": "0"
+      }
+    },
+    "calculator80minus50": "4",
+    "calculatorCostAboveRevenue": "—",
+    "serviceOptions": 9,
+    "serviceSummaryAfterTwo": "2 confirmed services from website suggestions",
+    "tables": 2
+  }
+}

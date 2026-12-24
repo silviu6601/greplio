@@ -22,7 +22,7 @@
     $visibilityTop3 = is_numeric($localVisibility['top_three_observations'] ?? null) ? (int) $localVisibility['top_three_observations'] : 0;
     $visibilityValid = is_numeric($localVisibility['valid_observations'] ?? null) ? (int) $localVisibility['valid_observations'] : 0;
     $ownerQuestions = collect($presentation['owner_questions']);
-    $websiteServices = collect(data_get($report->business_understanding, 'dimensions.services_products.suggestions', []))
+    $websiteServices = collect(data_get($report->business_understanding, 'dimensions.services_products.value', []))
         ->merge(collect(data_get($report->business_snapshot, 'services', [])))
         ->map(fn (mixed $service): string => trim((string) (is_array($service) ? ($service['name'] ?? '') : $service)))
         ->filter()
@@ -49,7 +49,7 @@
     }
 </style>
 
-<article class="v3-report mx-auto max-w-3xl space-y-8 overflow-x-hidden text-base leading-7 text-slate-900">
+<article class="v3-report mx-auto max-w-3xl space-y-8 text-base leading-7 text-slate-900">
     <section id="opening" class="hero-v3 -mx-4 -mt-8 px-4 pb-10 pt-6 sm:-mx-6 sm:-mt-12 sm:rounded-3xl sm:px-10">
         <p class="text-sm font-bold uppercase tracking-[0.14em] text-purple-200">Your growth report</p>
         <h1 class="mt-3 max-w-3xl text-[26px] font-black leading-tight tracking-tight sm:text-5xl">{{ $headline }}</h1>
@@ -58,13 +58,13 @@
             <a href="#growth-actions" class="btn-hero-v3 inline-flex min-h-12 items-center justify-center rounded-xl px-6 text-base font-bold text-purple-900 shadow-lg hover:bg-purple-50">Show me my 3 growth opportunities</a>
         </div>
         <div class="mt-7 inline-flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3">
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white font-black text-purple-900">G</span>
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white font-black text-purple-900">G</span>
             <span>
                 <strong class="block">{{ $report->business_name }}</strong>
                 <span class="block text-sm text-purple-100">{{ $report->address }}</span>
             </span>
         </div>
-        <p class="mt-6 max-w-2xl text-base leading-7 text-purple-100">We checked three relevant searches, each across 100 nearby locations around your audited listing.</p>
+        <p class="mt-6 max-w-2xl text-base leading-7 text-purple-100">We checked {{ $perKeyword->count() }} relevant {{ \Illuminate\Support\Str::plural('search', $perKeyword->count()) }}, each across 100 nearby locations around your audited listing.</p>
 
         <dl class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div class="rounded-2xl bg-white p-5 text-slate-950 shadow-sm">
@@ -205,9 +205,9 @@
                         <div>
                             <h3 class="font-bold text-slate-950">{{ $opportunity['title'] ?? 'Improvement opportunity' }}</h3>
                             <dl class="mt-4 space-y-4">
-                                <div><dt class="text-xs font-bold uppercase tracking-wide text-blue-700">What we saw</dt><dd class="mt-1 text-sm text-slate-700">{{ $opportunity['summary'] ?? $opportunity['detail'] ?? 'No additional detail was retained.' }}</dd></div>
-                                <div><dt class="text-xs font-bold uppercase tracking-wide text-blue-700">Why customers care</dt><dd class="mt-1 text-sm text-slate-700">{{ $opportunity['why'] ?? $opportunity['customer_impact'] ?? 'This affects how easily a customer can find and choose the business.' }}</dd></div>
-                                <div><dt class="text-xs font-bold uppercase tracking-wide text-blue-700">Greplio does</dt><dd class="mt-1 text-sm text-slate-700">{{ $opportunity['greplio_does'] ?? $opportunity['prepared'] ?? 'Prepares the change for your review and approval.' }}</dd></div>
+                                <div><dt class="text-xs font-bold uppercase tracking-wide text-blue-700">What we saw</dt><dd class="mt-1 text-sm text-slate-700">{{ $opportunity['observed'] ?? 'No additional detail was retained.' }}</dd></div>
+                                <div><dt class="text-xs font-bold uppercase tracking-wide text-blue-700">Why customers care</dt><dd class="mt-1 text-sm text-slate-700">{{ $opportunity['why_it_matters'] ?? 'This affects how easily a customer can find and choose the business.' }}</dd></div>
+                                <div><dt class="text-xs font-bold uppercase tracking-wide text-blue-700">Greplio does</dt><dd class="mt-1 text-sm text-slate-700">{{ $opportunity['greplio_can_help'] ?? 'Prepares the change for your review and approval.' }}</dd></div>
                                 <div><dt class="text-xs font-bold uppercase tracking-wide text-blue-700">You do</dt><dd class="mt-1 text-sm text-slate-700">{{ $opportunity['owner_does'] ?? $opportunity['owner_action'] ?? 'Review and approve the change before it is published.' }}</dd></div>
                             </dl>
                         </div>
@@ -255,10 +255,10 @@
         <div class="mt-5 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table class="min-w-full text-left text-sm">
                 <thead class="bg-slate-100 text-xs font-bold uppercase tracking-wide text-slate-500">
-                    <tr><th class="px-4 py-3">What Greplio does</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">What you do</th></tr>
+                    <tr><th class="px-4 py-3">What Greplio does</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">How you can tell</th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                    @foreach ($presentation['recurring']['groups'] ?? [] as $group)
+                    @foreach ($presentation['recurring']['plan']['groups'] ?? [] as $group)
                         @foreach ($group['items'] ?? [] as $item)
                             <tr>
                                 <td class="px-4 py-3 text-slate-700">{{ $item['text'] ?? '' }}</td>
@@ -367,7 +367,7 @@
                 for (let col = 0; col < 10; col += 1) {
                     const point = (scan.points ?? []).find((p) => Number(p.row) === row && Number(p.column) === col);
                     const span = document.createElement('span');
-                    const position = point && Number.isFinite(Number(point.position)) ? Number(point.position) : null;
+                    const position = point && point.position !== null && Number.isFinite(Number(point.position)) ? Number(point.position) : null;
                     span.className = 'map-cell ' + (position === null ? 'rank-none' : position <= 3 ? 'rank-1-3' : position <= 10 ? 'rank-4-10' : 'rank-11-20');
                     span.textContent = position === null ? '–' : String(position);
                     span.title = position === null ? `Row ${row + 1}, column ${col + 1}: not in first 20` : `Row ${row + 1}, column ${col + 1}: position ${position}`;

@@ -1288,3 +1288,16 @@ Selected evidence refresh of report `7589f5dc-1c04-44b6-a0ec-3e63e1d7974e`, not 
   and due provider-operation orchestration.
 - Shared DEV deployment, Stripe test lifecycle, provider refresh enablement
   and independent visual acceptance remain external gates; no self-acceptance.
+
+## Growth report HTML design review (2026-12-24)
+
+Awaiting owner comparison and independent visual review; no version is accepted.
+No new provider scans, no PDFs, no production deployment.
+
+- Comparison: https://dev.greplio.com/report-design-review/index.html
+- Requirement checklist: public/report-design-review/README.md
+- ZIP SHA-256: `de24f55b7682f17dd635a76d91b202ebe51aa66bb22095c03f642759c9594fde`
+- Package 1 defects fixed: not-found map points shown as "0", recommendations,
+  services and monthly table not reading their data, clipped opening, hardcoded
+  search count. Open: no contact-mismatch section, 36-row competitor table,
+  long business name, drafts not linked to the questionnaire.
