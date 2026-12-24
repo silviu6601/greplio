@@ -1,7 +1,9 @@
 <?php
 
 /*
- * Greplio Profile Optimization Score, standard 1.2 (PROPOSED - awaiting owner approval).
+ * Greplio Profile Optimization Score, standard 1.3 (PROPOSED - awaiting owner approval).
+ * 1.3: services and products scored separately; photos and posts scored on quantity, recency and content;
+ * eleven areas with new weights. Recency and activity targets are Greplio standards, not Google requirements.
  * 1.2: audit-generated keyword check removed; unconfirmed facts are UNKNOWN; 50% coverage threshold;
  * incomplete high scores are never "Excellent".
  * 1.1: no overall coverage minimum (owner instruction, 24 December 2026); applicability and prepared drafts added.
@@ -13,7 +15,7 @@
 $check = fn (int|float $weight, string $basis, array $sources, string $pass, ?string $partial, string $fail, bool $ai = false): array => compact('weight', 'basis', 'sources', 'pass', 'partial', 'fail', 'ai');
 
 return [
-    'version' => '1.2',
+    'version' => '1.3',
     'status' => 'proposed',
     'points' => ['PASS' => 1.0, 'PARTIAL' => 0.5, 'FAIL' => 0.0],
     'category_coverage_minimum' => 50.0,
@@ -24,14 +26,24 @@ return [
     // These checks stay UNKNOWN until the owner has confirmed the offerings they depend on.
     'requires_confirmed_offerings' => ['keywords.intent_mapping', 'keywords.website_relevance', 'description.offerings'],
     // Checks scored as a continuous ratio instead of PASS / PARTIAL / FAIL points.
-    'continuous_checks' => ['reviews.count', 'reviews.rating', 'reviews.response_coverage', 'services.core_coverage', 'services.commercial_coverage'],
+    'continuous_checks' => ['reviews.count', 'reviews.rating', 'reviews.response_coverage', 'services.core_coverage', 'services.commercial_coverage', 'photos.quantity', 'photos.recency', 'posts.recency', 'posts.activity_90', 'posts.consistency', 'posts.actions'],
+    // Days since the newest item => share earned. Older than the last step earns nothing.
+    'recency_steps' => ['photos' => [30 => 1.0, 60 => 0.8, 90 => 0.6, 180 => 0.3], 'posts' => [14 => 1.0, 30 => 0.8, 60 => 0.6, 90 => 0.3]],
+    'posts_target_per_90_days' => 3,
+    'photo_benchmark_min_competitors' => 5,
     // Weight given to a commercially important gap that is not yet verified, when ordering opportunities.
     'unverified_gap_share' => 0.25,
     'applicability' => [
         'booking_categories' => ['Dentist', 'Dental clinic', 'Restaurant', 'Hotel', 'Hair salon', 'Barber shop', 'Beauty salon'],
         'no_regular_hours_categories' => ['Park', 'Cemetery'],
         'service_area_hidden_address' => 'A service-area business with a hidden address meets address suitability.',
-        'no_listed_offerings' => 'Services checks do not apply when the business has no services or products to list.',
+        'no_listed_offerings' => 'Services or products checks do not apply when the business has none to list.',
+        // Matched as words in the category, lower case. A category in neither list leaves both unverified.
+        'service_only' => ['handyman', 'plumber', 'electrician', 'dentist', 'dental', 'contractor', 'lawyer', 'attorney', 'accountant', 'cleaning', 'locksmith', 'painter', 'roofing', 'landscaper', 'mover', 'repair', 'clinic', 'doctor', 'therapist', 'consultant', 'agency', 'hospital'],
+        'product_only' => ['store', 'shop', 'boutique', 'dealer', 'florist', 'supermarket'],
+        'both' => ['salon', 'barber', 'spa', 'bicycle', 'optician', 'auto parts', 'pharmacy', 'bakery'],
+        // Menus and ordering are assessed under customer actions, not as a retail catalogue.
+        'no_catalogue' => ['coffee shop', 'cafeteria', 'zoo', 'restaurant', 'cafe', 'bar', 'hotel', 'park', 'museum', 'school', 'church'],
     ],
     // Standard drafts, not AI output. Nothing is sent or published without owner approval.
     'prepared' => [
@@ -65,6 +77,7 @@ return [
     // Greplio judgement, 1 (low) to 3 (high). Orders recommendations only; never changes a score.
     'priority' => [
         'categories' => ['customer_value' => 2, 'effort' => 1, 'needs' => 'owner confirmation'],
+        'products' => ['customer_value' => 2, 'effort' => 2, 'needs' => 'owner catalogue'],
         'services' => ['customer_value' => 3, 'effort' => 2, 'needs' => 'owner confirmation'],
         'keywords' => ['customer_value' => 2, 'effort' => 3, 'needs' => 'website change'],
         'description' => ['customer_value' => 2, 'effort' => 1, 'needs' => 'owner approval'],
@@ -84,13 +97,22 @@ return [
             'no_irrelevant' => $check(10, 'google_requirement', ['G-GUIDE', 'G-INFO'], 'No additional category is irrelevant or used as a keyword.', 'One additional category is doubtful.', 'Several additional categories are irrelevant.'),
             'consistency' => $check(10, 'ai_assessment', ['GR'], 'Category agrees with the website and advertised services.', 'Category agrees with only part of the website evidence.', 'Category contradicts the website evidence.', true),
         ]],
-        'services' => ['label' => 'Services and products', 'weight' => 15, 'why' => 'Customers can see whether you do the exact job they need.', 'checks' => [
-            'exists' => $check(15, 'google_recommendation', ['G-SERV'], 'Service or product information is listed.', null, 'Verified empty list.'),
-            'core_coverage' => $check(35, 'greplio_standard', ['G-SERV', 'GR'], 'Listed share of confirmed core offerings (continuous).', 'Continuous.', 'None listed.'),
-            'commercial_coverage' => $check(20, 'greplio_standard', ['GR'], 'Listed share of confirmed commercially relevant offerings (continuous).', 'Continuous.', 'None listed.'),
-            'clarity' => $check(15, 'conversion_practice', ['G-SERV'], 'Listed services have clear descriptions.', 'Some listed services have descriptions.', 'No listed service is described.'),
-            'accuracy' => $check(10, 'google_requirement', ['G-GUIDE'], 'Listed services agree with verified business facts.', 'One unverified or unclear entry.', 'Several entries conflict with verified facts.'),
-            'policy' => $check(5, 'google_requirement', ['G-SERV'], 'No prices, phone numbers or prohibited text in service names.', null, 'A service name breaks content rules.'),
+        'services' => ['label' => 'Services', 'weight' => 12, 'why' => 'Customers can see whether you do the exact job they need.', 'checks' => [
+            'exists' => $check(10, 'google_recommendation', ['G-SERV'], 'A service list is published.', null, 'Verified empty list.'),
+            'core_coverage' => $check(30, 'greplio_standard', ['G-SERV', 'GR'], 'Listed share of confirmed core services (continuous).', 'Continuous.', 'None listed.'),
+            'commercial_coverage' => $check(20, 'greplio_standard', ['GR'], 'Listed share of confirmed commercially relevant services (continuous).', 'Continuous.', 'None listed.'),
+            'names_descriptions' => $check(20, 'conversion_practice', ['G-SERV'], 'Service names are clear and described.', 'Some are described.', 'None is described.'),
+            'accuracy' => $check(15, 'google_requirement', ['G-GUIDE'], 'Listed services agree with verified business facts.', 'One unverified or unclear entry.', 'Several entries conflict with verified facts.'),
+            'compliance' => $check(5, 'google_requirement', ['G-SERV'], 'No prices, phone numbers or prohibited text in service names.', null, 'A service name breaks content rules.'),
+        ]],
+        'products' => ['label' => 'Products', 'weight' => 3, 'why' => 'Customers can see what they can buy before they visit or ask.', 'checks' => [
+            'exists' => $check(10, 'google_recommendation', ['G-PROD'], 'A product catalogue is published.', null, 'Verified empty catalogue.'),
+            'coverage' => $check(25, 'greplio_standard', ['G-PROD', 'GR'], 'Important confirmed products are listed.', 'Some are listed.', 'None is listed.'),
+            'names_descriptions' => $check(20, 'conversion_practice', ['G-PROD'], 'Products have clear names and descriptions.', 'Some are described.', 'None is described.'),
+            'images' => $check(15, 'conversion_practice', ['G-PROD'], 'Products have relevant pictures.', 'Some have pictures.', 'None has a picture.'),
+            'pricing_availability' => $check(15, 'google_requirement', ['G-PROD'], 'Prices and availability shown are accurate.', 'Partly accurate.', 'Inaccurate.'),
+            'purchase_info' => $check(10, 'conversion_practice', ['GR'], 'Customers can see how to buy or ask.', 'Only for some products.', 'No way to buy or ask.'),
+            'compliance' => $check(5, 'google_requirement', ['G-PROD'], 'Products comply with content rules.', null, 'A product breaks content rules.'),
         ]],
         'keywords' => ['label' => 'Keyword and search relevance', 'weight' => 10, 'why' => 'Connects you with nearby customers searching for work you actually do.', 'checks' => [
             'intent_mapping' => $check(31.25, 'ai_assessment', ['G-RANK', 'GR'], 'Priority searches map to offerings the owner confirmed.', 'Only some map to owner-confirmed offerings.', 'None map to a confirmed offering.', true),
@@ -129,21 +151,21 @@ return [
             'reply_quality' => $check(10, 'ai_assessment', ['G-REV'], 'Replies are polite, personal and relevant to the review.', 'Polite but generic.', 'Unprofessional, promotional or exposes private details.', true),
             'themes' => $check(5, 'ai_assessment', ['GR'], 'Enough reviews to assess recurring feedback and none is unaddressed.', 'A recurring concern is partly addressed.', 'A recurring concern is unaddressed.'),
         ]],
-        'photos' => ['label' => 'Photos and videos', 'weight' => 7, 'why' => 'Shows customers real work before they decide to call.', 'checks' => [
-            'exists' => $check(15, 'google_recommendation', ['G-PHOTO', 'G-STRENGTH'], 'Photos are published.', null, 'Verified no photos.'),
-            'coverage' => $check(25, 'google_recommendation', ['G-BIZPHOTO'], 'Photo types that suit this business are covered.', 'Some types covered.', 'None of the suitable types.'),
-            'authenticity' => $check(25, 'google_requirement', ['G-PHOTO', 'G-BIZPHOTO'], 'Reviewed images represent the real business.', 'Some images are unclear.', 'Images are misleading.'),
-            'quality' => $check(15, 'google_recommendation', ['G-PHOTO'], 'Images are in focus and well lit.', 'Mixed quality.', 'Unusable.'),
-            'recent' => $check(10, 'greplio_standard', ['GR'], 'A photo was added recently.', 'Older activity.', 'No activity for a long period.'),
+        'photos' => ['label' => 'Photos and videos', 'weight' => 7, 'why' => 'Real photographs help customers judge your work and feel more confident contacting you.', 'checks' => [
+            'quantity' => $check(20, 'competitor_benchmark', ['G-BIZPHOTO', 'GR'], 'At least the median photo count of comparable listings (continuous).', 'Share of the median (continuous).', 'No photos.'),
+            'recency' => $check(20, 'greplio_standard', ['GR'], 'Newest business photo is at most 30 days old.', '31-180 days old, stepped 80% / 60% / 30%.', 'Older than 180 days, or the business has never added one.'),
+            'variety' => $check(20, 'ai_assessment', ['G-BIZPHOTO'], 'Photos cover the subjects that matter for this business.', 'Some subjects are covered.', 'None of the relevant subjects.', true),
+            'quality' => $check(15, 'ai_assessment', ['G-PHOTO'], 'Images are clear, in focus and well lit.', 'Mixed quality.', 'Unusable.', true),
+            'authenticity' => $check(15, 'ai_assessment', ['G-PHOTO', 'G-BIZPHOTO'], 'Reviewed images look like the real business and its work.', 'Some look generic or illustrative.', 'None looks like the real business or its work.', true),
             'identity' => $check(10, 'google_recommendation', ['G-PHOTO'], 'Recognizable logo and cover photo.', 'One of the two.', 'Neither.'),
         ]],
         'posts' => ['label' => 'Google posts and updates', 'weight' => 5, 'why' => 'Gives customers current information and another reason to choose you.', 'checks' => [
-            'exists' => $check(15, 'google_recommendation', ['G-POST', 'G-STRENGTH'], 'Published updates exist.', null, 'Verified none.'),
-            'current' => $check(20, 'greplio_standard', ['G-POST'], 'Content reflects current information.', 'Partly dated.', 'Outdated.'),
-            'relevance' => $check(25, 'conversion_practice', ['GR'], 'Updates relate to real offerings and customer needs.', 'Partly relevant.', 'Irrelevant.'),
-            'action' => $check(15, 'conversion_practice', ['G-POST'], 'Updates offer a suitable next step.', 'Some do.', 'None do.'),
-            'compliance' => $check(15, 'google_requirement', ['G-POST', 'G-GUIDE'], 'Accurate and policy compliant.', 'Doubtful item.', 'Non-compliant.'),
-            'activity' => $check(10, 'greplio_standard', ['GR'], 'Publishing is appropriate for the business.', 'Irregular.', 'Stopped.'),
+            'recency' => $check(25, 'greplio_standard', ['G-POST', 'GR'], 'Newest post is at most 14 days old.', '15-90 days old, stepped 80% / 60% / 30%.', 'Older than 90 days, or verified none.'),
+            'activity_90' => $check(20, 'greplio_standard', ['GR'], 'At least 3 posts in the last 90 days.', 'Fewer than 3 (continuous).', 'None in 90 days.'),
+            'consistency' => $check(15, 'greplio_standard', ['GR'], 'A post in each of the last three 30-day periods.', 'In one or two periods (continuous).', 'In none.'),
+            'relevance' => $check(20, 'ai_assessment', ['GR'], 'Posts relate to confirmed offerings and customer needs.', 'Partly relevant.', 'Irrelevant.', true),
+            'quality' => $check(10, 'ai_assessment', ['G-POST', 'G-GUIDE'], 'Clear, useful, accurate and current.', 'Partly useful or dated.', 'Unclear, expired or non-compliant.', true),
+            'actions' => $check(10, 'conversion_practice', ['G-POST'], 'Posts offer a suitable next step (share of posts, continuous).', 'Some do.', 'None do.'),
         ]],
         'actions' => ['label' => 'Customer actions and attributes', 'weight' => 3, 'why' => 'Makes the next step, such as calling you, straightforward.', 'checks' => [
             'action_available' => $check(40, 'conversion_practice', ['G-INFO', 'GR'], 'A suitable way to act (call, quote, book, order) is offered.', 'Only an indirect route.', 'No way to act.'),

@@ -29,7 +29,8 @@ class ProfileScoreEvidence
             'latitude' => data_get($public, 'location.latitude'), 'longitude' => data_get($public, 'location.longitude'),
             'work_hours' => $source['work_hours'] ?? null, 'description' => $source['description'] ?? null,
             'services' => $list('services'), 'additional_categories' => $list('additional_categories'),
-            'attributes' => $list('current_attributes'), 'posts' => data_get($public, 'post_activity.observed') ? data_get($public, 'post_activity.recent') : null,
+            'attributes' => $list('current_attributes'), 'products' => $connected ? ($source['products'] ?? null) : null,
+            'posts' => data_get($public, 'post_activity.observed') ? data_get($public, 'post_activity.recent') : null,
             'photo_count' => $source['total_photos'] ?? null,
             'rating' => $public['rating'] ?? null, 'review_count' => $public['review_count'] ?? null,
             'reviews' => data_get($public, 'reviews_activity.recent'),
@@ -66,26 +67,51 @@ class ProfileScoreEvidence
         }
 
         $services = $f['services'] ?? null;
-        foreach (['exists', 'core_coverage', 'commercial_coverage', 'clarity', 'accuracy', 'policy'] as $key) {
-            $unknown("services.{$key}", 'The source does not show whether services are listed.', true);
-        }
-        if (($f['offering_type'] ?? null) === 'none') {
-            foreach (['exists', 'core_coverage', 'commercial_coverage', 'clarity', 'accuracy', 'policy'] as $key) {
-                $set("services.{$key}", 'NOT_APPLICABLE', 'Listed services or products do not apply to this business.');
+        foreach (['services' => 'service', 'products' => 'product'] as $category => $noun) {
+            $offered = $this->offers($f, $category);
+            foreach (array_keys(config("profile_score.categories.{$category}.checks")) as $key) {
+                $offered === false
+                    ? $set("{$category}.{$key}", 'NOT_APPLICABLE', "A {$noun} list does not apply to this kind of business.")
+                    : $unknown("{$category}.{$key}", "The source does not show whether {$noun}s are listed.", true);
             }
-        } elseif (is_array($services)) {
-            $names = array_map(fn (mixed $service): string => mb_strtolower(trim((string) (is_array($service) ? ($service['name'] ?? '') : $service))), $services);
-            $names = array_values(array_unique(array_filter($names)));
-            $set('services.exists', $names === [] ? 'FAIL' : 'PASS', count($names).' distinct services listed.', ['listing.services']);
+        }
+
+        $names = function (array $items): array {
+            $names = array_map(fn (mixed $item): string => mb_strtolower(trim((string) (is_array($item) ? ($item['name'] ?? '') : $item))), $items);
+
+            return array_values(array_unique(array_filter($names)));
+        };
+
+        if ($this->offers($f, 'services') !== false && is_array($services)) {
+            $listed = $names($services);
+            $set('services.exists', $listed === [] ? 'FAIL' : 'PASS', count($listed).' distinct services listed.', ['listing.services']);
             $confirmed = $f['confirmed_offerings'] ?? null;
             if (is_array($confirmed) && $confirmed !== []) {
                 foreach (['core_coverage' => 'core', 'commercial_coverage' => 'commercial'] as $check => $group) {
                     $wanted = array_map('mb_strtolower', (array) ($confirmed[$group] ?? []));
                     if ($wanted !== []) {
-                        $ratio = count(array_intersect($wanted, $names)) / count($wanted);
-                        $set("services.{$check}", $ratio >= 1 ? 'PASS' : ($ratio <= 0 ? 'FAIL' : 'PARTIAL'), 'Confirmed offerings listed: '.round($ratio * 100).'%.', ['listing.services', 'owner.offerings'], ['ratio' => $ratio]);
+                        $ratio = count(array_intersect($wanted, $listed)) / count($wanted);
+                        $set("services.{$check}", $this->stateFor($ratio), 'Confirmed services listed: '.round($ratio * 100).'%.', ['listing.services', 'owner.offerings'], ['ratio' => $ratio]);
                     }
                 }
+            }
+        }
+
+        $products = $f['products'] ?? null;
+        if ($this->offers($f, 'products') !== false && is_array($products)) {
+            $listed = $names($products);
+            $set('products.exists', $listed === [] ? 'FAIL' : 'PASS', count($listed).' distinct products listed.', ['listing.products']);
+            $items = array_values(array_filter($products, is_array(...)));
+            if ($items !== []) {
+                foreach (['names_descriptions' => 'description', 'images' => 'image', 'purchase_info' => 'url'] as $check => $field) {
+                    $ratio = count(array_filter($items, fn (array $item): bool => filled($item[$field] ?? null))) / count($items);
+                    $set("products.{$check}", $this->stateFor($ratio), 'Products with this information: '.round($ratio * 100).'%.', ['listing.products'], ['ratio' => $ratio]);
+                }
+            }
+            $wanted = array_map('mb_strtolower', (array) data_get($f, 'confirmed_offerings.products', []));
+            if ($wanted !== []) {
+                $ratio = count(array_intersect($wanted, $listed)) / count($wanted);
+                $set('products.coverage', $this->stateFor($ratio), 'Confirmed products listed: '.round($ratio * 100).'%.', ['listing.products', 'owner.offerings'], ['ratio' => $ratio]);
             }
         }
 
@@ -191,21 +217,8 @@ class ProfileScoreEvidence
         }
         $unknown('reviews.themes', is_numeric($count) && $count < $formulas['themes_min_reviews'] ? 'Too few reviews to identify recurring feedback.' : 'Recurring feedback was not assessed.');
 
-        foreach (['exists', 'coverage', 'authenticity', 'quality', 'recent', 'identity'] as $key) {
-            $unknown("photos.{$key}", 'Only a photo count is available; the images were not reviewed.');
-        }
-        if (is_numeric($f['photo_count'] ?? null)) {
-            $set('photos.exists', $f['photo_count'] > 0 ? 'PASS' : 'FAIL', (int) $f['photo_count'].' public photos.', ['listing.photo_count']);
-        }
-
-        foreach (array_keys(config('profile_score.categories.posts.checks')) as $key) {
-            $unknown("posts.{$key}", 'No posts were observed; that does not prove none exist.');
-        }
-        if (($f['posts'] ?? null) === [] && $connected) {
-            $set('posts.exists', 'FAIL', 'The connected profile has no posts.', ['listing.posts']);
-        } elseif (! empty($f['posts'])) {
-            $set('posts.exists', 'PASS', 'Published posts were observed.', ['listing.posts']);
-        }
+        $this->photoResults($f, $set, $unknown);
+        $this->postResults($f, $set, $unknown);
 
         $needsBooking = in_array($f['category'] ?? null, config('profile_score.applicability.booking_categories'), true);
         $booking = $f['book_online_url'] ?? null;
@@ -225,6 +238,137 @@ class ProfileScoreEvidence
         $unknown('actions.attributes', 'Attributes were not returned by the source.', true);
 
         return $r;
+    }
+
+    /**
+     * Whether this business has services or products to list. Null when it cannot be told.
+     *
+     * @param  array<string, mixed>  $f
+     */
+    public function offers(array $f, string $kind): ?bool
+    {
+        if (isset($f['offering_type'])) {
+            return in_array($f['offering_type'], [$kind, 'both'], true);
+        }
+
+        $category = mb_strtolower((string) ($f['category'] ?? ''));
+        $rules = config('profile_score.applicability');
+        $matches = fn (string $group): bool => collect($rules[$group])->contains(fn (string $word): bool => preg_match('/\b'.preg_quote($word, '/').'\b/', $category) === 1);
+
+        return match (true) {
+            $matches('both') => true,
+            $matches('no_catalogue') => $kind === 'services' ? null : false,
+            $matches('service_only') => $kind === 'services',
+            $matches('product_only') => $kind === 'products',
+            default => null,
+        };
+    }
+
+    private function stateFor(float $ratio): string
+    {
+        return $ratio >= 1 ? 'PASS' : ($ratio <= 0 ? 'FAIL' : 'PARTIAL');
+    }
+
+    private function ageInDays(?string $date, ?string $observedAt): ?int
+    {
+        $then = strtotime((string) $date);
+        $now = strtotime((string) $observedAt);
+
+        return $then === false || $now === false ? null : max(0, (int) floor(($now - $then) / 86400));
+    }
+
+    private function recencyShare(int $age, string $kind): float
+    {
+        foreach (config("profile_score.recency_steps.{$kind}") as $days => $share) {
+            if ($age <= $days) {
+                return $share;
+            }
+        }
+
+        return 0.0;
+    }
+
+    /**
+     * Customer photos never count as the business maintaining its profile.
+     *
+     * @param  array<string, mixed>  $f
+     */
+    private function photoResults(array $f, callable $set, callable $unknown): void
+    {
+        foreach (array_keys(config('profile_score.categories.photos.checks')) as $key) {
+            $unknown("photos.{$key}", 'The images or their dates were not available.');
+        }
+        $count = $f['photo_count'] ?? null;
+
+        if (is_numeric($count) && (int) $count === 0) {
+            foreach (array_keys(config('profile_score.categories.photos.checks')) as $key) {
+                $set("photos.{$key}", 'FAIL', 'The listing has no photos.', ['listing.photo_count']);
+            }
+
+            return;
+        }
+
+        $peers = array_values(array_filter(array_column($this->competitors($f), 'photos'), is_numeric(...)));
+        if (is_numeric($count) && count($peers) >= config('profile_score.photo_benchmark_min_competitors') && ($median = $this->median($peers)) > 0) {
+            $ratio = min(1, $count / $median);
+            $set('photos.quantity', $this->stateFor($ratio), "{$count} public photos; median of ".count($peers)." comparable listings is {$median}.", ['listing.photo_count', 'competitors'], ['ratio' => $ratio, 'median' => $median, 'sample_size' => count($peers)]);
+        }
+
+        $age = $this->ageInDays($f['latest_owner_photo_date'] ?? null, $f['observed_at'] ?? null);
+        if ($age !== null) {
+            $share = $this->recencyShare($age, 'photos');
+            $set('photos.recency', $this->stateFor($share), "Newest business photo was {$age} days old.", ['listing.photos'], ['ratio' => $share]);
+        } elseif (($f['owner_photo_history_complete'] ?? false) && ($f['owner_photo_count'] ?? null) === 0) {
+            $set('photos.recency', 'FAIL', 'The business has never added a photo.', ['listing.photos']);
+        }
+
+        if (($f['has_logo'] ?? null) !== null && ($f['has_cover'] ?? null) !== null) {
+            $share = ((int) $f['has_logo'] + (int) $f['has_cover']) / 2;
+            $set('photos.identity', $this->stateFor($share), 'Logo and cover photo checked.', ['listing.photos']);
+        }
+    }
+
+    /**
+     * An empty public answer is not proof that a business never posts.
+     *
+     * @param  array<string, mixed>  $f
+     */
+    private function postResults(array $f, callable $set, callable $unknown): void
+    {
+        $checks = array_keys(config('profile_score.categories.posts.checks'));
+        foreach ($checks as $key) {
+            $unknown("posts.{$key}", 'No posts were returned; that does not prove none exist.');
+        }
+        $posts = $f['posts'] ?? null;
+
+        if ($posts === [] && ($f['mode'] ?? 'public') === 'connected') {
+            foreach ($checks as $key) {
+                $set("posts.{$key}", 'FAIL', 'The connected profile has no posts.', ['listing.posts']);
+            }
+
+            return;
+        }
+
+        $ages = array_values(array_filter(array_map(fn (array $post): ?int => $this->ageInDays($post['date'] ?? null, $f['observed_at'] ?? null), (array) $posts), fn (?int $age): bool => $age !== null));
+
+        if ($ages === []) {
+            return;
+        }
+
+        $latest = min($ages);
+        $share = $this->recencyShare($latest, 'posts');
+        $set('posts.recency', $this->stateFor($share), "Newest accessible post was {$latest} days old.", ['listing.posts'], ['ratio' => $share]);
+
+        $recent = count(array_filter($ages, fn (int $age): bool => $age <= 90));
+        $ratio = min(1, $recent / config('profile_score.posts_target_per_90_days'));
+        $set('posts.activity_90', $this->stateFor($ratio), "{$recent} accessible posts in the last 90 days.", ['listing.posts'], ['ratio' => $ratio]);
+
+        $periods = count(array_unique(array_map(fn (int $age): int => intdiv($age, 30), array_filter($ages, fn (int $age): bool => $age < 90))));
+        $set('posts.consistency', $this->stateFor($periods / 3), "Posts in {$periods} of the last three 30-day periods.", ['listing.posts'], ['ratio' => $periods / 3]);
+
+        $withAction = count(array_filter((array) $posts, fn (array $post): bool => filled($post['link'] ?? $post['links'] ?? null)));
+        $ratio = $withAction / count($posts);
+        $set('posts.actions', $this->stateFor($ratio), "{$withAction} of ".count($posts).' accessible posts offer a next step.', ['listing.posts'], ['ratio' => $ratio]);
     }
 
     /**
@@ -267,7 +411,7 @@ class ProfileScoreEvidence
             }
 
             $seen[$identity] = true;
-            $rows[] = ['name' => (string) $row['name'], 'review_count' => (int) $row['review_count'], 'km' => round($km, 1)];
+            $rows[] = ['name' => (string) $row['name'], 'review_count' => (int) $row['review_count'], 'photos' => $row['total_photos'] ?? null, 'km' => round($km, 1)];
         }
 
         return $rows;
@@ -351,8 +495,10 @@ class ProfileScoreEvidence
             $add('services', 'services', 'Show customers what you offer', 'Your profile lists no services.', 'Customers cannot check that you do the job they need.', 1.0);
         }
 
-        if (($results['photos.exists']['state'] ?? null) === 'FAIL') {
+        if (($f['photo_count'] ?? null) === 0) {
             $add('photos', 'photos', 'Show customers your work', 'Your listing has no photos.', 'Customers cannot see the standard of your work before contacting you.', 1.0);
+        } elseif (in_array($results['photos.authenticity']['state'] ?? null, ['PARTIAL', 'FAIL'], true)) {
+            $add('photos', 'photos', 'Show customers your real work', $results['photos.authenticity']['explanation'], 'Customers cannot judge your work from pictures that may not be yours.');
         }
         if (($results['description.exists']['state'] ?? null) === 'FAIL') {
             $add('description', 'description', 'Tell customers what you do', 'Your listing has no description.', 'Customers have to guess whether you suit their job.', 1.0);

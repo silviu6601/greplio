@@ -23,9 +23,12 @@ assert overall['status'] == 'scored'
 # Findings are written for these states; the build fails if the evidence changes.
 for check, state in {'contact.consistency': 'FAIL', 'categories.primary_accurate': 'PASS', 'description.accuracy_compliance': 'PARTIAL',
                      'description.core_business': 'PARTIAL', 'description.offerings': 'UNKNOWN', 'keywords.natural_language': 'FAIL',
-                     'reviews.response_coverage': 'PASS', 'photos.exists': 'PASS', 'services.exists': 'UNKNOWN', 'hours.complete': 'PASS'}.items():
+                     'reviews.response_coverage': 'PASS', 'photos.authenticity': 'FAIL', 'photos.quality': 'PASS', 'photos.recency': 'UNKNOWN', 'posts.recency': 'UNKNOWN', 'services.exists': 'UNKNOWN', 'products.exists': 'NOT_APPLICABLE', 'hours.complete': 'PASS'}.items():
     assert records[check]['state'] == state, (check, records[check]['state'])
 assert '58.5' in records['reviews.count']['explanation'] and len(data['competitor_benchmark']) == 12
+assert '50.5' in records['photos.quantity']['explanation']
+review = data['photo_review']
+assert review['reviewed'] == 4 and review['total'] == 6 and [i['kind'] for i in review['raw']['images']].count('own_work') == 0
 
 FINDINGS = {  # (finding, recommendation, link)
     'categories': ('Your primary category, Handyman, matches the work shown on your website. No additional categories are visible.', 'Confirm your additional categories.', None),
@@ -35,14 +38,17 @@ FINDINGS = {  # (finding, recommendation, link)
     'contact': ('Your Google listing shows a number ending 2054. Your website shows one ending 3330.', 'Confirm which number customers should call, then use it in both places.', ('#move-contact', 'See the contact check')),
     'hours': ('Your listing shows open 24 hours every day. Your website offers 24-hour emergency service.', 'Confirm these hours are right, including holidays.', None),
     'reviews': ('You have 1 public review (5.0 stars), which you replied to with “Thank you”. The median for 12 comparable listings is 58.5.', 'Ask every recent customer for an honest review and reply to what each one says.', ('#move-reviews', 'See the review plan')),
-    'photos': ('Your listing shows 6 photos. Their content has not been reviewed.', 'Make sure they show real completed jobs without customer details.', None),
-    'posts': ('No public posts were observed, which does not prove there are none.', 'Confirm whether you post updates about your services.', None),
+    'photos': ('Your profile has 6 public photos. The median for 12 comparable listings is 50.5. The 4 photos we could view look like stock images or a graphic, not your own jobs. The latest photo date could not be verified.', 'Photograph your own work: you or your team on a real job, a completed repair and a before-and-after pair, naming only services you offer. Leave out customer details.', ('photo-evidence.html', 'See the photo evidence')),
+    'posts': ('No posts were returned from the public data. That does not prove you have never posted.', 'Confirm whether you post. If not, start with a short update about one service you offer, with a clear way to contact you.', ('posts-evidence.html', 'See the post evidence')),
+    'products': ('Your listing is a handyman service, so a product list is not expected.', 'No action needed. Services are assessed separately.', ('products-evidence.html', 'Why it does not apply')),
     'actions': ('Customers can call you or visit your website. Profile attributes are not visible.', 'Confirm which attributes are true for your business.', None),
 }
 
 def score_cell(c):
-    band, coverage = c['band'], half_up(c['coverage'])
-    if c['score'] is None:
+    band, coverage = c['band'], half_up(c['coverage'] or 0)
+    if c['status'] == 'not_applicable':
+        value, label, width, status = 'Does not apply', '', 0, 'Not counted in the score'
+    elif c['score'] is None:
         value, label, width, status = 'Needs verification', '', 0, f'{coverage}% of checks verified'
     else:
         value, label, width = f"{c['display']}%", band['label'], c['display']
@@ -51,15 +57,21 @@ def score_cell(c):
     return (f'<strong class="ps-value" style="color:{band["text"]}">{value}</strong>{label}'
             f'<span class="ps-bar" aria-hidden="true"><i style="width:{width}%;background:{band["color"]}"></i></span><small>{status}</small>')
 
-ordered = sorted(categories.items(), key=lambda kv: (kv[1]['score'] is None, kv[1]['score'] if kv[1]['score'] is not None else -kv[1]['weight']))
+def order(item):
+    c = item[1]
+    group = 2 if c['status'] == 'not_applicable' else (1 if c['score'] is None else 0)
+    return (group, c['score'] if c['score'] is not None else -c['weight'])
+
 rows = []
-for key, c in ordered:
+for key, c in sorted(categories.items(), key=order):
     found, action, link = FINDINGS[key]
-    more = f' <a href="{link[0]}">{link[1]}</a>' if link else ''
+    more = f' <a href="{link[0] if link[0].startswith("#") else "https://dev.greplio.com/" + NAME + "/" + link[0]}">{link[1]}</a>' if link else ''
     rows.append(f'''            <tr data-category="{key}" data-status="{c['status']}">
-              <th scope="row">{e(c['label'])}<small>{e(c['why'])}</small></th>
-              <td data-label="Score">{score_cell(c)}</td>
-              <td data-label="What to improve"><p>{e(found)}</p><p class="ps-do">{e(action)}{more}</p></td>
+              <th scope="row">{e(c['label'])}</th>
+              <td data-label="Optimization score">{score_cell(c)}</td>
+              <td data-label="What we found">{e(found)}</td>
+              <td data-label="Why it matters to customers">{e(c['why'])}</td>
+              <td data-label="Recommended improvement">{e(action)}{more}</td>
             </tr>''')
 
 LINKS = {'trust': ('#move-reviews', 'See the review plan'), 'reach': ('#move-contact', 'See the contact check'), 'services': ('#move-services', 'Confirm your services')}
@@ -133,12 +145,12 @@ hero = f'''<section class="hero" id="growth-summary" aria-labelledby="growth-tit
       <div class="card ps-table-card">
         <h2 id="ps-table-title">How well is your Google profile optimized?</h2>
         <table class="ps-table" aria-labelledby="ps-table-title">
-          <thead><tr><th scope="col">Area</th><th scope="col">Score</th><th scope="col">What to improve</th></tr></thead>
+          <thead><tr><th scope="col">Evaluated element</th><th scope="col">Optimization score</th><th scope="col">What we found</th><th scope="col">Why it matters to customers</th><th scope="col">Recommended improvement</th></tr></thead>
           <tbody>
 {chr(10).join(rows)}
           </tbody>
         </table>
-        <ul class="ps-legend" aria-label="Score colors">{scale}<li><i style="background:{config['unknown_band']['color']}"></i>Needs verification</li></ul>
+        <ul class="ps-legend" aria-label="Score colors">{scale}<li><i style="background:{config['incomplete_band']['color']}"></i>Good so far: high, not fully verified</li><li><i style="background:{config['unknown_band']['color']}"></i>Needs verification</li></ul>
         <details id="score-prepared" class="ps-details">
           <summary>Review request and photo checklist drafts</summary>
           <p>Drafts for you to check. Nothing is sent or published.</p>
@@ -151,7 +163,7 @@ hero = f'''<section class="hero" id="growth-summary" aria-labelledby="growth-tit
           <summary>How your score is calculated</summary>
           <ul>
             <li>Greplio compares your public profile with a documented checklist (version {config['version']}, awaiting approval).</li>
-            <li>Areas have different weights. An area gets a percentage when at least {half_up(config['category_coverage_minimum'])}% of its checks are verified.</li>
+            <li>Eleven areas have different weights. Areas that do not apply to your business are left out. An area gets a percentage when at least {half_up(config['category_coverage_minimum'])}% of its checks are verified.</li>
             <li>Information that cannot be seen or confirmed is left out. It is not counted as missing or as met.</li>
             <li>Until every check is verified, a high result reads “Good so far”.</li>
             <li>This is not a Google score or a ranking prediction. It does not measure calls, visits or customers.</li>
@@ -225,14 +237,13 @@ CSS = '''<style id="profile-score-css">
 .priority-copy em { font-style: normal; color: var(--ink-soft); }
 .ps-also { margin: 10px 0 0; font-size: 14px; color: #854D0E; }
 .ps-table-card { margin-top: 14px; padding: 16px; }
-.ps-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14.5px; line-height: 1.45; }
-.ps-table th, .ps-table td { padding: 14px 10px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.ps-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; line-height: 1.45; }
+.ps-table th, .ps-table td { padding: 12px 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
 .ps-table thead th { font-size: 12px; color: var(--ink-soft); }
-.ps-table thead th:nth-child(1) { width: 28%; }
-.ps-table thead th:nth-child(2) { width: 24%; }
-.ps-table tbody th small { display: block; margin-top: 4px; font-weight: 400; font-size: 13px; color: var(--ink-soft); }
-.ps-table td p { margin: 0 0 6px; }
-.ps-do { font-weight: 700; }
+.ps-table thead th:nth-child(1) { width: 15%; }
+.ps-table thead th:nth-child(2) { width: 17%; }
+.ps-table thead th:nth-child(3) { width: 25%; }
+.ps-table thead th:nth-child(4) { width: 18%; }
 .ps-value { font-size: 19px; }
 .ps-label { display: block; font-weight: 700; font-size: 13px; }
 .ps-bar { display: block; height: 8px; margin: 6px 0 4px; border-radius: 99px; background: #E5E7EB; overflow: hidden; }
@@ -248,8 +259,9 @@ CSS = '''<style id="profile-score-css">
   .ps-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .ps-table, .ps-table tbody, .ps-table tr, .ps-table th, .ps-table td { display: block; width: auto; }
   .ps-table tr { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
-  .ps-table th, .ps-table td { padding: 5px 0; border: 0; }
+  .ps-table th, .ps-table td { padding: 6px 0; border: 0; }
   .ps-table tbody th { font-size: 16px; }
+  .ps-table td::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
 }
 @media (max-width: 380px) { .ps-overall { flex-direction: column; align-items: flex-start; } }
 </style>'''
@@ -263,13 +275,13 @@ OUT.mkdir(exist_ok=True)
 
 # ---- Customer-safe documents ----
 def doc(title, body):
-    return f'<!doctype html><html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(title)}</title><style>body{{font:15px/1.5 system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#171226}}table{{border-collapse:collapse;width:100%;margin:10px 0 24px;display:block;overflow-x:auto}}td,th{{border:1px solid #e7e1f1;padding:6px 8px;text-align:left;vertical-align:top}}img{{max-width:100%;border:1px solid #ddd}}a{{color:#4f1ca3}}</style></head><body><h1>{e(title)}</h1>{body}</body></html>'
+    return f'<!doctype html><html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(title)}</title><style>body{{font:15px/1.5 system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#171226}}table{{border-collapse:collapse;width:100%;margin:10px 0 24px;display:block;overflow-x:auto}}td,th{{border:1px solid #e7e1f1;padding:6px 8px;text-align:left;vertical-align:top}}img{{max-width:100%;border:1px solid #ddd}}a{{color:#4f1ca3;overflow-wrap:anywhere}}</style></head><body><h1>{e(title)}</h1>{body}</body></html>'
 
 def table(head, body_rows):
     return '<table><tr>' + ''.join(f'<th>{h}</th>' for h in head) + '</tr>' + ''.join('<tr>' + ''.join(f'<td>{c}</td>' for c in r) + '</tr>' for r in body_rows) + '</table>'
 
 f = config['formulas']
-SOURCES = {'G-STRENGTH': 'https://support.google.com/business/answer/15691556', 'G-RANK': 'https://support.google.com/business/answer/7091', 'G-GUIDE': 'https://support.google.com/business/answer/3038177', 'G-CAT': 'https://support.google.com/business/answer/7249669', 'G-INFO': 'https://support.google.com/business/answer/3039617', 'G-SERV': 'https://support.google.com/business/answer/9455399', 'G-PHOTO': 'https://support.google.com/business/answer/6103862', 'G-BIZPHOTO': 'https://support.google.com/business/answer/6123536', 'G-POST': 'https://support.google.com/business/answer/7342169', 'G-REV': 'https://support.google.com/business/answer/3474122', 'BL-SCORE': 'https://help.brightlocal.com/hc/en-us/articles/34794676172050-How-is-the-Location-Score-calculated', 'BL-AUDIT': 'https://help.brightlocal.com/hc/en-us/articles/7220569813266-How-do-you-work-out-that-a-section-is-Good-OK-or-Poor-in-a-Local-Search-Audit-report'}
+SOURCES = {'G-STRENGTH': 'https://support.google.com/business/answer/15691556', 'G-RANK': 'https://support.google.com/business/answer/7091', 'G-GUIDE': 'https://support.google.com/business/answer/3038177', 'G-CAT': 'https://support.google.com/business/answer/7249669', 'G-INFO': 'https://support.google.com/business/answer/3039617', 'G-SERV': 'https://support.google.com/business/answer/9455399', 'G-PHOTO': 'https://support.google.com/business/answer/6103862', 'G-BIZPHOTO': 'https://support.google.com/business/answer/6123536', 'G-POST': 'https://support.google.com/business/answer/7342169', 'G-PROD': 'https://support.google.com/business/answer/9124203', 'G-REV': 'https://support.google.com/business/answer/3474122', 'BL-SCORE': 'https://help.brightlocal.com/hc/en-us/articles/34794676172050-How-is-the-Location-Score-calculated', 'BL-AUDIT': 'https://help.brightlocal.com/hc/en-us/articles/7220569813266-How-do-you-work-out-that-a-section-is-Good-OK-or-Poor-in-a-Local-Search-Audit-report'}
 BASIS = {'google_requirement': 'Google requirement', 'google_recommendation': 'Google recommendation', 'conversion_practice': 'Customer conversion practice', 'competitor_benchmark': 'Competitor benchmark', 'greplio_standard': 'Greplio standard', 'ai_assessment': 'Qualitative review against a written rubric'}
 spec = f'''<p>Version <strong>{config['version']}</strong>, proposed. Greplio’s own standard, not Google’s ranking weights. An earlier version is superseded.</p>
 <h2>Principles</h2><ul><li>Owner-first communication; the main commercial aim is helping the business attract customers.</li><li>Profile optimization, Google Maps rankings and customer activity are separate measures.</li><li>Rankings are genuine 10×10 measurements. Nothing is invented.</li><li>Calculation is deterministic. Greplio’s own research never earns a business points.</li><li>No arbitrary research or provider budget cap limits an assessment.</li><li>Accepted report versions are preserved.</li></ul>
@@ -282,19 +294,25 @@ spec = f'''<p>Version <strong>{config['version']}</strong>, proposed. Greplio’
 <h2>Continuous measures (exceptions to met / partly met / not met)</h2><ul>
 <li>Review count: min(1, reviews / median) of at least {f['review_count_min_competitors']} independent, same-category listings within {half_up(f['competitor_max_distance_km'])} km. The audited business, its domain or name, an unresolved related address, repeats and unidentified listings are excluded.</li>
 <li>Rating: adjusted = (n × rating + {f['rating_prior_weight']} × {f['rating_prior_mean']}) / (n + {f['rating_prior_weight']}); score = (adjusted − {f['rating_floor']}) / (5 − {f['rating_floor']}).</li>
-<li>Recency (stepped): met within {f['recency_pass_days']} days, partly within {f['recency_partial_days']}.</li>
+<li>Review recency (stepped): met within {f['recency_pass_days']} days, partly within {f['recency_partial_days']}.</li>
+<li>Photo quantity: min(1, public photos / median of at least {config['photo_benchmark_min_competitors']} comparable listings).</li>
+<li>Newest business photo: {', '.join(f'≤{d} days {int(v*100)}%' for d, v in config['recency_steps']['photos'].items())}, older 0%. Customer photos never count.</li>
+<li>Newest post: {', '.join(f'≤{d} days {int(v*100)}%' for d, v in config['recency_steps']['posts'].items())}, older 0%. Activity: posts in 90 days / {config['posts_target_per_90_days']}. Consistency: 30-day periods with a post / 3. Next step: share of posts with a button or link.</li>
+<li>These targets are Greplio maintenance standards, not Google requirements or ranking factors. Seasonal businesses may justify different targets; none is adjusted automatically yet.</li>
 <li>Reply coverage: replied / accessible reviews, labelled sample or complete.</li>
 <li>Service coverage: confirmed offerings listed / confirmed offerings.</li>
 <li>No reviews yet: recency and reply checks do not apply. Age of business is not penalized separately; the review count stays a measure of how much customers can read.</li></ul>
+<h2>Applicability</h2><p>Services and products are separate. Products do not apply to service businesses, restaurants, hotels and similar (menus and ordering sit under customer actions). A category the rules do not recognize stays unverified.</p>
+<h2>Monthly reassessment</h2><p>Each month: read the listing, reviews, photos and posts again; review new images; keep the previous result; report only measured changes, with the standard version. A change of standard is never reported as progress. Scheduling is not built yet.</p>
 <h2>Owner confirmation</h2><p>A service on a website is advertised, not confirmed. Without confirmed offerings these stay unverified: matching searches to services, website content for priority services, and whether the description covers primary services. An unresolved second listing leaves listing association unverified. Matching between listing and website is “publicly corroborated”, never “owner confirmed”.</p>
 <h2>Priority order</h2><p>Area weight × customer value × share of points not earned. A commercially important gap that is not yet verified counts at {half_up(config['unverified_gap_share']*100)}%. Each opportunity needs an observation about that business.</p>
 <h2>Every check</h2>''' + table(['Area', 'Weight', 'Basis', 'Sources', 'Met', 'Partly met', 'Not met'], [[e(c['label']), d['weight'], BASIS[d['basis']], ', '.join(d['sources']), e(d['pass']), e(d['partial'] or '—'), e(d['fail'])] for c in config['categories'].values() for d in c['checks'].values()]) + '<h2>Sources</h2><p>No source gives these weights; a source supports why a check exists. GR = Greplio’s own decision.</p><ul>' + ''.join(f'<li>{k}: <a href="{u}">{u}</a></li>' for k, u in SOURCES.items()) + '</ul>'
 (OUT / 'scoring-specification.html').write_text(doc('Greplio Profile Optimization Score', spec))
 
 # Independent recalculation from the atomic results, without the PHP engine.
-def recalculate(run, cfg_checks):
+def recalculate(run):
     total = assessed = earned = 0.0
-    for key, category in cfg_checks.items():
+    for key, category in config['categories'].items():
         rows_ = [r for r in run['records'] if r['category_id'] == key]
         applicable = sum(r['weight'] for r in rows_ if r['applicable'])
         got = sum(r['weight'] for r in rows_ if r['earned_points'] is not None)
@@ -303,47 +321,91 @@ def recalculate(run, cfg_checks):
             total += category['weight']; assessed += category['weight'] * got / applicable; earned += category['weight'] * points / applicable
     return 100 * earned / assessed, 100 * assessed / total
 
-score_now, cover_now = recalculate(data, config['categories'])
+score_now, cover_now = recalculate(data)
 assert abs(score_now - overall['score']) < 1e-9 and abs(cover_now - overall['coverage']) < 1e-9
-before = {f"{r['category_id']}.{r['check_id']}": r for r in old['records']}
-REASON = {'keywords.intents_identified': 'Removed: identifying keywords was Greplio’s research, not the business’s work.',
-          'keywords.intent_mapping': 'Needs confirmed services.', 'keywords.website_relevance': 'Needs confirmed services.',
-          'description.offerings': 'Needs confirmed services.', 'contact.identity': 'Second listing unresolved until you confirm it.',
-          'hours.consistency': 'No published weekly schedule or owner confirmation to compare with.'}
-name = lambda s: STATE.get(s, 'Removed')
-changes = []
-for key in sorted(set(before) | set(records)):
-    was, now = before.get(key, {}).get('state'), records.get(key, {}).get('state')
-    if was != now:
-        assert key in REASON, (key, was, now)
-        changes.append([e(key), name(was), name(now) if now else 'Removed', REASON[key]])
-assert len(changes) == len(REASON)
 
-cov_data = load('coverage-1.2.json')
+def checks_table(key):
+    return table(['Check', 'Share of area', 'Result', 'What the evidence shows'], [
+        [e(config['categories'][key]['checks'][r['check_id']]['pass']), f"{r['weight']}%", STATE[r['state']], e(r['explanation'])]
+        for r in data['records'] if r['category_id'] == key])
+
+def area(key):
+    c = categories[key]
+    value = 'Does not apply' if c['status'] == 'not_applicable' else ('Needs verification' if c['score'] is None else f"{c['display']}% {c['band']['label']}")
+    return f"<p><strong>{e(c['label'])}: {value}</strong> · {half_up(c['coverage'] or 0)}% of checks verified · weight {c['weight']} of 100</p>" + checks_table(key)
+
+median_rows = sorted(data['competitor_benchmark'], key=lambda r: r['photos'])
+(OUT / 'photo-evidence.html').write_text(doc('Photo assessment evidence', area('photos') +
+    '<h2>Measured</h2>' + table(['Item', 'Value', 'Source and date'], [
+        ['Public photos', '6', 'Public listing, 24 December 2026'], ['Photos that could be viewed', '4, all credited to the business', 'Google Places lookup, 24 December 2026'],
+        ['Customer-uploaded photos', 'Not verified', 'The other 2 were not returned'], ['Latest photo date; photos added in 30 or 90 days', 'Not available', 'Public sources give no upload dates'],
+        ['Videos', 'Not available', 'Not returned'], ['Logo', 'A profile image is shown', 'Public listing'], ['Cover photo chosen by owner', 'Not verifiable publicly', '—']]) +
+    '<h2>Photos reviewed</h2><p>Greplio judged appearance only. It cannot prove where a picture came from; please correct this if the photos are yours. Images are not republished here.</p>' +
+    table(['#', 'What it shows', 'Appearance', 'Clarity'], [[i, e(x['description']), {'own_work': 'Own work', 'generic': 'Looks like a stock or staged image', 'illustration': 'Graphic or illustration', 'unclear': 'Unclear'}[x['kind']], x['quality'].title()] for i, x in enumerate(review['raw']['images'], 1)]) +
+    '<h2>Suggested photos</h2><ul>' + ''.join(f'<li>{e(x)}</li>' for x in review['raw']['suggestions']) + '</ul>' +
+    '<h2>Comparable listings</h2><p>Total public photos, including customer photos. Median 50.5. Vlad: 6.</p>' + table(['Listing', 'Public photos'], [[e(r['name']), r['photos']] for r in median_rows])))
+
+peers = load('peers-posts-scored.json')
+(OUT / 'posts-evidence.html').write_text(doc('Google post assessment evidence', area('posts') +
+    '<p>A posts request for this listing on 24 December 2026 returned no items. An empty public answer is not proof that the business never posted, so nothing is scored.</p>' +
+    '<h2>The same rules on comparable listings</h2><p>Real accessible posts read on 24 December 2026, shown to verify the rules. They are samples, not complete histories.</p>' +
+    table(['Listing', 'Posts returned', 'Newest', 'Recency', '90-day activity', 'Consistency', 'Next step offered'], [[e(x['name']), x['count'], x['latest'] or '—'] + [STATE[x['states'][k]] if x['count'] else 'Not verified' for k in ['recency', 'activity_90', 'consistency', 'actions']] for x in peers])))
+
+(OUT / 'services-evidence.html').write_text(doc('Services assessment evidence', area('services') + '<h2>Sources, kept separate</h2>' + table(['Source', 'What it shows'], [
+    ['Google profile service list', 'Not visible in public data. This does not mean it is empty.'],
+    ['Website (advertised, not confirmed)', 'Plumbing, electrical work, carpentry, heating and air conditioning, TV mounting'],
+    ['Owner-confirmed', 'None yet. Use the service questionnaire in the report.'],
+    ['Sampled searches', 'handyman plumber, handyman services, handyman rates. A search never adds a service by itself.']]) +
+    '<p>Why it matters: a customer looking for one of these jobs may not realize you do it.</p>'))
+
+cov_data = load('coverage-1.3.json')
+word = {'yes': 'Assessed', 'no': 'Does not apply', 'unknown': 'Needs verification'}
+(OUT / 'products-evidence.html').write_text(doc('Products assessment evidence', area('products') +
+    '<p>The listing is categorized as Handyman; Google Places types it as a contractor and service. A service business is not penalized for selling no products.</p><h2>How applicability resolves on retained listings</h2>' +
+    table(['Category', 'Services', 'Products'], [[e(k), word[v[0]], word[v[1]]] for k, v in cov_data['types'].items()])))
+
+M = 'https://developers.google.com/my-business/reference/'
+matrix = [
+    ['Photo count', 'Public listing', 'Yes (total)', 'Media list', 'Good total; no split', '24 Dec', 'Zero from the listing is treated as none'],
+    ['Photo upload dates', 'Media createTime', 'No', 'Yes', 'Authoritative when connected', 'Not observed', 'Unavailable, not missing'],
+    ['Latest business photo; 30/90-day additions', 'Media createTime', 'No', 'Yes', 'Authoritative when connected', 'Not observed', 'Unavailable'],
+    ['Photo owner or customer', 'Places author credit; media attribution', 'Sample of up to 10', 'Yes', 'Sample only in public', '24 Dec', 'Unreturned photos are unknown'],
+    ['Photo categories, logo, cover', 'Media category', 'Logo image only', 'Yes', 'Public cover choice unverifiable', '24 Dec', 'Unavailable'],
+    ['Videos', 'Media format', 'No', 'Yes', '—', 'Not observed', 'Unavailable'],
+    ['Posts, dates, buttons, offers, events', 'Public posts request; localPosts', 'Accessible sample', 'Yes, with createTime, callToAction, topicType', 'Sample in public', '24 Dec', 'Empty public answer is unknown; empty connected list is none'],
+    ['Services', 'Location serviceItems', 'Usually not returned', 'Yes', 'Good when connected', '23 Dec', 'Unknown publicly; empty connected list is missing'],
+    ['Products', 'Profile product editor', 'No', 'No catalogue field found in the location resource', 'Owner confirmation needed', 'Not observed', 'Unknown, never assumed empty'],
+    ['Review count and rating', 'Public listing', 'Yes', 'Yes', 'Official aggregate', '23 Dec', 'Zero is none'],
+    ['Review dates and replies', 'Public reviews', 'Sample', 'Yes', 'Sample in public', '23 Dec', 'Unavailable'],
+    ['Category features (attributes, booking, menu)', 'Listing attributes and links', 'Partial', 'Yes', 'Partial publicly', '23 Dec', 'Unknown']]
+links = {'Business Profile media': M + 'rest/v4/accounts.locations.media', 'Business Profile posts': M + 'rest/v4/accounts.locations.localPosts', 'Business Profile locations': M + 'businessinformation/rest/v1/locations', 'Product editor help': 'https://support.google.com/business/answer/9124203', 'Places photos': 'https://developers.google.com/maps/documentation/places/web-service/place-photos'}
+(OUT / 'capability-matrix.html').write_text(doc('Research and source capability matrix', '<p>Dates are December 2026. “Connected” describes documented Google fields; no connected profile was available to observe for this business.</p>' +
+    table(['Field', 'Data source', 'Public', 'Connected', 'Reliability', 'Observed', 'What an absent value means'], matrix) + '<h2>Documentation</h2><ul>' + ''.join(f'<li><a href="{u}">{k}: {u}</a></li>' for k, u in links.items()) + '</ul>'))
+
+was = old
+for text in ['95 of 100', '12 of 100', '0 of 100']:
+    assert text in page, text
 facts_rows = [
     ['1 public review, 5.0 stars, owner reply “Thank you”', 'Public Google listing'], ['Median 58.5 reviews across 12 comparable listings within 10 km', 'Public listings observed in the sampled searches'],
     ['Listing phone ends 2054, website ends 3330', 'Public listing and business website'], ['Open 24 hours; website offers 24-hour emergency service', 'Public listing and website'],
-    ['Primary category Handyman; no Google category identifier returned', 'Public listing'], ['Description says “best handyman in NYC” and names no job', 'Public listing'],
-    ['Website advertises plumbing, electrical work, carpentry, heating and air conditioning, TV mounting', 'Website services page; not owner-confirmed'], ['6 photos; content not reviewed', 'Public listing count'],
-    ['95/100 and 16 top three (handyman plumber); 12 and 0 (handyman services); 0 and 0 (handyman rates)', 'Retained 10×10 measurements, 23 December 2026']]
-for check in ['95 of 100', '12 of 100', '0 of 100']:
-    assert check in page, check
+    ['Description says “best handyman in NYC” and names no job', 'Public listing'], ['Website advertises five kinds of work', 'Website services page; not owner-confirmed'],
+    ['6 public photos; median 50.5 for 12 comparable listings', 'Public listings, 24 December 2026'], ['4 photos viewed look like stock images or a graphic', 'Google Places images, Greplio appearance review'],
+    ['No posts returned', 'Public posts request, 24 December 2026'], ['95/100 and 16 top three; 12 and 0; 0 and 0', 'Retained 10×10 measurements, 23 December 2026']]
 body = f'''<p>Verification by the implementing team against retained public evidence. It is not an independent review.</p>
-<h2>Score before and after</h2>{table(['', 'Version 1.1 (previous)', 'Version 1.2 (this report)'], [['Overall', f"{old['overall']['display']}%", f"{overall['display']}%"], ['Exact value', f"{old['overall']['score']:.2f}", f"{overall['score']:.2f}"], ['Coverage', f"{old['overall']['coverage']:.2f}%", f"{overall['coverage']:.2f}%"]])}
-<p><strong>The score went up although rules became stricter.</strong> Most checks removed or set to unverified had earned half points, below the average, so leaving them out raised the average of what remains. Coverage fell because less counts as verified.</p>
-{table(['Check', 'Before', 'Now', 'Reason'], changes)}
-<h2>Areas</h2>{table(['Area', 'Before', 'Now', 'Coverage now'], [[e(c['label']), '—' if old['categories'][k]['display'] is None else f"{old['categories'][k]['display']}%", 'Needs verification' if c['display'] is None else f"{c['display']}% {c['band']['label']}", f"{c['coverage']:.1f}%"] for k, c in categories.items()])}
-<p>The area threshold moved from 70% to 50%, so Opening hours (50% verified) now shows a percentage.</p>
+<h2>Score before and after</h2>{table(['', 'Previous report (standard 1.1)', 'This report (standard ' + config['version'] + ')'], [['Overall', f"{was['overall']['display']}%", f"{overall['display']}%"], ['Exact value', f"{was['overall']['score']:.2f}", f"{overall['score']:.2f}"], ['Verified coverage', f"{was['overall']['coverage']:.2f}%", f"{overall['coverage']:.2f}%"]])}
+<p>The two standards use different areas and weights, so the change is not a change in the business. Reasons: research-only and unconfirmed checks no longer count; services and products are separate and products do not apply; photos are now judged on quantity and on what the images show.</p>
+<h2>Areas</h2>{table(['Area', 'Previous', 'Now', 'Coverage now'], [[e(c['label']), '—' if was['categories'].get(k, {}).get('display') is None else f"{was['categories'][k]['display']}%", 'Does not apply' if c['status'] == 'not_applicable' else ('Needs verification' if c['display'] is None else f"{c['display']}% {c['band']['label']}"), f"{(c['coverage'] or 0):.1f}%"] for k, c in categories.items()])}
 <h2>Recalculation</h2><p>A separate script recalculated the overall score and coverage from the {len(data['records'])} atomic results: {score_now:.4f} and {cover_now:.4f}%, matching the engine.</p>
 <h2>Statements in Section 1</h2>{table(['Statement', 'Evidence'], facts_rows)}
-<h2>Other retained listings</h2><p>{cov_data['listings']} latest public reports re-run on version 1.2. Coverage {cov_data['lower']['min']}%–{cov_data['lower']['max']}% from fixed rules alone ({cov_data['lower']['at_least_50']} reach 50%), and at most {cov_data['upper']['min']}%–{cov_data['upper']['max']}% if every qualitative check could be decided ({cov_data['upper']['at_least_50']} reach 50%). Only Vlad’s qualitative checks have actually been reviewed, so other listings’ scores are not reported.</p>
-<h2>Limits</h2><ul><li>Services, posts and photo content cannot be verified from the public data.</li><li>No connected profile or owner confirmation was available.</li><li>Independent review is pending.</li></ul>'''
+<h2>Other retained listings</h2><p>On {cov_data['listings']} latest public reports, fixed rules alone verify {cov_data['min']}%–{cov_data['max']}% of checks; {cov_data['at_least_50']} reach 50%. Their scores would be preliminary and are not reported here.</p>
+<h2>Limits</h2><ul><li>Photo dates, the service list and posts are not verifiable from public data.</li><li>Photo appearance was judged on 4 of 6 images.</li><li>No connected profile or owner confirmation was available.</li><li>Independent review is pending.</li></ul>'''
 (OUT / 'factual-verification.html').write_text(doc('Factual verification: Vlad Can Fix Anything NYC', body))
 
-shot = lambda folder, n: f'<a href="{folder}{n}.png?v=1"><img src="{folder}{n}.png?v=1" alt="{n}" loading="lazy"></a>'
+shot = lambda folder, n: f'<a href="{folder}{n}.png?v=2"><img src="{folder}{n}.png?v=2" alt="{n}" loading="lazy"></a>'
 review = f'''<p><strong>Awaiting independent review and owner approval.</strong></p>
 <p><a href="index.html">Report</a> · <a href="index.html" download="greplio-vlad-growth-report.html">Download</a> · <a href="previous.html">Previous version</a> · <a href="factual-verification.html">Factual verification</a> · <a href="scoring-specification.html">Scoring specification</a> · <a href="qa.json">Browser QA</a></p>
-<h2>What changed</h2>{table(['Section', 'Change'], [['1', 'New order: business, headline, score, three opportunities, ten-area table, then Google visibility. Opening button, paragraph and green card removed.'], ['2, 3, 5, 6', 'Wording only: “I” became “Greplio”.'], ['4', 'Wording, and actions reordered to match the new opportunities.'], ['7', 'Unchanged.']])}
+<h2>What changed</h2>{table(['Section', 'Change'], [['1', 'New order: business, headline, score, three opportunities, five-column table, then Google visibility. Services and Products are separate rows. Photo and post findings use collected evidence. Opening button, paragraph and green card removed.'], ['2, 3, 5, 6', 'Wording only: “I” became “Greplio”.'], ['4', 'Wording, and actions reordered to match the opportunities.'], ['7', 'Unchanged.']])}
+<p><a href="photo-evidence.html">Photos</a> · <a href="posts-evidence.html">Posts</a> · <a href="services-evidence.html">Services</a> · <a href="products-evidence.html">Products</a> · <a href="capability-matrix.html">Capability matrix</a></p>
 <h2>Desktop, before and after</h2><table style="display:table;table-layout:fixed"><tr><th>Before</th><th>After</th></tr><tr><td>{shot('screenshots/', 'before-opening-1440')}</td><td>{shot('screenshots/', 'opening-1440')}</td></tr></table>
 <h2>Mobile, before and after</h2><table style="display:table;table-layout:fixed"><tr><th>Before</th><th>After</th></tr><tr><td>{shot('screenshots/', 'before-opening-390')}</td><td>{shot('screenshots/', 'opening-390')}</td></tr></table>'''
 (OUT / 'review.html').write_text(doc('FINAL-CANDIDATE-02.1: before and after', review))

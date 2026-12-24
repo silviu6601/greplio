@@ -583,3 +583,5 @@ Never guarantee new customers, rankings or revenue.
 - Vertical single-column storytelling. No artificial score inflation. No arbitrary provider budget caps.
 - Accepted or delivered versions are preserved; changes go into a new version.
 - Customer-facing and downloadable reports carry no AI model names, prompt or execution identifiers, provider costs, infrastructure or development terms.
+
+- The optimization table keeps five columns: Evaluated element, Optimization score, What we found, Why it matters to customers, Recommended improvement. On mobile each row stacks all five. Rows are not removed to shorten the report (owner preference, 24 December 2026).

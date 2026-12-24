@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 
 class EvaluateProfileScore extends Command
 {
-    protected $signature = 'profile-score:evaluate {report : report uuid} {--out= : JSON output path} {--ai : run the qualitative AI assessment} {--assessment= : reuse a stored assessment JSON} {--facts= : JSON of additional facts with provenance}';
+    protected $signature = 'profile-score:evaluate {report : report uuid} {--out= : JSON output path} {--ai : run the qualitative AI assessment} {--assessment= : reuse a stored assessment JSON} {--facts= : JSON of additional facts with provenance} {--photo-review= : stored photo review JSON}';
 
     protected $description = 'Evaluate the proposed Profile Optimization Score for a retained report. Writes JSON only; the report is not changed.';
 
@@ -31,6 +31,8 @@ class EvaluateProfileScore extends Command
             $results[$id] = $result;
         }
 
+        $photos = $this->option('photo-review') ? json_decode((string) file_get_contents($this->option('photo-review')), true, 512, JSON_THROW_ON_ERROR) : null;
+        $results = [...$results, ...($photos['validated'] ?? [])];
         $results = $evidence->requireConfirmation($results, $facts);
         $score = $engine->score($results, filled($facts['listing_id']));
         $opportunities = $evidence->opportunities($facts, $results, $score);
@@ -56,7 +58,7 @@ class EvaluateProfileScore extends Command
             ...$score, 'priorities' => $engine->priorities($score, $flags), 'evaluated_at' => now()->toIso8601String(), 'report_id' => $facts['report_id'], 'listing_id' => $facts['listing_id'],
             'evidence_mode' => $facts['mode'], 'evidence_observed_at' => $facts['observed_at'],
             'flags' => $flags, 'opportunities' => $opportunities, 'display_name' => $evidence->displayName($facts), 'prepared' => $evidence->prepared($facts), 'competitor_benchmark' => $evidence->competitors($facts),
-            'supplement' => $supplement, 'records' => $records, 'ai_execution' => $ai,
+            'supplement' => $supplement, 'records' => $records, 'ai_execution' => $ai, 'photo_review' => $photos,
         ];
         $json = json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $this->option('out') ? file_put_contents($this->option('out'), $json) : $this->line($json);

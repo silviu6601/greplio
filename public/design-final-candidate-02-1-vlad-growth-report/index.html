@@ -620,14 +620,13 @@
 .priority-copy em { font-style: normal; color: var(--ink-soft); }
 .ps-also { margin: 10px 0 0; font-size: 14px; color: #854D0E; }
 .ps-table-card { margin-top: 14px; padding: 16px; }
-.ps-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14.5px; line-height: 1.45; }
-.ps-table th, .ps-table td { padding: 14px 10px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.ps-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; line-height: 1.45; }
+.ps-table th, .ps-table td { padding: 12px 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
 .ps-table thead th { font-size: 12px; color: var(--ink-soft); }
-.ps-table thead th:nth-child(1) { width: 28%; }
-.ps-table thead th:nth-child(2) { width: 24%; }
-.ps-table tbody th small { display: block; margin-top: 4px; font-weight: 400; font-size: 13px; color: var(--ink-soft); }
-.ps-table td p { margin: 0 0 6px; }
-.ps-do { font-weight: 700; }
+.ps-table thead th:nth-child(1) { width: 15%; }
+.ps-table thead th:nth-child(2) { width: 17%; }
+.ps-table thead th:nth-child(3) { width: 25%; }
+.ps-table thead th:nth-child(4) { width: 18%; }
 .ps-value { font-size: 19px; }
 .ps-label { display: block; font-weight: 700; font-size: 13px; }
 .ps-bar { display: block; height: 8px; margin: 6px 0 4px; border-radius: 99px; background: #E5E7EB; overflow: hidden; }
@@ -643,8 +642,9 @@
   .ps-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .ps-table, .ps-table tbody, .ps-table tr, .ps-table th, .ps-table td { display: block; width: auto; }
   .ps-table tr { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
-  .ps-table th, .ps-table td { padding: 5px 0; border: 0; }
+  .ps-table th, .ps-table td { padding: 6px 0; border: 0; }
   .ps-table tbody th { font-size: 16px; }
+  .ps-table td::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
 }
 @media (max-width: 380px) { .ps-overall { flex-direction: column; align-items: flex-start; } }
 </style>
@@ -682,11 +682,11 @@
       </div>
 
       <div class="card ps-overall" id="profile-score">
-        <div class="ps-ring" role="img" aria-label="70 percent, Fair" style="background:radial-gradient(closest-side,#fff 78%,transparent 80% 100%),conic-gradient(#EAB308 70%,#E5E7EB 0)"><span style="color:#854D0E">70%</span></div>
+        <div class="ps-ring" role="img" aria-label="67 percent, Needs improvement" style="background:radial-gradient(closest-side,#fff 78%,transparent 80% 100%),conic-gradient(#F97316 67%,#E5E7EB 0)"><span style="color:#9A3412">67%</span></div>
         <div>
           <h2>Greplio Profile Optimization Score</h2>
-          <p class="ps-status" style="color:#854D0E">70% — Fair</p>
-          <p>Public profile assessment. 51% of applicable checks verified.</p>
+          <p class="ps-status" style="color:#9A3412">67% — Needs improvement</p>
+          <p>Public profile assessment. 56% of applicable checks verified.</p>
         </div>
       </div>
 
@@ -718,61 +718,88 @@
       <div class="card ps-table-card">
         <h2 id="ps-table-title">How well is your Google profile optimized?</h2>
         <table class="ps-table" aria-labelledby="ps-table-title">
-          <thead><tr><th scope="col">Area</th><th scope="col">Score</th><th scope="col">What to improve</th></tr></thead>
+          <thead><tr><th scope="col">Evaluated element</th><th scope="col">Optimization score</th><th scope="col">What we found</th><th scope="col">Why it matters to customers</th><th scope="col">Recommended improvement</th></tr></thead>
           <tbody>
+            <tr data-category="photos" data-status="scored">
+              <th scope="row">Photos and videos</th>
+              <td data-label="Optimization score"><strong class="ps-value" style="color:#991B1B">39%</strong> <span class="ps-label" style="color:#991B1B">Requires attention</span><span class="ps-bar" aria-hidden="true"><i style="width:39%;background:#DC2626"></i></span><small>70% of checks verified</small></td>
+              <td data-label="What we found">Your profile has 6 public photos. The median for 12 comparable listings is 50.5. The 4 photos we could view look like stock images or a graphic, not your own jobs. The latest photo date could not be verified.</td>
+              <td data-label="Why it matters to customers">Real photographs help customers judge your work and feel more confident contacting you.</td>
+              <td data-label="Recommended improvement">Photograph your own work: you or your team on a real job, a completed repair and a before-and-after pair, naming only services you offer. Leave out customer details. <a href="https://dev.greplio.com/design-final-candidate-02-1-vlad-growth-report/photo-evidence.html">See the photo evidence</a></td>
+            </tr>
             <tr data-category="reviews" data-status="scored">
-              <th scope="row">Reviews and reputation<small>Gives customers more reason to trust and choose you.</small></th>
-              <td data-label="Score"><strong class="ps-value" style="color:#991B1B">49%</strong> <span class="ps-label" style="color:#991B1B">Requires attention</span><span class="ps-bar" aria-hidden="true"><i style="width:49%;background:#DC2626"></i></span><small>95% of checks verified</small></td>
-              <td data-label="What to improve"><p>You have 1 public review (5.0 stars), which you replied to with “Thank you”. The median for 12 comparable listings is 58.5.</p><p class="ps-do">Ask every recent customer for an honest review and reply to what each one says. <a href="#move-reviews">See the review plan</a></p></td>
+              <th scope="row">Reviews and reputation</th>
+              <td data-label="Optimization score"><strong class="ps-value" style="color:#991B1B">49%</strong> <span class="ps-label" style="color:#991B1B">Requires attention</span><span class="ps-bar" aria-hidden="true"><i style="width:49%;background:#DC2626"></i></span><small>95% of checks verified</small></td>
+              <td data-label="What we found">You have 1 public review (5.0 stars), which you replied to with “Thank you”. The median for 12 comparable listings is 58.5.</td>
+              <td data-label="Why it matters to customers">Gives customers more reason to trust and choose you.</td>
+              <td data-label="Recommended improvement">Ask every recent customer for an honest review and reply to what each one says. <a href="#move-reviews">See the review plan</a></td>
             </tr>
             <tr data-category="contact" data-status="scored">
-              <th scope="row">Contact and location information<small>Makes it easy to reach the right business without doubt.</small></th>
-              <td data-label="Score"><strong class="ps-value" style="color:#9A3412">62%</strong> <span class="ps-label" style="color:#9A3412">Needs improvement</span><span class="ps-bar" aria-hidden="true"><i style="width:62%;background:#F97316"></i></span><small>65% of checks verified</small></td>
-              <td data-label="What to improve"><p>Your Google listing shows a number ending 2054. Your website shows one ending 3330.</p><p class="ps-do">Confirm which number customers should call, then use it in both places. <a href="#move-contact">See the contact check</a></p></td>
+              <th scope="row">Contact and location information</th>
+              <td data-label="Optimization score"><strong class="ps-value" style="color:#9A3412">62%</strong> <span class="ps-label" style="color:#9A3412">Needs improvement</span><span class="ps-bar" aria-hidden="true"><i style="width:62%;background:#F97316"></i></span><small>65% of checks verified</small></td>
+              <td data-label="What we found">Your Google listing shows a number ending 2054. Your website shows one ending 3330.</td>
+              <td data-label="Why it matters to customers">Makes it easy to reach the right business without doubt.</td>
+              <td data-label="Recommended improvement">Confirm which number customers should call, then use it in both places. <a href="#move-contact">See the contact check</a></td>
             </tr>
             <tr data-category="description" data-status="scored">
-              <th scope="row">Business description<small>Helps a customer decide quickly whether you are the right choice.</small></th>
-              <td data-label="Score"><strong class="ps-value" style="color:#9A3412">63%</strong> <span class="ps-label" style="color:#9A3412">Needs improvement</span><span class="ps-bar" aria-hidden="true"><i style="width:63%;background:#F97316"></i></span><small>75% of checks verified</small></td>
-              <td data-label="What to improve"><p>Your description calls you the best handyman in NYC but does not say which jobs you do.</p><p class="ps-do">Replace the claim with the jobs you confirm. <a href="#move-services">Preview a description</a></p></td>
+              <th scope="row">Business description</th>
+              <td data-label="Optimization score"><strong class="ps-value" style="color:#9A3412">63%</strong> <span class="ps-label" style="color:#9A3412">Needs improvement</span><span class="ps-bar" aria-hidden="true"><i style="width:63%;background:#F97316"></i></span><small>75% of checks verified</small></td>
+              <td data-label="What we found">Your description calls you the best handyman in NYC but does not say which jobs you do.</td>
+              <td data-label="Why it matters to customers">Helps a customer decide quickly whether you are the right choice.</td>
+              <td data-label="Recommended improvement">Replace the claim with the jobs you confirm. <a href="#move-services">Preview a description</a></td>
             </tr>
             <tr data-category="categories" data-status="scored">
-              <th scope="row">Business categories<small>Helps Google understand what you do, so the right customers can find you.</small></th>
-              <td data-label="Score"><strong class="ps-value" style="color:#3F6212">100%</strong> <span class="ps-label" style="color:#3F6212">Good so far</span><span class="ps-bar" aria-hidden="true"><i style="width:100%;background:#65A30D"></i></span><small>70% of checks verified</small></td>
-              <td data-label="What to improve"><p>Your primary category, Handyman, matches the work shown on your website. No additional categories are visible.</p><p class="ps-do">Confirm your additional categories.</p></td>
+              <th scope="row">Business categories</th>
+              <td data-label="Optimization score"><strong class="ps-value" style="color:#3F6212">100%</strong> <span class="ps-label" style="color:#3F6212">Good so far</span><span class="ps-bar" aria-hidden="true"><i style="width:100%;background:#65A30D"></i></span><small>70% of checks verified</small></td>
+              <td data-label="What we found">Your primary category, Handyman, matches the work shown on your website. No additional categories are visible.</td>
+              <td data-label="Why it matters to customers">Helps Google understand what you do, so the right customers can find you.</td>
+              <td data-label="Recommended improvement">Confirm your additional categories.</td>
             </tr>
             <tr data-category="hours" data-status="scored">
-              <th scope="row">Opening hours<small>Customers know when you can serve them before they contact you.</small></th>
-              <td data-label="Score"><strong class="ps-value" style="color:#3F6212">100%</strong> <span class="ps-label" style="color:#3F6212">Good so far</span><span class="ps-bar" aria-hidden="true"><i style="width:100%;background:#65A30D"></i></span><small>50% of checks verified</small></td>
-              <td data-label="What to improve"><p>Your listing shows open 24 hours every day. Your website offers 24-hour emergency service.</p><p class="ps-do">Confirm these hours are right, including holidays.</p></td>
+              <th scope="row">Opening hours</th>
+              <td data-label="Optimization score"><strong class="ps-value" style="color:#3F6212">100%</strong> <span class="ps-label" style="color:#3F6212">Good so far</span><span class="ps-bar" aria-hidden="true"><i style="width:100%;background:#65A30D"></i></span><small>50% of checks verified</small></td>
+              <td data-label="What we found">Your listing shows open 24 hours every day. Your website offers 24-hour emergency service.</td>
+              <td data-label="Why it matters to customers">Customers know when you can serve them before they contact you.</td>
+              <td data-label="Recommended improvement">Confirm these hours are right, including holidays.</td>
             </tr>
             <tr data-category="actions" data-status="scored">
-              <th scope="row">Customer actions and attributes<small>Makes the next step, such as calling you, straightforward.</small></th>
-              <td data-label="Score"><strong class="ps-value" style="color:#3F6212">100%</strong> <span class="ps-label" style="color:#3F6212">Good so far</span><span class="ps-bar" aria-hidden="true"><i style="width:100%;background:#65A30D"></i></span><small>70% of checks verified</small></td>
-              <td data-label="What to improve"><p>Customers can call you or visit your website. Profile attributes are not visible.</p><p class="ps-do">Confirm which attributes are true for your business.</p></td>
+              <th scope="row">Customer actions and attributes</th>
+              <td data-label="Optimization score"><strong class="ps-value" style="color:#3F6212">100%</strong> <span class="ps-label" style="color:#3F6212">Good so far</span><span class="ps-bar" aria-hidden="true"><i style="width:100%;background:#65A30D"></i></span><small>70% of checks verified</small></td>
+              <td data-label="What we found">Customers can call you or visit your website. Profile attributes are not visible.</td>
+              <td data-label="Why it matters to customers">Makes the next step, such as calling you, straightforward.</td>
+              <td data-label="Recommended improvement">Confirm which attributes are true for your business.</td>
             </tr>
             <tr data-category="services" data-status="not_assessed">
-              <th scope="row">Services and products<small>Customers can see whether you do the exact job they need.</small></th>
-              <td data-label="Score"><strong class="ps-value" style="color:#4B5563">Needs verification</strong><span class="ps-bar" aria-hidden="true"><i style="width:0%;background:#9CA3AF"></i></span><small>0% of checks verified</small></td>
-              <td data-label="What to improve"><p>No service list is visible in the public data. Your website advertises plumbing, electrical work, carpentry, heating and air conditioning, and TV mounting.</p><p class="ps-do">Confirm which of these you offer so Greplio can prepare the list. <a href="#move-services">Confirm your services</a></p></td>
+              <th scope="row">Services</th>
+              <td data-label="Optimization score"><strong class="ps-value" style="color:#4B5563">Needs verification</strong><span class="ps-bar" aria-hidden="true"><i style="width:0%;background:#9CA3AF"></i></span><small>0% of checks verified</small></td>
+              <td data-label="What we found">No service list is visible in the public data. Your website advertises plumbing, electrical work, carpentry, heating and air conditioning, and TV mounting.</td>
+              <td data-label="Why it matters to customers">Customers can see whether you do the exact job they need.</td>
+              <td data-label="Recommended improvement">Confirm which of these you offer so Greplio can prepare the list. <a href="#move-services">Confirm your services</a></td>
             </tr>
             <tr data-category="keywords" data-status="insufficient_evidence">
-              <th scope="row">Keyword and search relevance<small>Connects you with nearby customers searching for work you actually do.</small></th>
-              <td data-label="Score"><strong class="ps-value" style="color:#4B5563">Needs verification</strong><span class="ps-bar" aria-hidden="true"><i style="width:0%;background:#9CA3AF"></i></span><small>31% of checks verified</small></td>
-              <td data-label="What to improve"><p>Your business name and website page titles read like lists of keywords. Your website names New York City and the Upper West Side.</p><p class="ps-do">Confirm your services, then describe each one in plain sentences on your website. <a href="#move-services">Confirm your services</a></p></td>
-            </tr>
-            <tr data-category="photos" data-status="insufficient_evidence">
-              <th scope="row">Photos and videos<small>Shows customers real work before they decide to call.</small></th>
-              <td data-label="Score"><strong class="ps-value" style="color:#4B5563">Needs verification</strong><span class="ps-bar" aria-hidden="true"><i style="width:0%;background:#9CA3AF"></i></span><small>15% of checks verified</small></td>
-              <td data-label="What to improve"><p>Your listing shows 6 photos. Their content has not been reviewed.</p><p class="ps-do">Make sure they show real completed jobs without customer details.</p></td>
+              <th scope="row">Keyword and search relevance</th>
+              <td data-label="Optimization score"><strong class="ps-value" style="color:#4B5563">Needs verification</strong><span class="ps-bar" aria-hidden="true"><i style="width:0%;background:#9CA3AF"></i></span><small>31% of checks verified</small></td>
+              <td data-label="What we found">Your business name and website page titles read like lists of keywords. Your website names New York City and the Upper West Side.</td>
+              <td data-label="Why it matters to customers">Connects you with nearby customers searching for work you actually do.</td>
+              <td data-label="Recommended improvement">Confirm your services, then describe each one in plain sentences on your website. <a href="#move-services">Confirm your services</a></td>
             </tr>
             <tr data-category="posts" data-status="not_assessed">
-              <th scope="row">Google posts and updates<small>Gives customers current information and another reason to choose you.</small></th>
-              <td data-label="Score"><strong class="ps-value" style="color:#4B5563">Needs verification</strong><span class="ps-bar" aria-hidden="true"><i style="width:0%;background:#9CA3AF"></i></span><small>0% of checks verified</small></td>
-              <td data-label="What to improve"><p>No public posts were observed, which does not prove there are none.</p><p class="ps-do">Confirm whether you post updates about your services.</p></td>
+              <th scope="row">Google posts and updates</th>
+              <td data-label="Optimization score"><strong class="ps-value" style="color:#4B5563">Needs verification</strong><span class="ps-bar" aria-hidden="true"><i style="width:0%;background:#9CA3AF"></i></span><small>0% of checks verified</small></td>
+              <td data-label="What we found">No posts were returned from the public data. That does not prove you have never posted.</td>
+              <td data-label="Why it matters to customers">Gives customers current information and another reason to choose you.</td>
+              <td data-label="Recommended improvement">Confirm whether you post. If not, start with a short update about one service you offer, with a clear way to contact you. <a href="https://dev.greplio.com/design-final-candidate-02-1-vlad-growth-report/posts-evidence.html">See the post evidence</a></td>
+            </tr>
+            <tr data-category="products" data-status="not_applicable">
+              <th scope="row">Products</th>
+              <td data-label="Optimization score"><strong class="ps-value" style="color:#4B5563">Does not apply</strong><span class="ps-bar" aria-hidden="true"><i style="width:0%;background:#9CA3AF"></i></span><small>Not counted in the score</small></td>
+              <td data-label="What we found">Your listing is a handyman service, so a product list is not expected.</td>
+              <td data-label="Why it matters to customers">Customers can see what they can buy before they visit or ask.</td>
+              <td data-label="Recommended improvement">No action needed. Services are assessed separately. <a href="https://dev.greplio.com/design-final-candidate-02-1-vlad-growth-report/products-evidence.html">Why it does not apply</a></td>
             </tr>
           </tbody>
         </table>
-        <ul class="ps-legend" aria-label="Score colors"><li><i style="background:#15803D"></i>90–100% Excellent</li><li><i style="background:#65A30D"></i>80–89% Good</li><li><i style="background:#EAB308"></i>70–79% Fair</li><li><i style="background:#F97316"></i>60–69% Needs improvement</li><li><i style="background:#DC2626"></i>0–59% Requires attention</li><li><i style="background:#9CA3AF"></i>Needs verification</li></ul>
+        <ul class="ps-legend" aria-label="Score colors"><li><i style="background:#15803D"></i>90–100% Excellent</li><li><i style="background:#65A30D"></i>80–89% Good</li><li><i style="background:#EAB308"></i>70–79% Fair</li><li><i style="background:#F97316"></i>60–69% Needs improvement</li><li><i style="background:#DC2626"></i>0–59% Requires attention</li><li><i style="background:#65A30D"></i>Good so far: high, not fully verified</li><li><i style="background:#9CA3AF"></i>Needs verification</li></ul>
         <details id="score-prepared" class="ps-details">
           <summary>Review request and photo checklist drafts</summary>
           <p>Drafts for you to check. Nothing is sent or published.</p>
@@ -784,15 +811,15 @@
         <details id="score-method" class="ps-details">
           <summary>How your score is calculated</summary>
           <ul>
-            <li>Greplio compares your public profile with a documented checklist (version 1.2, awaiting approval).</li>
-            <li>Areas have different weights. An area gets a percentage when at least 50% of its checks are verified.</li>
+            <li>Greplio compares your public profile with a documented checklist (version 1.3, awaiting approval).</li>
+            <li>Eleven areas have different weights. Areas that do not apply to your business are left out. An area gets a percentage when at least 50% of its checks are verified.</li>
             <li>Information that cannot be seen or confirmed is left out. It is not counted as missing or as met.</li>
             <li>Until every check is verified, a high result reads “Good so far”.</li>
             <li>This is not a Google score or a ranking prediction. It does not measure calls, visits or customers.</li>
           </ul>
           <details id="score-breakdown">
             <summary>See every check</summary>
-            <h4>Business categories · weight 15</h4><ul><li><strong>Met</strong> · A primary category is set.</li><li><strong>Met</strong> · The primary category names the core business shown by the listing and website.</li><li><strong>Met</strong> · No clearly more specific category fits the core business.</li><li><strong>Not verified</strong> · Relevant additional categories cover confirmed offerings, or none are applicable.</li><li><strong>Not verified</strong> · No additional category is irrelevant or used as a keyword.</li><li><strong>Met</strong> · Category agrees with the website and advertised services.</li></ul><h4>Services and products · weight 15</h4><ul><li><strong>Not verified</strong> · Service or product information is listed.</li><li><strong>Not verified</strong> · Listed share of confirmed core offerings (continuous).</li><li><strong>Not verified</strong> · Listed share of confirmed commercially relevant offerings (continuous).</li><li><strong>Not verified</strong> · Listed services have clear descriptions.</li><li><strong>Not verified</strong> · Listed services agree with verified business facts.</li><li><strong>Not verified</strong> · No prices, phone numbers or prohibited text in service names.</li></ul><h4>Keyword and search relevance · weight 10</h4><ul><li><strong>Not verified</strong> · Priority searches map to offerings the owner confirmed.</li><li><strong>Not verified</strong> · Each priority service has substantive website content (its own section of several sentences or a page).</li><li><strong>Met</strong> · The website names the city or service area served.</li><li><strong>Not met</strong> · Page titles and text read naturally.</li></ul><h4>Business description · weight 10</h4><ul><li><strong>Met</strong> · A description exists.</li><li><strong>Partly met</strong> · States plainly what kind of business this is and what it does.</li><li><strong>Not verified</strong> · Names the main offerings.</li><li><strong>Met</strong> · Names the city or service area.</li><li><strong>Partly met</strong> · Clear, plain and focused on what the customer needs.</li><li><strong>Partly met</strong> · No links, prices, promotions or unsupported claims.</li></ul><h4>Contact and location information · weight 15</h4><ul><li><strong>Met</strong> · A phone number or website is shown.</li><li><strong>Not met</strong> · Listing and website contact details match.</li><li><strong>Not verified</strong> · Address or service area suits how the business serves customers.</li><li><strong>Met</strong> · A website or customer destination for this business is linked.</li><li><strong>Not verified</strong> · Listing identified by stable ID with no unresolved related listing.</li><li><strong>Met</strong> · The website loaded when checked.</li></ul><h4>Opening hours · weight 5</h4><ul><li><strong>Met</strong> · Regular hours are shown.</li><li><strong>Met</strong> · All seven days are stated consistently.</li><li><strong>Not verified</strong> · Website or owner states the same weekly hours.</li><li><strong>Not verified</strong> · Holiday hours are maintained.</li><li><strong>Not verified</strong> · Owner confirmed appointment or emergency availability.</li></ul><h4>Reviews and reputation · weight 15</h4><ul><li><strong>Partly met</strong> · min(1, reviews / valid competitor median) (continuous).</li><li><strong>Partly met</strong> · Sample-size adjusted rating (continuous).</li><li><strong>Partly met</strong> · Newest public review is at most 90 days old.</li><li><strong>Met</strong> · Share of assessable reviews with an owner reply (continuous).</li><li><strong>Partly met</strong> · Replies are polite, personal and relevant to the review.</li><li><strong>Not verified</strong> · Enough reviews to assess recurring feedback and none is unaddressed.</li></ul><h4>Photos and videos · weight 7</h4><ul><li><strong>Met</strong> · Photos are published.</li><li><strong>Not verified</strong> · Photo types that suit this business are covered.</li><li><strong>Not verified</strong> · Reviewed images represent the real business.</li><li><strong>Not verified</strong> · Images are in focus and well lit.</li><li><strong>Not verified</strong> · A photo was added recently.</li><li><strong>Not verified</strong> · Recognizable logo and cover photo.</li></ul><h4>Google posts and updates · weight 5</h4><ul><li><strong>Not verified</strong> · Published updates exist.</li><li><strong>Not verified</strong> · Content reflects current information.</li><li><strong>Not verified</strong> · Updates relate to real offerings and customer needs.</li><li><strong>Not verified</strong> · Updates offer a suitable next step.</li><li><strong>Not verified</strong> · Accurate and policy compliant.</li><li><strong>Not verified</strong> · Publishing is appropriate for the business.</li></ul><h4>Customer actions and attributes · weight 3</h4><ul><li><strong>Met</strong> · A suitable way to act (call, quote, book, order) is offered.</li><li><strong>Met</strong> · Applicable public destinations load.</li><li><strong>Not verified</strong> · Relevant attributes are accurate.</li></ul>
+            <h4>Business categories · weight 15</h4><ul><li><strong>Met</strong> · A primary category is set.</li><li><strong>Met</strong> · The primary category names the core business shown by the listing and website.</li><li><strong>Met</strong> · No clearly more specific category fits the core business.</li><li><strong>Not verified</strong> · Relevant additional categories cover confirmed offerings, or none are applicable.</li><li><strong>Not verified</strong> · No additional category is irrelevant or used as a keyword.</li><li><strong>Met</strong> · Category agrees with the website and advertised services.</li></ul><h4>Services · weight 12</h4><ul><li><strong>Not verified</strong> · A service list is published.</li><li><strong>Not verified</strong> · Listed share of confirmed core services (continuous).</li><li><strong>Not verified</strong> · Listed share of confirmed commercially relevant services (continuous).</li><li><strong>Not verified</strong> · Service names are clear and described.</li><li><strong>Not verified</strong> · Listed services agree with verified business facts.</li><li><strong>Not verified</strong> · No prices, phone numbers or prohibited text in service names.</li></ul><h4>Products · weight 3</h4><ul><li><strong>Does not apply</strong> · A product catalogue is published.</li><li><strong>Does not apply</strong> · Important confirmed products are listed.</li><li><strong>Does not apply</strong> · Products have clear names and descriptions.</li><li><strong>Does not apply</strong> · Products have relevant pictures.</li><li><strong>Does not apply</strong> · Prices and availability shown are accurate.</li><li><strong>Does not apply</strong> · Customers can see how to buy or ask.</li><li><strong>Does not apply</strong> · Products comply with content rules.</li></ul><h4>Keyword and search relevance · weight 10</h4><ul><li><strong>Not verified</strong> · Priority searches map to offerings the owner confirmed.</li><li><strong>Not verified</strong> · Each priority service has substantive website content (its own section of several sentences or a page).</li><li><strong>Met</strong> · The website names the city or service area served.</li><li><strong>Not met</strong> · Page titles and text read naturally.</li></ul><h4>Business description · weight 10</h4><ul><li><strong>Met</strong> · A description exists.</li><li><strong>Partly met</strong> · States plainly what kind of business this is and what it does.</li><li><strong>Not verified</strong> · Names the main offerings.</li><li><strong>Met</strong> · Names the city or service area.</li><li><strong>Partly met</strong> · Clear, plain and focused on what the customer needs.</li><li><strong>Partly met</strong> · No links, prices, promotions or unsupported claims.</li></ul><h4>Contact and location information · weight 15</h4><ul><li><strong>Met</strong> · A phone number or website is shown.</li><li><strong>Not met</strong> · Listing and website contact details match.</li><li><strong>Not verified</strong> · Address or service area suits how the business serves customers.</li><li><strong>Met</strong> · A website or customer destination for this business is linked.</li><li><strong>Not verified</strong> · Listing identified by stable ID with no unresolved related listing.</li><li><strong>Met</strong> · The website loaded when checked.</li></ul><h4>Opening hours · weight 5</h4><ul><li><strong>Met</strong> · Regular hours are shown.</li><li><strong>Met</strong> · All seven days are stated consistently.</li><li><strong>Not verified</strong> · Website or owner states the same weekly hours.</li><li><strong>Not verified</strong> · Holiday hours are maintained.</li><li><strong>Not verified</strong> · Owner confirmed appointment or emergency availability.</li></ul><h4>Reviews and reputation · weight 15</h4><ul><li><strong>Partly met</strong> · min(1, reviews / valid competitor median) (continuous).</li><li><strong>Partly met</strong> · Sample-size adjusted rating (continuous).</li><li><strong>Partly met</strong> · Newest public review is at most 90 days old.</li><li><strong>Met</strong> · Share of assessable reviews with an owner reply (continuous).</li><li><strong>Partly met</strong> · Replies are polite, personal and relevant to the review.</li><li><strong>Not verified</strong> · Enough reviews to assess recurring feedback and none is unaddressed.</li></ul><h4>Photos and videos · weight 7</h4><ul><li><strong>Partly met</strong> · At least the median photo count of comparable listings (continuous).</li><li><strong>Not verified</strong> · Newest business photo is at most 30 days old.</li><li><strong>Partly met</strong> · Photos cover the subjects that matter for this business.</li><li><strong>Met</strong> · Images are clear, in focus and well lit.</li><li><strong>Not met</strong> · Reviewed images look like the real business and its work.</li><li><strong>Not verified</strong> · Recognizable logo and cover photo.</li></ul><h4>Google posts and updates · weight 5</h4><ul><li><strong>Not verified</strong> · Newest post is at most 14 days old.</li><li><strong>Not verified</strong> · At least 3 posts in the last 90 days.</li><li><strong>Not verified</strong> · A post in each of the last three 30-day periods.</li><li><strong>Not verified</strong> · Posts relate to confirmed offerings and customer needs.</li><li><strong>Not verified</strong> · Clear, useful, accurate and current.</li><li><strong>Not verified</strong> · Posts offer a suitable next step (share of posts, continuous).</li></ul><h4>Customer actions and attributes · weight 3</h4><ul><li><strong>Met</strong> · A suitable way to act (call, quote, book, order) is offered.</li><li><strong>Met</strong> · Applicable public destinations load.</li><li><strong>Not verified</strong> · Relevant attributes are accurate.</li></ul>
             <p><a href="https://dev.greplio.com/design-final-candidate-02-1-vlad-growth-report/scoring-specification.html">Full scoring specification</a></p>
           </details>
         </details>

@@ -197,7 +197,10 @@ class AiProviderRouter
                 'model' => $model,
                 'messages' => [
                     ['role' => 'system', 'content' => (string) ($input['instructions'] ?? '')],
-                    ['role' => 'user', 'content' => (string) ($input['prompt'] ?? '')],
+                    ['role' => 'user', 'content' => empty($input['images']) ? (string) ($input['prompt'] ?? '') : [
+                        ['type' => 'text', 'text' => (string) ($input['prompt'] ?? '')],
+                        ...array_map(fn (string $url): array => ['type' => 'image_url', 'image_url' => ['url' => $url]], array_values($input['images'])),
+                    ]],
                 ],
             ];
 
@@ -247,6 +250,13 @@ class AiProviderRouter
             'input' => (string) ($input['prompt'] ?? ''),
             'store' => false,
         ];
+
+        if (! empty($input['images'])) {
+            $payload['input'] = [['role' => 'user', 'content' => [
+                ['type' => 'input_text', 'text' => (string) ($input['prompt'] ?? '')],
+                ...array_map(fn (string $url): array => ['type' => 'input_image', 'image_url' => $url], array_values($input['images'])),
+            ]]];
+        }
 
         if (is_array($options['schema'] ?? null)) {
             $payload['text'] = $nativeJsonSchema

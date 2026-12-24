@@ -68,3 +68,41 @@ Supersedes the 1.0/1.1 rules above where they differ. Source of truth: `config/p
 | PS-17 | Up to three opportunities, from verified observations, ordered by weight x customer value x points not earned (unverified gap 0.25). | `test_opportunities_follow_each_business_evidence` |
 
 Note: on the 27 retained public listings, fixed rules alone reach at most 32.9% coverage, so most public scores are preliminary until the qualitative review or owner confirmation is added.
+
+## Standard 1.3 (24 December 2026, proposed) — FINAL-CANDIDATE-02.1
+
+Supersedes 1.2 where they differ. Reusable for any business and for the future AI Manager; nothing is specific to Vlad. Source of truth: `config/profile_score.php`.
+
+### Eleven areas, weights and rationale
+| Area | Weight | Rationale |
+| --- | --- | --- |
+| Categories | 15 | Decides which searches the listing can appear in |
+| Contact and location | 15 | A customer must reach the right business |
+| Reviews and reputation | 15 | Main trust signal when comparing |
+| Services | 12 | Whether the business does the job |
+| Keyword relevance | 10 | Match with real searches |
+| Description | 10 | Quick decision support |
+| Photos and videos | 7 | Visual evidence of work |
+| Opening hours | 5 | Availability |
+| Posts | 5 | Currency |
+| Products | 3 | Only where a catalogue matters |
+| Actions and attributes | 3 | Next step |
+
+Weights are Greplio judgement, not Google weights.
+
+### Services and products
+Separate areas. Services: list exists 10, confirmed core 30, commercially relevant 20, names/descriptions 20, accuracy 15, compliance 5. Products: exists 10, coverage 25, names/descriptions 20, images 15, price/availability 15, purchase information 10, compliance 5. Google profile, website, owner-confirmed and search evidence stay separate; research never adds an offering. No product, price, stock or image is invented.
+
+Applicability (`ProfileScoreEvidence::offers`): explicit `offering_type`, else category words: both, then no catalogue (restaurants, hotels and similar), then service, then product. Unrecognized categories stay UNKNOWN. NOT_APPLICABLE is excluded from score and coverage.
+
+### Photos
+Quantity 20 (against the median of 5+ comparable listings), recency 20, variety 20, visual quality 15, authenticity and relevance 15, logo and cover 10. Recency: 0-30 days 100%, 31-60 80%, 61-90 60%, 91-180 30%, older 0%; unknown without owner upload dates; customer photos never count. `ProfilePhotoAssessor` sends the images to DeepSeek Flash (inactive draft prompt `profile_photo_assessment`); the model labels each image and fixed rules derive states. It judges appearance, not provenance; sample size is shown. Images are not stored or republished. Google Maps content terms for automated image review need an owner/legal check before production; connected media is the proper production source.
+
+### Posts
+Recency 25 (0-14 days 100%, 15-30 80%, 31-60 60%, 61-90 30%, older 0%), 90-day activity 20 (target 3), consistency 15 (three 30-day periods), relevance 20, quality 10, next step 10. Relevance and quality need a content review, which is not built yet: they stay UNKNOWN. An empty public response is UNKNOWN; an empty connected list is FAIL. Public posts are samples. Targets are Greplio maintenance standards; seasonal adaptation is not automated.
+
+### Source-to-field capability matrix
+Published at `public/design-final-candidate-02-1-vlad-growth-report/capability-matrix.html` (source in the build script). Public posts and listing fields come from DataForSEO `my_business_updates` and `my_business_info`; photo author credit from Places Details; dates and categories of media need the connected Business Profile media API. The reviewed location resource documents no product catalogue field.
+
+### Evidence verification and monthly reassessment
+Every state cites a source and observation date. Each month: re-read listing, reviews, photos, posts; review new images; keep the earlier result; report only measured changes with the standard version. A change of standard is not progress. Scheduling and persistence are not built.

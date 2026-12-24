@@ -31,7 +31,8 @@ class ProfileScoreAiAssessor
         $ids = [];
         foreach (config('profile_score.categories') as $category => $definition) {
             foreach ($definition['checks'] as $check => $rule) {
-                if ($rule['ai']) {
+                // Photo checks need the images themselves; ProfilePhotoAssessor handles them.
+                if ($rule['ai'] && $category !== 'photos') {
                     $ids[] = "{$category}.{$check}";
                 }
             }

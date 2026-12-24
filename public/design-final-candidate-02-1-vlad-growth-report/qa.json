@@ -1,5 +1,5 @@
 {
-  "checks": 204,
+  "checks": 232,
   "failed": 0,
   "tables": [
     4,
@@ -26,55 +26,36 @@
     "Your business name may break Google’s naming rules. The listing name includes a list of services. Google says names should match the real-world business name and that extra information can lead to suspension. This is a possible issue, not a confirmed violation.Contact details differ. Your Google listing and website show different phone numbers. See the contact checkAnother listing needs your confirmation. A second listing or address was observed. I have not assumed you own it. See the contact check",
     "Your profile, area by area",
     "Evaluated elementOptimization scoreWhat I foundWhy it matters to customersRecommended improvement",
-    "Business categories",
     "100% Excellent70% of checks verified",
     "Your primary category, Handyman, matches your business. I could not see any additional categories.",
-    "Helps Google understand what you do, so the right customers can find you.",
     "Confirm your additional categories so I can check them.",
     "Services and products",
     "Not assessed0% of checks verified",
     "Google’s public data does not show me your service list, so I cannot say whether it is missing.",
-    "Customers can see whether you do the exact job they need.",
     "Confirm the jobs you offer. Your website mentions plumbing, electrical, carpentry and more. Review your services",
-    "Keyword and search relevance",
     "63% Needs improvement100% of checks verified",
     "Your website mentions handyman work and NYC, but services get only brief mentions and page titles read like lists of keywords.",
-    "Connects you with nearby customers searching for work you actually do.",
     "Describe each confirmed main service naturally on your website.",
-    "Business description",
     "60% Needs improvement100% of checks verified",
     "Your description calls you the best handyman in NYC but does not name the jobs you do.",
-    "Helps a customer decide quickly whether you are the right choice.",
     "Use a plain description that names your confirmed services. Review your services",
-    "Contact and location information",
     "59% Requires attention80% of checks verified",
     "Your Google listing shows a phone number ending 2054. Your website shows one ending 3330.",
-    "Makes it easy to reach the right business without doubt.",
     "Confirm which number customers should use, then make both match. See the contact check",
-    "Opening hours",
     "83% Good75% of checks verified",
     "Your listing shows open 24 hours every day. Your website offers 24-hour emergency service but no weekly hours.",
-    "Customers know when you can serve them before they contact you.",
     "Confirm your real hours, including holidays.",
-    "Reviews and reputation",
     "You have 1 public review (5.0 stars), with a short reply. Twelve comparable listings have a median of 58.5 reviews. Yours was 164 days old when checked.",
-    "Gives customers more reason to trust and choose you.",
     "Ask every recent customer for an honest review, with no incentives. See the review plan",
-    "Photos and videos",
     "Not enough evidence15% of checks verified",
     "Your listing shows 6 photos. I have not reviewed what they show.",
     "Shows customers real work before they decide to call.",
     "Check that they include real completed jobs, without customers’ personal details.",
-    "Google posts and updates",
     "Not assessed0% of checks verified",
     "I did not observe public posts. That does not prove there are none.",
-    "Gives customers current information and another reason to choose you.",
     "Confirm whether you publish updates.",
-    "Customer actions and attributes",
     "100% Excellent70% of checks verified",
     "Customers can call you or visit your website. I could not see your profile attributes.",
-    "Makes the next step, such as calling you, straightforward.",
-    "Confirm which attributes are true for your business.",
     "90–100% Excellent80–89% Good70–79% Fair60–69% Needs improvement0–59% Requires attentionNot assessed",
     "Drafts I prepared for reviews and photos",
     "These are standard drafts for you to check. Nothing is sent or published.",
@@ -159,7 +140,7 @@
     {
       "id": "score-card@1440",
       "pass": true,
-      "observed": "70% Greplio Profile Optimization Score 70% — Fair Public profile assessment. 51% of applicable checks verified."
+      "observed": "67% Greplio Profile Optimization Score 67% — Needs improvement Public profile assessment. 56% of applicable checks verified."
     },
     {
       "id": "intro-button-comparison-green-card-removed@1440",
@@ -167,24 +148,29 @@
       "observed": "0 found"
     },
     {
-      "id": "three-columns@1440",
+      "id": "five-columns@1440",
       "pass": true,
-      "observed": "Area|Score|What to improve"
+      "observed": "Evaluated element|Optimization score|What we found|Why it matters to customers|Recommended improvement"
     },
     {
-      "id": "ten-rows-match-evidence-and-colors@1440",
+      "id": "eleven-rows-match-evidence-and-colors@1440",
       "pass": true,
-      "observed": "reviews 49% Requires attention, contact 62% Needs improvement, description 63% Needs improvement, categories 100% Good so far, hours 100% Good so far, actions 100% Good so far, services Needs verification , keywords Needs verification , photos Needs verification , posts Needs verification "
+      "observed": "photos 39% Requires attention, reviews 49% Requires attention, contact 62% Needs improvement, description 63% Needs improvement, categories 100% Good so far, hours 100% Good so far, actions 100% Good so far, services Needs verification , keywords Needs verification , posts Needs verification , products Does not apply "
     },
     {
       "id": "weakest-first-then-unverified@1440",
       "pass": true,
-      "observed": "49%,62%,63%,100%,100%,100%,Needs verification,Needs verification,Needs verification,Needs verification"
+      "observed": "39%,49%,62%,63%,100%,100%,100%,Needs verification,Needs verification,Needs verification,Does not apply"
     },
     {
       "id": "no-misleading-excellent@1440",
       "pass": true,
-      "observed": "Requires attention,Needs improvement,Needs improvement,Good so far,Good so far,Good so far,,,,"
+      "observed": "Requires attention,Requires attention,Needs improvement,Needs improvement,Good so far,Good so far,Good so far,,,,"
+    },
+    {
+      "id": "every-row-keeps-five-elements@1440",
+      "pass": true,
+      "observed": "4,4,4,4,4,4,4,4,4,4,4"
     },
     {
       "id": "table-layout@1440",
@@ -409,7 +395,7 @@
     {
       "id": "score-card@768",
       "pass": true,
-      "observed": "70% Greplio Profile Optimization Score 70% — Fair Public profile assessment. 51% of applicable checks verified."
+      "observed": "67% Greplio Profile Optimization Score 67% — Needs improvement Public profile assessment. 56% of applicable checks verified."
     },
     {
       "id": "intro-button-comparison-green-card-removed@768",
@@ -417,24 +403,29 @@
       "observed": "0 found"
     },
     {
-      "id": "three-columns@768",
+      "id": "five-columns@768",
       "pass": true,
-      "observed": "Area|Score|What to improve"
+      "observed": "Evaluated element|Optimization score|What we found|Why it matters to customers|Recommended improvement"
     },
     {
-      "id": "ten-rows-match-evidence-and-colors@768",
+      "id": "eleven-rows-match-evidence-and-colors@768",
       "pass": true,
-      "observed": "reviews 49% Requires attention, contact 62% Needs improvement, description 63% Needs improvement, categories 100% Good so far, hours 100% Good so far, actions 100% Good so far, services Needs verification , keywords Needs verification , photos Needs verification , posts Needs verification "
+      "observed": "photos 39% Requires attention, reviews 49% Requires attention, contact 62% Needs improvement, description 63% Needs improvement, categories 100% Good so far, hours 100% Good so far, actions 100% Good so far, services Needs verification , keywords Needs verification , posts Needs verification , products Does not apply "
     },
     {
       "id": "weakest-first-then-unverified@768",
       "pass": true,
-      "observed": "49%,62%,63%,100%,100%,100%,Needs verification,Needs verification,Needs verification,Needs verification"
+      "observed": "39%,49%,62%,63%,100%,100%,100%,Needs verification,Needs verification,Needs verification,Does not apply"
     },
     {
       "id": "no-misleading-excellent@768",
       "pass": true,
-      "observed": "Requires attention,Needs improvement,Needs improvement,Good so far,Good so far,Good so far,,,,"
+      "observed": "Requires attention,Requires attention,Needs improvement,Needs improvement,Good so far,Good so far,Good so far,,,,"
+    },
+    {
+      "id": "every-row-keeps-five-elements@768",
+      "pass": true,
+      "observed": "4,4,4,4,4,4,4,4,4,4,4"
     },
     {
       "id": "table-layout@768",
@@ -659,7 +650,7 @@
     {
       "id": "score-card@390",
       "pass": true,
-      "observed": "70% Greplio Profile Optimization Score 70% — Fair Public profile assessment. 51% of applicable checks verified."
+      "observed": "67% Greplio Profile Optimization Score 67% — Needs improvement Public profile assessment. 56% of applicable checks verified."
     },
     {
       "id": "intro-button-comparison-green-card-removed@390",
@@ -667,24 +658,29 @@
       "observed": "0 found"
     },
     {
-      "id": "three-columns@390",
+      "id": "five-columns@390",
       "pass": true,
-      "observed": "Area|Score|What to improve"
+      "observed": "Evaluated element|Optimization score|What we found|Why it matters to customers|Recommended improvement"
     },
     {
-      "id": "ten-rows-match-evidence-and-colors@390",
+      "id": "eleven-rows-match-evidence-and-colors@390",
       "pass": true,
-      "observed": "reviews 49% Requires attention, contact 62% Needs improvement, description 63% Needs improvement, categories 100% Good so far, hours 100% Good so far, actions 100% Good so far, services Needs verification , keywords Needs verification , photos Needs verification , posts Needs verification "
+      "observed": "photos 39% Requires attention, reviews 49% Requires attention, contact 62% Needs improvement, description 63% Needs improvement, categories 100% Good so far, hours 100% Good so far, actions 100% Good so far, services Needs verification , keywords Needs verification , posts Needs verification , products Does not apply "
     },
     {
       "id": "weakest-first-then-unverified@390",
       "pass": true,
-      "observed": "49%,62%,63%,100%,100%,100%,Needs verification,Needs verification,Needs verification,Needs verification"
+      "observed": "39%,49%,62%,63%,100%,100%,100%,Needs verification,Needs verification,Needs verification,Does not apply"
     },
     {
       "id": "no-misleading-excellent@390",
       "pass": true,
-      "observed": "Requires attention,Needs improvement,Needs improvement,Good so far,Good so far,Good so far,,,,"
+      "observed": "Requires attention,Requires attention,Needs improvement,Needs improvement,Good so far,Good so far,Good so far,,,,"
+    },
+    {
+      "id": "every-row-keeps-five-elements@390",
+      "pass": true,
+      "observed": "4,4,4,4,4,4,4,4,4,4,4"
     },
     {
       "id": "table-layout@390",
@@ -909,7 +905,7 @@
     {
       "id": "score-card@320",
       "pass": true,
-      "observed": "70% Greplio Profile Optimization Score 70% — Fair Public profile assessment. 51% of applicable checks verified."
+      "observed": "67% Greplio Profile Optimization Score 67% — Needs improvement Public profile assessment. 56% of applicable checks verified."
     },
     {
       "id": "intro-button-comparison-green-card-removed@320",
@@ -917,24 +913,29 @@
       "observed": "0 found"
     },
     {
-      "id": "three-columns@320",
+      "id": "five-columns@320",
       "pass": true,
-      "observed": "Area|Score|What to improve"
+      "observed": "Evaluated element|Optimization score|What we found|Why it matters to customers|Recommended improvement"
     },
     {
-      "id": "ten-rows-match-evidence-and-colors@320",
+      "id": "eleven-rows-match-evidence-and-colors@320",
       "pass": true,
-      "observed": "reviews 49% Requires attention, contact 62% Needs improvement, description 63% Needs improvement, categories 100% Good so far, hours 100% Good so far, actions 100% Good so far, services Needs verification , keywords Needs verification , photos Needs verification , posts Needs verification "
+      "observed": "photos 39% Requires attention, reviews 49% Requires attention, contact 62% Needs improvement, description 63% Needs improvement, categories 100% Good so far, hours 100% Good so far, actions 100% Good so far, services Needs verification , keywords Needs verification , posts Needs verification , products Does not apply "
     },
     {
       "id": "weakest-first-then-unverified@320",
       "pass": true,
-      "observed": "49%,62%,63%,100%,100%,100%,Needs verification,Needs verification,Needs verification,Needs verification"
+      "observed": "39%,49%,62%,63%,100%,100%,100%,Needs verification,Needs verification,Needs verification,Does not apply"
     },
     {
       "id": "no-misleading-excellent@320",
       "pass": true,
-      "observed": "Requires attention,Needs improvement,Needs improvement,Good so far,Good so far,Good so far,,,,"
+      "observed": "Requires attention,Requires attention,Needs improvement,Needs improvement,Good so far,Good so far,Good so far,,,,"
+    },
+    {
+      "id": "every-row-keeps-five-elements@320",
+      "pass": true,
+      "observed": "4,4,4,4,4,4,4,4,4,4,4"
     },
     {
       "id": "table-layout@320",
@@ -1135,6 +1136,126 @@
       "id": "sections-preserved",
       "pass": true,
       "observed": "growth-summary,be-discovered,be-chosen,be-contacted,prepared-work,monthly-management,get-started"
+    },
+    {
+      "id": "photo-evidence@1440",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "photo-evidence@390",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "photo-evidence@320",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "posts-evidence@1440",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "posts-evidence@390",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "posts-evidence@320",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "services-evidence@1440",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "services-evidence@390",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "services-evidence@320",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "products-evidence@1440",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "products-evidence@390",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "products-evidence@320",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "capability-matrix@1440",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "capability-matrix@390",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "capability-matrix@320",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "scoring-specification@1440",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "scoring-specification@390",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "scoring-specification@320",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "factual-verification@1440",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "factual-verification@390",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "factual-verification@320",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "review@1440",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "review@390",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
+    },
+    {
+      "id": "review@320",
+      "pass": true,
+      "observed": "overflow 0px, internal terms none"
     },
     {
       "id": "element-ids-preserved",

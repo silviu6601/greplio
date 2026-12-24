@@ -49,6 +49,7 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 640]]
             headline: h.querySelector('h1').textContent.trim(),
             score: h.querySelector('#profile-score').textContent.replace(/\s+/g, ' ').trim(),
             removed: h.querySelectorAll('.listing-check, .opportunity-card, a.btn').length + (/254 W 98th/.test(h.textContent) ? 1 : 0),
+            cells: [...h.querySelectorAll('.ps-table tbody tr')].map((r) => r.querySelectorAll('td').length),
             columns: [...h.querySelectorAll('.ps-table thead th')].map((e) => e.textContent),
             rows: [...h.querySelectorAll('.ps-table tbody tr')].map((r) => ({ key: r.dataset.category, value: r.querySelector('.ps-value').textContent, label: r.querySelector('.ps-label')?.textContent ?? '', bar: r.querySelector('.ps-bar i').style.width, color: getComputedStyle(r.querySelector('.ps-bar i')).backgroundColor, status: r.querySelector('td small').textContent, height: r.getBoundingClientRect().height })),
             stacked: getComputedStyle(h.querySelector('.ps-table tbody tr')).display === 'block',
@@ -65,17 +66,19 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 640]]
     const wrong = hero.rows.filter((r) => {
         const c = evidence.categories[r.key];
         const value = c.score === null ? null : Math.floor(c.score + 0.5);
-        return r.value !== (value === null ? 'Needs verification' : `${value}%`) || r.bar !== `${value ?? 0}%` || r.color !== rgb(colorFor(value, c.coverage)) || !r.status.startsWith(`${Math.floor(c.coverage + 0.5)}%`);
+        const text = c.status === 'not_applicable' ? 'Does not apply' : 'Needs verification';
+        return r.value !== (value === null ? text : `${value}%`) || r.bar !== `${value ?? 0}%` || r.color !== rgb(colorFor(value, c.coverage)) || !r.status.startsWith(c.status === 'not_applicable' ? 'Not counted' : `${Math.floor(c.coverage + 0.5)}%`);
     });
     check(`section1-order${w}`, hero.ordered, 'identity, headline, score, opportunities, table, visibility');
     check(`identity-and-headline${w}`, hero.identity === 'V Vlad Can Fix Anything NYC 158 W 72nd St, New York, NY 10023 Observed December 23, 2026' && hero.headline === 'Customers near you often see other handymen first. Here are three changes to help more customers find and choose you.', hero.identity);
-    check(`score-card${w}`, hero.score === `${evidence.overall.display}% Greplio Profile Optimization Score ${evidence.overall.display}% — ${evidence.overall.band.label} Public profile assessment. 51% of applicable checks verified.`, hero.score);
+    check(`score-card${w}`, hero.score === `${evidence.overall.display}% Greplio Profile Optimization Score ${evidence.overall.display}% — ${evidence.overall.band.label} Public profile assessment. ${Math.floor(evidence.overall.coverage + 0.5)}% of applicable checks verified.`, hero.score);
     check(`intro-button-comparison-green-card-removed${w}`, hero.removed === 0, `${hero.removed} found`);
-    check(`three-columns${w}`, hero.columns.join('|') === 'Area|Score|What to improve', hero.columns.join('|'));
-    check(`ten-rows-match-evidence-and-colors${w}`, hero.rows.length === 10 && wrong.length === 0, wrong.map((r) => r.key).join() || hero.rows.map((r) => `${r.key} ${r.value} ${r.label}`).join(', '));
+    check(`five-columns${w}`, hero.columns.join('|') === 'Evaluated element|Optimization score|What we found|Why it matters to customers|Recommended improvement', hero.columns.join('|'));
+    check(`eleven-rows-match-evidence-and-colors${w}`, hero.rows.length === 11 && wrong.length === 0, wrong.map((r) => r.key).join() || hero.rows.map((r) => `${r.key} ${r.value} ${r.label}`).join(', '));
     const numbers = hero.rows.filter((r) => r.value.endsWith('%')).map((r) => parseInt(r.value, 10));
-    check(`weakest-first-then-unverified${w}`, numbers.join() === [...numbers].sort((x, y) => x - y).join() && hero.rows.findIndex((r) => r.value === 'Needs verification') === numbers.length, hero.rows.map((r) => r.value).join());
+    check(`weakest-first-then-unverified${w}`, numbers.join() === [...numbers].sort((x, y) => x - y).join() && hero.rows.findIndex((r) => r.value === 'Needs verification') === numbers.length && hero.rows.at(-1).key === 'products', hero.rows.map((r) => r.value).join());
     check(`no-misleading-excellent${w}`, hero.rows.every((r) => r.label !== 'Excellent' || r.status === 'All checks verified'), hero.rows.map((r) => r.label).join());
+    check(`every-row-keeps-five-elements${w}`, hero.cells.every((n) => n === 4), hero.cells.join());
     check(`table-layout${w}`, hero.stacked === (width <= 860), `stacked ${hero.stacked}`);
     check(`nothing-clipped${w}`, hero.clipped === 0, `${hero.clipped} clipped`);
     check(`text-contrast${w}`, hero.contrast >= 4.5, hero.contrast.toFixed(2));
@@ -211,6 +214,18 @@ const inventory = async (url) => {
 const [a, b] = [await inventory(base), await inventory(file)];
 const missing = (k) => a[k].filter((x) => !b[k].includes(x));
 check('sections-preserved', a.sections.join() === b.sections.join(), b.sections.join());
+for (const name of ['photo-evidence', 'posts-evidence', 'services-evidence', 'products-evidence', 'capability-matrix', 'scoring-specification', 'factual-verification', 'review']) {
+    for (const width of [1440, 390, 320]) {
+        const sheet = await browser.newPage({ viewport: { width, height: 900 } });
+        const errors = [];
+        sheet.on('pageerror', (error) => errors.push(error.message));
+        await sheet.goto(`file://${dir}/${name}.html`);
+        const spill = await sheet.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        const meta = (await sheet.content()).match(/deepseek|openai|gpt-|dataforseo|prompt[_ ]?id|execution[_ ]?id|estimated[_ ]cost/gi);
+        check(`${name}@${width}`, spill <= 0 && !meta && errors.length === 0, `overflow ${spill}px, internal terms ${meta?.join() ?? 'none'}`);
+        await sheet.close();
+    }
+}
 check('element-ids-preserved', missing('ids').every((id) => id === 'ps-title'), missing('ids').join() || 'all present');
 check('controls-preserved', a.inputs === b.inputs && a.buttons === b.buttons, `${b.inputs} inputs, ${b.buttons} buttons`);
 check('competitors-unchanged', a.competitors.join() === b.competitors.join(), b.competitors.join(' | '));

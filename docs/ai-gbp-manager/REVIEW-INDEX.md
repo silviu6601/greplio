@@ -1336,3 +1336,12 @@ before-section1-refinement.html. Awaiting independent review.
 - Comparison: https://dev.greplio.com/design-final-candidate-02-1-vlad-growth-report/review.html
 - Scoring standard 1.2 (proposed): 70%, coverage 50.78%. 204 browser checks, 46 tests.
 - ZIP SHA-256: 6fbdcc1c61f616e9dfc7359b89032d40ef3f6f5a6b70524df85916153fa84511
+
+## FINAL-CANDIDATE-02.1, revision 2 (24 December 2026) — awaiting independent review
+
+Replaces the entry above: five-column table restored.
+
+- Report: https://dev.greplio.com/design-final-candidate-02-1-vlad-growth-report/index.html
+- Comparison: https://dev.greplio.com/design-final-candidate-02-1-vlad-growth-report/review.html
+- Scoring standard 1.3 (proposed): 67%, coverage 56%. 232 browser checks, 69 tests.
+- ZIP SHA-256: 055b9594b8830740b90419a10600684fe542aa5df11601708430765464a44402

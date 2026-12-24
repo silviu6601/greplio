@@ -2,9 +2,12 @@
 
 namespace Tests\Unit;
 
+use App\Services\AiBrain\AiProviderRouter;
+use App\Services\ProfileOptimization\Score\ProfilePhotoAssessor;
 use App\Services\ProfileOptimization\Score\ProfileScoreAiAssessor;
 use App\Services\ProfileOptimization\Score\ProfileScoreEngine;
 use App\Services\ProfileOptimization\Score\ProfileScoreEvidence;
+use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -81,7 +84,7 @@ class ProfileOptimizationScoreTest extends TestCase
         }
         $score = $this->engine()->score($results);
         $this->assertSame(100, $score['overall']['display']);
-        $this->assertEqualsWithDelta(85.0, $score['overall']['coverage'], 0.0001);
+        $this->assertEqualsWithDelta(88.0, $score['overall']['coverage'], 0.0001);
         $this->assertNull($score['categories']['services']['score']);
 
         foreach (array_keys(config('profile_score.categories.contact.checks')) as $check) {
@@ -90,7 +93,7 @@ class ProfileOptimizationScoreTest extends TestCase
         $strict = new ProfileScoreEngine([...config('profile_score'), 'overall_coverage_minimum' => 80.0]);
         $this->assertSame('preliminary', $strict->score($results)['overall']['status']);
         $this->assertSame(100, $this->engine()->score($results)['overall']['display']);
-        $this->assertEqualsWithDelta(70.0, $this->engine()->score($results)['overall']['coverage'], 0.0001);
+        $this->assertEqualsWithDelta(73.0, $this->engine()->score($results)['overall']['coverage'], 0.0001);
     }
 
     public function test_not_applicable_is_removed_from_the_calculation(): void
@@ -100,7 +103,7 @@ class ProfileOptimizationScoreTest extends TestCase
             $results["services.{$check}"] = ['state' => 'NOT_APPLICABLE'];
         }
         $score = $this->engine()->score($results);
-        $this->assertSame(85.0, $score['overall']['applicable_weight']);
+        $this->assertSame(88.0, $score['overall']['applicable_weight']);
         $this->assertSame(100.0, $score['overall']['coverage']);
     }
 
@@ -144,7 +147,7 @@ class ProfileOptimizationScoreTest extends TestCase
     {
         $results = $this->evaluate();
         $this->assertSame('UNKNOWN', $results['services.exists']['state']);
-        $this->assertSame('UNKNOWN', $results['posts.exists']['state']);
+        $this->assertSame('UNKNOWN', $results['posts.recency']['state']);
         $this->assertSame('UNKNOWN', $results['photos.quality']['state']);
         $this->assertSame('UNKNOWN', $results['actions.attributes']['state']);
         $this->assertArrayNotHasKey('actions.booking', $results);
@@ -157,7 +160,7 @@ class ProfileOptimizationScoreTest extends TestCase
     {
         $results = $this->evaluate(['mode' => 'connected', 'services' => [], 'posts' => [], 'description' => '', 'photo_count' => 0]);
 
-        foreach (['services.exists', 'posts.exists', 'description.exists', 'photos.exists'] as $check) {
+        foreach (['services.exists', 'posts.recency', 'description.exists', 'photos.quantity'] as $check) {
             $this->assertSame('FAIL', $results[$check]['state'], $check);
         }
     }
@@ -304,6 +307,107 @@ class ProfileOptimizationScoreTest extends TestCase
         $this->assertSame([], $keys([]));
         $this->assertSame(['photos'], $keys(['photo_count' => 0]));
         $this->assertSame(['trust', 'reach', 'services'], $keys(['review_count' => 1, 'phone' => '+1 917-555-0000', 'advertised_services' => ['drain cleaning']]));
+    }
+
+    public function test_services_and_products_apply_by_business_type(): void
+    {
+        $offers = fn (string $category): array => array_map(fn (string $kind): ?bool => app(ProfileScoreEvidence::class)->offers(['category' => $category], $kind), ['services', 'products']);
+        $this->assertSame([true, false], $offers('Handyman/Handywoman/Handyperson'));
+        $this->assertSame([true, false], $offers('Dental clinic'));
+        $this->assertSame([false, true], $offers('Shoe store'));
+        $this->assertSame([true, true], $offers('Beauty salon'));
+        $this->assertSame([true, false], $offers('Auto repair shop'));
+        $this->assertSame([null, false], $offers('Coffee shop'));
+        $this->assertSame([null, false], $offers('Italian restaurant'));
+        $this->assertSame([null, null], $offers('Something unusual'));
+
+        $handyman = $this->engine()->score($this->evaluate(['category' => 'Handyman']));
+        $this->assertSame('not_applicable', $handyman['categories']['products']['status']);
+        $this->assertEquals(97, $handyman['overall']['applicable_weight']);
+        $shop = $this->evaluate(['category' => 'Shoe store', 'products' => [['name' => 'Boot', 'description' => 'Leather', 'image' => 'x'], ['name' => 'Shoe']]]);
+        $this->assertSame('NOT_APPLICABLE', $shop['services.exists']['state']);
+        $this->assertSame('PASS', $shop['products.exists']['state']);
+        $this->assertSame(0.5, $shop['products.images']['ratio']);
+        $this->assertSame('UNKNOWN', $shop['products.pricing_availability']['state']);
+        $this->assertSame('UNKNOWN', $this->evaluate(['category' => 'Shoe store'])['products.exists']['state']);
+    }
+
+    #[DataProvider('photoAges')]
+    public function test_photo_recency_steps(int $days, float $share): void
+    {
+        $results = $this->evaluate(['latest_owner_photo_date' => date('Y-m-d', strtotime("2026-12-01 -{$days} days"))]);
+        $this->assertSame($share, $results['photos.recency']['ratio']);
+    }
+
+    public static function photoAges(): array
+    {
+        return [[0, 1.0], [30, 1.0], [31, 0.8], [60, 0.8], [61, 0.6], [90, 0.6], [91, 0.3], [180, 0.3], [181, 0.0]];
+    }
+
+    #[DataProvider('postAges')]
+    public function test_post_recency_steps(int $days, float $share): void
+    {
+        $results = $this->evaluate(['posts' => [['date' => date('Y-m-d', strtotime("2026-12-01 -{$days} days"))]]]);
+        $this->assertSame($share, $results['posts.recency']['ratio']);
+    }
+
+    public static function postAges(): array
+    {
+        return [[0, 1.0], [14, 1.0], [15, 0.8], [30, 0.8], [31, 0.6], [60, 0.6], [61, 0.3], [90, 0.3], [91, 0.0]];
+    }
+
+    public function test_photo_cases(): void
+    {
+        $none = $this->engine()->score($this->evaluate(['photo_count' => 0]));
+        $this->assertSame(0, $none['categories']['photos']['display']);
+        $peers = $this->facts()['competitors'];
+        foreach ($peers as &$peer) {
+            $peer['total_photos'] = 20;
+        }
+        $results = $this->evaluate(['photo_count' => 40, 'competitors' => $peers, 'latest_owner_photo_date' => '2025-01-01']);
+        $this->assertSame('PASS', $results['photos.quantity']['state']);
+        $this->assertSame('FAIL', $results['photos.recency']['state']);
+        $this->assertSame(0.3, $this->evaluate(['photo_count' => 6, 'competitors' => $peers])['photos.quantity']['ratio']);
+        // Undated, or only customer activity: recency is unknown, unless the owner history is complete and empty.
+        $this->assertSame('UNKNOWN', $this->evaluate(['latest_public_photo_date' => '2026-11-30'])['photos.recency']['state']);
+        $this->assertSame('FAIL', $this->evaluate(['owner_photo_history_complete' => true, 'owner_photo_count' => 0])['photos.recency']['state']);
+    }
+
+    public function test_photo_labels_become_states_by_fixed_rules(): void
+    {
+        $assessor = app(ProfilePhotoAssessor::class);
+        $row = fn (string $kind): array => ['kind' => $kind, 'quality' => 'good'];
+        $this->assertSame('FAIL', $assessor->results(['images' => [$row('generic'), $row('illustration')], 'variety' => 'PARTIAL'], 2, 6)['photos.authenticity']['state']);
+        $this->assertSame('PARTIAL', $assessor->results(['images' => [$row('own_work'), $row('generic')]], 2, 2)['photos.authenticity']['state']);
+        $this->assertSame('PASS', $assessor->results(['images' => [$row('own_work')]], 1, 1)['photos.authenticity']['state']);
+        $this->assertSame('UNKNOWN', $assessor->results(['images' => [$row('unclear')]], 1, 1)['photos.authenticity']['state']);
+        $this->assertSame([], $assessor->results(['images' => [$row('own_work')]], 2, 2));
+    }
+
+    public function test_images_are_sent_with_the_prompt(): void
+    {
+        config(['services.ai_brain.providers.openai.api_key' => 'test-key']);
+        Http::fake(['*' => Http::response(['choices' => [['message' => ['content' => '{"a":"b"}']]], 'usage' => []])]);
+        app(AiProviderRouter::class)->run('openai', 'fixture-model', ['instructions' => 'i', 'prompt' => 'p', 'images' => ['data:image/jpeg;base64,AA==']], [
+            'schema' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['a'], 'properties' => ['a' => ['type' => 'string']]],
+        ]);
+        Http::assertSent(fn ($request): bool => data_get($request->data(), 'messages.1.content.1.image_url.url') === 'data:image/jpeg;base64,AA==');
+    }
+
+    public function test_recent_old_absent_and_unavailable_posts(): void
+    {
+        $post = fn (string $date): array => ['date' => $date, 'link' => 'https://fixture.example'];
+        $recent = $this->evaluate(['posts' => [$post('2026-11-25'), $post('2026-10-20'), $post('2026-09-20')]]);
+        foreach (['recency', 'activity_90', 'consistency', 'actions'] as $check) {
+            $this->assertSame('PASS', $recent["posts.{$check}"]['state'], $check);
+        }
+        $old = $this->evaluate(['posts' => [$post('2024-07-06')]]);
+        foreach (['recency', 'activity_90', 'consistency'] as $check) {
+            $this->assertSame('FAIL', $old["posts.{$check}"]['state'], $check);
+        }
+        $this->assertSame('FAIL', $this->evaluate(['mode' => 'connected', 'posts' => []])['posts.recency']['state']);
+        $this->assertSame('UNKNOWN', $this->evaluate(['posts' => null])['posts.recency']['state']);
+        $this->assertSame('UNKNOWN', $this->evaluate(['posts' => []])['posts.recency']['state']);
     }
 
     public function test_unsupported_ai_assessments_become_unknown(): void
