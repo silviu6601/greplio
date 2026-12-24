@@ -572,3 +572,14 @@ Never guarantee new customers, rankings or revenue.
   in Section 1; it stays in Section 4.
 - Customer name: "Greplio Profile Optimization Score". Purple is brand and calls to action only.
 - No overall percentage below the coverage threshold. See `PROFILE-OPTIMIZATION-SCORE.md`.
+
+## Permanent report rules (FINAL-CANDIDATE-02.1, 24 December 2026)
+
+- Owner-first communication; helping the business attract customers is the main commercial objective.
+- Profile optimization, Google Maps rankings and customer activity are separate measures.
+- Rankings are genuine 10x10 measurements.
+- Scoring is deterministic; findings are personalized and evidence-based; unknowns are stated truthfully.
+- Semantic colors with readable labels; blue is informational only.
+- Vertical single-column storytelling. No artificial score inflation. No arbitrary provider budget caps.
+- Accepted or delivered versions are preserved; changes go into a new version.
+- Customer-facing and downloadable reports carry no AI model names, prompt or execution identifiers, provider costs, infrastructure or development terms.

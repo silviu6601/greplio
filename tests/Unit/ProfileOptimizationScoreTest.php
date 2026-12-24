@@ -57,10 +57,10 @@ class ProfileOptimizationScoreTest extends TestCase
 
     public function test_weights_total_one_hundred(): void
     {
-        $this->assertSame(100, array_sum(array_column(config('profile_score.categories'), 'weight')));
+        $this->assertEquals(100, array_sum(array_column(config('profile_score.categories'), 'weight')));
 
         foreach (config('profile_score.categories') as $key => $category) {
-            $this->assertSame(100, array_sum(array_column($category['checks'], 'weight')), $key);
+            $this->assertEquals(100, array_sum(array_column($category['checks'], 'weight')), $key);
         }
     }
 
@@ -88,8 +88,7 @@ class ProfileOptimizationScoreTest extends TestCase
             $results["contact.{$check}"] = ['state' => 'UNKNOWN'];
         }
         $strict = new ProfileScoreEngine([...config('profile_score'), 'overall_coverage_minimum' => 80.0]);
-        $this->assertSame('insufficient_evidence', $strict->score($results)['overall']['status']);
-        $this->assertNull($strict->score($results)['overall']['score']);
+        $this->assertSame('preliminary', $strict->score($results)['overall']['status']);
         $this->assertSame(100, $this->engine()->score($results)['overall']['display']);
         $this->assertEqualsWithDelta(70.0, $this->engine()->score($results)['overall']['coverage'], 0.0001);
     }
@@ -201,7 +200,7 @@ class ProfileOptimizationScoreTest extends TestCase
         $facts = $this->facts(['phone' => '+1 917-555-0000', 'related_listings' => [['address' => '2 Other St']]]);
         $results = $evidence->results($facts);
         $this->assertSame('FAIL', $results['contact.consistency']['state']);
-        $this->assertSame('PARTIAL', $results['contact.identity']['state']);
+        $this->assertSame('UNKNOWN', $results['contact.identity']['state']);
         $this->assertSame(['contact_conflict', 'unresolved_listing'], array_column($evidence->flags($facts, $results), 'key'));
 
         $nearby = $this->facts();
@@ -235,6 +234,76 @@ class ProfileOptimizationScoreTest extends TestCase
         $prepared = app(ProfileScoreEvidence::class)->prepared($this->facts(['name' => 'Repairs & Painting | Fixture Co', 'category' => 'Restaurant']));
         $this->assertStringContainsString('choosing Fixture Co.', $prepared['review_request']);
         $this->assertContains('Real dishes as served', $prepared['photo_checklist']);
+    }
+
+    public function test_audit_research_never_changes_a_score(): void
+    {
+        $this->assertArrayNotHasKey('intents_identified', config('profile_score.categories.keywords.checks'));
+        $few = $this->engine()->score($this->evaluate(['keywords' => []]));
+        $this->assertSame($few, $this->engine()->score($this->evaluate(['keywords' => array_fill(0, 50, 'plumber near me')])));
+    }
+
+    public function test_unconfirmed_offerings_stay_unknown_even_if_ai_scored_them(): void
+    {
+        $evidence = app(ProfileScoreEvidence::class);
+        $results = $evidence->requireConfirmation($this->all('PARTIAL'), $this->facts());
+        foreach (config('profile_score.requires_confirmed_offerings') as $id) {
+            $this->assertSame('UNKNOWN', $results[$id]['state']);
+        }
+        $confirmed = $evidence->requireConfirmation($this->all('PASS'), $this->facts(['confirmed_offerings' => ['core' => ['Drains']]]));
+        $this->assertSame('PASS', $confirmed['description.offerings']['state']);
+    }
+
+    public function test_incomplete_high_scores_are_never_excellent(): void
+    {
+        $this->assertSame('good_so_far', $this->engine()->band(100, 70)['key']);
+        $this->assertSame('good_so_far', $this->engine()->band(79.5, 99.9)['key']);
+        $this->assertSame('fair', $this->engine()->band(79.49, 70)['key']);
+        $this->assertSame('excellent', $this->engine()->band(100, 100)['key']);
+    }
+
+    public function test_low_coverage_is_preliminary_and_no_evidence_gives_no_score(): void
+    {
+        $results = $this->all('UNKNOWN');
+        $results['reviews.count'] = ['state' => 'PASS'];
+        $score = $this->engine()->score($results);
+        $this->assertSame('preliminary', $score['overall']['status']);
+        $this->assertSame(100, $score['overall']['display']);
+        $this->assertSame('good_so_far', $score['overall']['band']['key']);
+        $this->assertSame('insufficient_evidence', $this->engine()->score($this->all('UNKNOWN'))['overall']['status']);
+    }
+
+    public function test_possible_duplicates_are_excluded_from_the_benchmark(): void
+    {
+        $facts = $this->facts(['related_listings' => [['address' => '2 Other St']]]);
+        $facts['competitors'][0]['website'] = 'https://www.fixture.example/about';
+        $facts['competitors'][1]['address'] = '2 Other St.';
+        $facts['competitors'][2]['website'] = $facts['competitors'][3]['website'] = 'https://same.example';
+        $this->assertSame(['Peer 3', 'Peer 5'], array_column(app(ProfileScoreEvidence::class)->competitors($facts), 'name'));
+    }
+
+    public function test_new_business_and_business_without_website(): void
+    {
+        $new = $this->evaluate(['review_count' => 0, 'rating' => null, 'reviews' => []]);
+        $this->assertSame('NOT_APPLICABLE', $new['reviews.recency']['state']);
+        $this->assertSame('NOT_APPLICABLE', $new['reviews.response_coverage']['state']);
+        $none = $this->evaluate(['website' => null, 'website_pages' => []]);
+        $this->assertSame('UNKNOWN', $none['contact.destination']['state']);
+        $this->assertSame('UNKNOWN', $none['contact.consistency']['state']);
+    }
+
+    public function test_opportunities_follow_each_business_evidence(): void
+    {
+        $evidence = app(ProfileScoreEvidence::class);
+        $keys = function (array $overrides) use ($evidence): array {
+            $facts = $this->facts($overrides);
+            $results = $evidence->results($facts);
+
+            return array_column($evidence->opportunities($facts, $results, $this->engine()->score($results)), 'key');
+        };
+        $this->assertSame([], $keys([]));
+        $this->assertSame(['photos'], $keys(['photo_count' => 0]));
+        $this->assertSame(['trust', 'reach', 'services'], $keys(['review_count' => 1, 'phone' => '+1 917-555-0000', 'advertised_services' => ['drain cleaning']]));
     }
 
     public function test_unsupported_ai_assessments_become_unknown(): void

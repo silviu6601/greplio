@@ -89,10 +89,6 @@ class ProfileScoreEvidence
             }
         }
 
-        ($f['keywords'] ?? []) !== []
-            ? $set('keywords.intents_identified', 'PASS', count($f['keywords']).' relevant searches identified by Greplio research (research readiness, not an owner action).', ['search.keywords'])
-            : $unknown('keywords.intents_identified', 'No keyword research is retained.');
-
         $description = $f['description'] ?? null;
         filled($description)
             ? $set('description.exists', 'PASS', 'A description is published.', ['listing.description'])
@@ -111,7 +107,7 @@ class ProfileScoreEvidence
             $unknown('contact.consistency', 'Two sources were not available to compare.', true);
         } else {
             $state = $sitePhones === [$listingPhone] ? 'PASS' : (in_array($listingPhone, $sitePhones, true) ? 'PARTIAL' : 'FAIL');
-            $set('contact.consistency', $state, "Listing phone ends {$this->tail($listingPhone)}; website shows ".implode(', ', array_map($this->tail(...), $sitePhones)).'.', ['listing.phone', 'website.phone'], ['owner_confirmation' => $state !== 'PASS']);
+            $set('contact.consistency', $state, "Your Google listing shows a phone number ending {$this->tail($listingPhone)}; your website shows ".implode(', ', array_map($this->tail(...), $sitePhones)).'.', ['listing.phone', 'website.phone'], ['owner_confirmation' => $state !== 'PASS']);
         }
 
         ($f['service_area_business'] ?? null) === true && ($f['address_hidden'] ?? false)
@@ -120,9 +116,13 @@ class ProfileScoreEvidence
         filled($f['website'] ?? null)
             ? $set('contact.destination', 'PASS', 'A website is linked.', ['listing.website'])
             : $unknown('contact.destination', 'No website was visible.', true);
-        filled($f['listing_id'] ?? null)
-            ? $set('contact.identity', ($f['related_listings'] ?? []) === [] ? 'PASS' : 'PARTIAL', ($f['related_listings'] ?? []) === [] ? 'Listing identified by its Google place ID.' : 'Listing identified by place ID; a related listing is unresolved.', ['listing.place_id'], ['owner_confirmation' => ($f['related_listings'] ?? []) !== []])
-            : $set('contact.identity', 'FAIL', 'The listing is not identified.');
+        if (blank($f['listing_id'] ?? null)) {
+            $set('contact.identity', 'FAIL', 'The listing is not identified.');
+        } elseif (($f['related_listings'] ?? []) !== []) {
+            $unknown('contact.identity', 'A related listing or second address is unresolved until the owner confirms it.', true);
+        } else {
+            $set('contact.identity', 'PASS', 'Listing identified by its Google place ID.', ['listing.place_id']);
+        }
         $pages !== []
             ? $set('contact.functional', 'PASS', 'The website loaded when checked.', ['website.p1'])
             : $unknown('contact.functional', 'The website was not checked.');
@@ -136,9 +136,7 @@ class ProfileScoreEvidence
             if (is_array($hours) && $hours !== []) {
                 $set('hours.regular', 'PASS', 'Regular hours are shown.', ['listing.hours']);
                 $set('hours.complete', count($hours) >= 7 ? 'PASS' : 'PARTIAL', count($hours).' of 7 days stated.', ['listing.hours']);
-                preg_match('/24[\s\-]*hours?|24\/7/i', $text) === 1 && $this->allDay($hours)
-                    ? $set('hours.consistency', 'PARTIAL', 'The website advertises 24-hour emergency service but publishes no weekly schedule.', ['listing.hours', 'website.p2'], ['owner_confirmation' => true])
-                    : $unknown('hours.consistency', 'No weekly schedule to compare with.', true);
+                $unknown('hours.consistency', 'No published weekly schedule or owner confirmation to compare with.', true);
             } else {
                 $unknown('hours.regular', 'Hours were not visible.', true);
                 $unknown('hours.complete', 'Hours were not visible.');
@@ -174,7 +172,7 @@ class ProfileScoreEvidence
             $age = (int) floor(($observed - max($dates)) / 86400);
             $set('reviews.recency', $age <= $formulas['recency_pass_days'] ? 'PASS' : ($age <= $formulas['recency_partial_days'] ? 'PARTIAL' : 'FAIL'), "Newest accessible review was {$age} days old when observed.", ['listing.reviews']);
         } else {
-            $count === 0 ? $set('reviews.recency', 'FAIL', 'No reviews yet.', ['listing.reviews']) : $unknown('reviews.recency', 'Review dates were not accessible.');
+            $unknown('reviews.recency', 'Review dates were not accessible.');
         }
 
         if (is_array($reviews) && $reviews !== []) {
@@ -184,6 +182,12 @@ class ProfileScoreEvidence
             $set('reviews.response_coverage', $ratio >= 1 ? 'PASS' : ($ratio <= 0 ? 'FAIL' : 'PARTIAL'), "{$replied} of ".count($reviews)." accessible reviews have a reply ({$scope}).", ['listing.reviews'], ['ratio' => $ratio, 'scope' => $scope]);
         } else {
             $unknown('reviews.response_coverage', 'Review replies were not accessible.');
+        }
+        // A business with no reviews yet has nothing to be recent or to reply to.
+        if ($count === 0) {
+            foreach (['recency', 'response_coverage', 'reply_quality'] as $key) {
+                $set("reviews.{$key}", 'NOT_APPLICABLE', 'There are no reviews yet.');
+            }
         }
         $unknown('reviews.themes', is_numeric($count) && $count < $formulas['themes_min_reviews'] ? 'Too few reviews to identify recurring feedback.' : 'Recurring feedback was not assessed.');
 
@@ -234,7 +238,20 @@ class ProfileScoreEvidence
         $formulas = config('profile_score.formulas');
         $rows = [];
 
+        $host = fn (?string $url): string => preg_replace('/^www\./', '', mb_strtolower((string) (parse_url((string) $url, PHP_URL_HOST) ?: $url)));
+        $plain = fn (?string $text): string => preg_replace('/[^a-z0-9]/', '', mb_strtolower((string) $text));
+        $seen = [];
+        $related = array_map(fn (array $listing): string => $plain($listing['address'] ?? ''), (array) ($f['related_listings'] ?? []));
+
         foreach ((array) ($f['competitors'] ?? []) as $row) {
+            $identity = $host($row['website'] ?? $row['domain'] ?? '') ?: (string) ($row['place_id'] ?? '');
+
+            // No identity, the audited business, a possible duplicate of it, or a repeat.
+            if (blank($row['place_id'] ?? null) || isset($seen[$identity]) || in_array($plain($row['address'] ?? ''), array_filter($related), true)
+                || (filled($f['website'] ?? null) && $identity === $host($f['website']))
+                || $plain($row['name'] ?? '') === $plain($f['name'] ?? '')) {
+                continue;
+            }
             if (($row['ownership'] ?? null) !== 'independent' || ! is_numeric($row['review_count'] ?? null)
                 || ($row['category'] ?? null) !== ($f['category'] ?? null) || ($row['place_id'] ?? null) === ($f['listing_id'] ?? null)
                 || (float) ($row['relevance_confidence'] ?? 0) < $formulas['competitor_min_relevance']) {
@@ -249,6 +266,7 @@ class ProfileScoreEvidence
                 continue;
             }
 
+            $seen[$identity] = true;
             $rows[] = ['name' => (string) $row['name'], 'review_count' => (int) $row['review_count'], 'km' => round($km, 1)];
         }
 
@@ -269,10 +287,80 @@ class ProfileScoreEvidence
         return substr($phone, -4);
     }
 
-    /** @param array<string, mixed> $hours */
-    private function allDay(array $hours): bool
+    /** @param array<string, mixed> $f */
+    public function displayName(array $f): string
     {
-        return collect($hours)->every(fn (mixed $day): bool => data_get($day, '0.open.hour') === 0 && data_get($day, '0.close.hour') === 24);
+        $name = (string) ($f['display_name'] ?? $f['name'] ?? 'our business');
+
+        return str_contains($name, '|') ? trim(substr($name, strrpos($name, '|') + 1)) : $name;
+    }
+
+    /**
+     * Keeps checks that depend on confirmed offerings UNKNOWN until there are any.
+     *
+     * @param  array<string, array<string, mixed>>  $results
+     * @param  array<string, mixed>  $f
+     * @return array<string, array<string, mixed>>
+     */
+    public function requireConfirmation(array $results, array $f): array
+    {
+        if (empty($f['confirmed_offerings'])) {
+            foreach (config('profile_score.requires_confirmed_offerings') as $id) {
+                $results[$id] = [...($results[$id] ?? []), 'state' => 'UNKNOWN', 'explanation' => 'Needs the owner to confirm which services are offered.', 'owner_confirmation' => true];
+            }
+        }
+
+        return $results;
+    }
+
+    /**
+     * Up to three opportunities for this business, each from a verified observation,
+     * ordered by category weight x customer value x share of points not earned.
+     *
+     * @param  array<string, mixed>  $f
+     * @param  array<string, array<string, mixed>>  $results
+     * @param  array<string, mixed>  $score
+     * @return array<int, array<string, mixed>>
+     */
+    public function opportunities(array $f, array $results, array $score): array
+    {
+        $found = [];
+        $add = function (string $key, string $category, string $title, string $observation, string $why, ?float $lost = null) use (&$found, $score): void {
+            $data = $score['categories'][$category];
+            $lost ??= $data['provisional_internal'] === null ? config('profile_score.unverified_gap_share') : (100 - $data['provisional_internal']) / 100;
+            $value = $data['weight'] * config("profile_score.priority.{$category}.customer_value") * $lost;
+            $found[] = compact('key', 'category', 'title', 'observation', 'why', 'value');
+        };
+
+        $count = $f['review_count'] ?? null;
+        $benchmark = $results['reviews.count']['benchmark'] ?? null;
+        if (is_numeric($count) && $benchmark !== null && $count < $benchmark['median']) {
+            $add('trust', 'reviews', 'Build customer trust', "You have {$count} public ".($count === 1 ? 'review' : 'reviews').'. The median for '.count($benchmark['sample'])." comparable listings is {$benchmark['median']}.", 'Customers comparing businesses have less feedback about you to go on.');
+        }
+
+        if (in_array($results['contact.consistency']['state'] ?? null, ['FAIL', 'PARTIAL'], true)) {
+            $add('reach', 'contact', 'Make it easier for customers to reach you', $results['contact.consistency']['explanation'], 'A customer who sees two numbers may not know which one to call.');
+        } elseif (blank($f['phone'] ?? null) && blank($f['website'] ?? null)) {
+            $add('reach', 'contact', 'Make it easier for customers to reach you', 'No phone number or website is visible on the listing.', 'A customer who cannot see how to contact you may choose someone else.', 1.0);
+        }
+
+        $advertised = (array) ($f['advertised_services'] ?? []);
+        if ($advertised !== [] && empty($f['services'])) {
+            $add('services', 'services', 'Help customers discover more of your services', 'Your website advertises '.collect($advertised)->join(', ', ' and ').'. No service list is visible for your Google listing.', 'Customers looking for one of these jobs may not realize you do it.');
+        } elseif (($results['services.exists']['state'] ?? null) === 'FAIL') {
+            $add('services', 'services', 'Show customers what you offer', 'Your profile lists no services.', 'Customers cannot check that you do the job they need.', 1.0);
+        }
+
+        if (($results['photos.exists']['state'] ?? null) === 'FAIL') {
+            $add('photos', 'photos', 'Show customers your work', 'Your listing has no photos.', 'Customers cannot see the standard of your work before contacting you.', 1.0);
+        }
+        if (($results['description.exists']['state'] ?? null) === 'FAIL') {
+            $add('description', 'description', 'Tell customers what you do', 'Your listing has no description.', 'Customers have to guess whether you suit their job.', 1.0);
+        }
+
+        usort($found, fn (array $a, array $b): int => $b['value'] <=> $a['value']);
+
+        return array_slice($found, 0, 3);
     }
 
     /**
@@ -283,8 +371,7 @@ class ProfileScoreEvidence
      */
     public function prepared(array $f): array
     {
-        $name = (string) ($f['name'] ?? 'our business');
-        $name = str_contains($name, '|') ? trim(substr($name, strrpos($name, '|') + 1)) : $name;
+        $name = $this->displayName($f);
         $lists = config('profile_score.prepared.photo_checklists');
 
         return [

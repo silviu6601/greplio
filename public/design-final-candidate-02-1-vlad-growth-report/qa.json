@@ -1,0 +1,1155 @@
+{
+  "checks": 204,
+  "failed": 0,
+  "tables": [
+    4,
+    4
+  ],
+  "headingsNotInCandidate": [
+    "Check these first",
+    "Your profile, area by area",
+    "Your growth opportunity",
+    "Your 3 growth opportunities",
+    "What I cannot know",
+    "What I need from you",
+    "What I will not claim"
+  ],
+  "baselineTextChanged": [
+    "Based on your 72nd Street listing, other businesses often appear ahead of you on Google Maps. This gives them an opportunity to attract customers before those customers discover your services.",
+    "Show me my 3 growth opportunities",
+    "Free report. Nothing is published without your approval.",
+    "68%",
+    "Your profile is 68% optimized. Needs improvement.",
+    "This score covers the 64% of my checklist that I could verify.",
+    "Your service list, posts and photo content are not included, so it may go up or down once you confirm them or connect your Google profile.",
+    "Check these first",
+    "Your business name may break Google’s naming rules. The listing name includes a list of services. Google says names should match the real-world business name and that extra information can lead to suspension. This is a possible issue, not a confirmed violation.Contact details differ. Your Google listing and website show different phone numbers. See the contact checkAnother listing needs your confirmation. A second listing or address was observed. I have not assumed you own it. See the contact check",
+    "Your profile, area by area",
+    "Evaluated elementOptimization scoreWhat I foundWhy it matters to customersRecommended improvement",
+    "Business categories",
+    "100% Excellent70% of checks verified",
+    "Your primary category, Handyman, matches your business. I could not see any additional categories.",
+    "Helps Google understand what you do, so the right customers can find you.",
+    "Confirm your additional categories so I can check them.",
+    "Services and products",
+    "Not assessed0% of checks verified",
+    "Google’s public data does not show me your service list, so I cannot say whether it is missing.",
+    "Customers can see whether you do the exact job they need.",
+    "Confirm the jobs you offer. Your website mentions plumbing, electrical, carpentry and more. Review your services",
+    "Keyword and search relevance",
+    "63% Needs improvement100% of checks verified",
+    "Your website mentions handyman work and NYC, but services get only brief mentions and page titles read like lists of keywords.",
+    "Connects you with nearby customers searching for work you actually do.",
+    "Describe each confirmed main service naturally on your website.",
+    "Business description",
+    "60% Needs improvement100% of checks verified",
+    "Your description calls you the best handyman in NYC but does not name the jobs you do.",
+    "Helps a customer decide quickly whether you are the right choice.",
+    "Use a plain description that names your confirmed services. Review your services",
+    "Contact and location information",
+    "59% Requires attention80% of checks verified",
+    "Your Google listing shows a phone number ending 2054. Your website shows one ending 3330.",
+    "Makes it easy to reach the right business without doubt.",
+    "Confirm which number customers should use, then make both match. See the contact check",
+    "Opening hours",
+    "83% Good75% of checks verified",
+    "Your listing shows open 24 hours every day. Your website offers 24-hour emergency service but no weekly hours.",
+    "Customers know when you can serve them before they contact you.",
+    "Confirm your real hours, including holidays.",
+    "Reviews and reputation",
+    "You have 1 public review (5.0 stars), with a short reply. Twelve comparable listings have a median of 58.5 reviews. Yours was 164 days old when checked.",
+    "Gives customers more reason to trust and choose you.",
+    "Ask every recent customer for an honest review, with no incentives. See the review plan",
+    "Photos and videos",
+    "Not enough evidence15% of checks verified",
+    "Your listing shows 6 photos. I have not reviewed what they show.",
+    "Shows customers real work before they decide to call.",
+    "Check that they include real completed jobs, without customers’ personal details.",
+    "Google posts and updates",
+    "Not assessed0% of checks verified",
+    "I did not observe public posts. That does not prove there are none.",
+    "Gives customers current information and another reason to choose you.",
+    "Confirm whether you publish updates.",
+    "Customer actions and attributes",
+    "100% Excellent70% of checks verified",
+    "Customers can call you or visit your website. I could not see your profile attributes.",
+    "Makes the next step, such as calling you, straightforward.",
+    "Confirm which attributes are true for your business.",
+    "90–100% Excellent80–89% Good70–79% Fair60–69% Needs improvement0–59% Requires attentionNot assessed",
+    "Drafts I prepared for reviews and photos",
+    "These are standard drafts for you to check. Nothing is sent or published.",
+    "Hi [customer name], thank you for choosing Vlad Can Fix Anything In NYC. If you have a moment, I would appreciate an honest review of your experience on Google: [your Google review link]",
+    "I compare your profile with a documented checklist (version 1.1, awaiting approval).",
+    "Areas have different weights. An area gets a percentage when at least 70% of its checks can be verified.",
+    "Information I cannot see is left out. It is never counted as missing.",
+    "The overall score uses every check I could verify, including areas with too little evidence for their own percentage.",
+    "This is Greplio’s own standard. It is not a Google ranking score and does not predict calls, customers or revenue.",
+    "Google Maps positions below are measured separately and are not part of this score.",
+    "Business categories · weight 15Met · A primary category is set. (10% of this category) Primary category: Handyman/Handywoman/Handyperson (the source returned no category identifier).Met · The primary category names the core business shown by the listing and website. (35% of this category) The primary category is Handyman/Handywoman/Handyperson, which matches the handyman business shown on the listing and website.Met · No clearly more specific category fits the core business. (15% of this category) The handyman category fits a full-service repair business that covers many trades, and no clearly more specific category fits the core business better.Not verified · Relevant additional categories cover confirmed offerings, or none are applicable. (20% of this category) Additional categories were not returned by the source.Not verified · No additional category is irrelevant or used as a keyword. (10% of this category) Additional categories were not returned by the source.Met · Category agrees with the website and advertised services. (10% of this category) The handyman category agrees with the website, which repeatedly presents Vlad as a handyman and lists handyman-type repair services.Services and products · weight 15Not verified · Service or product information is listed. (15% of this category) The source does not show whether services are listed.Not verified · Listed share of confirmed core offerings (continuous). (35% of this category) The source does not show whether services are listed.Not verified · Listed share of confirmed commercially relevant offerings (continuous). (20% of this category) The source does not show whether services are listed.Not verified · Listed services have clear descriptions. (15% of this category) The source does not show whether services are listed.Not verified · Listed services agree with verified business facts. (10% of this category) The source does not show whether services are listed.Not verified · No prices, phone numbers or prohibited text in service names. (5% of this category) The source does not show whether services are listed.Keyword and search relevance · weight 10Met · Commercial search intents have been identified from business evidence. (20% of this category) 8 relevant searches identified by Greplio research (research readiness, not an owner action).Partly met · Priority searches map to offerings the owner confirmed. (25% of this category) The priority searches are handyman-related and map to handyman services advertised on the website, but no owner confirmation appears in the evidence.Partly met · Each priority service has substantive website content (its own section of several sentences or a page). (30% of this category) Handyman-related terms appear on the website, but the service descriptions are brief one-line mentions rather than substantive multi-sentence sections or pages for each priority service.Met · The website names the city or service area served. (15% of this category) The website names New York City and the Upper West Side, and gives a New York address.Not met · Page titles and text read naturally. (10% of this category) Keyword lists dominate the business name and page titles, with long strings of service and location terms rather than natural language.Business description · weight 10Met · A description exists. (10% of this category) A description is published.Partly met · States plainly what kind of business this is and what it does. (25% of this category) The description identifies Vlad as a handyman, but it mainly offers praise and does not plainly state what the business does.Partly met · Names the main offerings. (25% of this category) The description only generically mentions repair and handyman work, without naming specific offerings.Met · Names the city or service area. (10% of this category) The description explicitly names NYC as the service area.Partly met · Clear, plain and focused on what the customer needs. (15% of this category) The description is understandable but is mostly self-praise and superlatives rather than being focused on what the customer needs.Partly met · No links, prices, promotions or unsupported claims. (15% of this category) The description contains the superlative claim 'best handyman in NYC' and a 'customers all agree' claim that the supplied evidence does not support, though it has no links, prices or promotions.Contact and location information · weight 15Met · A phone number or website is shown. (20% of this category) A phone number or website is shown.Not met · Listing and website contact details match. (25% of this category) Listing phone ends 2054; website shows 3330.Not verified · Address or service area suits how the business serves customers. (20% of this category) It is not known whether customers are served at the listed address.Met · A website or customer destination for this business is linked. (15% of this category) A website is linked.Partly met · Listing identified by stable ID with no unresolved related listing. (15% of this category) Listing identified by place ID; a related listing is unresolved.Met · The website loaded when checked. (5% of this category) The website loaded when checked.Opening hours · weight 5Met · Regular hours are shown. (30% of this category) Regular hours are shown.Met · All seven days are stated consistently. (20% of this category) 7 of 7 days stated.Partly met · Website or owner states the same weekly hours. (25% of this category) The website advertises 24-hour emergency service but publishes no weekly schedule.Not verified · Holiday hours are maintained. (15% of this category) Holiday hours cannot be inspected publicly.Not verified · Owner confirmed appointment or emergency availability. (10% of this category) Only the owner can confirm real availability.Reviews and reputation · weight 15Partly met · min(1, reviews / valid competitor median) (continuous). (25% of this category) 1 public reviews; median of 12 comparable listings is 58.5.Partly met · Sample-size adjusted rating (continuous). (20% of this category) 5.0 stars from 1; adjusted for sample size: 4.09.Partly met · Newest public review is at most 90 days old. (20% of this category) Newest accessible review was 164 days old when observed.Met · Share of assessable reviews with an owner reply (continuous). (20% of this category) 1 of 1 accessible reviews have a reply (complete).Partly met · Replies are polite, personal and relevant to the review. (10% of this category) The owner reply 'Thank you' is polite but generic and does not engage with the details of the review.Not verified · Enough reviews to assess recurring feedback and none is unaddressed. (5% of this category) Too few reviews to identify recurring feedback.Photos and videos · weight 7Met · Photos are published. (15% of this category) 6 public photos.Not verified · Photo types that suit this business are covered. (25% of this category) Only a photo count is available; the images were not reviewed.Not verified · Reviewed images represent the real business. (25% of this category) Only a photo count is available; the images were not reviewed.Not verified · Images are in focus and well lit. (15% of this category) Only a photo count is available; the images were not reviewed.Not verified · A photo was added recently. (10% of this category) Only a photo count is available; the images were not reviewed.Not verified · Recognizable logo and cover photo. (10% of this category) Only a photo count is available; the images were not reviewed.Google posts and updates · weight 5Not verified · Published updates exist. (15% of this category) No posts were observed; that does not prove none exist.Not verified · Content reflects current information. (20% of this category) No posts were observed; that does not prove none exist.Not verified · Updates relate to real offerings and customer needs. (25% of this category) No posts were observed; that does not prove none exist.Not verified · Updates offer a suitable next step. (15% of this category) No posts were observed; that does not prove none exist.Not verified · Accurate and policy compliant. (15% of this category) No posts were observed; that does not prove none exist.Not verified · Publishing is appropriate for the business. (10% of this category) No posts were observed; that does not prove none exist.Customer actions and attributes · weight 3Met · A suitable way to act (call, quote, book, order) is offered. (40% of this category) Customers can call or visit the website.Met · Applicable public destinations load. (30% of this category) The website destination loaded. No forms were submitted.Not verified · Relevant attributes are accurate. (30% of this category) Attributes were not returned by the source.",
+    "Full scoring specification and formulas",
+    "Sampled Google Maps visibility",
+    "100 nearby locations per search",
+    "These are sampled Google Maps rankings, not customer traffic. They show how often the audited 158 W 72nd St listing appeared in the first 20 results.",
+    "5 not found",
+    "You appear in the top three at 16 of 100 locations. At the other 84, competing listings appear ahead of you in the measured results.",
+    "0 positions 1–3",
+    "5 positions 4–10",
+    "7 positions 11–20",
+    "88 not found",
+    "You never appear in the top three. At 88 locations, you are not even in the first 20 results.",
+    "0 positions 1–3",
+    "0 positions 4–10",
+    "0 positions 11–20",
+    "100 not found",
+    "Your listing does not appear in the first 20 results at any sampled location.",
+    "Your growth opportunity",
+    "Build on your existing plumbing visibility and help more customers discover the other services you genuinely offer.",
+    "Your 3 growth opportunities",
+    "Confirm the right Google profile. Help customers reach the right business.",
+    "Make your services easier to discover. Show customers the jobs you actually do.",
+    "Build trust with more genuine reviews. Help customers choose your business with confidence.",
+    "Show me my 3 growth opportunities",
+    "The public Google profile did not show a services list, so that detail is unknown — not empty. I measured how often your 72nd Street listing appeared in three nearby Google Maps searches and found nine possible services on your website for you to confirm.",
+    "These are separate listing-level measurements. I do not combine them into one business result and I do not assume the two listings have the same owner. The comparison table reports only the audited 158 W 72nd St listing.",
+    "What I cannot know",
+    "Google also considers relevance, distance and prominence. I do not know everything each customer weighs and I do not claim any competitor is taking your customers.",
+    "Your Google listing and website show different contact details. I cannot tell from public data which are current, so I will not call either one wrong. Your website was last observed on 20 December.",
+    "254 W 98th St, New York, NY 10025 · rated 5.0 with 68 public reviews. It is a separate listing from the one measured in this report. I do not assume it is yours.",
+    "What I need from you",
+    "Once you confirm, I can prepare one corrected set of details for your approval. Nothing is published automatically.",
+    "Each priority follows the same structure: what I observed, why it could matter to customers, what Greplio can help with and what still needs your confirmation.",
+    "An uncertain phone number or address can make it harder to contact the right business. Public data cannot tell me which details are current, and I do not claim customers were lost.",
+    "Confirm the current phone number and address, and tell me whether the second listing at 254 W 98th St is yours. I will not assume it is unless you confirm it.",
+    "I used the public listing, your website and the sampled searches. These are drafts, not saved answers or published changes.",
+    "I did not write another reply to your existing review because it already has your owner reply.",
+    "Connect your Google profile. I will read what your profile already holds.",
+    "Confirm your services and current contact details. I will use your answers to update the drafts.",
+    "Review the first published changes. Repeated monthly scans are still planned, so I will not promise or schedule a second scan until that capability is available.",
+    "Enter your average revenue and direct cost for one additional job. I will show how many extra jobs would cover the planned $99 monthly cost.",
+    "What I will not claim",
+    "I will not claim every change caused a result.",
+    "I cannot promise rankings, calls or revenue."
+  ],
+  "results": [
+    {
+      "id": "grid-open-by-default@1440",
+      "pass": true,
+      "observed": "100 markers on load"
+    },
+    {
+      "id": "hero-headline@1440",
+      "pass": true,
+      "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
+    },
+    {
+      "id": "section7-unchanged@1440",
+      "pass": true,
+      "observed": "12287 vs 12285 characters"
+    },
+    {
+      "id": "section1-order@1440",
+      "pass": true,
+      "observed": "identity, headline, score, opportunities, table, visibility"
+    },
+    {
+      "id": "identity-and-headline@1440",
+      "pass": true,
+      "observed": "V Vlad Can Fix Anything NYC 158 W 72nd St, New York, NY 10023 Observed December 23, 2026"
+    },
+    {
+      "id": "score-card@1440",
+      "pass": true,
+      "observed": "70% Greplio Profile Optimization Score 70% — Fair Public profile assessment. 51% of applicable checks verified."
+    },
+    {
+      "id": "intro-button-comparison-green-card-removed@1440",
+      "pass": true,
+      "observed": "0 found"
+    },
+    {
+      "id": "three-columns@1440",
+      "pass": true,
+      "observed": "Area|Score|What to improve"
+    },
+    {
+      "id": "ten-rows-match-evidence-and-colors@1440",
+      "pass": true,
+      "observed": "reviews 49% Requires attention, contact 62% Needs improvement, description 63% Needs improvement, categories 100% Good so far, hours 100% Good so far, actions 100% Good so far, services Needs verification , keywords Needs verification , photos Needs verification , posts Needs verification "
+    },
+    {
+      "id": "weakest-first-then-unverified@1440",
+      "pass": true,
+      "observed": "49%,62%,63%,100%,100%,100%,Needs verification,Needs verification,Needs verification,Needs verification"
+    },
+    {
+      "id": "no-misleading-excellent@1440",
+      "pass": true,
+      "observed": "Requires attention,Needs improvement,Needs improvement,Good so far,Good so far,Good so far,,,,"
+    },
+    {
+      "id": "table-layout@1440",
+      "pass": true,
+      "observed": "stacked false"
+    },
+    {
+      "id": "nothing-clipped@1440",
+      "pass": true,
+      "observed": "0 clipped"
+    },
+    {
+      "id": "text-contrast@1440",
+      "pass": true,
+      "observed": "6.85"
+    },
+    {
+      "id": "three-searches@1440",
+      "pass": true,
+      "observed": "Found in 95 of 100 locations. 16 in the top three. | Found in 12 of 100 locations. None in the top three. | Found in 0 of 100 locations. None in the top three."
+    },
+    {
+      "id": "opportunities@1440",
+      "pass": true,
+      "observed": "Build customer trust | Make it easier for customers to reach you | Help customers discover more of your services"
+    },
+    {
+      "id": "no-internal-metadata@1440",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "score-prepared-keyboard@1440",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "score-method-keyboard@1440",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "score-breakdown-keyboard@1440",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "accordions-closed-by-default@1440",
+      "pass": true,
+      "observed": "both closed"
+    },
+    {
+      "id": "measurement-details-opens-by-keyboard@1440",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "management-details-opens-by-keyboard@1440",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "fourteen-capabilities@1440",
+      "pass": true,
+      "observed": "14 rows"
+    },
+    {
+      "id": "seven-benefits-in-order@1440",
+      "pass": true,
+      "observed": "7 benefits, 7 icons, single column true"
+    },
+    {
+      "id": "one-pricing-block@1440",
+      "pass": true,
+      "observed": "1 offer, 1 availability note"
+    },
+    {
+      "id": "conversion-contrast@1440",
+      "pass": true,
+      "observed": "10.03"
+    },
+    {
+      "id": "conversion-destinations@1440",
+      "pass": true,
+      "observed": "[[\"Create my free account\",\"https://dev.greplio.com/register\",57],[\"Share by email\",\"mailto:\",57]]"
+    },
+    {
+      "id": "none-preselected@1440",
+      "pass": true,
+      "observed": "0 checked"
+    },
+    {
+      "id": "grid-collapses-and-reopens-by-keyboard@1440",
+      "pass": true,
+      "observed": "Enter twice on summary"
+    },
+    {
+      "id": "map handyman plumber@1440",
+      "pass": true,
+      "observed": "16/56/23/5/0 ; 95 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman services@1440",
+      "pass": true,
+      "observed": "0/5/7/88/0 ; 12 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman rates@1440",
+      "pass": true,
+      "observed": "0/0/0/100/0 ; 0 numbered, zero labels: 0"
+    },
+    {
+      "id": "no-point-hidden-by-label@1440",
+      "pass": true,
+      "observed": "0 covered"
+    },
+    {
+      "id": "calculator 150-50@1440",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 80-50@1440",
+      "pass": true,
+      "observed": "4"
+    },
+    {
+      "id": "calculator 149-50@1440",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 148-50@1440",
+      "pass": true,
+      "observed": "2"
+    },
+    {
+      "id": "calculator 50-50@1440",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 40-50@1440",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator empty-50@1440",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 100--1@1440",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "description-selected-only@1440",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYC offers these services: Plumbing and Drywall repair. Get in touch to ask about your job."
+    },
+    {
+      "id": "services-draft-synced@1440",
+      "pass": true,
+      "observed": "Plumbing|Drywall repair (owner-provided)"
+    },
+    {
+      "id": "services-count-synced@1440",
+      "pass": true,
+      "observed": "2 confirmed services — 1 website suggestion and 1 owner-provided service."
+    },
+    {
+      "id": "drafts-reset@1440",
+      "pass": true,
+      "observed": "empty state restored"
+    },
+    {
+      "id": "action-order@1440",
+      "pass": true,
+      "observed": "Build trust with more genuine reviews / Confirm the right Google profile / Make your services easier to discover"
+    },
+    {
+      "id": "anchors@1440",
+      "pass": true,
+      "observed": "all resolve"
+    },
+    {
+      "id": "no-horizontal-overflow@1440",
+      "pass": true,
+      "observed": "0px"
+    },
+    {
+      "id": "no-errors-or-external-requests@1440",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "grid-open-by-default@768",
+      "pass": true,
+      "observed": "100 markers on load"
+    },
+    {
+      "id": "hero-headline@768",
+      "pass": true,
+      "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
+    },
+    {
+      "id": "section7-unchanged@768",
+      "pass": true,
+      "observed": "12287 vs 12285 characters"
+    },
+    {
+      "id": "section1-order@768",
+      "pass": true,
+      "observed": "identity, headline, score, opportunities, table, visibility"
+    },
+    {
+      "id": "identity-and-headline@768",
+      "pass": true,
+      "observed": "V Vlad Can Fix Anything NYC 158 W 72nd St, New York, NY 10023 Observed December 23, 2026"
+    },
+    {
+      "id": "score-card@768",
+      "pass": true,
+      "observed": "70% Greplio Profile Optimization Score 70% — Fair Public profile assessment. 51% of applicable checks verified."
+    },
+    {
+      "id": "intro-button-comparison-green-card-removed@768",
+      "pass": true,
+      "observed": "0 found"
+    },
+    {
+      "id": "three-columns@768",
+      "pass": true,
+      "observed": "Area|Score|What to improve"
+    },
+    {
+      "id": "ten-rows-match-evidence-and-colors@768",
+      "pass": true,
+      "observed": "reviews 49% Requires attention, contact 62% Needs improvement, description 63% Needs improvement, categories 100% Good so far, hours 100% Good so far, actions 100% Good so far, services Needs verification , keywords Needs verification , photos Needs verification , posts Needs verification "
+    },
+    {
+      "id": "weakest-first-then-unverified@768",
+      "pass": true,
+      "observed": "49%,62%,63%,100%,100%,100%,Needs verification,Needs verification,Needs verification,Needs verification"
+    },
+    {
+      "id": "no-misleading-excellent@768",
+      "pass": true,
+      "observed": "Requires attention,Needs improvement,Needs improvement,Good so far,Good so far,Good so far,,,,"
+    },
+    {
+      "id": "table-layout@768",
+      "pass": true,
+      "observed": "stacked true"
+    },
+    {
+      "id": "nothing-clipped@768",
+      "pass": true,
+      "observed": "0 clipped"
+    },
+    {
+      "id": "text-contrast@768",
+      "pass": true,
+      "observed": "6.85"
+    },
+    {
+      "id": "three-searches@768",
+      "pass": true,
+      "observed": "Found in 95 of 100 locations. 16 in the top three. | Found in 12 of 100 locations. None in the top three. | Found in 0 of 100 locations. None in the top three."
+    },
+    {
+      "id": "opportunities@768",
+      "pass": true,
+      "observed": "Build customer trust | Make it easier for customers to reach you | Help customers discover more of your services"
+    },
+    {
+      "id": "no-internal-metadata@768",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "score-prepared-keyboard@768",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "score-method-keyboard@768",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "score-breakdown-keyboard@768",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "accordions-closed-by-default@768",
+      "pass": true,
+      "observed": "both closed"
+    },
+    {
+      "id": "measurement-details-opens-by-keyboard@768",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "management-details-opens-by-keyboard@768",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "fourteen-capabilities@768",
+      "pass": true,
+      "observed": "14 rows"
+    },
+    {
+      "id": "seven-benefits-in-order@768",
+      "pass": true,
+      "observed": "7 benefits, 7 icons, single column true"
+    },
+    {
+      "id": "one-pricing-block@768",
+      "pass": true,
+      "observed": "1 offer, 1 availability note"
+    },
+    {
+      "id": "conversion-contrast@768",
+      "pass": true,
+      "observed": "10.03"
+    },
+    {
+      "id": "conversion-destinations@768",
+      "pass": true,
+      "observed": "[[\"Create my free account\",\"https://dev.greplio.com/register\",57],[\"Share by email\",\"mailto:\",57]]"
+    },
+    {
+      "id": "none-preselected@768",
+      "pass": true,
+      "observed": "0 checked"
+    },
+    {
+      "id": "grid-collapses-and-reopens-by-keyboard@768",
+      "pass": true,
+      "observed": "Enter twice on summary"
+    },
+    {
+      "id": "map handyman plumber@768",
+      "pass": true,
+      "observed": "16/56/23/5/0 ; 95 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman services@768",
+      "pass": true,
+      "observed": "0/5/7/88/0 ; 12 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman rates@768",
+      "pass": true,
+      "observed": "0/0/0/100/0 ; 0 numbered, zero labels: 0"
+    },
+    {
+      "id": "no-point-hidden-by-label@768",
+      "pass": true,
+      "observed": "0 covered"
+    },
+    {
+      "id": "calculator 150-50@768",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 80-50@768",
+      "pass": true,
+      "observed": "4"
+    },
+    {
+      "id": "calculator 149-50@768",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 148-50@768",
+      "pass": true,
+      "observed": "2"
+    },
+    {
+      "id": "calculator 50-50@768",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 40-50@768",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator empty-50@768",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 100--1@768",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "description-selected-only@768",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYC offers these services: Plumbing and Drywall repair. Get in touch to ask about your job."
+    },
+    {
+      "id": "services-draft-synced@768",
+      "pass": true,
+      "observed": "Plumbing|Drywall repair (owner-provided)"
+    },
+    {
+      "id": "services-count-synced@768",
+      "pass": true,
+      "observed": "2 confirmed services — 1 website suggestion and 1 owner-provided service."
+    },
+    {
+      "id": "drafts-reset@768",
+      "pass": true,
+      "observed": "empty state restored"
+    },
+    {
+      "id": "action-order@768",
+      "pass": true,
+      "observed": "Build trust with more genuine reviews / Confirm the right Google profile / Make your services easier to discover"
+    },
+    {
+      "id": "anchors@768",
+      "pass": true,
+      "observed": "all resolve"
+    },
+    {
+      "id": "no-horizontal-overflow@768",
+      "pass": true,
+      "observed": "0px"
+    },
+    {
+      "id": "no-errors-or-external-requests@768",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "grid-open-by-default@390",
+      "pass": true,
+      "observed": "100 markers on load"
+    },
+    {
+      "id": "hero-headline@390",
+      "pass": true,
+      "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
+    },
+    {
+      "id": "section7-unchanged@390",
+      "pass": true,
+      "observed": "12287 vs 12285 characters"
+    },
+    {
+      "id": "section1-order@390",
+      "pass": true,
+      "observed": "identity, headline, score, opportunities, table, visibility"
+    },
+    {
+      "id": "identity-and-headline@390",
+      "pass": true,
+      "observed": "V Vlad Can Fix Anything NYC 158 W 72nd St, New York, NY 10023 Observed December 23, 2026"
+    },
+    {
+      "id": "score-card@390",
+      "pass": true,
+      "observed": "70% Greplio Profile Optimization Score 70% — Fair Public profile assessment. 51% of applicable checks verified."
+    },
+    {
+      "id": "intro-button-comparison-green-card-removed@390",
+      "pass": true,
+      "observed": "0 found"
+    },
+    {
+      "id": "three-columns@390",
+      "pass": true,
+      "observed": "Area|Score|What to improve"
+    },
+    {
+      "id": "ten-rows-match-evidence-and-colors@390",
+      "pass": true,
+      "observed": "reviews 49% Requires attention, contact 62% Needs improvement, description 63% Needs improvement, categories 100% Good so far, hours 100% Good so far, actions 100% Good so far, services Needs verification , keywords Needs verification , photos Needs verification , posts Needs verification "
+    },
+    {
+      "id": "weakest-first-then-unverified@390",
+      "pass": true,
+      "observed": "49%,62%,63%,100%,100%,100%,Needs verification,Needs verification,Needs verification,Needs verification"
+    },
+    {
+      "id": "no-misleading-excellent@390",
+      "pass": true,
+      "observed": "Requires attention,Needs improvement,Needs improvement,Good so far,Good so far,Good so far,,,,"
+    },
+    {
+      "id": "table-layout@390",
+      "pass": true,
+      "observed": "stacked true"
+    },
+    {
+      "id": "nothing-clipped@390",
+      "pass": true,
+      "observed": "0 clipped"
+    },
+    {
+      "id": "text-contrast@390",
+      "pass": true,
+      "observed": "6.85"
+    },
+    {
+      "id": "three-searches@390",
+      "pass": true,
+      "observed": "Found in 95 of 100 locations. 16 in the top three. | Found in 12 of 100 locations. None in the top three. | Found in 0 of 100 locations. None in the top three."
+    },
+    {
+      "id": "opportunities@390",
+      "pass": true,
+      "observed": "Build customer trust | Make it easier for customers to reach you | Help customers discover more of your services"
+    },
+    {
+      "id": "no-internal-metadata@390",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "score-prepared-keyboard@390",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "score-method-keyboard@390",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "score-breakdown-keyboard@390",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "accordions-closed-by-default@390",
+      "pass": true,
+      "observed": "both closed"
+    },
+    {
+      "id": "measurement-details-opens-by-keyboard@390",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "management-details-opens-by-keyboard@390",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "fourteen-capabilities@390",
+      "pass": true,
+      "observed": "14 rows"
+    },
+    {
+      "id": "seven-benefits-in-order@390",
+      "pass": true,
+      "observed": "7 benefits, 7 icons, single column true"
+    },
+    {
+      "id": "one-pricing-block@390",
+      "pass": true,
+      "observed": "1 offer, 1 availability note"
+    },
+    {
+      "id": "conversion-contrast@390",
+      "pass": true,
+      "observed": "10.03"
+    },
+    {
+      "id": "conversion-destinations@390",
+      "pass": true,
+      "observed": "[[\"Create my free account\",\"https://dev.greplio.com/register\",57],[\"Share by email\",\"mailto:\",57]]"
+    },
+    {
+      "id": "none-preselected@390",
+      "pass": true,
+      "observed": "0 checked"
+    },
+    {
+      "id": "grid-collapses-and-reopens-by-keyboard@390",
+      "pass": true,
+      "observed": "Enter twice on summary"
+    },
+    {
+      "id": "map handyman plumber@390",
+      "pass": true,
+      "observed": "16/56/23/5/0 ; 95 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman services@390",
+      "pass": true,
+      "observed": "0/5/7/88/0 ; 12 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman rates@390",
+      "pass": true,
+      "observed": "0/0/0/100/0 ; 0 numbered, zero labels: 0"
+    },
+    {
+      "id": "no-point-hidden-by-label@390",
+      "pass": true,
+      "observed": "0 covered"
+    },
+    {
+      "id": "calculator 150-50@390",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 80-50@390",
+      "pass": true,
+      "observed": "4"
+    },
+    {
+      "id": "calculator 149-50@390",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 148-50@390",
+      "pass": true,
+      "observed": "2"
+    },
+    {
+      "id": "calculator 50-50@390",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 40-50@390",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator empty-50@390",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 100--1@390",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "description-selected-only@390",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYC offers these services: Plumbing and Drywall repair. Get in touch to ask about your job."
+    },
+    {
+      "id": "services-draft-synced@390",
+      "pass": true,
+      "observed": "Plumbing|Drywall repair (owner-provided)"
+    },
+    {
+      "id": "services-count-synced@390",
+      "pass": true,
+      "observed": "2 confirmed services — 1 website suggestion and 1 owner-provided service."
+    },
+    {
+      "id": "drafts-reset@390",
+      "pass": true,
+      "observed": "empty state restored"
+    },
+    {
+      "id": "action-order@390",
+      "pass": true,
+      "observed": "Build trust with more genuine reviews / Confirm the right Google profile / Make your services easier to discover"
+    },
+    {
+      "id": "anchors@390",
+      "pass": true,
+      "observed": "all resolve"
+    },
+    {
+      "id": "no-horizontal-overflow@390",
+      "pass": true,
+      "observed": "0px"
+    },
+    {
+      "id": "no-errors-or-external-requests@390",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "grid-open-by-default@320",
+      "pass": true,
+      "observed": "100 markers on load"
+    },
+    {
+      "id": "hero-headline@320",
+      "pass": true,
+      "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
+    },
+    {
+      "id": "section7-unchanged@320",
+      "pass": true,
+      "observed": "12287 vs 12285 characters"
+    },
+    {
+      "id": "section1-order@320",
+      "pass": true,
+      "observed": "identity, headline, score, opportunities, table, visibility"
+    },
+    {
+      "id": "identity-and-headline@320",
+      "pass": true,
+      "observed": "V Vlad Can Fix Anything NYC 158 W 72nd St, New York, NY 10023 Observed December 23, 2026"
+    },
+    {
+      "id": "score-card@320",
+      "pass": true,
+      "observed": "70% Greplio Profile Optimization Score 70% — Fair Public profile assessment. 51% of applicable checks verified."
+    },
+    {
+      "id": "intro-button-comparison-green-card-removed@320",
+      "pass": true,
+      "observed": "0 found"
+    },
+    {
+      "id": "three-columns@320",
+      "pass": true,
+      "observed": "Area|Score|What to improve"
+    },
+    {
+      "id": "ten-rows-match-evidence-and-colors@320",
+      "pass": true,
+      "observed": "reviews 49% Requires attention, contact 62% Needs improvement, description 63% Needs improvement, categories 100% Good so far, hours 100% Good so far, actions 100% Good so far, services Needs verification , keywords Needs verification , photos Needs verification , posts Needs verification "
+    },
+    {
+      "id": "weakest-first-then-unverified@320",
+      "pass": true,
+      "observed": "49%,62%,63%,100%,100%,100%,Needs verification,Needs verification,Needs verification,Needs verification"
+    },
+    {
+      "id": "no-misleading-excellent@320",
+      "pass": true,
+      "observed": "Requires attention,Needs improvement,Needs improvement,Good so far,Good so far,Good so far,,,,"
+    },
+    {
+      "id": "table-layout@320",
+      "pass": true,
+      "observed": "stacked true"
+    },
+    {
+      "id": "nothing-clipped@320",
+      "pass": true,
+      "observed": "0 clipped"
+    },
+    {
+      "id": "text-contrast@320",
+      "pass": true,
+      "observed": "6.85"
+    },
+    {
+      "id": "three-searches@320",
+      "pass": true,
+      "observed": "Found in 95 of 100 locations. 16 in the top three. | Found in 12 of 100 locations. None in the top three. | Found in 0 of 100 locations. None in the top three."
+    },
+    {
+      "id": "opportunities@320",
+      "pass": true,
+      "observed": "Build customer trust | Make it easier for customers to reach you | Help customers discover more of your services"
+    },
+    {
+      "id": "no-internal-metadata@320",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "score-prepared-keyboard@320",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "score-method-keyboard@320",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "score-breakdown-keyboard@320",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
+    },
+    {
+      "id": "accordions-closed-by-default@320",
+      "pass": true,
+      "observed": "both closed"
+    },
+    {
+      "id": "measurement-details-opens-by-keyboard@320",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "management-details-opens-by-keyboard@320",
+      "pass": true,
+      "observed": "open true, overflow 0px"
+    },
+    {
+      "id": "fourteen-capabilities@320",
+      "pass": true,
+      "observed": "14 rows"
+    },
+    {
+      "id": "seven-benefits-in-order@320",
+      "pass": true,
+      "observed": "7 benefits, 7 icons, single column true"
+    },
+    {
+      "id": "one-pricing-block@320",
+      "pass": true,
+      "observed": "1 offer, 1 availability note"
+    },
+    {
+      "id": "conversion-contrast@320",
+      "pass": true,
+      "observed": "10.03"
+    },
+    {
+      "id": "conversion-destinations@320",
+      "pass": true,
+      "observed": "[[\"Create my free account\",\"https://dev.greplio.com/register\",57],[\"Share by email\",\"mailto:\",57]]"
+    },
+    {
+      "id": "none-preselected@320",
+      "pass": true,
+      "observed": "0 checked"
+    },
+    {
+      "id": "grid-collapses-and-reopens-by-keyboard@320",
+      "pass": true,
+      "observed": "Enter twice on summary"
+    },
+    {
+      "id": "map handyman plumber@320",
+      "pass": true,
+      "observed": "16/56/23/5/0 ; 95 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman services@320",
+      "pass": true,
+      "observed": "0/5/7/88/0 ; 12 numbered, zero labels: 0"
+    },
+    {
+      "id": "map handyman rates@320",
+      "pass": true,
+      "observed": "0/0/0/100/0 ; 0 numbered, zero labels: 0"
+    },
+    {
+      "id": "no-point-hidden-by-label@320",
+      "pass": true,
+      "observed": "0 covered"
+    },
+    {
+      "id": "calculator 150-50@320",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 80-50@320",
+      "pass": true,
+      "observed": "4"
+    },
+    {
+      "id": "calculator 149-50@320",
+      "pass": true,
+      "observed": "1"
+    },
+    {
+      "id": "calculator 148-50@320",
+      "pass": true,
+      "observed": "2"
+    },
+    {
+      "id": "calculator 50-50@320",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 40-50@320",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator empty-50@320",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "calculator 100--1@320",
+      "pass": true,
+      "observed": "—"
+    },
+    {
+      "id": "description-selected-only@320",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYC offers these services: Plumbing and Drywall repair. Get in touch to ask about your job."
+    },
+    {
+      "id": "services-draft-synced@320",
+      "pass": true,
+      "observed": "Plumbing|Drywall repair (owner-provided)"
+    },
+    {
+      "id": "services-count-synced@320",
+      "pass": true,
+      "observed": "2 confirmed services — 1 website suggestion and 1 owner-provided service."
+    },
+    {
+      "id": "drafts-reset@320",
+      "pass": true,
+      "observed": "empty state restored"
+    },
+    {
+      "id": "action-order@320",
+      "pass": true,
+      "observed": "Build trust with more genuine reviews / Confirm the right Google profile / Make your services easier to discover"
+    },
+    {
+      "id": "anchors@320",
+      "pass": true,
+      "observed": "all resolve"
+    },
+    {
+      "id": "no-horizontal-overflow@320",
+      "pass": true,
+      "observed": "0px"
+    },
+    {
+      "id": "no-errors-or-external-requests@320",
+      "pass": true,
+      "observed": "none"
+    },
+    {
+      "id": "sections-preserved",
+      "pass": true,
+      "observed": "growth-summary,be-discovered,be-chosen,be-contacted,prepared-work,monthly-management,get-started"
+    },
+    {
+      "id": "element-ids-preserved",
+      "pass": true,
+      "observed": "ps-title"
+    },
+    {
+      "id": "controls-preserved",
+      "pass": true,
+      "observed": "13 inputs, 3 buttons"
+    },
+    {
+      "id": "competitors-unchanged",
+      "pass": true,
+      "observed": "Vlad Can Fix Anything NYCYour business | Upper West Handyman & Repair | NYC 24/7 Handyman | Soho Handyman Services | Mr NYC Handyman | Astoria Handyman Services"
+    }
+  ]
+}

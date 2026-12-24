@@ -1,22 +1,32 @@
 <?php
 
 /*
- * Greplio Profile Optimization Score, standard 1.1 (PROPOSED - awaiting owner approval).
+ * Greplio Profile Optimization Score, standard 1.2 (PROPOSED - awaiting owner approval).
+ * 1.2: audit-generated keyword check removed; unconfirmed facts are UNKNOWN; 50% coverage threshold;
+ * incomplete high scores are never "Excellent".
  * 1.1: no overall coverage minimum (owner instruction, 24 December 2026); applicability and prepared drafts added.
  * Greplio's own product standard. Not Google's ranking weights.
  * Change the version whenever a weight, check, criterion or threshold changes.
  * Source keys: docs/ai-gbp-manager/PROFILE-OPTIMIZATION-SCORE.md
  * basis: google_requirement | google_recommendation | conversion_practice | competitor_benchmark | greplio_standard | ai_assessment
  */
-$check = fn (int $weight, string $basis, array $sources, string $pass, ?string $partial, string $fail, bool $ai = false): array => compact('weight', 'basis', 'sources', 'pass', 'partial', 'fail', 'ai');
+$check = fn (int|float $weight, string $basis, array $sources, string $pass, ?string $partial, string $fail, bool $ai = false): array => compact('weight', 'basis', 'sources', 'pass', 'partial', 'fail', 'ai');
 
 return [
-    'version' => '1.1',
+    'version' => '1.2',
     'status' => 'proposed',
     'points' => ['PASS' => 1.0, 'PARTIAL' => 0.5, 'FAIL' => 0.0],
-    'category_coverage_minimum' => 70.0,
-    // Zero: the overall score is shown whenever anything was verified, always with its coverage.
-    'overall_coverage_minimum' => 0.0,
+    'category_coverage_minimum' => 50.0,
+    // Below this the overall score is still shown, marked preliminary.
+    'overall_coverage_minimum' => 50.0,
+    // A high score with unverified checks uses this band instead of Good or Excellent.
+    'incomplete_band' => ['from' => 80, 'key' => 'good_so_far', 'label' => 'Good so far', 'color' => '#65A30D', 'text' => '#3F6212'],
+    // These checks stay UNKNOWN until the owner has confirmed the offerings they depend on.
+    'requires_confirmed_offerings' => ['keywords.intent_mapping', 'keywords.website_relevance', 'description.offerings'],
+    // Checks scored as a continuous ratio instead of PASS / PARTIAL / FAIL points.
+    'continuous_checks' => ['reviews.count', 'reviews.rating', 'reviews.response_coverage', 'services.core_coverage', 'services.commercial_coverage'],
+    // Weight given to a commercially important gap that is not yet verified, when ordering opportunities.
+    'unverified_gap_share' => 0.25,
     'applicability' => [
         'booking_categories' => ['Dentist', 'Dental clinic', 'Restaurant', 'Hotel', 'Hair salon', 'Barber shop', 'Beauty salon'],
         'no_regular_hours_categories' => ['Park', 'Cemetery'],
@@ -83,11 +93,10 @@ return [
             'policy' => $check(5, 'google_requirement', ['G-SERV'], 'No prices, phone numbers or prohibited text in service names.', null, 'A service name breaks content rules.'),
         ]],
         'keywords' => ['label' => 'Keyword and search relevance', 'weight' => 10, 'why' => 'Connects you with nearby customers searching for work you actually do.', 'checks' => [
-            'intents_identified' => $check(20, 'greplio_standard', ['GR'], 'Commercial search intents have been identified from business evidence.', null, 'No relevant commercial intent can be identified.'),
-            'intent_mapping' => $check(25, 'ai_assessment', ['G-RANK', 'GR'], 'Priority searches map to offerings the owner confirmed.', 'They map to offerings advertised publicly but not yet owner-confirmed.', 'Priority searches do not match any offering.', true),
-            'website_relevance' => $check(30, 'ai_assessment', ['G-RANK', 'GR'], 'Each priority service has substantive website content (its own section of several sentences or a page).', 'Priority services are only mentioned briefly.', 'Priority services are absent from the website.', true),
-            'local_relevance' => $check(15, 'greplio_standard', ['G-RANK'], 'The website names the city or service area served.', 'Location is only implied.', 'No location context.', true),
-            'natural_language' => $check(10, 'google_requirement', ['G-GUIDE', 'GR'], 'Page titles and text read naturally.', 'Occasional repetition or a keyword list.', 'Keyword lists or repetition dominate titles or the business name.', true),
+            'intent_mapping' => $check(31.25, 'ai_assessment', ['G-RANK', 'GR'], 'Priority searches map to offerings the owner confirmed.', 'Only some map to owner-confirmed offerings.', 'None map to a confirmed offering.', true),
+            'website_relevance' => $check(37.5, 'ai_assessment', ['G-RANK', 'GR'], 'Each priority service has substantive website content (its own section of several sentences or a page).', 'Priority services are only mentioned briefly.', 'Priority services are absent from the website.', true),
+            'local_relevance' => $check(18.75, 'greplio_standard', ['G-RANK'], 'The website names the city or service area served.', 'Location is only implied.', 'No location context.', true),
+            'natural_language' => $check(12.5, 'google_requirement', ['G-GUIDE', 'GR'], 'Page titles and text read naturally.', 'Occasional repetition or a keyword list.', 'Keyword lists or repetition dominate titles or the business name.', true),
         ]],
         'description' => ['label' => 'Business description', 'weight' => 10, 'why' => 'Helps a customer decide quickly whether you are the right choice.', 'checks' => [
             'exists' => $check(10, 'google_recommendation', ['G-STRENGTH', 'G-INFO'], 'A description exists.', null, 'No description.'),
@@ -102,13 +111,13 @@ return [
             'consistency' => $check(25, 'greplio_standard', ['G-RANK', 'GR'], 'Listing and website contact details match.', 'Listing number appears on the website among other numbers.', 'They differ.'),
             'address_suitability' => $check(20, 'google_requirement', ['G-GUIDE'], 'Address or service area suits how the business serves customers.', 'Suitable but incomplete.', 'Address use breaks guidelines.'),
             'destination' => $check(15, 'conversion_practice', ['G-GUIDE'], 'A website or customer destination for this business is linked.', 'The destination is not specific to this business.', 'No destination.'),
-            'identity' => $check(15, 'greplio_standard', ['G-GUIDE', 'GR'], 'Listing identified by stable ID with no unresolved related listing.', 'Listing identified, but a related listing or second address is unresolved.', 'The audited listing cannot be identified.'),
+            'identity' => $check(15, 'greplio_standard', ['G-GUIDE', 'GR'], 'Listing identified by stable ID with no unresolved related listing.', null, 'The audited listing cannot be identified.'),
             'functional' => $check(5, 'conversion_practice', ['GR'], 'The website loaded when checked.', 'Loads with errors.', 'Does not load.'),
         ]],
         'hours' => ['label' => 'Opening hours', 'weight' => 5, 'why' => 'Customers know when you can serve them before they contact you.', 'checks' => [
             'regular' => $check(30, 'google_recommendation', ['G-RANK', 'G-STRENGTH'], 'Regular hours are shown.', null, 'No hours for a business that keeps them.'),
             'complete' => $check(20, 'greplio_standard', ['GR'], 'All seven days are stated consistently.', 'Some days are missing.', 'Contradictory entries.'),
-            'consistency' => $check(25, 'greplio_standard', ['GR'], 'Website or owner states the same weekly hours.', 'Website states compatible availability but no weekly schedule.', 'Website or owner contradicts the listing.'),
+            'consistency' => $check(25, 'greplio_standard', ['GR'], 'Website or owner states the same weekly hours.', 'Website or owner confirms some days only.', 'Website or owner contradicts the listing.'),
             'special_hours' => $check(15, 'google_recommendation', ['G-RANK', 'G-INFO'], 'Holiday hours are maintained.', 'Partly maintained.', 'Verified not maintained.'),
             'availability' => $check(10, 'greplio_standard', ['GR'], 'Owner confirmed appointment or emergency availability.', 'Partly confirmed.', 'Stated availability is wrong.'),
         ]],

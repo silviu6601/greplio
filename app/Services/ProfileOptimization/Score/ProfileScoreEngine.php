@@ -77,22 +77,26 @@ class ProfileScoreEngine
 
             $categories[$key] = [
                 'label' => $category['label'], 'weight' => $category['weight'], 'why' => $category['why'],
-                'status' => $status, 'score' => $score, 'display' => $this->display($score), 'band' => $this->band($score),
+                'status' => $status, 'score' => $score, 'display' => $this->display($score), 'band' => $this->band($score, $coverage ?? 0.0),
                 'provisional_internal' => $provisional, 'coverage' => $coverage, 'checks' => $checks,
             ];
         }
 
         $coverage = $applicableTotal > 0 ? $assessedTotal / $applicableTotal * 100 : 0.0;
         $provisional = $assessedTotal > 0 ? $earnedTotal / $assessedTotal * 100 : null;
-        $sufficient = $identityConfirmed && $provisional !== null && $coverage + 1e-9 >= $config['overall_coverage_minimum'];
-        $score = $sufficient ? $provisional : null;
+        $score = $identityConfirmed ? $provisional : null;
+        $status = match (true) {
+            $score === null => 'insufficient_evidence',
+            $coverage + 1e-9 < $config['overall_coverage_minimum'] => 'preliminary',
+            default => 'scored',
+        };
 
         return [
             'standard_version' => $config['version'],
             'standard_status' => $config['status'],
             'overall' => [
-                'status' => $sufficient ? 'scored' : 'insufficient_evidence',
-                'score' => $score, 'display' => $this->display($score), 'band' => $this->band($score),
+                'status' => $status,
+                'score' => $score, 'display' => $this->display($score), 'band' => $this->band($score, $coverage),
                 'coverage' => $coverage, 'applicable_weight' => $applicableTotal, 'assessed_weight' => $assessedTotal,
                 'earned_points' => $earnedTotal, 'provisional_internal' => $provisional,
                 'identity_confirmed' => $identityConfirmed,
@@ -139,12 +143,18 @@ class ProfileScoreEngine
     }
 
     /** @return array<string, mixed> */
-    public function band(?float $score): array
+    public function band(?float $score, float $coverage = 100.0): array
     {
         $config = $this->config ?? config('profile_score');
 
         if ($score === null) {
             return $config['unknown_band'];
+        }
+
+        $incomplete = $config['incomplete_band'];
+
+        if ($coverage + 1e-9 < 100 && $this->display($score) >= $incomplete['from']) {
+            return $incomplete;
         }
 
         foreach ($config['bands'] as $band) {

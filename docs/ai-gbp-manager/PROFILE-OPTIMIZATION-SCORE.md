@@ -52,3 +52,19 @@ inactive draft prompt, its cost reservation and one AI execution record on DEV.
 Upper West Handyman & Repair was `internal_self` in the 20 December report (same-category
 proximity rule) and is `independent` in the 23 December report used here. The rule
 `CompetitorIntelligenceService::ownershipOf` was not changed in this package.
+
+## Standard 1.2 (24 December 2026, proposed) — FINAL-CANDIDATE-02.1
+
+Supersedes the 1.0/1.1 rules above where they differ. Source of truth: `config/profile_score.php`.
+
+| ID | Rule | Test / proof |
+| --- | --- | --- |
+| PS-11 | `keywords.intents_identified` removed; remaining keyword weights scaled by 1.25 (31.25 / 37.5 / 18.75 / 12.5). Greplio research never earns points. | `test_audit_research_never_changes_a_score` |
+| PS-12 | Without owner-confirmed offerings, `keywords.intent_mapping`, `keywords.website_relevance` and `description.offerings` are UNKNOWN. An unresolved second listing leaves `contact.identity` UNKNOWN. A website 24-hour mention is not a confirmed schedule. | `test_unconfirmed_offerings_stay_unknown_even_if_ai_scored_them` |
+| PS-13 | Overall coverage below 50% shows the number as preliminary. Category threshold lowered from 70% to 50% (implementation decision, for owner approval). | `test_low_coverage_is_preliminary_and_no_evidence_gives_no_score` |
+| PS-14 | Under 100% coverage, 80 and above reads "Good so far", never "Excellent". | `test_incomplete_high_scores_are_never_excellent` |
+| PS-15 | Continuous exceptions: review count, rating, reply coverage, service coverage; recency is stepped. No reviews: recency and reply checks do not apply. | specification page |
+| PS-16 | Benchmarks exclude the audited business (domain, name), related addresses, repeats and unidentified listings. | `test_possible_duplicates_are_excluded_from_the_benchmark` |
+| PS-17 | Up to three opportunities, from verified observations, ordered by weight x customer value x points not earned (unverified gap 0.25). | `test_opportunities_follow_each_business_evidence` |
+
+Note: on the 27 retained public listings, fixed rules alone reach at most 32.9% coverage, so most public scores are preliminary until the qualitative review or owner confirmation is added.

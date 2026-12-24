@@ -1329,3 +1329,10 @@ before-section1-refinement.html. Awaiting independent review.
 - Version 1.1: Vlad 68% on 63.65% coverage (80% minimum removed on owner instruction). 39 tests and 192 browser checks passed.
 - ZIP SHA-256: e38e3121a590dea260a6e60efc2a0c5f289f892d7d2c25d4e618cd6f1cb27c0f
 - Independent review: pending. Not accepted.
+
+## FINAL-CANDIDATE-02.1 (24 December 2026) — awaiting independent review
+
+- Report: https://dev.greplio.com/design-final-candidate-02-1-vlad-growth-report/index.html
+- Comparison: https://dev.greplio.com/design-final-candidate-02-1-vlad-growth-report/review.html
+- Scoring standard 1.2 (proposed): 70%, coverage 50.78%. 204 browser checks, 46 tests.
+- ZIP SHA-256: 6fbdcc1c61f616e9dfc7359b89032d40ef3f6f5a6b70524df85916153fa84511
