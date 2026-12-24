@@ -2,11 +2,15 @@
 
 use App\Models\ProspectReport;
 use App\Services\ProfileOptimization\Score\Assessment\GrowthPriorities;
+use App\Services\ProfileOptimization\Score\Assessment\OperatingStatus;
 use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessment;
 use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessmentAi;
-// FINAL-CANDIDATE-02.3.1: assess the six validation businesses. Run: php artisan tinker scripts/assess-design-candidate.php
+// FINAL-CANDIDATE-02.3.2: assess the six validation businesses. Run: php artisan tinker scripts/assess-design-candidate.php
 use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessmentPresentation;
 use App\Services\ProfileOptimization\Score\Assessment\ProfileObservationCollector;
+use App\Services\ProfileOptimization\Score\Assessment\ReviewIntelligence;
+use App\Services\ProfileOptimization\Score\Assessment\ServiceExtraction;
+use App\Services\ProfileOptimization\Score\Assessment\WebsiteIdentity;
 use App\Services\ProfileOptimization\Score\ProfileScoreEvidence;
 
 $ids = ['handyman' => 668, 'plumber' => 659, 'dental' => 629, 'restaurant' => 660, 'retail' => 614, 'hotel' => 615];
@@ -36,9 +40,16 @@ foreach ($ids as $type => $id) {
     if (isset($info['rating']['value'])) {
         $f = [...$f, 'rating' => $info['rating']['value'], 'review_count' => $info['rating']['votes_count']];
     }
+    // Services the business's own website names; they make a list applicable, never confirmed.
+    $vertical = $assessment->vertical($f['category']);
+    $f['website_services'] = app(ServiceExtraction::class)->fromWebsite((array) $f['website_pages'], $vertical);
+    if ($evidence->offers($f, 'services') === false && array_intersect(['Instrument repairs', 'Buying and trade-ins'], array_column($f['website_services'], 'name')) !== []) {
+        $f['offering_type'] = 'both';
+    }
+
     $searches = [];
     if ($type === 'handyman') {
-        preg_match('/const GRIDS = (\[.*?\]);\n/s', file_get_contents(public_path('design-final-candidate-02-2-vlad-growth-report/index.html')), $m);
+        preg_match('/const GRIDS = (\[.*?\]);\n/s', file_get_contents(storage_path('app/private/review/design-final-candidate-02-2-vlad-growth-report/index.html')), $m);
         foreach (json_decode($m[1], true) as $g) {
             $searches[$g['keyword']] = array_column($g['cells'], 'p');
         }
@@ -46,6 +57,9 @@ foreach ($ids as $type => $id) {
         foreach ($read("grid023-{$type}.json") as $keyword => $scan) {
             $searches[$keyword] = array_column($scan['points'], 'position');
         }
+    }
+    foreach ($read("grid0232-{$type}.json") as $keyword => $scan) {
+        $searches[$keyword] = array_column($scan['points'], 'position');
     }
     $visibility = [];
     foreach ($searches as $keyword => $positions) {
@@ -89,9 +103,23 @@ foreach ($ids as $type => $id) {
     $e['flags.list'] = implode(' | ', array_map(fn ($x) => $x['label'].': '.$x['explanation'], $base['alerts']));
     $e['findings.list'] = implode(' | ', array_map(fn ($x) => $x['label'].': '.$x['state'].' - '.$x['explanation'], array_filter($base['records'], fn ($x) => in_array($x['state'], ['PASS', 'PARTIAL', 'FAIL'], true) && $x['weight'] > 0)));
 
-    $ai = $read("ai0231-{$type}.json")['tasks'] ?? [];
+    $items = (array) data_get($rv, 'items', []);
+    $operating = app(OperatingStatus::class)->assess(data_get($info, 'work_time.work_hours.current_status'), $items);
+    $intelligence = app(ReviewIntelligence::class)->analyze($items, data_get($c, 'reviews.collected_at'), config('profile_assessment.reply_grace_days'));
+    $target = app(ReviewIntelligence::class)->replyCandidate($items);
+    if ($target !== null) {
+        $e['target.review'] = $target['rating']['value'].' stars: '.mb_substr((string) $target['review_text'], 0, 900);
+    }
+
+    $ai = ($read("ai0232-{$type}.json") ?: $read("ai0231-{$type}.json"))['tasks'] ?? [];
     foreach (array_keys(config('profile_assessment_ai.tasks')) as $task) {
         if (in_array($ai[$task]['status'] ?? null, ['success', 'not_run'], true)) {
+            continue;
+        }
+        // Nothing promotional is drafted while the operating status is in doubt.
+        if ($task === 'deliverables' && ! $operating['eligible']) {
+            $ai[$task] = ['task' => $task, 'status' => 'not_run', 'reason' => 'Operating status is unconfirmed.'];
+
             continue;
         }
         try {
@@ -99,11 +127,15 @@ foreach ($ids as $type => $id) {
         } catch (Throwable $x) {
             $ai[$task] = ['task' => $task, 'status' => 'failed', 'reason' => class_basename($x).': '.mb_substr($x->getMessage(), 0, 150)];
         }
-        file_put_contents($dir."ai0231-{$type}.json", json_encode(['evidence' => $e, 'tasks' => $ai], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
+        file_put_contents($dir."ai0232-{$type}.json", json_encode(['evidence' => $e, 'tasks' => $ai], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
     }
+
+    file_put_contents($dir."ai0232-{$type}.json", json_encode(['evidence' => $e, 'tasks' => $ai], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
 
     $obs = $collector->collect($f, $previous, $collected, $ai);
     $result = $assessment->assess($business, $obs, $now, 'public');
+    $result['operating'] = $operating;
+    $result['review_intelligence'] = $intelligence;
     $result['rows'] = $present->rows($result);
     $sample = (array) data_get($rv, 'items', []);
     $due = array_filter($sample, fn ($x) => filled($x['owner_answer'] ?? null) || strtotime((string) ($x['timestamp'] ?? '')) <= strtotime((string) data_get($c, 'reviews.collected_at')) - config('profile_assessment.reply_grace_days') * 86400);
@@ -112,13 +144,21 @@ foreach ($ids as $type => $id) {
     preg_match('/median of (\d+) comparable listings is ([\d.]+)/', (string) ($records['reviews.count']['explanation'] ?? ''), $median);
     $context = ['name' => $r->business_name, 'category' => $f['category'], 'rating' => $f['rating'], 'reviews' => $f['review_count'], 'median_reviews' => isset($median[2]) ? (float) $median[2] : null,
         'replies' => $replies, 'visibility' => $visibility, 'booking_links' => $w['booking_links'] ?? []];
-    $context['closure'] = ($records['integrity.closure']['state'] ?? 'UNKNOWN') !== 'UNKNOWN' || in_array('integrity.closure', array_column($result['alerts'], 'check'), true) ? $records['integrity.closure']['explanation'] : null;
+    $context['operating'] = $operating;
+    $context['review_intelligence'] = $intelligence;
+    $context['reply_target'] = $target === null ? null : ['stars' => $target['rating']['value'], 'text' => $target['review_text'], 'date' => $target['timestamp']];
+    $context['journey_notes'] = app(WebsiteIdentity::class)->journeyIssues($w);
+    $context['website_numbers'] = app(WebsiteIdentity::class)->numbers((array) ($w['pages'] ?? []), (string) $f['name']);
+    $context['website_services'] = $f['website_services'];
+    // Words that describe what this business offers and where, used to judge whether a search fits it.
+    $context['offerings'] = [(string) $f['category'], ...array_map(strval(...), (array) ($info['additional_categories'] ?? [])), ...array_column($f['website_services'], 'name'),
+        ...array_map(strval(...), array_column((array) ($info['services'] ?? []), 'title')), (string) ($f['address'] ?? ''), (string) data_get($w, 'pages.0.title', '')];
     $context['unclaimed'] = ($info['is_claimed'] ?? true) === false;
     $newest = array_map(fn ($p) => strtotime((string) ($p['timestamp'] ?? $p['post_date'] ?? '')), data_get($c, 'posts.items.0.items', []) ?? []);
     $context['post_age_days'] = $newest === [] ? null : (int) floor((strtotime((string) data_get($c, 'posts.collected_at')) - max($newest)) / 86400);
     $result['context'] = $context;
     $result['growth'] = app(GrowthPriorities::class)->build($result, $context);
-    file_put_contents($dir."r0231-{$type}.json", json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
+    file_put_contents($dir."r0232-{$type}.json", json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
     $o = $result['overall'];
     echo $type, ' score=', $o['display'], ' cov=', round($o['coverage']), ' full=', round($result['full_availability']), ' ai=', json_encode(array_count_values(array_column($ai, 'status'))), ' ', implode(',', array_column($result['growth']['priorities'], 'key')), PHP_EOL, '   ', $result['growth']['headline'], PHP_EOL;
 }

@@ -333,7 +333,7 @@ class ProfileAssessmentTest extends TestCase
 
     public function test_every_ai_task_is_defined_against_real_checks(): void
     {
-        $this->assertCount(20, config('profile_assessment_ai.tasks'));
+        $this->assertCount(21, config('profile_assessment_ai.tasks'));
         $catalogue = $this->engine()->catalogue();
         foreach (config('profile_assessment_ai.tasks') as $key => $task) {
             $this->assertSame([], array_diff($task['checks'], array_keys($catalogue)), $key);

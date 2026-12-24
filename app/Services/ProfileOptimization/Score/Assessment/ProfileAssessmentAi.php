@@ -69,6 +69,15 @@ class ProfileAssessmentAi
             if (preg_match('/\b(positive|5[- ]star|five[- ]star|good) reviews? (from|by)\b|\bask (happy|satisfied) customers\b/i', $text)) {
                 return 'gates review requests';
             }
+            if (preg_match('/\b(discounts?|\d+% off|free (consultation|estimate|shipping|quote)|limited[- ]time|special offer)\b/i', $text, $offer) && ! str_contains(mb_strtolower($corpus), mb_strtolower($offer[0]))) {
+                return 'states an offer that is not in the evidence';
+            }
+            if (preg_match('/\bGoogle (page|profile|listing)\b/i', $text) && str_starts_with($text, 'Post')) {
+                return 'points to a Google feature that was not checked';
+            }
+            if (preg_match('/\b(we (have )?(fixed|investigated|resolved|addressed)|that (never|did not) happen|as (our|a) patient|your (treatment|procedure))\b/i', $text)) {
+                return 'asserts something about the review that is not established';
+            }
             // Prices, percentages and long figures must come from the evidence.
             preg_match_all('/\$\s?\d[\d,.]*|\b\d+(\.\d+)?%|\b\d{3,}\b/', $text, $numbers);
             foreach ($numbers[0] as $number) {
@@ -102,6 +111,10 @@ class ProfileAssessmentAi
         foreach ((array) ($output['items'] ?? []) as $row) {
             $refs = $cited($row['evidence_refs'] ?? []);
             $reason = $refs === [] ? 'cites no supplied evidence' : $problem(($row['title'] ?? '').' '.($row['text'] ?? ''));
+            $praise = preg_match('/^[45] stars/', (string) ($evidence['target.review'] ?? '')) === 1;
+            if ($reason === null && $praise && str_starts_with((string) ($row['title'] ?? ''), 'Reply') && preg_match('/\b(contact us|discuss|sorry|concern)/i', (string) ($row['text'] ?? ''))) {
+                $reason = 'answers praise as if it were a complaint';
+            }
             if ($reason !== null) {
                 $rejected[] = 'item "'.mb_substr((string) ($row['title'] ?? ''), 0, 60).'": '.$reason;
 

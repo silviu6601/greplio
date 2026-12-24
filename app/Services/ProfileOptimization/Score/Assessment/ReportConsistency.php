@@ -6,7 +6,7 @@ namespace App\Services\ProfileOptimization\Score\Assessment;
 class ReportConsistency
 {
     /**
-     * @param  array{replies_seen: bool, tel_link_seen: bool, https: bool, booking_seen: bool, products_unknown: bool, services_unknown: bool, weak_searches: int}  $facts
+     * @param  array{replies_seen: bool, tel_link_seen: bool, https: bool, booking_seen: bool, products_unknown: bool, services_unknown: bool, weak_searches: int, relevant_searches?: int, eligible?: bool}  $facts
      * @param  array<string, string>  $sections  visible text by section
      * @return array<int, array{section: string, rule: string, text: string}>
      */
@@ -19,6 +19,8 @@ class ReportConsistency
             'claims booking is missing' => [$facts['booking_seen'], '/no (clear )?way to (contact or )?book|add a booking (link|option)/i'],
             'claims products are absent from unavailable data' => [$facts['products_unknown'], '/you (have|sell) no products|no products are (listed|published)/i'],
             'claims services are absent from unavailable data' => [$facts['services_unknown'], '/you (have|offer) no services|no service list is published/i'],
+            'describes one search as several' => [($facts['relevant_searches'] ?? 2) === 1, '/\b(most|several|all)( of the)? (relevant )?searches\b/i'],
+            'suggests outreach before operating status is known' => [! ($facts['eligible'] ?? true), '/send (it|this) to every genuine customer|Review-request message|ask every recent customer/i'],
             'claims every search performs well' => [$facts['weak_searches'] > 0, '/(all|every)( of the)?( relevant)? search(es)?( we measured)?( performs?| shows?)? (you )?well|up well in (all|every)/i'],
         ];
         $found = [];

@@ -104,7 +104,9 @@ class ProfileAssessmentPresentation
 
             $found = [];
             foreach ([...$lost, ...array_filter($records, fn (array $r): bool => $r['state'] === 'PASS' && $r['in_scope'])] as $record) {
-                $said = in_array($record['check'], self::NOTED, true)
+                // A faulty link is not a missing link: say what was seen.
+                $faulty = $record['check'] === 'phone.click_to_call' && $record['state'] === 'PARTIAL';
+                $said = $faulty || in_array($record['check'], self::NOTED, true)
                     ? preg_replace(['/^1 public reviews/', '/; adjusted for sample size: \d+\.\d+/'], ['1 public review', ''],
                         preg_replace_callback('/\b\d{4,}(?= public reviews|\.\z| comparable)|(?<=stars from )\d{4,}|(?<=listings is )\d{4,}/', fn (array $m): string => number_format((int) $m[0]), $record['explanation']))
                     : (self::SAY[$record['check']][$record['state'] === 'PASS' ? 1 : 0] ?? null);
@@ -128,7 +130,7 @@ class ProfileAssessmentPresentation
             }
             $gaps = array_values(array_filter(array_map(fn (array $r): ?string => self::SAY[$r['check']][0] ?? null, $lost)));
             $open = array_filter($records, fn (array $r): bool => $r['in_scope'] && $r['state'] === 'UNKNOWN' && ($r['weight'] > 0 || $r['access'] !== 'PUBLIC_OBSERVABLE'));
-            $actions = array_slice(array_values(array_unique(array_map(fn (array $r): string => self::SPECIFIC[$r['check']] ?? $r['improvement'], $lost))), 0, 2);
+            $actions = array_slice(array_values(array_unique(array_map(fn (array $r): string => ($r['check'] === 'phone.click_to_call' && $r['state'] === 'PARTIAL' ? 'Write every tap-to-call link with +1 and the ten-digit number.' : (self::SPECIFIC[$r['check']] ?? $r['improvement'])), $lost))), 0, 2);
             $action = $actions !== [] ? implode(' ', $actions) : $confirm;
             // Posts that were returned must never be described as "no posts returned".
             if ($key === 'posts' && array_filter($records, fn (array $r): bool => in_array($r['state'], ['PASS', 'PARTIAL', 'FAIL'], true)) !== []) {
@@ -136,11 +138,29 @@ class ProfileAssessmentPresentation
             }
             if ($key === 'photos' && ($subjects = self::PHOTOS[$result['business']['vertical'] ?? ''] ?? null) !== null) {
                 $confirm = "Check that your gallery shows {$subjects}, and add recent real photos where it does not.";
+                $action = $actions === [] ? $confirm : $action;
             }
             if ($key === 'website' && ($result['business']['website'] ?? null) === '') {
                 [$unverified, $action] = ['', 'Tell us whether you have a website. If not, consider adding one or a booking page.'];
             }
             $coverage = $area['coverage'];
+            $reviews = $result['review_intelligence'] ?? null;
+            if ($key === 'reviews' && $reviews !== null && $reviews['inspected'] > 0) {
+                $say = fn (array $t): string => "{$t['theme']} ({$t['reviews']} reviews)";
+                if ($reviews['recurring'] !== []) {
+                    $found['themes'] = "Raised more than once in the {$reviews['low']} lower-rated of {$reviews['inspected']} reviews inspected: ".implode(', ', array_map($say, array_slice($reviews['recurring'], 0, 3))).'.';
+                    $action = 'Look into '.$reviews['recurring'][0]['theme'].' first, then tell customers what changed where it is true.';
+                } elseif (preg_grep('/Read your lower-rated reviews/', [$action])) {
+                    $action = 'No complaint theme repeated in the sample. Reply to lower-rated reviews individually.';
+                }
+                if ($reviews['sensitive'] !== []) {
+                    $action .= ' Have a person check the '.implode(' and ', array_column($reviews['sensitive'], 'theme')).' mention; it is an allegation, not a confirmed fact.';
+                }
+                if ($reviews['replied'] === 0 && $reviews['overdue'] === 0 && $reviews['recent_waiting'] > 0) {
+                    $action = 'Reply to the recent reviews in your normal routine. None is overdue yet.';
+                }
+            }
+
             $row = [
                 'number' => $number + 1, 'key' => $key, 'label' => $area['title'], 'status' => $area['status'], 'why' => $why,
                 'score' => $area['score'], 'display' => $area['display'], 'band' => $area['band'], 'coverage' => $coverage,
@@ -179,7 +199,9 @@ class ProfileAssessmentPresentation
                 $found = array_map(fn (array $a): string => $a['check'] === 'integrity.closure' ? $notes[$a['check']] : (self::ALERT[$a['check']] ?? $a['label'].': please confirm.'), $result['alerts']);
                 $found[] = $unverified;
             } elseif ($key === 'category_features') {
-                $features = config('profile_assessment.verticals.'.($result['business']['vertical'] ?? '').'.features', []);
+                // Internal handling rules are not things a customer looks for.
+                $features = array_values(array_diff(config('profile_assessment.verticals.'.($result['business']['vertical'] ?? '').'.features', []),
+                    ['Patient confidentiality', 'Regulated-content limits', 'Offer posts are restricted for hotels', 'Local inventory data']));
                 $row = [...$row, 'value' => $features === [] ? 'Needs verification' : 'Checklist', 'note' => 'Counted within other rows, not twice'];
                 $found = [$features === [] ? 'No specific checklist matches your business type yet.' : 'For your kind of business, customers look for: '.implode(', ', array_map(fn (string $f): string => str_replace('_', ' ', $f), $features)).'.', $unverified];
             } elseif ($open !== []) {
@@ -193,6 +215,21 @@ class ProfileAssessmentPresentation
                     // A partly verified area is never shown as completely optimized.
                     [$row['value'], $row['display']] = ['Good so far', null];
                     $row['note'] = 'All verified checks passed; '.(int) floor($coverage + 0.5).'% of this area verified';
+                }
+            }
+
+            // Nothing about reaching the business can read as verified while its operating status is in doubt.
+            if (! ($result['operating']['eligible'] ?? true)) {
+                $hold = [
+                    'phone' => 'Confirm the business is trading and this number is answered.', 'hours' => 'Confirm the business is trading and these hours apply.',
+                    'booking' => 'Confirm the business is trading before adding ways to contact or book.', 'reviews' => 'Do not ask for new reviews until you have confirmed the business is trading.',
+                    'posts' => 'Wait until you have confirmed the business is trading.', 'photos' => 'Wait until you have confirmed the business is trading.',
+                ];
+                if (isset($hold[$key])) {
+                    $action = $hold[$key];
+                    if (in_array($key, ['phone', 'hours', 'booking'], true)) {
+                        $row = [...$row, 'value' => 'Needs confirmation', 'display' => null, 'note' => 'On hold until operating status is confirmed'];
+                    }
                 }
             }
 

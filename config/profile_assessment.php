@@ -18,7 +18,7 @@ $area = fn (?string $parent, float $points, string $title, string $outcome, arra
 $watch = fn (string $what, string $can, string $frequency, string $draft, string $verify): array => compact('what', 'can', 'frequency', 'draft') + ['publish' => 'Not available in this prototype', 'verify' => $verify];
 
 return [
-    'version' => '1.6',
+    'version' => '1.7',
     'status' => 'proposed',
     // Greplio targets, not Google requirements.
     'review_activity_target_90_days' => 3,
@@ -430,6 +430,25 @@ return [
         ]),
     ],
     // Category-capability registry. Words are matched in the lower-case category; first match wins.
+    // Specific services recognized on a business's own website (regular expressions, matched case-insensitively).
+    'service_terms' => [
+        'home_services' => [
+            'TV mounting' => 'mounting (your |a )?tv|tv mount', 'Tiling' => '\\btil(e|ing)\\b', 'Carpentry' => 'carpentry', 'Plumbing repairs' => 'plumbing|leaks|pipes',
+            'Electrical work' => 'electrical|rewiring', 'Heating and air conditioning' => 'hvac|air conditioning', 'Painting' => '\\bpaint(ing)?\\b', 'Drywall repair' => 'drywall',
+            'Furniture assembly' => 'furniture assembly|assembl(e|ing) furniture', 'Property maintenance' => 'property maintenance|regular maintenance', 'Construction and renovation' => 'construction|renovation|remodel', 'Mechanical repairs' => 'mechanical repair', 'Installation' => '\\binstall(ation)?\\b', 'Project management' => 'project management', 'Apartment repair' => 'apartment repair',
+        ],
+        'dental_health' => [
+            'Dental implants' => 'dental implant', 'Emergency dentistry' => 'emergency dent', 'Cosmetic dentistry' => 'cosmetic dent', 'Teeth whitening' => 'whitening',
+            'Veneers' => 'veneer', 'Crowns' => '\\bcrowns?\\b', 'Root canal treatment' => 'root canal', 'Cleanings and checkups' => 'teeth cleaning|cleanings', 'Invisalign' => 'invisalign', 'Gum disease treatment' => 'gum disease|periodont', 'Oral surgery' => 'oral surgery', 'Extractions' => 'extraction',
+        ],
+        'retail' => [
+            'Instrument repairs' => '\\brepairs?\\b', 'Buying and trade-ins' => 'sell (and|&) trade|trade[- ]ins?|sell your (gear|guitar)', 'Shipping' => 'free shipping|\\bshipping\\b',
+            'Gear advice by phone' => 'advice by phone',
+        ],
+        'restaurant' => ['Catering' => 'catering', 'Private events and group dining' => 'private (dining|events?)|large part(y|ies)', 'Online ordering' => 'order online|online ordering', 'Reservations' => 'reservations?'],
+        'hotel' => ['Meetings and events' => 'meetings?|event space', 'Weddings' => 'wedding', 'Rooftop lounge' => 'rooftop', 'Restaurant and dining' => 'dining', 'Accessible rooms' => 'accessible'],
+    ],
+
     'verticals' => [
         'dental_health' => ['words' => ['dentist', 'dental', 'clinic', 'doctor', 'hospital', 'medical', 'therapist', 'veterinar'], 'features' => ['Confirmed treatments', 'Appointment pathway', 'Accessibility', 'Verified credentials', 'Patient confidentiality', 'Regulated-content limits']],
         'hotel' => ['words' => ['hotel', 'motel', 'resort', 'inn'], 'features' => ['Amenities', 'Room and common-area photos', 'Booking destinations', 'Check-in and check-out', 'Offer posts are restricted for hotels']],
