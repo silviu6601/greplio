@@ -1351,4 +1351,4 @@ Replaces the entry above: five-column table restored.
 Full-width headline, numbered sections and assessment rows.
 
 - Report: https://dev.greplio.com/design-final-candidate-02-1-vlad-growth-report/index.html
-- ZIP SHA-256: 391f01da5818adda0c4416fb25d17b4993f5410d44e4683d4f80cb146311ae14
+- ZIP SHA-256: d7cc749853b20d16c9412808fb5233f5162f60a9d173f7ffbb435b7daaad1b77

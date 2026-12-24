@@ -237,8 +237,9 @@ for section, was_number in OLD_NUMBERS.items():
 assert page.count('in Section 2') == 1
 page = page.replace('in Section 2', 'in Section 4')
 
-assert page.count(' · Design FINAL-CANDIDATE-01') == 1
-page = page.replace(' · Design FINAL-CANDIDATE-01', '')
+assert page.count('FINAL-CANDIDATE-01') == 3
+page = page.replace(' · Design FINAL-CANDIDATE-01', '').replace(' | FINAL-CANDIDATE-01', '')
+assert 'FINAL-CANDIDATE' not in page
 
 CSS = '''<style id="profile-score-css">
 #growth-summary .hero-top { max-width: none; }
