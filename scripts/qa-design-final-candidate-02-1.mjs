@@ -35,8 +35,27 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 640]]
     await page.screenshot({ path: `${dir}/screenshots/before-${width}-full.png`, fullPage: true });
     await shot('#growth-summary', 'before-opening');
     await page.goto(file);
-    check(`section7-unchanged${w}`, current === before.replaceAll('design-final-candidate-02-vlad', 'design-final-candidate-02-1-vlad') && current.length > 1000, `${current.length} vs ${before.length} characters`);
+    check(`section7-unchanged${w}`, current === before.replaceAll('design-final-candidate-02-vlad', 'design-final-candidate-02-1-vlad').replace('>7 · Get started<', '>9 · Get started<') && current.length > 1000, `${current.length} vs ${before.length} characters`);
     await shot('#growth-summary', 'opening');
+    await shot('#growth-summary .hero-top', 'hero');
+    const layout = await page.evaluate(() => {
+        const box = (q) => document.querySelector(q).getBoundingClientRect();
+        const h1 = document.querySelector('#growth-title');
+        const range = document.createRange();
+        range.selectNodeContents(h1);
+        const lines = [...range.getClientRects()];
+        return {
+            headline: box('#growth-title').width, card: box('#profile-score').width, table: box('.ps-table-card').width,
+            left: Math.abs(box('#growth-title').left - box('#profile-score').left),
+            longest: Math.max(...lines.map((l) => l.width)), lines: lines.length, breaks: h1.querySelectorAll('br').length,
+            sections: [...document.querySelectorAll('.kicker')].map((k) => k.textContent.trim().match(/^(\d+) · /)?.[1]).filter(Boolean).map(Number),
+            rows: [...document.querySelectorAll('.ps-table tbody .ps-num')].map((n) => n.textContent),
+        };
+    });
+    check(`headline-full-width${w}`, Math.abs(layout.headline - layout.card) <= 1 && Math.abs(layout.headline - layout.table) <= 1 && layout.left <= 1 && layout.breaks === 0, `headline ${layout.headline}, card ${layout.card}, table ${layout.table}`);
+    check(`headline-wraps-naturally${w}`, layout.longest >= layout.headline * 0.75, `${layout.lines} lines, longest ${Math.round(layout.longest)} of ${Math.round(layout.headline)}px`);
+    check(`sections-numbered${w}`, layout.sections.join() === '1,2,3,4,5,6,7,8,9', layout.sections.join());
+    check(`rows-numbered${w}`, layout.rows.join() === Array.from({ length: 11 }, (_, i) => `${i + 1}.`).join(), layout.rows.join(' '));
     await shot('#profile-score', 'score');
     await shot('.ps-table-card', 'score-table');
     const hero = await page.evaluate(() => {

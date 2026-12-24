@@ -585,3 +585,13 @@ Never guarantee new customers, rankings or revenue.
 - Customer-facing and downloadable reports carry no AI model names, prompt or execution identifiers, provider costs, infrastructure or development terms.
 
 - The optimization table keeps five columns: Evaluated element, Optimization score, What we found, Why it matters to customers, Recommended improvement. On mobile each row stacks all five. Rows are not removed to shorten the report (owner preference, 24 December 2026).
+
+## Report layout rules (owner, 24 December 2026)
+
+- The hero headline uses the full report container width, with natural wrapping.
+- Vertical single-column storytelling.
+- Primary sections are numbered sequentially.
+- Assessment rows are numbered in their displayed order, inside the first column.
+- Five-column optimization assessment table.
+- Semantic percentage colors.
+- Clear customer-oriented explanations.

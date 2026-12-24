@@ -1,5 +1,5 @@
 {
-  "checks": 232,
+  "checks": 248,
   "failed": 0,
   "tables": [
     4,
@@ -26,6 +26,7 @@
     "Your business name may break Google’s naming rules. The listing name includes a list of services. Google says names should match the real-world business name and that extra information can lead to suspension. This is a possible issue, not a confirmed violation.Contact details differ. Your Google listing and website show different phone numbers. See the contact checkAnother listing needs your confirmation. A second listing or address was observed. I have not assumed you own it. See the contact check",
     "Your profile, area by area",
     "Evaluated elementOptimization scoreWhat I foundWhy it matters to customersRecommended improvement",
+    "Business categories",
     "100% Excellent70% of checks verified",
     "Your primary category, Handyman, matches your business. I could not see any additional categories.",
     "Confirm your additional categories so I can check them.",
@@ -33,27 +34,35 @@
     "Not assessed0% of checks verified",
     "Google’s public data does not show me your service list, so I cannot say whether it is missing.",
     "Confirm the jobs you offer. Your website mentions plumbing, electrical, carpentry and more. Review your services",
+    "Keyword and search relevance",
     "63% Needs improvement100% of checks verified",
     "Your website mentions handyman work and NYC, but services get only brief mentions and page titles read like lists of keywords.",
     "Describe each confirmed main service naturally on your website.",
+    "Business description",
     "60% Needs improvement100% of checks verified",
     "Your description calls you the best handyman in NYC but does not name the jobs you do.",
     "Use a plain description that names your confirmed services. Review your services",
+    "Contact and location information",
     "59% Requires attention80% of checks verified",
     "Your Google listing shows a phone number ending 2054. Your website shows one ending 3330.",
     "Confirm which number customers should use, then make both match. See the contact check",
+    "Opening hours",
     "83% Good75% of checks verified",
     "Your listing shows open 24 hours every day. Your website offers 24-hour emergency service but no weekly hours.",
     "Confirm your real hours, including holidays.",
+    "Reviews and reputation",
     "You have 1 public review (5.0 stars), with a short reply. Twelve comparable listings have a median of 58.5 reviews. Yours was 164 days old when checked.",
     "Ask every recent customer for an honest review, with no incentives. See the review plan",
+    "Photos and videos",
     "Not enough evidence15% of checks verified",
     "Your listing shows 6 photos. I have not reviewed what they show.",
     "Shows customers real work before they decide to call.",
     "Check that they include real completed jobs, without customers’ personal details.",
+    "Google posts and updates",
     "Not assessed0% of checks verified",
     "I did not observe public posts. That does not prove there are none.",
     "Confirm whether you publish updates.",
+    "Customer actions and attributes",
     "100% Excellent70% of checks verified",
     "Customers can call you or visit your website. I could not see your profile attributes.",
     "90–100% Excellent80–89% Good70–79% Fair60–69% Needs improvement0–59% Requires attentionNot assessed",
@@ -83,6 +92,7 @@
     "0 positions 11–20",
     "100 not found",
     "Your listing does not appear in the first 20 results at any sampled location.",
+    "Genuine 10×10 sample · 100 Google Maps locations per search · observed 23 December 2026. These are sampled rankings, not customer traffic. The detailed coordinate map is in Section 2.",
     "Your growth opportunity",
     "Build on your existing plumbing visibility and help more customers discover the other services you genuinely offer.",
     "Your 3 growth opportunities",
@@ -90,14 +100,18 @@
     "Make your services easier to discover. Show customers the jobs you actually do.",
     "Build trust with more genuine reviews. Help customers choose your business with confidence.",
     "Show me my 3 growth opportunities",
+    "2 · Be discovered",
     "The public Google profile did not show a services list, so that detail is unknown — not empty. I measured how often your 72nd Street listing appeared in three nearby Google Maps searches and found nine possible services on your website for you to confirm.",
+    "3 · Be chosen",
     "These are separate listing-level measurements. I do not combine them into one business result and I do not assume the two listings have the same owner. The comparison table reports only the audited 158 W 72nd St listing.",
     "What I cannot know",
     "Google also considers relevance, distance and prominence. I do not know everything each customer weighs and I do not claim any competitor is taking your customers.",
+    "4 · Be contacted",
     "Your Google listing and website show different contact details. I cannot tell from public data which are current, so I will not call either one wrong. Your website was last observed on 20 December.",
     "254 W 98th St, New York, NY 10025 · rated 5.0 with 68 public reviews. It is a separate listing from the one measured in this report. I do not assume it is yours.",
     "What I need from you",
     "Once you confirm, I can prepare one corrected set of details for your approval. Nothing is published automatically.",
+    "5 · Your action plan and prepared work",
     "Each priority follows the same structure: what I observed, why it could matter to customers, what Greplio can help with and what still needs your confirmation.",
     "An uncertain phone number or address can make it harder to contact the right business. Public data cannot tell me which details are current, and I do not claim customers were lost.",
     "Confirm the current phone number and address, and tell me whether the second listing at 254 W 98th St is yours. I will not assume it is unless you confirm it.",
@@ -106,10 +120,12 @@
     "Connect your Google profile. I will read what your profile already holds.",
     "Confirm your services and current contact details. I will use your answers to update the drafts.",
     "Review the first published changes. Repeated monthly scans are still planned, so I will not promise or schedule a second scan until that capability is available.",
+    "6 · What it could mean for you",
     "Enter your average revenue and direct cost for one additional job. I will show how many extra jobs would cover the planned $99 monthly cost.",
     "What I will not claim",
     "I will not claim every change caused a result.",
-    "I cannot promise rankings, calls or revenue."
+    "I cannot promise rankings, calls or revenue.",
+    "7 · Get started"
   ],
   "results": [
     {
@@ -126,6 +142,26 @@
       "id": "section7-unchanged@1440",
       "pass": true,
       "observed": "12287 vs 12285 characters"
+    },
+    {
+      "id": "headline-full-width@1440",
+      "pass": true,
+      "observed": "headline 1080, card 1080, table 1080"
+    },
+    {
+      "id": "headline-wraps-naturally@1440",
+      "pass": true,
+      "observed": "3 lines, longest 1055 of 1080px"
+    },
+    {
+      "id": "sections-numbered@1440",
+      "pass": true,
+      "observed": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "id": "rows-numbered@1440",
+      "pass": true,
+      "observed": "1. 2. 3. 4. 5. 6. 7. 8. 9. 10. 11."
     },
     {
       "id": "section1-order@1440",
@@ -383,6 +419,26 @@
       "observed": "12287 vs 12285 characters"
     },
     {
+      "id": "headline-full-width@768",
+      "pass": true,
+      "observed": "headline 736, card 736, table 736"
+    },
+    {
+      "id": "headline-wraps-naturally@768",
+      "pass": true,
+      "observed": "4 lines, longest 721 of 736px"
+    },
+    {
+      "id": "sections-numbered@768",
+      "pass": true,
+      "observed": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "id": "rows-numbered@768",
+      "pass": true,
+      "observed": "1. 2. 3. 4. 5. 6. 7. 8. 9. 10. 11."
+    },
+    {
       "id": "section1-order@768",
       "pass": true,
       "observed": "identity, headline, score, opportunities, table, visibility"
@@ -638,6 +694,26 @@
       "observed": "12287 vs 12285 characters"
     },
     {
+      "id": "headline-full-width@390",
+      "pass": true,
+      "observed": "headline 358, card 358, table 358"
+    },
+    {
+      "id": "headline-wraps-naturally@390",
+      "pass": true,
+      "observed": "6 lines, longest 325 of 358px"
+    },
+    {
+      "id": "sections-numbered@390",
+      "pass": true,
+      "observed": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "id": "rows-numbered@390",
+      "pass": true,
+      "observed": "1. 2. 3. 4. 5. 6. 7. 8. 9. 10. 11."
+    },
+    {
       "id": "section1-order@390",
       "pass": true,
       "observed": "identity, headline, score, opportunities, table, visibility"
@@ -891,6 +967,26 @@
       "id": "section7-unchanged@320",
       "pass": true,
       "observed": "12287 vs 12285 characters"
+    },
+    {
+      "id": "headline-full-width@320",
+      "pass": true,
+      "observed": "headline 296, card 296, table 296"
+    },
+    {
+      "id": "headline-wraps-naturally@320",
+      "pass": true,
+      "observed": "6 lines, longest 286 of 296px"
+    },
+    {
+      "id": "sections-numbered@320",
+      "pass": true,
+      "observed": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "id": "rows-numbered@320",
+      "pass": true,
+      "observed": "1. 2. 3. 4. 5. 6. 7. 8. 9. 10. 11."
     },
     {
       "id": "section1-order@320",

@@ -610,6 +610,10 @@
 
 </style>
 <style id="profile-score-css">
+#growth-summary .hero-top { max-width: none; }
+#growth-summary h1 { margin: 6px 0 0; }
+#growth-summary .kicker { margin-top: 10px; }
+.ps-num { color: var(--purple-700); }
 .ps-overall { display: flex; gap: 18px; align-items: center; margin-top: 16px; padding: 18px; }
 .ps-overall h2, .ps-table-card h2, .opening-panel h2 { margin: 0 0 6px; font-size: 19px; line-height: 1.3; }
 .ps-overall p { margin: 0 0 4px; font-size: 15px; }
@@ -716,82 +720,83 @@
       </nav>
 
       <div class="card ps-table-card">
+        <p class="kicker">2 · Profile optimization</p>
         <h2 id="ps-table-title">How well is your Google profile optimized?</h2>
         <table class="ps-table" aria-labelledby="ps-table-title">
           <thead><tr><th scope="col">Evaluated element</th><th scope="col">Optimization score</th><th scope="col">What we found</th><th scope="col">Why it matters to customers</th><th scope="col">Recommended improvement</th></tr></thead>
           <tbody>
             <tr data-category="photos" data-status="scored">
-              <th scope="row">Photos and videos</th>
+              <th scope="row"><span class="ps-num">1.</span> Photos and videos</th>
               <td data-label="Optimization score"><strong class="ps-value" style="color:#991B1B">39%</strong> <span class="ps-label" style="color:#991B1B">Requires attention</span><span class="ps-bar" aria-hidden="true"><i style="width:39%;background:#DC2626"></i></span><small>70% of checks verified</small></td>
               <td data-label="What we found">Your profile has 6 public photos. The median for 12 comparable listings is 50.5. The 4 photos we could view look like stock images or a graphic, not your own jobs. The latest photo date could not be verified.</td>
               <td data-label="Why it matters to customers">Real photographs help customers judge your work and feel more confident contacting you.</td>
               <td data-label="Recommended improvement">Photograph your own work: you or your team on a real job, a completed repair and a before-and-after pair, naming only services you offer. Leave out customer details. <a href="https://dev.greplio.com/design-final-candidate-02-1-vlad-growth-report/photo-evidence.html">See the photo evidence</a></td>
             </tr>
             <tr data-category="reviews" data-status="scored">
-              <th scope="row">Reviews and reputation</th>
+              <th scope="row"><span class="ps-num">2.</span> Reviews and reputation</th>
               <td data-label="Optimization score"><strong class="ps-value" style="color:#991B1B">49%</strong> <span class="ps-label" style="color:#991B1B">Requires attention</span><span class="ps-bar" aria-hidden="true"><i style="width:49%;background:#DC2626"></i></span><small>95% of checks verified</small></td>
               <td data-label="What we found">You have 1 public review (5.0 stars), which you replied to with “Thank you”. The median for 12 comparable listings is 58.5.</td>
               <td data-label="Why it matters to customers">Gives customers more reason to trust and choose you.</td>
               <td data-label="Recommended improvement">Ask every recent customer for an honest review and reply to what each one says. <a href="#move-reviews">See the review plan</a></td>
             </tr>
             <tr data-category="contact" data-status="scored">
-              <th scope="row">Contact and location information</th>
+              <th scope="row"><span class="ps-num">3.</span> Contact and location information</th>
               <td data-label="Optimization score"><strong class="ps-value" style="color:#9A3412">62%</strong> <span class="ps-label" style="color:#9A3412">Needs improvement</span><span class="ps-bar" aria-hidden="true"><i style="width:62%;background:#F97316"></i></span><small>65% of checks verified</small></td>
               <td data-label="What we found">Your Google listing shows a number ending 2054. Your website shows one ending 3330.</td>
               <td data-label="Why it matters to customers">Makes it easy to reach the right business without doubt.</td>
               <td data-label="Recommended improvement">Confirm which number customers should call, then use it in both places. <a href="#move-contact">See the contact check</a></td>
             </tr>
             <tr data-category="description" data-status="scored">
-              <th scope="row">Business description</th>
+              <th scope="row"><span class="ps-num">4.</span> Business description</th>
               <td data-label="Optimization score"><strong class="ps-value" style="color:#9A3412">63%</strong> <span class="ps-label" style="color:#9A3412">Needs improvement</span><span class="ps-bar" aria-hidden="true"><i style="width:63%;background:#F97316"></i></span><small>75% of checks verified</small></td>
               <td data-label="What we found">Your description calls you the best handyman in NYC but does not say which jobs you do.</td>
               <td data-label="Why it matters to customers">Helps a customer decide quickly whether you are the right choice.</td>
               <td data-label="Recommended improvement">Replace the claim with the jobs you confirm. <a href="#move-services">Preview a description</a></td>
             </tr>
             <tr data-category="categories" data-status="scored">
-              <th scope="row">Business categories</th>
+              <th scope="row"><span class="ps-num">5.</span> Business categories</th>
               <td data-label="Optimization score"><strong class="ps-value" style="color:#3F6212">100%</strong> <span class="ps-label" style="color:#3F6212">Good so far</span><span class="ps-bar" aria-hidden="true"><i style="width:100%;background:#65A30D"></i></span><small>70% of checks verified</small></td>
               <td data-label="What we found">Your primary category, Handyman, matches the work shown on your website. No additional categories are visible.</td>
               <td data-label="Why it matters to customers">Helps Google understand what you do, so the right customers can find you.</td>
               <td data-label="Recommended improvement">Confirm your additional categories.</td>
             </tr>
             <tr data-category="hours" data-status="scored">
-              <th scope="row">Opening hours</th>
+              <th scope="row"><span class="ps-num">6.</span> Opening hours</th>
               <td data-label="Optimization score"><strong class="ps-value" style="color:#3F6212">100%</strong> <span class="ps-label" style="color:#3F6212">Good so far</span><span class="ps-bar" aria-hidden="true"><i style="width:100%;background:#65A30D"></i></span><small>50% of checks verified</small></td>
               <td data-label="What we found">Your listing shows open 24 hours every day. Your website offers 24-hour emergency service.</td>
               <td data-label="Why it matters to customers">Customers know when you can serve them before they contact you.</td>
               <td data-label="Recommended improvement">Confirm these hours are right, including holidays.</td>
             </tr>
             <tr data-category="actions" data-status="scored">
-              <th scope="row">Customer actions and attributes</th>
+              <th scope="row"><span class="ps-num">7.</span> Customer actions and attributes</th>
               <td data-label="Optimization score"><strong class="ps-value" style="color:#3F6212">100%</strong> <span class="ps-label" style="color:#3F6212">Good so far</span><span class="ps-bar" aria-hidden="true"><i style="width:100%;background:#65A30D"></i></span><small>70% of checks verified</small></td>
               <td data-label="What we found">Customers can call you or visit your website. Profile attributes are not visible.</td>
               <td data-label="Why it matters to customers">Makes the next step, such as calling you, straightforward.</td>
               <td data-label="Recommended improvement">Confirm which attributes are true for your business.</td>
             </tr>
             <tr data-category="services" data-status="not_assessed">
-              <th scope="row">Services</th>
+              <th scope="row"><span class="ps-num">8.</span> Services</th>
               <td data-label="Optimization score"><strong class="ps-value" style="color:#4B5563">Needs verification</strong><span class="ps-bar" aria-hidden="true"><i style="width:0%;background:#9CA3AF"></i></span><small>0% of checks verified</small></td>
               <td data-label="What we found">No service list is visible in the public data. Your website advertises plumbing, electrical work, carpentry, heating and air conditioning, and TV mounting.</td>
               <td data-label="Why it matters to customers">Customers can see whether you do the exact job they need.</td>
               <td data-label="Recommended improvement">Confirm which of these you offer so Greplio can prepare the list. <a href="#move-services">Confirm your services</a></td>
             </tr>
             <tr data-category="keywords" data-status="insufficient_evidence">
-              <th scope="row">Keyword and search relevance</th>
+              <th scope="row"><span class="ps-num">9.</span> Keyword and search relevance</th>
               <td data-label="Optimization score"><strong class="ps-value" style="color:#4B5563">Needs verification</strong><span class="ps-bar" aria-hidden="true"><i style="width:0%;background:#9CA3AF"></i></span><small>31% of checks verified</small></td>
               <td data-label="What we found">Your business name and website page titles read like lists of keywords. Your website names New York City and the Upper West Side.</td>
               <td data-label="Why it matters to customers">Connects you with nearby customers searching for work you actually do.</td>
               <td data-label="Recommended improvement">Confirm your services, then describe each one in plain sentences on your website. <a href="#move-services">Confirm your services</a></td>
             </tr>
             <tr data-category="posts" data-status="not_assessed">
-              <th scope="row">Google posts and updates</th>
+              <th scope="row"><span class="ps-num">10.</span> Google posts and updates</th>
               <td data-label="Optimization score"><strong class="ps-value" style="color:#4B5563">Needs verification</strong><span class="ps-bar" aria-hidden="true"><i style="width:0%;background:#9CA3AF"></i></span><small>0% of checks verified</small></td>
               <td data-label="What we found">No posts were returned from the public data. That does not prove you have never posted.</td>
               <td data-label="Why it matters to customers">Gives customers current information and another reason to choose you.</td>
               <td data-label="Recommended improvement">Confirm whether you post. If not, start with a short update about one service you offer, with a clear way to contact you. <a href="https://dev.greplio.com/design-final-candidate-02-1-vlad-growth-report/posts-evidence.html">See the post evidence</a></td>
             </tr>
             <tr data-category="products" data-status="not_applicable">
-              <th scope="row">Products</th>
+              <th scope="row"><span class="ps-num">11.</span> Products</th>
               <td data-label="Optimization score"><strong class="ps-value" style="color:#4B5563">Does not apply</strong><span class="ps-bar" aria-hidden="true"><i style="width:0%;background:#9CA3AF"></i></span><small>Not counted in the score</small></td>
               <td data-label="What we found">Your listing is a handyman service, so a product list is not expected.</td>
               <td data-label="Why it matters to customers">Customers can see what they can buy before they visit or ask.</td>
@@ -826,6 +831,7 @@
       </div>
 
       <div class="card opening-panel">
+        <p class="kicker">3 · Google visibility</p>
         <h2 id="visibility-title">How easily can customers find you on Google?</h2>
         <p class="section1-plain">Each search was checked from 100 places around your 72nd Street listing. These are places searched, not customers. Your score above does not include these rankings.</p>
 
@@ -878,7 +884,7 @@
           <span><i class="seg-key seg-none" aria-hidden="true"></i> Not found in first 20</span>
           <span><i class="seg-key seg-unavailable" aria-hidden="true"></i> Unavailable</span>
         </div>
-        <p class="opening-method">Genuine 10×10 sample · 100 Google Maps locations per search · observed 23 December 2026. These are sampled rankings, not customer traffic. The detailed coordinate map is in Section 2.</p>
+        <p class="opening-method">Genuine 10×10 sample · 100 Google Maps locations per search · observed 23 December 2026. These are sampled rankings, not customer traffic. The detailed coordinate map is in Section 4.</p>
       </div>
 
     </div>
@@ -887,7 +893,7 @@
   <section id="be-discovered" aria-labelledby="discover-title">
     <div class="container">
       <div class="section-head">
-        <p class="kicker">2 · Be discovered</p>
+        <p class="kicker">4 · Be discovered</p>
         <h2 id="discover-title">Help more customers discover the jobs you do.</h2>
       </div>
       <p class="section-lede">The public Google profile did not show a services list, so that detail is unknown — not empty. Greplio measured how often your 72nd Street listing appeared in three nearby Google Maps searches and found nine possible services on your website for you to confirm.</p>
@@ -1030,7 +1036,7 @@
   </section><section id="be-chosen" aria-labelledby="chosen-title">
     <div class="container">
       <div class="section-head">
-        <p class="kicker">3 · Be chosen</p>
+        <p class="kicker">5 · Be chosen</p>
         <h2 id="chosen-title">Customers compare trust, reviews and visibility before they call.</h2>
       </div>
       <p class="section-lede">Here is your listing beside the five relevant competitors that appeared most often in the same measured searches. A rating or review count is one part of the comparison, not a complete explanation of position.</p>
@@ -1191,7 +1197,7 @@
   <section id="be-contacted" aria-labelledby="contact-title">
     <div class="container">
       <div class="section-head">
-        <p class="kicker">4 · Be contacted</p>
+        <p class="kicker">6 · Be contacted</p>
         <h2 id="contact-title">Give customers one clear number and address.</h2>
       </div>
       <p class="section-lede">Your Google listing and website show different contact details. Public data does not show which are current, so neither is called wrong. Your website was last observed on 20 December.</p>
@@ -1239,7 +1245,7 @@
   <section id="prepared-work" aria-labelledby="prepared-title">
     <div class="container">
       <div class="section-head">
-        <p class="kicker">5 · Your action plan and prepared work</p>
+        <p class="kicker">7 · Your action plan and prepared work</p>
         <h2 id="prepared-title">Three changes, with the next work already prepared.</h2>
       </div>
       <p class="section-lede">Each priority follows the same structure: what was observed, why it could matter to customers, what Greplio can help with and what still needs your confirmation.</p>
@@ -1387,7 +1393,7 @@
   <section id="monthly-management" aria-labelledby="monthly-title">
     <div class="container">
       <div class="section-head">
-        <p class="kicker">6 · What it could mean for you</p>
+        <p class="kicker">8 · What it could mean for you</p>
         <h2 id="monthly-title">Check what $99 a month would need to bring in.</h2>
       </div>
       <div class="card calculator" id="break-even">
@@ -1437,7 +1443,7 @@
   <section id="get-started" aria-labelledby="start-title">
     <div class="container">
       <div class="conversion">
-        <p class="kicker">7 · Get started</p>
+        <p class="kicker">9 · Get started</p>
         <h2 id="start-title">Let Greplio help you attract more customers.</h2>
         <p class="conversion-lede">Focus on running your business. Greplio helps you improve how local customers find you, trust you and choose you.</p>
         <div class="conversion-offer">

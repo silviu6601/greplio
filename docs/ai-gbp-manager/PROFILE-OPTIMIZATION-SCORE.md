@@ -106,3 +106,5 @@ Published at `public/design-final-candidate-02-1-vlad-growth-report/capability-m
 
 ### Evidence verification and monthly reassessment
 Every state cites a source and observation date. Each month: re-read listing, reviews, photos, posts; review new images; keep the earlier result; report only measured changes with the standard version. A change of standard is not progress. Scheduling and persistence are not built.
+
+Presentation: five-column table, rows numbered in displayed order inside "Evaluated element"; see the report layout rules in `AUDIT-UX-RESET.md`.

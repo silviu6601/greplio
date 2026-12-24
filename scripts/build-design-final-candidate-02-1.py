@@ -63,11 +63,11 @@ def order(item):
     return (group, c['score'] if c['score'] is not None else -c['weight'])
 
 rows = []
-for key, c in sorted(categories.items(), key=order):
+for number, (key, c) in enumerate(sorted(categories.items(), key=order), 1):
     found, action, link = FINDINGS[key]
     more = f' <a href="{link[0] if link[0].startswith("#") else "https://dev.greplio.com/" + NAME + "/" + link[0]}">{link[1]}</a>' if link else ''
     rows.append(f'''            <tr data-category="{key}" data-status="{c['status']}">
-              <th scope="row">{e(c['label'])}</th>
+              <th scope="row"><span class="ps-num">{number}.</span> {e(c['label'])}</th>
               <td data-label="Optimization score">{score_cell(c)}</td>
               <td data-label="What we found">{e(found)}</td>
               <td data-label="Why it matters to customers">{e(c['why'])}</td>
@@ -108,7 +108,7 @@ found = iter(meanings)
 panel, n = re.subn(r'<p class="visibility-meaning">.*?</p>', lambda m: f'<p class="visibility-meaning">{next(found)}</p>', panel, flags=re.S)
 assert n == 3
 panel, n = re.subn(r'<div class="opening-panel-head">.*?<p class="section1-plain">.*?</p>',
-                   '<h2 id="visibility-title">How easily can customers find you on Google?</h2>\n        <p class="section1-plain">Each search was checked from 100 places around your 72nd Street listing. These are places searched, not customers. Your score above does not include these rankings.</p>', panel, flags=re.S)
+                   '<p class="kicker">3 · Google visibility</p>\n        <h2 id="visibility-title">How easily can customers find you on Google?</h2>\n        <p class="section1-plain">Each search was checked from 100 places around your 72nd Street listing. These are places searched, not customers. Your score above does not include these rankings.</p>', panel, flags=re.S)
 assert n == 1
 
 hero = f'''<section class="hero" id="growth-summary" aria-labelledby="growth-title">
@@ -143,6 +143,7 @@ hero = f'''<section class="hero" id="growth-summary" aria-labelledby="growth-tit
       </nav>
 
       <div class="card ps-table-card">
+        <p class="kicker">2 · Profile optimization</p>
         <h2 id="ps-table-title">How well is your Google profile optimized?</h2>
         <table class="ps-table" aria-labelledby="ps-table-title">
           <thead><tr><th scope="col">Evaluated element</th><th scope="col">Optimization score</th><th scope="col">What we found</th><th scope="col">Why it matters to customers</th><th scope="col">Recommended improvement</th></tr></thead>
@@ -226,7 +227,24 @@ for before, after in VOICE:
     head = head.replace(before, after)
 page = head + tail
 
+OLD_NUMBERS = {'be-discovered': 2, 'be-chosen': 3, 'be-contacted': 4, 'prepared-work': 5, 'monthly-management': 6, 'get-started': 7}
+for section, was_number in OLD_NUMBERS.items():
+    at = page.index(f'<section id="{section}"')
+    label = f'<p class="kicker">{was_number} · '
+    found = page.index(label, at)
+    assert found - at < 400, section
+    page = page[:found] + f'<p class="kicker">{was_number + 2} · ' + page[found + len(label):]
+assert page.count('in Section 2') == 1
+page = page.replace('in Section 2', 'in Section 4')
+
+assert page.count(' · Design FINAL-CANDIDATE-01') == 1
+page = page.replace(' · Design FINAL-CANDIDATE-01', '')
+
 CSS = '''<style id="profile-score-css">
+#growth-summary .hero-top { max-width: none; }
+#growth-summary h1 { margin: 6px 0 0; }
+#growth-summary .kicker { margin-top: 10px; }
+.ps-num { color: var(--purple-700); }
 .ps-overall { display: flex; gap: 18px; align-items: center; margin-top: 16px; padding: 18px; }
 .ps-overall h2, .ps-table-card h2, .opening-panel h2 { margin: 0 0 6px; font-size: 19px; line-height: 1.3; }
 .ps-overall p { margin: 0 0 4px; font-size: 15px; }
@@ -401,10 +419,10 @@ body = f'''<p>Verification by the implementing team against retained public evid
 <h2>Limits</h2><ul><li>Photo dates, the service list and posts are not verifiable from public data.</li><li>Photo appearance was judged on 4 of 6 images.</li><li>No connected profile or owner confirmation was available.</li><li>Independent review is pending.</li></ul>'''
 (OUT / 'factual-verification.html').write_text(doc('Factual verification: Vlad Can Fix Anything NYC', body))
 
-shot = lambda folder, n: f'<a href="{folder}{n}.png?v=2"><img src="{folder}{n}.png?v=2" alt="{n}" loading="lazy"></a>'
+shot = lambda folder, n: f'<a href="{folder}{n}.png?v=3"><img src="{folder}{n}.png?v=3" alt="{n}" loading="lazy"></a>'
 review = f'''<p><strong>Awaiting independent review and owner approval.</strong></p>
 <p><a href="index.html">Report</a> · <a href="index.html" download="greplio-vlad-growth-report.html">Download</a> · <a href="previous.html">Previous version</a> · <a href="factual-verification.html">Factual verification</a> · <a href="scoring-specification.html">Scoring specification</a> · <a href="qa.json">Browser QA</a></p>
-<h2>What changed</h2>{table(['Section', 'Change'], [['1', 'New order: business, headline, score, three opportunities, five-column table, then Google visibility. Services and Products are separate rows. Photo and post findings use collected evidence. Opening button, paragraph and green card removed.'], ['2, 3, 5, 6', 'Wording only: “I” became “Greplio”.'], ['4', 'Wording, and actions reordered to match the opportunities.'], ['7', 'Unchanged.']])}
+<h2>What changed</h2>{table(['Section', 'Change'], [['1', 'Full-width headline; numbered sections and table rows. New order: business, headline, score, three opportunities, five-column table, then Google visibility. Services and Products are separate rows. Photo and post findings use collected evidence. Opening button, paragraph and green card removed.'], ['4, 5, 7, 8', 'Wording (“I” became “Greplio”) and section number.'], ['6', 'Wording, number, and actions reordered to match the opportunities.'], ['9 (was 7)', 'Only its number changed.']])}
 <p><a href="photo-evidence.html">Photos</a> · <a href="posts-evidence.html">Posts</a> · <a href="services-evidence.html">Services</a> · <a href="products-evidence.html">Products</a> · <a href="capability-matrix.html">Capability matrix</a></p>
 <h2>Desktop, before and after</h2><table style="display:table;table-layout:fixed"><tr><th>Before</th><th>After</th></tr><tr><td>{shot('screenshots/', 'before-opening-1440')}</td><td>{shot('screenshots/', 'opening-1440')}</td></tr></table>
 <h2>Mobile, before and after</h2><table style="display:table;table-layout:fixed"><tr><th>Before</th><th>After</th></tr><tr><td>{shot('screenshots/', 'before-opening-390')}</td><td>{shot('screenshots/', 'opening-390')}</td></tr></table>'''
