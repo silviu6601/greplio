@@ -1,30 +1,65 @@
 {
-  "checks": 101,
+  "checks": 117,
   "failed": 0,
   "tables": [
     2,
     3
   ],
   "headingsNotInCandidate": [
+    "Customers near you often see other handymen first.",
     "Make your services discoverable",
     "Give customers one clear way to reach you",
-    "Build genuine review momentum"
+    "Build genuine review momentum",
+    "One manager for profile accuracy, reputation and visibility.",
+    "Start with a free Greplio account."
   ],
   "baselineTextChanged": [
     "Public data · Observed 23 December 2026 · Design V2.2.3",
-    "Genuine 10×10 sample · 100 Google Maps locations per search · observed 23 December 2026. These are sampled rankings, not customer traffic. The detailed coordinate map is in Section 2.",
+    "Customers near you often see other handymen first.",
+    "Here are three changes to help more customers find and choose you.",
     "Your Google listing and website show different contact details. I cannot tell from public data which are current, so I will not call either one wrong.",
     "Make your services discoverable",
     "Give customers one clear way to reach you",
     "Build genuine review momentum",
+    "One manager for profile accuracy, reputation and visibility.",
+    "This plan is not available to purchase yet. Today’s audit and prepared drafts are the first step; the free account is the current next step.",
+    "Start with a free Greplio account.",
+    "Create a free account, then connect your Google profile when you’re ready. I will use the same evidence to check what is current and prepare each change for your approval.",
+    "Create a free account",
+    "This opens the free Greplio account flow. The planned $99/month AI Manager is not purchasable yet, and nothing is published without your approval.",
     "Greplio · Design V2.2.3 · Business Growth Report",
     "preparedDescription.textContent = `Vlad Can Fix Anything in NYC is a handyman service offering ${listText(selected.map((service) => service.name))} for apartments, homes, and properties. Contact Vlad for help with repairs, installations, and property upkeep.`;"
   ],
   "results": [
     {
-      "id": "grid-collapsed@1440",
+      "id": "early-cta@1440",
       "pass": true,
-      "observed": "hidden on load"
+      "observed": "bottom 528px of 900px"
+    },
+    {
+      "id": "grid-open-by-default@1440",
+      "pass": true,
+      "observed": "100 markers on load"
+    },
+    {
+      "id": "hero-headline@1440",
+      "pass": true,
+      "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
+    },
+    {
+      "id": "one-pricing-block@1440",
+      "pass": true,
+      "observed": "1 offer, 1 availability note, 4 benefits"
+    },
+    {
+      "id": "conversion-contrast@1440",
+      "pass": true,
+      "observed": "10.03"
+    },
+    {
+      "id": "conversion-destinations@1440",
+      "pass": true,
+      "observed": "[[\"Create my free account\",\"https://dev.greplio.com/register\",57],[\"Share by email\",\"mailto:\",57]]"
     },
     {
       "id": "none-preselected@1440",
@@ -32,14 +67,9 @@
       "observed": "0 checked"
     },
     {
-      "id": "early-cta@1440",
+      "id": "grid-collapses-and-reopens-by-keyboard@1440",
       "pass": true,
-      "observed": "bottom 505px of 900px"
-    },
-    {
-      "id": "grid-opens-by-keyboard@1440",
-      "pass": true,
-      "observed": "Enter on summary"
+      "observed": "Enter twice on summary"
     },
     {
       "id": "map handyman plumber@1440",
@@ -142,9 +172,34 @@
       "observed": "none"
     },
     {
-      "id": "grid-collapsed@768",
+      "id": "early-cta@768",
       "pass": true,
-      "observed": "hidden on load"
+      "observed": "bottom 479px of 1024px"
+    },
+    {
+      "id": "grid-open-by-default@768",
+      "pass": true,
+      "observed": "100 markers on load"
+    },
+    {
+      "id": "hero-headline@768",
+      "pass": true,
+      "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
+    },
+    {
+      "id": "one-pricing-block@768",
+      "pass": true,
+      "observed": "1 offer, 1 availability note, 4 benefits"
+    },
+    {
+      "id": "conversion-contrast@768",
+      "pass": true,
+      "observed": "10.03"
+    },
+    {
+      "id": "conversion-destinations@768",
+      "pass": true,
+      "observed": "[[\"Create my free account\",\"https://dev.greplio.com/register\",57],[\"Share by email\",\"mailto:\",57]]"
     },
     {
       "id": "none-preselected@768",
@@ -152,14 +207,9 @@
       "observed": "0 checked"
     },
     {
-      "id": "early-cta@768",
+      "id": "grid-collapses-and-reopens-by-keyboard@768",
       "pass": true,
-      "observed": "bottom 437px of 1024px"
-    },
-    {
-      "id": "grid-opens-by-keyboard@768",
-      "pass": true,
-      "observed": "Enter on summary"
+      "observed": "Enter twice on summary"
     },
     {
       "id": "map handyman plumber@768",
@@ -262,9 +312,34 @@
       "observed": "none"
     },
     {
-      "id": "grid-collapsed@390",
+      "id": "early-cta@390",
       "pass": true,
-      "observed": "hidden on load"
+      "observed": "bottom 543px of 844px"
+    },
+    {
+      "id": "grid-open-by-default@390",
+      "pass": true,
+      "observed": "100 markers on load"
+    },
+    {
+      "id": "hero-headline@390",
+      "pass": true,
+      "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
+    },
+    {
+      "id": "one-pricing-block@390",
+      "pass": true,
+      "observed": "1 offer, 1 availability note, 4 benefits"
+    },
+    {
+      "id": "conversion-contrast@390",
+      "pass": true,
+      "observed": "10.03"
+    },
+    {
+      "id": "conversion-destinations@390",
+      "pass": true,
+      "observed": "[[\"Create my free account\",\"https://dev.greplio.com/register\",57],[\"Share by email\",\"mailto:\",57]]"
     },
     {
       "id": "none-preselected@390",
@@ -272,14 +347,9 @@
       "observed": "0 checked"
     },
     {
-      "id": "early-cta@390",
+      "id": "grid-collapses-and-reopens-by-keyboard@390",
       "pass": true,
-      "observed": "bottom 500px of 844px"
-    },
-    {
-      "id": "grid-opens-by-keyboard@390",
-      "pass": true,
-      "observed": "Enter on summary"
+      "observed": "Enter twice on summary"
     },
     {
       "id": "map handyman plumber@390",
@@ -382,9 +452,34 @@
       "observed": "none"
     },
     {
-      "id": "grid-collapsed@320",
+      "id": "early-cta@320",
       "pass": true,
-      "observed": "hidden on load"
+      "observed": "bottom 510px of 640px"
+    },
+    {
+      "id": "grid-open-by-default@320",
+      "pass": true,
+      "observed": "100 markers on load"
+    },
+    {
+      "id": "hero-headline@320",
+      "pass": true,
+      "observed": "Customers near you often see other handymen first. Here are three changes to help more customers find and choose you."
+    },
+    {
+      "id": "one-pricing-block@320",
+      "pass": true,
+      "observed": "1 offer, 1 availability note, 4 benefits"
+    },
+    {
+      "id": "conversion-contrast@320",
+      "pass": true,
+      "observed": "10.03"
+    },
+    {
+      "id": "conversion-destinations@320",
+      "pass": true,
+      "observed": "[[\"Create my free account\",\"https://dev.greplio.com/register\",57],[\"Share by email\",\"mailto:\",57]]"
     },
     {
       "id": "none-preselected@320",
@@ -392,14 +487,9 @@
       "observed": "0 checked"
     },
     {
-      "id": "early-cta@320",
+      "id": "grid-collapses-and-reopens-by-keyboard@320",
       "pass": true,
-      "observed": "bottom 504px of 640px"
-    },
-    {
-      "id": "grid-opens-by-keyboard@320",
-      "pass": true,
-      "observed": "Enter on summary"
+      "observed": "Enter twice on summary"
     },
     {
       "id": "map handyman plumber@320",

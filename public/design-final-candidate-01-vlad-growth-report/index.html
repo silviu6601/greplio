@@ -502,6 +502,26 @@
   .factor-block { margin-top: 26px; }
   @media (max-width: 899px) { .map-frame { padding-bottom: 40px; } }
 
+  .conversion { margin-top: 18px; padding: 44px 40px; border-radius: 24px; background: var(--purple-950); color: var(--surface); }
+  .conversion .kicker, .conversion-kicker { color: var(--purple-200); }
+  .conversion h2 { max-width: 720px; color: var(--surface); font-size: clamp(30px, 4.6vw, 46px); margin-bottom: 16px; }
+  .conversion-lede { max-width: 680px; color: var(--purple-100); font-size: 17px; margin-bottom: 0; }
+  .conversion-offer { margin: 30px 0; padding-top: 28px; border-top: 1px solid var(--purple-700); }
+  .conversion-kicker { margin-bottom: 6px; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+  .conversion-price { margin-bottom: 10px; color: var(--purple-100); font-size: 18px; font-weight: 700; }
+  .conversion-price strong { color: var(--surface); font-size: clamp(56px, 9vw, 76px); line-height: 1; letter-spacing: -.04em; }
+  .conversion-value { max-width: 640px; color: var(--surface); font-size: 21px; font-weight: 700; line-height: 1.35; margin-bottom: 20px; }
+  .conversion ul { list-style: none; display: grid; gap: 12px; margin: 0; padding: 0; color: var(--purple-100); font-size: 15px; }
+  .conversion li span { display: block; color: var(--purple-200); font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+  .conversion .btn { min-height: 56px; padding: 15px 28px; font-size: 16px; }
+  .btn-on-dark { background: var(--surface); color: var(--purple-950); }
+  .btn-on-dark:hover { background: var(--purple-100); }
+  .btn-outline-on-dark { border-color: var(--purple-200); color: var(--surface); }
+  .btn-outline-on-dark:hover { background: var(--purple-800); }
+  .conversion :focus-visible { outline-color: var(--surface); }
+  .conversion-note { margin: 18px 0 0; color: var(--purple-100); font-size: 13.5px; }
+  @media (max-width: 639px) { .conversion { padding: 30px 20px; } }
+
   /* V2.2.1: single-column storytelling; side-by-side only for direct data comparisons. */
   @media (min-width: 760px) {
     .discovery-grid, .insight-grid, .prepared-grid, .management-grid, .progress-grid,
@@ -589,8 +609,7 @@
           </span>
         </div>
         <p class="kicker">1 · Personalized growth summary</p>
-        <h1 id="growth-title">Customers near you often see other handymen first.</h1>
-        <p class="hero-supporting">Here are three changes to help more customers find and choose you.</p>
+        <h1 id="growth-title">Customers near you often see other handymen first. Here are three changes to help more customers find and choose you.</h1>
         <p class="lede">We checked how easily customers can find your 72nd Street Google listing when searching nearby.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#growth-actions">Show me my 3 growth opportunities</a>
@@ -655,7 +674,7 @@
           <span><i class="seg-key seg-none" aria-hidden="true"></i> Not found in first 20</span>
           <span><i class="seg-key seg-unavailable" aria-hidden="true"></i> Unavailable</span>
         </div>
-        <p class="opening-method">Genuine 10×10 sample · 100 Google Maps locations per search · observed 23 December 2026. These are sampled rankings, not customer traffic. You can open the detailed coordinate map in Section 2.</p>
+        <p class="opening-method">Genuine 10×10 sample · 100 Google Maps locations per search · observed 23 December 2026. These are sampled rankings, not customer traffic. The detailed coordinate map is in Section 2.</p>
       </div>
 
       <div class="card discovery-note">
@@ -704,7 +723,7 @@
         <p>These are sampled Google Maps rankings from 100 nearby locations per search, not customer traffic. They describe only the audited 158 W 72nd St listing.</p>
       </div>
 
-      <details class="card discover-card grid-details" id="coordinate-details">
+      <details class="card discover-card grid-details" id="coordinate-details" open>
         <summary>See the detailed 10×10 coordinate grid</summary>
         <div class="card-head">
           <div>
@@ -1238,13 +1257,6 @@
         </table>
       </div>
 
-      <div class="price-panel">
-        <span class="card-kicker">The planned AI Manager</span>
-        <p class="price">$99 / month per location</p>
-        <h3>One manager for profile accuracy, reputation and visibility.</h3>
-        <p>This plan is not available to purchase yet. Today’s audit and prepared drafts are the first step; the free account is the current next step.</p>
-      </div>
-
       <div class="card calculator" id="break-even">
         <span class="card-kicker">Illustrative break-even</span>
         <h3>What would one extra job mean?</h3>
@@ -1294,17 +1306,26 @@
 
   <section id="get-started" aria-labelledby="start-title">
     <div class="container">
-      <div class="section-head">
+      <div class="conversion">
         <p class="kicker">7 · Get started</p>
-        <h2 id="start-title">Start with a free Greplio account.</h2>
-      </div>
-      <div class="start-card">
-        <p class="section-lede">Create a free account, then connect your Google profile when you’re ready. I will use the same evidence to check what is current and prepare each change for your approval.</p>
-        <div class="button-row">
-          <a class="btn btn-primary" href="https://dev.greplio.com/register">Create a free account</a>
-          <!--email_off--><a class="btn btn-secondary" href="mailto:?subject=Business%20Growth%20Report%20%E2%80%94%20Vlad%20Can%20Fix%20Anything%20NYC&body=Here%20is%20the%20Greplio%20Business%20Growth%20Report%3A%20https%3A%2F%2Fdev.greplio.com%2Fdesign-final-candidate-01-vlad-growth-report%2Findex.html">Share by email</a><!--/email_off-->
+        <h2 id="start-title">Start growing your business with Greplio.</h2>
+        <p class="conversion-lede">Create a free account, then connect your Google profile when you’re ready. Greplio will use your personalized report to prepare improvements for your approval.</p>
+        <div class="conversion-offer">
+          <p class="conversion-kicker">The planned AI Manager</p>
+          <p class="conversion-price"><strong>$99</strong> <span>/ month per location</span></p>
+          <p class="conversion-value">One manager to help more customers find, choose and contact your business.</p>
+          <ul>
+            <li><span>Today, as drafts</span> Review replies, Google posts and photo prompts for you to approve.</li>
+            <li><span>After you connect</span> Checks of your profile for unexpected changes.</li>
+            <li><span>Planned</span> Repeat map checks and an updated competitor comparison.</li>
+            <li><span>Planned</span> A plain monthly summary of work and measured progress.</li>
+          </ul>
         </div>
-        <p class="cta-fine">This opens the free Greplio account flow. The planned $99/month AI Manager is not purchasable yet, and nothing is published without your approval.</p>
+        <div class="button-row">
+          <a class="btn btn-on-dark" href="https://dev.greplio.com/register">Create my free account</a>
+          <!--email_off--><a class="btn btn-outline-on-dark" href="mailto:?subject=Business%20Growth%20Report%20%E2%80%94%20Vlad%20Can%20Fix%20Anything%20NYC&body=Here%20is%20the%20Greplio%20Business%20Growth%20Report%3A%20https%3A%2F%2Fdev.greplio.com%2Fdesign-final-candidate-01-vlad-growth-report%2Findex.html">Share by email</a><!--/email_off-->
+        </div>
+        <p class="conversion-note">Start for free. The $99/month AI Manager plan is not available for purchase yet. Nothing is published without your approval.</p>
       </div>
     </div>
   </section>

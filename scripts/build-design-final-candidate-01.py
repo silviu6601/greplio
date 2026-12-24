@@ -21,13 +21,12 @@ replace('Design V2.2.3', f'Design {NAME}', 2)
 replace('design-v2-2-3-vlad-growth-report', 'design-final-candidate-01-vlad-growth-report')
 
 # Expandable coordinate grid
-replace('The detailed coordinate map is in Section 2.', 'You can open the detailed coordinate map in Section 2.')
 start = html.index('      <div class="card discover-card">')
 end = html.index('      <div class="ranking-plain"')
 card = html[start:end].rstrip()
 assert card.endswith('</div>')
 card = card.replace('<div class="card discover-card">',
-                    '<details class="card discover-card grid-details" id="coordinate-details">\n'
+                    '<details class="card discover-card grid-details" id="coordinate-details" open>\n'
                     '        <summary>See the detailed 10×10 coordinate grid</summary>', 1)
 html = html[:start] + card[:-len('</div>')] + '</details>\n\n' + html[end:]
 replace('  /* V2.2.1: single-column storytelling;',
@@ -105,8 +104,63 @@ replace('<h3>Build genuine review momentum</h3>', '<h3>Build trust with more gen
 replace("`Vlad Can Fix Anything in NYC is a handyman service offering ${listText(selected.map((service) => service.name))} for apartments, homes, and properties. Contact Vlad for help with repairs, installations, and property upkeep.`",
         "`Vlad Can Fix Anything NYC offers these services: ${listText(selected.map((service) => service.name))}. Get in touch to ask about your job.`")
 
+# Approved hero headline: both sentences in one H1
+replace('<h1 id="growth-title">Customers near you often see other handymen first.</h1>\n        <p class="hero-supporting">Here are three changes to help more customers find and choose you.</p>',
+        '<h1 id="growth-title">Customers near you often see other handymen first. Here are three changes to help more customers find and choose you.</h1>')
+
+# One conversion section: the Section 6 price panel moves into Section 7
+panel = re.search(r'      <div class="price-panel">.*?\n      </div>\n\n', html, re.S).group(0)
+replace(panel, '')
+start = html.index('      <div class="section-head">\n        <p class="kicker">7 · Get started</p>')
+end = html.index('    </div>\n  </section>\n</main>')
+share = re.search(r'<a class="btn btn-secondary" href="(mailto:[^"]*)">Share by email</a>', html[start:end]).group(1)
+conversion = f'''      <div class="conversion">
+        <p class="kicker">7 · Get started</p>
+        <h2 id="start-title">Start growing your business with Greplio.</h2>
+        <p class="conversion-lede">Create a free account, then connect your Google profile when you’re ready. Greplio will use your personalized report to prepare improvements for your approval.</p>
+        <div class="conversion-offer">
+          <p class="conversion-kicker">The planned AI Manager</p>
+          <p class="conversion-price"><strong>$99</strong> <span>/ month per location</span></p>
+          <p class="conversion-value">One manager to help more customers find, choose and contact your business.</p>
+          <ul>
+            <li><span>Today, as drafts</span> Review replies, Google posts and photo prompts for you to approve.</li>
+            <li><span>After you connect</span> Checks of your profile for unexpected changes.</li>
+            <li><span>Planned</span> Repeat map checks and an updated competitor comparison.</li>
+            <li><span>Planned</span> A plain monthly summary of work and measured progress.</li>
+          </ul>
+        </div>
+        <div class="button-row">
+          <a class="btn btn-on-dark" href="https://dev.greplio.com/register">Create my free account</a>
+          <a class="btn btn-outline-on-dark" href="{share}">Share by email</a>
+        </div>
+        <p class="conversion-note">Start for free. The $99/month AI Manager plan is not available for purchase yet. Nothing is published without your approval.</p>
+      </div>
+'''
+html = html[:start] + conversion + html[end:]
+replace('  /* V2.2.1: single-column storytelling;', '''  .conversion { margin-top: 18px; padding: 44px 40px; border-radius: 24px; background: var(--purple-950); color: var(--surface); }
+  .conversion .kicker, .conversion-kicker { color: var(--purple-200); }
+  .conversion h2 { max-width: 720px; color: var(--surface); font-size: clamp(30px, 4.6vw, 46px); margin-bottom: 16px; }
+  .conversion-lede { max-width: 680px; color: var(--purple-100); font-size: 17px; margin-bottom: 0; }
+  .conversion-offer { margin: 30px 0; padding-top: 28px; border-top: 1px solid var(--purple-700); }
+  .conversion-kicker { margin-bottom: 6px; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+  .conversion-price { margin-bottom: 10px; color: var(--purple-100); font-size: 18px; font-weight: 700; }
+  .conversion-price strong { color: var(--surface); font-size: clamp(56px, 9vw, 76px); line-height: 1; letter-spacing: -.04em; }
+  .conversion-value { max-width: 640px; color: var(--surface); font-size: 21px; font-weight: 700; line-height: 1.35; margin-bottom: 20px; }
+  .conversion ul { list-style: none; display: grid; gap: 12px; margin: 0; padding: 0; color: var(--purple-100); font-size: 15px; }
+  .conversion li span { display: block; color: var(--purple-200); font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+  .conversion .btn { min-height: 56px; padding: 15px 28px; font-size: 16px; }
+  .btn-on-dark { background: var(--surface); color: var(--purple-950); }
+  .btn-on-dark:hover { background: var(--purple-100); }
+  .btn-outline-on-dark { border-color: var(--purple-200); color: var(--surface); }
+  .btn-outline-on-dark:hover { background: var(--purple-800); }
+  .conversion :focus-visible { outline-color: var(--surface); }
+  .conversion-note { margin: 18px 0 0; color: var(--purple-100); font-size: 13.5px; }
+  @media (max-width: 639px) { .conversion { padding: 30px 20px; } }
+
+  /* V2.2.1: single-column storytelling;''')
+
 # Keep Cloudflare from rewriting the mailto link, so a downloaded copy stays self-contained.
-html, shared = re.subn(r'(<a class="btn btn-secondary" href="mailto:[^"]*">Share by email</a>)', r'<!--email_off-->\1<!--/email_off-->', html)
+html, shared = re.subn(r'(<a class="btn btn-outline-on-dark" href="mailto:[^"]*">Share by email</a>)', r'<!--email_off-->\1<!--/email_off-->', html)
 assert shared == 1
 
 OUT.parent.mkdir(parents=True, exist_ok=True)

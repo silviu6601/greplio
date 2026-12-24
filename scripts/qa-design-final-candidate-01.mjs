@@ -23,14 +23,41 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 640]]
     const w = `@${width}`;
     await page.screenshot({ path: `${dir}/screenshots/${width}.png` });
     await page.screenshot({ path: `${dir}/screenshots/${width}-full.png`, fullPage: true });
-    check(`grid-collapsed${w}`, !(await page.locator('#coordinate-map').isVisible()), 'hidden on load');
-    check(`none-preselected${w}`, (await page.locator('#service-questionnaire input:checked').count()) === 0, '0 checked');
     const cta = await page.locator('a[href="#growth-actions"]').boundingBox();
-    check(`early-cta${w}`, cta && cta.y + cta.height <= height, `bottom ${Math.round(cta.y + cta.height)}px of ${height}px`);
+    check(`early-cta${w}`, cta && cta.y >= 0 && cta.y + cta.height <= height, `bottom ${Math.round(cta.y + cta.height)}px of ${height}px`);
+    check(`grid-open-by-default${w}`, (await page.locator('#coordinate-map').isVisible()) && (await page.locator('.map-point').count()) === 100, `${await page.locator('.map-point').count()} markers on load`);
+    const h1 = (await page.textContent('h1')).trim();
+    check(`hero-headline${w}`, h1 === 'Customers near you often see other handymen first. Here are three changes to help more customers find and choose you.' && (await page.locator('.hero-supporting').count()) === 0, h1);
+    await page.locator('#get-started').screenshot({ path: `${dir}/screenshots/conversion-${width}.png`, style: '.masthead { position: static }' });
+    const cv = await page.evaluate(() => {
+        const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+        const lum = (c) => rgb(c).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+        const panel = document.querySelector('.conversion');
+        const ground = getComputedStyle(panel).backgroundColor;
+        const contrasts = [...panel.querySelectorAll('p, h2, li, li span, strong, a')].map((e) => {
+            const style = getComputedStyle(e);
+            return ratio(style.color, style.backgroundColor === 'rgba(0, 0, 0, 0)' ? ground : style.backgroundColor);
+        });
+        return {
+            minContrast: Math.min(...contrasts),
+            benefits: panel.querySelectorAll('li').length,
+            buttons: [...panel.querySelectorAll('.btn')].map((e) => [e.textContent, e.getAttribute('href').split('?')[0], Math.round(e.getBoundingClientRect().height)]),
+            pricePanels: document.querySelectorAll('.price-panel').length,
+            offers: document.body.innerText.match(/the planned ai manager/gi).length,
+            unavailable: document.body.innerText.match(/not (yet )?(available for purchase|purchasable|available to purchase)/gi).length,
+        };
+    });
+    check(`one-pricing-block${w}`, cv.pricePanels === 0 && cv.offers === 1 && cv.unavailable === 1 && cv.benefits === 4, `${cv.offers} offer, ${cv.unavailable} availability note, ${cv.benefits} benefits`);
+    check(`conversion-contrast${w}`, cv.minContrast >= 4.5, cv.minContrast.toFixed(2));
+    check(`conversion-destinations${w}`, cv.buttons[0][1] === 'https://dev.greplio.com/register' && cv.buttons[1][1] === 'mailto:' && cv.buttons.every((x) => x[2] >= 48), JSON.stringify(cv.buttons));
+    check(`none-preselected${w}`, (await page.locator('#service-questionnaire input:checked').count()) === 0, '0 checked');
 
     await page.locator('#coordinate-details > summary').focus();
     await page.keyboard.press('Enter');
-    check(`grid-opens-by-keyboard${w}`, await page.locator('#coordinate-map').isVisible(), 'Enter on summary');
+    const collapsed = !(await page.locator('#coordinate-map').isVisible());
+    await page.keyboard.press('Enter');
+    check(`grid-collapses-and-reopens-by-keyboard${w}`, collapsed && (await page.locator('#coordinate-map').isVisible()), 'Enter twice on summary');
     const expected = { 'handyman plumber': ['16', '56', '23', '5', '0', 95], 'handyman services': ['0', '5', '7', '88', '0', 12], 'handyman rates': ['0', '0', '0', '100', '0', 0] };
     for (const [keyword, want] of Object.entries(expected)) {
         await page.click(`[data-keyword="${keyword}"]`);
@@ -47,7 +74,7 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 640]]
         }).length;
     });
     check(`no-point-hidden-by-label${w}`, covered === 0, `${covered} covered`);
-    await page.locator('#coordinate-details').screenshot({ path: `${dir}/screenshots/${width}-grid-open.png` });
+    await page.locator('#coordinate-details').screenshot({ path: `${dir}/screenshots/${width}-grid-open.png`, style: '.masthead { position: static }' });
 
     for (const [revenue, cost, jobs] of [['150', '50', '1'], ['80', '50', '4'], ['149', '50', '1'], ['148', '50', '2'], ['50', '50', '—'], ['40', '50', '—'], ['', '50', '—'], ['100', '-1', '—']]) {
         await page.fill('#job-revenue', revenue);
@@ -65,7 +92,7 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 640]]
     const chips = await page.locator('#prepared-services-preview .service-chip').allTextContents();
     check(`services-draft-synced${w}`, chips.join('|') === 'Plumbing|Drywall repair (owner-provided)', chips.join('|'));
     check(`services-count-synced${w}`, (await text('prepared-services-count')).startsWith('2 confirmed services'), await text('prepared-services-count'));
-    await page.locator('#prepared-work .prepared-grid').screenshot({ path: `${dir}/screenshots/${width}-drafts-after-selection.png` });
+    await page.locator('#prepared-work .prepared-grid').screenshot({ path: `${dir}/screenshots/${width}-drafts-after-selection.png`, style: '.masthead { position: static }' });
     await page.uncheck('#service-options input[value="Plumbing"]');
     await page.uncheck('#other-service-toggle');
     check(`drafts-reset${w}`, (await text('prepared-description')).startsWith('Select at least one service'), 'empty state restored');
