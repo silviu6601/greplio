@@ -1,0 +1,327 @@
+<?php
+
+namespace App\Services\ProfileOptimization\Score\Assessment;
+
+use App\Services\ProfileOptimization\Score\ProfileScoreEvidence;
+
+/**
+ * Turns retained evidence, fresh public collection and the 1.3 results into
+ * observations. A null or empty provider field is never recorded as missing.
+ */
+class ProfileObservationCollector
+{
+    /** 1.3 result => 1.4 check, where both ask the same question. */
+    private const CARRIED = [
+        'categories.primary_accurate' => 'categories.primary_accurate', 'categories.specificity' => 'categories.specificity',
+        'categories.secondary_coverage' => 'categories.additional_coverage', 'categories.no_irrelevant' => 'categories.no_irrelevant',
+        'categories.consistency' => 'categories.offering_consistency',
+        'services.core_coverage' => 'services.core_coverage', 'services.commercial_coverage' => 'services.commercial_coverage',
+        'products.coverage' => 'products.coverage',
+        'keywords.intent_mapping' => 'keywords.intent_alignment', 'keywords.local_relevance' => 'keywords.geographic',
+        'keywords.natural_language' => 'keywords.natural', 'keywords.website_relevance' => 'keywords.website_content',
+        'description.core_business' => 'description.offering_clear', 'description.offerings' => 'description.confirmed_offerings',
+        'description.local_context' => 'description.location_context', 'description.customer_language' => 'description.readable',
+        'description.accuracy_compliance' => 'description.compliant_content',
+        'reviews.reply_quality' => 'reviews.reply_quality', 'reviews.count' => 'reviews.count', 'reviews.rating' => 'reviews.rating',
+        'photos.quantity' => 'photos.quantity', 'photos.variety' => 'photos.category_coverage', 'photos.quality' => 'photos.sharpness',
+        'photos.authenticity' => 'photos.real_business',
+    ];
+
+    public function __construct(private readonly ProfileScoreEvidence $evidence, private readonly ProfileAssessment $assessment) {}
+
+    /**
+     * @param  array<string, mixed>  $f  facts from ProfileScoreEvidence
+     * @param  array<string, array<string, mixed>>  $previous  1.3 results keyed "category.check"
+     * @param  array<string, mixed>  $collected  info, posts and reviews responses
+     * @param  array<string, mixed>  $ai  validated task outputs; they only fill checks with no other evidence
+     * @return array<string, array<string, mixed>>
+     */
+    public function collect(array $f, array $previous, array $collected = [], array $ai = []): array
+    {
+        $o = [];
+        $observedAt = $f['observed_at'] ?? null;
+        $see = function (string $id, mixed $value, string $ref, string $scope = 'PUBLIC_PROVIDER', array $more = []) use (&$o, $observedAt): void {
+            $o[$id] = ['status' => 'observed', 'value' => $value, 'ref' => $ref, 'scope' => $scope, 'source' => strtolower($scope), 'observed_at' => $observedAt, ...$more];
+        };
+        $mark = function (string $id, string $status, string $note) use (&$o): void {
+            $o[$id] = ['status' => $status, 'note' => $note];
+        };
+        $connected = ($f['mode'] ?? 'public') === 'connected';
+        $listingScope = $connected ? 'CONNECTED_GOOGLE' : 'PUBLIC_PROVIDER';
+
+        foreach (self::CARRIED as $old => $new) {
+            $result = $previous[$old] ?? null;
+            if ($result === null || ! in_array($result['state'], ['PASS', 'PARTIAL', 'FAIL', 'NOT_APPLICABLE'], true)) {
+                continue;
+            }
+            if ($result['state'] === 'NOT_APPLICABLE') {
+                $mark($new, 'not_applicable', $result['explanation'] ?? '');
+
+                continue;
+            }
+            $rule = $this->assessment->catalogue()[$new]['rule'];
+            $see($new, $rule === 'ratio' ? (float) ($result['ratio'] ?? config("profile_score.points.{$result['state']}")) : $result['state'], implode(',', $result['evidence'] ?? []),
+                ($result['source'] ?? null) === 'ai' ? 'AI_DERIVED_FROM_VERIFIED_EVIDENCE' : $listingScope,
+                ['note' => $result['explanation'] ?? null, ...(isset($result['benchmark']) ? ['benchmark' => $result['benchmark']['median']] : [])]);
+        }
+
+        // The listing name is judged under identity; this check counts website wording only.
+        if (isset($o['keywords.natural'])) {
+            $o['keywords.natural'] = [...$o['keywords.natural'], 'ref' => 'website.titles', 'scope' => 'PUBLIC_WEBSITE', 'note' => 'Judged on website wording; the listing name is assessed under identity.'];
+        }
+
+        $item = fn (string $key): array => (array) data_get($collected, "{$key}.items.0", []);
+        $info = (array) data_get($item('info'), 'items.0', []);
+        $collectedAt = data_get($collected, 'info.collected_at', $observedAt);
+        $vertical = $this->assessment->vertical($f['category'] ?? null);
+        $pages = (array) ($f['website_pages'] ?? []);
+        $text = mb_strtolower(implode(' ', array_column($pages, 'text')).' '.implode(' ', array_column($pages, 'title')));
+        $plain = fn (string $value): string => preg_replace('/[^a-z0-9]+/', '', mb_strtolower($value));
+
+        // Identity.
+        $name = trim((string) ($f['name'] ?? ''));
+        if ($name !== '') {
+            $see('identity.name_exists', true, 'listing.name', $listingScope);
+            $list = str_contains($name, '|') && substr_count($name, '&') >= 2;
+            $simple = preg_match('/[|]/', $name) !== 1 && str_word_count($name) <= 6;
+            foreach (['identity.no_service_list', 'identity.no_keywords'] as $id) {
+                if ($list || $simple) {
+                    $see($id, ! $list, 'listing.name', $listingScope);
+                }
+            }
+            $see('identity.no_promotion', preg_match('/\b(best|cheap(est)?|#1|no\.? ?1|top rated|free|discount|24\/7)\b/i', $name) !== 1, 'listing.name', $listingScope);
+            $see('identity.no_contact_details', preg_match('/(\d{3}\D?\d{3}\D?\d{4}|https?:|www\.|\.(com|nyc|net)\b)/i', $name) !== 1, 'listing.name', $listingScope);
+            if (preg_match('/\bin [A-Z][A-Za-z]+$/', $name) === 1) {
+                $see('identity.no_location_padding', false, 'listing.name', $listingScope);
+            } elseif (preg_match('/( - | in |\|)/i', $name) !== 1) {
+                $see('identity.no_location_padding', true, 'listing.name', $listingScope);
+            }
+            $trading = trim((string) preg_replace('/ in [A-Z]+$/i', '', str_contains($name, '|') ? substr($name, strrpos($name, '|') + 1) : $name));
+            if ($text !== '' && $plain($trading) !== '' && str_contains($plain($text), $plain($trading))) {
+                foreach (['identity.identity_agreement', 'identity.public_consistency'] as $id) {
+                    $see($id, str_contains($plain($text), $plain($name)) ? true : 'partial', 'website.title', 'PUBLIC_WEBSITE', ['note' => "The website uses the name {$trading}."]);
+                }
+            }
+        }
+
+        // Categories and services.
+        if (filled($f['category'] ?? null)) {
+            $see('categories.primary_exists', true, 'listing.category', $listingScope);
+        }
+        $services = $info['services'] ?? ($f['services'] ?? null);
+        if ($this->evidence->offers($f, 'services') === false) {
+            foreach (array_keys($this->assessment->catalogue()) as $id) {
+                if (str_starts_with($id, 'services.')) {
+                    $mark($id, 'not_applicable', 'A service list does not apply to this kind of business.');
+                }
+            }
+        } elseif (is_array($services) && $services !== []) {
+            $names = array_map(fn (mixed $s): string => trim((string) (is_array($s) ? ($s['title'] ?? $s['name'] ?? '') : $s)), $services);
+            $see('services.exists', true, 'listing.services', $listingScope, ['observed_at' => $collectedAt]);
+            $see('services.listed_count', count($names), 'listing.services');
+            $see('services.no_duplicates', count(array_unique(array_map($plain, $names))) === count($names), 'listing.services');
+            $see('services.compliant', preg_match('/(\$\s?\d|\d{3}\D?\d{3}\D?\d{4})/', implode(' | ', $names)) !== 1, 'listing.services');
+        }
+        if ($this->evidence->offers($f, 'products') === false) {
+            foreach (array_keys($this->assessment->catalogue()) as $id) {
+                if (str_starts_with($id, 'products.')) {
+                    $mark($id, 'not_applicable', 'A product catalogue does not apply to this kind of business.');
+                }
+            }
+        }
+
+        // Website-advertised services are a separate class of evidence, never an owner-confirmed list.
+        $advertised = (array) ($f['advertised_services'] ?? []);
+        if ($advertised !== [] && ! isset($o['services.exists'])) {
+            $mark('services.exists', 'unavailable', 'Your website advertises '.collect($advertised)->join(', ', ' and ').'.');
+        }
+
+        // Description.
+        $description = (string) ($info['description'] ?? $f['description'] ?? '');
+        if ($description !== '') {
+            $see('description.exists', true, 'listing.description', $listingScope);
+            $see('description.length', mb_strlen($description) <= 750, 'listing.description', $listingScope, ['note' => mb_strlen($description).' characters.']);
+            $see('description.no_links', preg_match('/(https?:\/\/|www\.|<[a-z\/])/i', $description) !== 1, 'listing.description', $listingScope);
+            $see('description.no_superlatives', preg_match('/\b(best|#1|number one|unbeatable|cheapest|guaranteed)\b/i', $description) === 1 ? 'PARTIAL' : 'PASS', 'listing.description', $listingScope);
+        }
+
+        $this->reviews($collected, $see, $mark);
+        $this->posts($collected, $see, $mark);
+
+        // Contact, address and website.
+        $phone = (string) ($f['phone'] ?? '');
+        if ($phone !== '' || filled($f['website'] ?? null)) {
+            $see('phone.primary_method', true, 'listing.contact', $listingScope);
+        }
+        if ($phone !== '') {
+            $see('phone.primary_phone', true, 'listing.phone', $listingScope);
+            $see('phone.format', preg_match('/^\+?1?\D?\d{3}\D?\d{3}\D?\d{4}$/', $phone) === 1, 'listing.phone', $listingScope);
+        }
+        $match = $previous['contact.consistency'] ?? null;
+        if (in_array($match['state'] ?? null, ['PASS', 'PARTIAL', 'FAIL'], true)) {
+            $see('phone.website_match', $match['state'], 'listing.phone,website.phone', 'PUBLIC_WEBSITE', ['note' => $match['explanation']]);
+            $see('phone.no_conflicts', $match['state'] === 'PASS', 'listing.phone,website.phone', 'PUBLIC_WEBSITE', ['note' => $match['explanation']]);
+        }
+
+        $address = (string) ($f['address'] ?? '');
+        if ($address !== '') {
+            // Only a business customers visit is expected to show one; a hidden address is never a deficiency.
+            if (in_array($vertical, ['restaurant', 'hotel', 'retail', 'dental_health', 'beauty', 'automotive'], true)) {
+                $see('address.address_available', true, 'listing.address', $listingScope);
+            }
+            $see('address.complete', preg_match('/\d+.*,.*\b[A-Z]{2} \d{5}/', $address) === 1, 'listing.address', $listingScope);
+            $street = $plain(explode(',', $address)[0]);
+            if ($text !== '' && str_contains($plain($text), $street)) {
+                $see('address.website_match', true, 'website.address', 'PUBLIC_WEBSITE');
+            }
+        }
+        if (($f['related_listings'] ?? []) !== []) {
+            $mark('address.no_conflicts', 'conflict', 'A second address or listing is unresolved.');
+        }
+        if (filled($f['listing_id'] ?? null)) {
+            $see('address.listing_identity', true, 'listing.place_id', $listingScope);
+        }
+
+        $website = (string) ($f['website'] ?? '');
+        if ($website !== '') {
+            $see('website.exists', true, 'listing.website', $listingScope);
+        }
+        if ($pages !== []) {
+            $see('website.loads', true, 'website.p1', 'PUBLIC_WEBSITE');
+            $digits = substr(preg_replace('/\D/', '', $phone), -10);
+            if ($digits !== '' && str_contains(preg_replace('/\D/', '', $text), $digits)) {
+                $see('website.owned', true, 'website.phone', 'PUBLIC_WEBSITE');
+                $see('website.contact_visible', true, 'website.phone', 'PUBLIC_WEBSITE');
+            }
+            if (str_starts_with((string) ($pages[0]['url'] ?? ''), 'https://')) {
+                $see('website.https', true, 'website.p1', 'PUBLIC_WEBSITE');
+            }
+        }
+
+        // Booking and actions.
+        foreach (['actions.action_available' => 'booking.action_available', 'actions.links_work' => 'booking.accessible'] as $old => $new) {
+            if (in_array($previous[$old]['state'] ?? null, ['PASS', 'PARTIAL', 'FAIL'], true)) {
+                $see($new, ['PASS' => true, 'PARTIAL' => 'partial', 'FAIL' => false][$previous[$old]['state']], implode(',', $previous[$old]['evidence'] ?? []), $listingScope);
+            }
+        }
+
+        // Hours.
+        $hours = $info['work_time']['work_hours']['timetable'] ?? $f['work_hours'] ?? null;
+        if (is_array($hours) && $hours !== []) {
+            $see('hours.regular', true, 'listing.hours', $listingScope);
+            $see('hours.all_days', count($hours) >= 7 ? 'PASS' : 'PARTIAL', 'listing.hours', $listingScope, ['note' => count($hours).' of 7 days stated.']);
+            $allDay = count($hours) >= 7 && preg_match('/"hour":0,"minute":0},"close":{"hour":24/', (string) json_encode($hours)) === 1;
+            if ($allDay && str_contains($text, 'emergency')) {
+                $mark('hours.emergency', 'conflict', 'Your listing shows open 24 hours every day. Your website advertises emergency service.');
+            }
+        }
+
+        // Photos and integrity.
+        if (isset($info['total_photos']) || isset($f['photo_count'])) {
+            $see('photos.total_count', (int) ($info['total_photos'] ?? $f['photo_count']), 'listing.total_photos');
+        }
+        if (isset($info['is_claimed'])) {
+            $see('integrity.verification', $info['is_claimed'] ? 'claimed (public flag, not proof of verification)' : 'public source shows it as unclaimed; needs owner confirmation', 'listing.is_claimed');
+        }
+        if (($f['related_listings'] ?? []) !== []) {
+            $see('integrity.possible_duplicate', count($f['related_listings']), 'website.contact');
+        }
+        if ($vertical !== null) {
+            $see('category_features.vertical', $vertical, 'listing.category');
+        }
+
+        $catalogue = $this->assessment->catalogue();
+        foreach ($ai as $task) {
+            foreach ($task['findings'] ?? [] as $id => $finding) {
+                if (! isset($o[$id]) && ($catalogue[$id]['rule'] ?? null) === 'state' && $finding['state'] !== 'UNKNOWN') {
+                    $see($id, $finding['state'], implode(',', $finding['evidence']), 'AI_DERIVED_FROM_VERIFIED_EVIDENCE',
+                        ['note' => $finding['explanation'], 'confidence' => $finding['confidence']]);
+                }
+            }
+        }
+
+        return $o;
+    }
+
+    private function reviews(array $collected, callable $see, callable $mark): void
+    {
+        $result = (array) data_get($collected, 'reviews.items.0', []);
+        $items = (array) ($result['items'] ?? []);
+        $at = data_get($collected, 'reviews.collected_at');
+        if (isset($collected['reviews']['error'])) {
+            $mark('reviews.latest', 'provider_error', 'The review source could not be read.');
+        }
+        $rows = [];
+        foreach ($items as $row) {
+            $time = strtotime((string) ($row['timestamp'] ?? ''));
+            if ($time !== false) {
+                $rows[] = ['time' => $time, 'reply' => filled($row['owner_answer'] ?? null), 'replied_at' => strtotime((string) ($row['owner_timestamp'] ?? '')) ?: null];
+            }
+        }
+        if ($rows === [] || ($now = strtotime((string) $at)) === false) {
+            return;
+        }
+        $more = ['observed_at' => $at];
+        $see('reviews.latest', date('c', max(array_column($rows, 'time'))), 'reviews.newest', 'PUBLIC_PROVIDER', $more);
+
+        // The sample is newest-first. A window is complete only if the sample reaches past it or holds every review.
+        $complete = count($rows) >= (int) ($result['reviews_count'] ?? PHP_INT_MAX);
+        $oldest = min(array_column($rows, 'time'));
+        $within = fn (int $from, int $to): int => count(array_filter($rows, fn (array $r): bool => $r['time'] > $now - $to * 86400 && $r['time'] <= $now - $from * 86400));
+        foreach ([30, 60, 90] as $days) {
+            if ($complete || $oldest < $now - $days * 86400) {
+                $count = $within(0, $days);
+                $see("reviews.new_{$days}", $days === 90 ? min(1, $count / config('profile_assessment.review_activity_target_90_days')) : $count, 'reviews.sample', 'PUBLIC_PROVIDER', [...$more, 'note' => "{$count} new reviews in {$days} days."]);
+            }
+        }
+        if ($complete || $oldest < $now - 90 * 86400) {
+            $periods = count(array_filter([$within(0, 30), $within(30, 60), $within(60, 90)]));
+            $see('reviews.consistency', $periods / 3, 'reviews.sample', 'PUBLIC_PROVIDER', [...$more, 'note' => "New reviews in {$periods} of the last 3 months."]);
+        }
+
+        $grace = $now - config('profile_assessment.reply_grace_days') * 86400;
+        $due = array_filter($rows, fn (array $r): bool => $r['reply'] || $r['time'] <= $grace);
+        if ($due !== []) {
+            $replied = count(array_filter($due, fn (array $r): bool => $r['reply']));
+            $note = "{$replied} of ".count($due).' reviews in the sample have a reply.';
+            $see('reviews.reply_coverage', $replied / count($due), 'reviews.sample', 'PUBLIC_PROVIDER', [...$more, 'note' => $note]);
+            $see('reviews.unanswered', count($due) - $replied, 'reviews.sample', 'PUBLIC_PROVIDER', $more);
+        }
+        // A reply dated before its review is not a usable response time.
+        $timed = array_filter($rows, fn (array $r): bool => $r['reply'] && $r['replied_at'] !== null && $r['replied_at'] >= $r['time'] - 86400);
+        if ($timed !== []) {
+            $prompt = count(array_filter($timed, fn (array $r): bool => config('profile_assessment.reply_prompt_days') * 86400 >= $r['replied_at'] - $r['time']));
+            $see('reviews.reply_timing', $prompt / count($timed), 'reviews.sample', 'PUBLIC_PROVIDER', [...$more, 'note' => "{$prompt} of ".count($timed).' dated replies arrived within a week.']);
+        }
+    }
+
+    private function posts(array $collected, callable $see, callable $mark): void
+    {
+        $items = (array) data_get($collected, 'posts.items.0.items', []);
+        $at = data_get($collected, 'posts.collected_at');
+        if (isset($collected['posts']['error'])) {
+            $mark('posts.latest', 'provider_error', 'The post source could not be read.');
+
+            return;
+        }
+        $now = strtotime((string) $at);
+        $times = array_values(array_filter(array_map(fn (array $p): int|false => strtotime((string) ($p['timestamp'] ?? $p['post_date'] ?? '')), $items)));
+        if ($times === [] || $now === false) {
+            $mark('posts.latest', 'unavailable', 'No posts were returned. That does not show the business has none.');
+
+            return;
+        }
+        $more = ['observed_at' => $at];
+        $within = fn (int $from, int $to): int => count(array_filter($times, fn (int $t): bool => $t > $now - $to * 86400 && $t <= $now - $from * 86400));
+        $see('posts.latest', date('c', max($times)), 'posts.newest', 'PUBLIC_PROVIDER', $more);
+        // A newest-first sample that reaches past the window counts it completely.
+        if (min($times) < $now - 90 * 86400 || count($items) < 20) {
+            $count = $within(0, 90);
+            $see('posts.activity_90', min(1, $count / config('profile_score.posts_target_per_90_days')), 'posts.sample', 'PUBLIC_PROVIDER', [...$more, 'note' => "{$count} posts in 90 days."]);
+            $periods = count(array_filter([$within(0, 30), $within(30, 60), $within(60, 90)]));
+            $see('posts.consistency', $periods / 3, 'posts.sample', 'PUBLIC_PROVIDER', $more);
+        }
+        $linked = count(array_filter($items, fn (array $p): bool => filled($p['links'] ?? null)));
+        $see('posts.action_share', $linked / count($items), 'posts.sample', 'PUBLIC_PROVIDER', [...$more, 'note' => "{$linked} of ".count($items).' posts offer a next step.']);
+    }
+}

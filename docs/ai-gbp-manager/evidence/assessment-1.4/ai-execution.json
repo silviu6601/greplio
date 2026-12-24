@@ -1,0 +1,1363 @@
+{
+ "identity": {
+  "task": "identity",
+  "title": "Business identity",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "success",
+  "execution_id": 1315,
+  "prompt_id": 137,
+  "prompt_version": 1,
+  "input_tokens": 2383,
+  "output_tokens": 2023,
+  "estimated_cost_usd": 0.001571,
+  "executed_at": "2026-12-24T16:55:33+00:00",
+  "findings": {
+   "identity.identity_agreement": {
+    "state": "PASS",
+    "explanation": "The listing name's brand phrase, 'Vlad Can Fix Anything In NYC,' agrees with website.p1 and website.p3, including the 'I CAN FIX IT- Vlad' identity. The service terms added in listing.name are supported by supplied website evidence: handyman/property maintenance/plumbing/electrical in website.p4, and painter/apartment-related terms in website.p2 metadata. The only place term in the name is NYC, which is also used on the website.",
+    "evidence": [
+     "listing.name",
+     "website.p1",
+     "website.p2",
+     "website.p3",
+     "website.p4"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   }
+  },
+  "items": [
+   {
+    "title": "Service keywords inserted into listing name",
+    "text": "listing.name includes service descriptors before the brand phrase: Handyman Service, Apartment Repair, Property Maintenance, Electrician, Plumber, and Painter. Based on supplied evidence these are not unsupported service insertions: website.p4 lists plumbing, electrical, maintenance, and related services; website.p2 metadata includes Painter and Apartment Renovation; website.p1 identifies the business as 'Handyman Upper West - Vlad Can Fix Anything in NYC.' No extra place beyond NYC appears in the name.",
+    "evidence": [
+     "listing.name",
+     "website.p1",
+     "website.p2",
+     "website.p4"
+    ],
+    "owner_confirmation": false
+   }
+  ],
+  "rejected": []
+ },
+ "categories": {
+  "task": "categories",
+  "title": "Categories",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "success",
+  "execution_id": 1316,
+  "prompt_id": 138,
+  "prompt_version": 1,
+  "input_tokens": 2440,
+  "output_tokens": 1860,
+  "estimated_cost_usd": 0.001482,
+  "executed_at": "2026-12-24T16:55:42+00:00",
+  "findings": {
+   "categories.primary_accurate": {
+    "state": "PASS",
+    "explanation": "The primary category is Handyman/Handywoman/Handyperson. The description calls Vlad 'the best handyman in NYC,' and the website positions the business as a 'full service handyman' and lists repair/maintenance services, so the category matches the core business.",
+    "evidence": [
+     "listing.category",
+     "listing.description",
+     "website.p1",
+     "website.p4"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   },
+   "categories.specificity": {
+    "state": "PASS",
+    "explanation": "The evidence shows a broad handyman/repair and property-maintenance offering spanning multiple trades, not a single narrow trade. No clearly more specific category is shown to fit the whole core business better than the handyman category.",
+    "evidence": [
+     "listing.category",
+     "listing.name",
+     "website.p2",
+     "website.p4"
+    ],
+    "confidence": "medium",
+    "owner_confirmation": false
+   },
+   "categories.offering_consistency": {
+    "state": "PASS",
+    "explanation": "The advertised offerings include full-service handyman and repair/maintenance work, which is consistent with the Handyman/Handywoman/Handyperson category. The broader trade listings do not contradict the primary category.",
+    "evidence": [
+     "listing.category",
+     "listing.description",
+     "website.p1",
+     "website.p4"
+    ],
+    "confidence": "medium",
+    "owner_confirmation": false
+   }
+  },
+  "items": [
+   {
+    "title": "Confirm advertised service mix",
+    "text": "Ask the owner to confirm which advertised trades are regularly offered, since the listing name and website list handyman services plus plumbing, electrical, painting, carpentry, HVAC, installation, and construction services.",
+    "evidence": [
+     "listing.name",
+     "website.p2",
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   }
+  ],
+  "rejected": []
+ },
+ "service_opportunities": {
+  "task": "service_opportunities",
+  "title": "Service opportunities",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "search.keywords",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "success",
+  "execution_id": 1317,
+  "prompt_id": 139,
+  "prompt_version": 1,
+  "input_tokens": 2407,
+  "output_tokens": 3526,
+  "estimated_cost_usd": 0.002477,
+  "executed_at": "2026-12-24T16:55:55+00:00",
+  "findings": [],
+  "items": [
+   {
+    "title": "General handyman and apartment repair",
+    "text": "Answers search: 'handyman near me' or 'handyman services New York'. Description: A general full-service handyman and apartment-repair offering for repair jobs the listing says Vlad can handle. Owner confirm: Do you want general handyman and apartment repair listed as one service, and which jobs do you accept?",
+    "evidence": [
+     "listing.name",
+     "listing.category",
+     "listing.description",
+     "search.keywords",
+     "website.p1"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Plumbing",
+    "text": "Answers search: 'plumber near me'. Description: Plumbing repair and pipe replacement, including fixing leaks, as listed on the services page. Owner confirm: Do you provide plumbing repair and pipe replacement as a customer-facing service?",
+    "evidence": [
+     "listing.name",
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Electrical",
+    "text": "Answers search: 'electrician near me'. Description: Electrical troubleshooting and rewiring work as listed on the services page. Owner confirm: Do you provide electrical troubleshooting and rewiring as a customer-facing service?",
+    "evidence": [
+     "listing.name",
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Carpentry",
+    "text": "Answers search: 'carpenter near me'. Description: Carpentry work such as building items from bookshelves to bird houses, as listed on the services page. Owner confirm: Do you provide custom carpentry as a customer-facing service?",
+    "evidence": [
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "HVAC repair",
+    "text": "Answers search: 'HVAC repair near me'. Description: Repair of heating and air conditioning units as listed on the services page. Owner confirm: Do you provide HVAC repair as a customer-facing service?",
+    "evidence": [
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Mechanical repair",
+    "text": "Answers search: 'mechanical repair handyman NYC'. Description: Repair of difficult or complex mechanical items as listed on the services page. Owner confirm: Do you provide general mechanical repair as a customer-facing service?",
+    "evidence": [
+     "listing.description",
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Property maintenance",
+    "text": "Answers search: 'property maintenance services'. Description: Regular property maintenance as listed on the services page and in the listing name. Owner confirm: Do you offer recurring property maintenance as a customer-facing service?",
+    "evidence": [
+     "listing.name",
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Installation: TV mounting and bathroom tiling",
+    "text": "Answers search: 'TV mounting service near me'. Description: Installation work described as mounting TVs and tiling bathrooms on the services page. Owner confirm: Do you provide TV mounting and bathroom tiling as customer-facing installation services?",
+    "evidence": [
+     "website.p2",
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Project management",
+    "text": "Answers search: 'project management contractor NYC'. Description: Project management for jobs with workers onsite, as listed on the services page. Owner confirm: Do you provide project management as a customer-facing service?",
+    "evidence": [
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Construction and home building",
+    "text": "Answers search: 'home building contractor NYC'. Description: Construction work described on the services page as including building a house. Owner confirm: Do you provide construction or home-building services as a customer-facing offering?",
+    "evidence": [
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Apartment renovation",
+    "text": "Answers search: 'apartment renovation contractor'. Description: Apartment renovation is listed in the website page titles. Owner confirm: Do you provide apartment renovation as a customer-facing service?",
+    "evidence": [
+     "website.p2",
+     "website.p3",
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Painting",
+    "text": "Answers search: 'painter near me'. Description: Painting is named in the listing title and website page titles. Owner confirm: Do you provide painting as a customer-facing service?",
+    "evidence": [
+     "listing.name",
+     "website.p2",
+     "website.p3",
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Smart home installation",
+    "text": "Answers search: 'smart home installation near me'. Description: Smart home installation is listed in the website page titles. Owner confirm: Do you provide smart home installation as a customer-facing service?",
+    "evidence": [
+     "website.p2",
+     "website.p3",
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "24-hour emergency service",
+    "text": "Answers search: 'emergency handyman NYC'. Description: The contact page states that 24-hour emergency service is available. Owner confirm: Do you want 24-hour emergency service listed as a distinct customer-facing service?",
+    "evidence": [
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   }
+  ],
+  "rejected": []
+ },
+ "products": {
+  "task": "products",
+  "title": "Products",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "not_run",
+  "reason": "No product entries were available."
+ },
+ "search_intent": {
+  "task": "search_intent",
+  "title": "Commercial search intent",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "search.keywords",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "success",
+  "execution_id": 1318,
+  "prompt_id": 140,
+  "prompt_version": 1,
+  "input_tokens": 2503,
+  "output_tokens": 2778,
+  "estimated_cost_usd": 0.002042,
+  "executed_at": "2026-12-24T16:56:06+00:00",
+  "findings": {
+   "keywords.intent_alignment": {
+    "state": "PASS",
+    "explanation": "The profile is categorized as handyman and the listing name advertises handyman service, apartment repair, property maintenance, electrician, plumber, and painter. Customer searches are handyman-focused in New York, and the website services page lists plumbing, electrical, maintenance, carpentry, HVAC, mechanical repair, installation, project management, and construction. The advertised work aligns with the evidenced search intent.",
+    "evidence": [
+     "listing.name",
+     "listing.category",
+     "search.keywords",
+     "website.p4"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   },
+   "keywords.intent_distinction": {
+    "state": "PASS",
+    "explanation": "The website explicitly states that 24-hour emergency service is available, distinguishing urgent needs. The services page separately describes maintenance, mechanical repair, installation, and project management/construction, supporting distinction between urgent, repair, installation, and maintenance needs.",
+    "evidence": [
+     "website.p2",
+     "website.p4"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   },
+   "keywords.customer_terms": {
+    "state": "PASS",
+    "explanation": "The profile and website use core customer terms evidenced in the searches, including handyman, handyman service(s), repair, maintenance, plumber, electrician, painter, and installation. Some search modifiers such as affordable and pro are not clearly mirrored in the listing or website, but the core field terms are present.",
+    "evidence": [
+     "search.keywords",
+     "listing.name",
+     "listing.description",
+     "website.p1",
+     "website.p4"
+    ],
+    "confidence": "medium",
+    "owner_confirmation": false
+   },
+   "keywords.website_content": {
+    "state": "PARTIAL",
+    "explanation": "Website content supports core handyman searches through titles and copy such as handyman Upper West, full service handyman, local handyman services, Upper West Side Manhattan, handyman contractor, and NYC service coverage. However, priority search modifiers such as affordable, pro, near me, hire, and find are not clearly supported by the supplied website content, so support is partial.",
+    "evidence": [
+     "search.keywords",
+     "website.p1",
+     "website.p2",
+     "website.p4"
+    ],
+    "confidence": "medium",
+    "owner_confirmation": false
+   }
+  },
+  "items": [
+   {
+    "title": "Mirror core customer terms in profile and website copy",
+    "text": "Use the already-evidenced core terms handyman services, handyman, repair, maintenance, plumber, electrician, painter, and installation consistently in profile and website headings where they accurately describe existing services. Evidence already shows these terms across the listing and services page.",
+    "evidence": [
+     "search.keywords",
+     "listing.name",
+     "website.p1",
+     "website.p4"
+    ],
+    "owner_confirmation": false
+   },
+   {
+    "title": "Keep urgent, repair, installation, and maintenance distinctions visible",
+    "text": "Preserve the existing 24-hour emergency service statement and service labels that distinguish maintenance, mechanical repair, installation, and project management. This matches the evidence showing separate urgent, repair, installation, and maintenance messaging.",
+    "evidence": [
+     "website.p2",
+     "website.p4"
+    ],
+    "owner_confirmation": false
+   },
+   {
+    "title": "Do not add unconfirmed priority modifiers",
+    "text": "Search terms include affordable, pro, near me, hire, and find, but the supplied evidence does not clearly confirm affordable or pro claims beyond general professionalism. Only add such wording if the business owner confirms it is accurate.",
+    "evidence": [
+     "search.keywords",
+     "listing.description",
+     "website.p1",
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   }
+  ],
+  "rejected": []
+ },
+ "description": {
+  "task": "description",
+  "title": "Business description",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "success",
+  "execution_id": 1332,
+  "prompt_id": 141,
+  "prompt_version": 1,
+  "input_tokens": 2537,
+  "output_tokens": 2609,
+  "estimated_cost_usd": 0.001607,
+  "executed_at": "2026-12-24T17:05:31+00:00",
+  "findings": {
+   "description.offering_clear": {
+    "state": "PARTIAL",
+    "explanation": "The description presents Vlad as a handyman/repair professional, but it does not clearly explain the range of services offered.",
+    "evidence": [
+     "listing.description",
+     "listing.name"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   },
+   "description.confirmed_offerings": {
+    "state": "FAIL",
+    "explanation": "The published description names no specific services. Supporting evidence lists services such as plumbing, electrical, maintenance, carpentry, HVAC, mechanical repair, installation, project management and construction.",
+    "evidence": [
+     "listing.description",
+     "website.p4"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   },
+   "description.useful_information": {
+    "state": "FAIL",
+    "explanation": "The description includes no practical customer information such as service area detail, emergency availability, free quote, or guarantee terms, although such information appears elsewhere in the evidence.",
+    "evidence": [
+     "listing.description",
+     "website.p1",
+     "website.p2"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   },
+   "description.location_context": {
+    "state": "PARTIAL",
+    "explanation": "The description mentions NYC but gives no neighborhood or local context. The website evidence identifies the Upper West Side.",
+    "evidence": [
+     "listing.description",
+     "listing.name",
+     "website.p1"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   },
+   "description.differentiators": {
+    "state": "PARTIAL",
+    "explanation": "The description claims quality, professionalism and master-craftsman status, and calls Vlad the best handyman in NYC. Some background supports craftsmanship, but the superlative and 'customers all agree' claim are not substantiated in the evidence.",
+    "evidence": [
+     "listing.description",
+     "website.p3"
+    ],
+    "confidence": "medium",
+    "owner_confirmation": false
+   },
+   "description.readable": {
+    "state": "PASS",
+    "explanation": "The published description is natural and readable.",
+    "evidence": [
+     "listing.description"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   },
+   "description.compliant_content": {
+    "state": "PARTIAL",
+    "explanation": "The description includes an unverified superlative ('best handyman in NYC') and 'customers all agree,' which may be misleading without supporting evidence.",
+    "evidence": [
+     "listing.description"
+    ],
+    "confidence": "medium",
+    "owner_confirmation": false
+   }
+  },
+  "items": [
+   {
+    "title": "Proposed Google Business Profile description — needs owner confirmation",
+    "text": "Vlad is a handyman and repair professional serving the Upper West Side, Manhattan and NYC. Services listed on his website include plumbing, electrical, maintenance, carpentry, HVAC and mechanical repair, installation, project management and construction. According to the site, Vlad has a bachelor's degree in electrical engineering and has worked as a cable technician, plumber and carpenter; since 2011 he has worked in NYC as a building superintendent and facilities coordinator. 24-hour emergency service is available. The site also states a guarantee: if Vlad can't fix it, there's no charge. Contact Vlad for a free quote.",
+    "evidence": [
+     "website.p1",
+     "website.p2",
+     "website.p3",
+     "website.p4",
+     "listing.name"
+    ],
+    "owner_confirmation": true
+   }
+  ],
+  "rejected": []
+ },
+ "reviews": {
+  "task": "reviews",
+  "title": "Review intelligence",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "reviews.r1"
+  ],
+  "status": "success",
+  "execution_id": 1319,
+  "prompt_id": 142,
+  "prompt_version": 1,
+  "input_tokens": 975,
+  "output_tokens": 584,
+  "estimated_cost_usd": 0.000497,
+  "executed_at": "2026-12-24T16:56:25+00:00",
+  "findings": {
+   "reviews.reply_quality": {
+    "state": "PARTIAL",
+    "explanation": "The only supplied owner reply says “Thank you,” which is polite and relevant, but it is minimal and does not acknowledge the specific praise about responsiveness, electrical repair, or smart lock installation.",
+    "evidence": [
+     "reviews.r1"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   },
+   "reviews.praise_themes": {
+    "state": "UNKNOWN",
+    "explanation": "Only one review is supplied, so recurring praise themes cannot be established. The single review praises quick callback/arrival, electrical repair, and help installing a smart door lock.",
+    "evidence": [
+     "reviews.r1"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   },
+   "reviews.complaint_themes": {
+    "state": "UNKNOWN",
+    "explanation": "Only one review is supplied and it contains no complaint, so recurring complaint themes cannot be established.",
+    "evidence": [
+     "reviews.r1"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   }
+  },
+  "items": [],
+  "rejected": []
+ },
+ "contact": {
+  "task": "contact",
+  "title": "Contact conflicts",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "success",
+  "execution_id": 1320,
+  "prompt_id": 143,
+  "prompt_version": 1,
+  "input_tokens": 2350,
+  "output_tokens": 1040,
+  "estimated_cost_usd": 0.000958,
+  "executed_at": "2026-12-24T16:56:29+00:00",
+  "findings": [],
+  "items": [
+   {
+    "title": "Street address differs between the profile and the website",
+    "text": "The Google Business Profile listing address is 158 W 72nd St, New York, NY 10023, while the contact page of the website shows 254 West 98th Street, New York, New York 10025. These are two different Manhattan addresses. Do not assume either is the correct public-facing address: the owner must confirm which address is the actual business location or service address to display, and whether one is a former address, mailing address, or service-area address.",
+    "evidence": [
+     "listing.address",
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Phone number on the profile cannot be verified against the website number",
+    "text": "The profile phone is recorded only as \"ends 2054,\" while the website consistently shows 646-504-3330 for calls and texts on all pages (home, contact, about, services), including for emergency service. Because the profile value is truncated to the last four digits, there is not enough evidence to determine whether the two numbers match. The owner must confirm the full primary phone number and whether the profile number is the same line as 646-504-3330 or a different one.",
+    "evidence": [
+     "listing.phone",
+     "website.p1",
+     "website.p2",
+     "website.p3",
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Hours interpretation differs between the profile and the website",
+    "text": "The profile lists open 24 hours on every day of the week (Monday through Sunday, 00:00 to 24:00). The website instead states that \"24-HOUR EMERGENCY SERVICE IS AVAILABLE\" and directs emergency callers to 646-504-3330, which does not by itself confirm that the business is open for standard business 24/7. The owner must confirm whether regular opening hours are truly 24 hours every day or whether the 24-hour availability applies only to emergency service.",
+    "evidence": [
+     "listing.hours",
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Email address appears only on the website",
+    "text": "The email VladFixNYC@gmail.com appears on the website contact page for general inquiries. No email is present in the supplied profile evidence, so there is no conflicting value to resolve, but the owner must confirm this is the correct email to add to or keep on the profile and whether it is the preferred contact channel.",
+    "evidence": [
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   }
+  ],
+  "rejected": []
+ },
+ "location": {
+  "task": "location",
+  "title": "Location and service area",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "success",
+  "execution_id": 1321,
+  "prompt_id": 144,
+  "prompt_version": 1,
+  "input_tokens": 2382,
+  "output_tokens": 1345,
+  "estimated_cost_usd": 0.001164,
+  "executed_at": "2026-12-24T16:56:35+00:00",
+  "findings": {
+   "service_areas.website_consistency": {
+    "state": "PARTIAL",
+    "explanation": "The listing name and description reference NYC, while website titles reference NYC and 'Upper West Side Manhattan' / 'Local Handyman Services, Upper West Side Manhattan'. However, neither the listing nor the website provides an explicit service-area list, radius, or coverage boundaries. The listing address and the website contact address also differ, so the evidence does not confirm full consistency of where the business serves customers.",
+    "evidence": [
+     "listing.name",
+     "listing.description",
+     "website.p1",
+     "website.p2",
+     "website.p3",
+     "website.p4",
+     "listing.address"
+    ],
+    "confidence": "medium",
+    "owner_confirmation": true
+   }
+  },
+  "items": [
+   {
+    "title": "Service area indicated in evidence",
+    "text": "The website titles indicate service context in NYC and Upper West Side Manhattan, and the listing name/description says NYC. No explicit service-area list or coverage boundary is provided.",
+    "evidence": [
+     "listing.name",
+     "listing.description",
+     "website.p1",
+     "website.p2",
+     "website.p3",
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Confirm actual service area",
+    "text": "Confirm whether the business serves all of NYC, only Upper West Side Manhattan, or a specific set of neighborhoods/radius. The evidence does not decide this.",
+    "evidence": [
+     "listing.name",
+     "website.p2",
+     "website.p3",
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Confirm address relationship",
+    "text": "The listing shows 158 W 72nd St, New York, NY 10023, while the website contact page shows 254 West 98th Street, New York, New York 10025. Confirm which address is the business location and whether either is a service-area address.",
+    "evidence": [
+     "listing.address",
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   }
+  ],
+  "rejected": []
+ },
+ "hours": {
+  "task": "hours",
+  "title": "Opening-hours consistency",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "success",
+  "execution_id": 1322,
+  "prompt_id": 145,
+  "prompt_version": 1,
+  "input_tokens": 2339,
+  "output_tokens": 700,
+  "estimated_cost_usd": 0.000752,
+  "executed_at": "2026-12-24T16:56:39+00:00",
+  "findings": [],
+  "items": [
+   {
+    "title": "Confirm whether listed 24/7 hours are regular or emergency-only",
+    "text": "The Google listing shows open 00:00–24:00 every day, while the website says only that 24-hour emergency service is available and provides an emergency phone number. The supplied website pages do not state regular business hours. Confirm with the owner whether the listed all-day hours mean regular availability or emergency-only availability, then align the listing and website wording.",
+    "evidence": [
+     "listing.hours",
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   }
+  ],
+  "rejected": []
+ },
+ "photos": {
+  "task": "photos",
+  "title": "Visual and photo plan",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "success",
+  "execution_id": 1323,
+  "prompt_id": 146,
+  "prompt_version": 1,
+  "input_tokens": 2352,
+  "output_tokens": 2469,
+  "estimated_cost_usd": 0.001815,
+  "executed_at": "2026-12-24T16:56:51+00:00",
+  "findings": [],
+  "items": [
+   {
+    "title": "Before/after repair photos",
+    "text": "Photograph the same repair area before and after work for plumbing, electrical, carpentry, or general handyman jobs; this helps customers understand the problem and see the finished result. How: use matching angles, bright lighting, one wide shot and one close-up, and keep the frame focused on the work. Privacy: get customer permission before publishing; crop or blur faces, unit/house numbers, documents, keys, valuables, security devices, and personal belongings.",
+    "evidence": [
+     "listing.category",
+     "listing.description",
+     "website.p4"
+    ],
+    "owner_confirmation": false
+   },
+   {
+    "title": "Completed installation photos",
+    "text": "Photograph finished installation work such as TV mounting, bathroom tiling, and similar installation jobs; this helps customers judge finish quality and range of work. How: shoot straight-on and close-up details, remove clutter from the frame, and show only the completed installation. Privacy: obtain permission for interior photos and avoid showing addresses, unit numbers, personal items, or anyone who has not consented.",
+    "evidence": [
+     "website.p2",
+     "website.p4"
+    ],
+    "owner_confirmation": false
+   },
+   {
+    "title": "Carpentry and built-item photos",
+    "text": "Photograph completed carpentry items such as bookshelves or other built pieces; this helps customers see custom fabrication capability. How: use a clean background, include one full view and one detail view of joints or finish, and avoid staging with customer property unless permitted. Privacy: do not include customer names, home addresses, or identifiable personal possessions without consent.",
+    "evidence": [
+     "website.p4"
+    ],
+    "owner_confirmation": false
+   },
+   {
+    "title": "Electrical and plumbing work photos",
+    "text": "Photograph safe, completed electrical and plumbing work, such as rewiring results or repaired pipes/leaks; this helps customers see relevant repair experience. How: show the finished work clearly, use close-ups of neat connections or repairs, and avoid open live electrical parts or unsafe poses. Privacy: get permission, avoid showing apartment numbers, alarm codes, keys, documents, or customer belongings.",
+    "evidence": [
+     "website.p4",
+     "listing.name"
+    ],
+    "owner_confirmation": false
+   },
+   {
+    "title": "Property maintenance photos",
+    "text": "Photograph maintenance work in apartments or managed property areas; this helps customers understand ongoing property upkeep support. How: capture clean before/after or completed-maintenance views with good lighting and a clear focal point. Privacy: confirm building/owner permission for common areas, and blur unit numbers, access devices, resident details, and personal items.",
+    "evidence": [
+     "listing.name",
+     "website.p4"
+    ],
+    "owner_confirmation": false
+   },
+   {
+    "title": "Craftsman portrait",
+    "text": "Photograph Vlad in work attire in a neutral, non-customer location; this helps customers recognize the person behind the business and reinforces the professional profile described on the site. How: use a simple background, natural light, and a friendly work-ready pose; keep the image focused on Vlad and any generic tools. Privacy: publish only with Vlad's consent and do not include customer addresses, keys, documents, or identifiable job-site details.",
+    "evidence": [
+     "listing.description",
+     "website.p3"
+    ],
+    "owner_confirmation": false
+   }
+  ],
+  "rejected": []
+ },
+ "posts": {
+  "task": "posts",
+  "title": "Post content",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "not_run",
+  "reason": "No posts were available."
+ },
+ "website": {
+  "task": "website",
+  "title": "Website conversion",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "success",
+  "execution_id": 1324,
+  "prompt_id": 147,
+  "prompt_version": 1,
+  "input_tokens": 2411,
+  "output_tokens": 1399,
+  "estimated_cost_usd": 0.001201,
+  "executed_at": "2026-12-24T16:56:57+00:00",
+  "findings": {
+   "website.enquiry_path": {
+    "state": "PASS",
+    "explanation": "Page text provides clear enquiry routes: a contact page with a 'Send Vlad A Message' form (name, email, phone, zip), a general-inquiries email address, and phone/text contact details, including an emergency phone number. This is based on page text only and does not verify that any form or booking works.",
+    "evidence": [
+     "website.p1",
+     "website.p2"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   },
+   "website.offering_information": {
+    "state": "PASS",
+    "explanation": "The services page lists relevant handyman service categories with brief descriptions, including plumbing, electrical, maintenance, carpentry, HVAC, mechanical repair, installation, project management, and construction.",
+    "evidence": [
+     "website.p4"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   }
+  },
+  "items": [],
+  "rejected": []
+ },
+ "actions": {
+  "task": "actions",
+  "title": "Booking and actions",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "success",
+  "execution_id": 1325,
+  "prompt_id": 148,
+  "prompt_version": 1,
+  "input_tokens": 2395,
+  "output_tokens": 2335,
+  "estimated_cost_usd": 0.00176,
+  "executed_at": "2026-12-24T16:57:08+00:00",
+  "findings": {
+   "booking.action_type": {
+    "state": "PASS",
+    "explanation": "The listing is a handyman/handyperson business, and the evidenced customer actions are phone/text contact, free quote contact, email, and a contact form. These contact/quote actions suit a handyman service.",
+    "evidence": [
+     "listing.category",
+     "website.p1",
+     "website.p2"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   },
+   "booking.clear_journey": {
+    "state": "PARTIAL",
+    "explanation": "The website shows clear contact routes: CALL/TEXT, Contact Vlad, a contact form, and email for general inquiries, plus phone for emergency service. However, no explicit online booking or appointment-scheduling flow is evidenced, so the booking-specific journey is only partially shown.",
+    "evidence": [
+     "website.p1",
+     "website.p2"
+    ],
+    "confidence": "medium",
+    "owner_confirmation": false
+   }
+  },
+  "items": [
+   {
+    "title": "Clarify appointment scheduling path",
+    "text": "Evidence shows call/text, email, and a contact form, but no explicit online booking or scheduling flow. Confirm whether customers should call/text to request service and whether the profile action should be a contact/quote action rather than an online booking action.",
+    "evidence": [
+     "website.p1",
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   }
+  ],
+  "rejected": []
+ },
+ "attributes": {
+  "task": "attributes",
+  "title": "Attribute relevance",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "success",
+  "execution_id": 1333,
+  "prompt_id": 149,
+  "prompt_version": 1,
+  "input_tokens": 2347,
+  "output_tokens": 1576,
+  "estimated_cost_usd": 0.000978,
+  "executed_at": "2026-12-24T17:05:38+00:00",
+  "findings": [],
+  "items": [
+   {
+    "title": "Emergency service attribute",
+    "text": "The website states that 24-hour emergency service is available. Ask the owner whether Google’s emergency-service attribute should be enabled and what types of jobs qualify.",
+    "evidence": [
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "24-hour availability attribute",
+    "text": "The listed hours show 00:00–24:00 every day. Ask the owner whether this reflects regular availability, emergency-only availability, or whether a 24-hour attribute should be set.",
+    "evidence": [
+     "listing.hours",
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Service attributes",
+    "text": "The website lists plumbing, electrical, maintenance, carpentry, HVAC, mechanical repair, installation, project management, construction, apartment renovation, painting, smart-home installation, and TV-mount installation. Ask the owner which of these should be selected as Google service attributes.",
+    "evidence": [
+     "website.p4",
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Free quote or estimate attribute",
+    "text": "The website repeatedly mentions a free quote. Ask the owner whether a free-estimate/free-quote attribute applies and any conditions.",
+    "evidence": [
+     "website.p1",
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Contact and appointment preference",
+    "text": "The website offers phone/text, email, and a contact form. Ask the owner whether appointment-required or contact-preference attributes should be set.",
+    "evidence": [
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Service area and primary address",
+    "text": "The listing address and the contact-page address differ. Ask the owner to confirm the primary address and whether a service-area attribute should be set.",
+    "evidence": [
+     "listing.address",
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   }
+  ],
+  "rejected": []
+ },
+ "social": {
+  "task": "social",
+  "title": "Social identity",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4"
+  ],
+  "status": "success",
+  "execution_id": 1327,
+  "prompt_id": 150,
+  "prompt_version": 1,
+  "input_tokens": 2345,
+  "output_tokens": 465,
+  "estimated_cost_usd": 0.000612,
+  "executed_at": "2026-12-24T16:57:19+00:00",
+  "findings": [],
+  "items": [
+   {
+    "title": "Social accounts",
+    "text": "No social media accounts or profile links appear in the supplied evidence. No accounts are listed, and owner confirmation is needed to identify whether any social profiles exist.",
+    "evidence": [
+     "website.p1",
+     "website.p2",
+     "website.p3",
+     "website.p4"
+    ],
+    "owner_confirmation": true
+   }
+  ],
+  "rejected": []
+ },
+ "integrity": {
+  "task": "integrity",
+  "title": "Profile integrity explanation",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4",
+   "flags.list"
+  ],
+  "status": "success",
+  "execution_id": 1328,
+  "prompt_id": 151,
+  "prompt_version": 1,
+  "input_tokens": 2447,
+  "output_tokens": 1357,
+  "estimated_cost_usd": 0.001162,
+  "executed_at": "2026-12-24T16:57:25+00:00",
+  "findings": [],
+  "items": [
+   {
+    "title": "Business name may break Google naming rules",
+    "text": "The flag says the listing name includes a list of services. In plain words: Google expects the name to match the real-world business name, and extra service words in the name may be treated as a problem. This is a possible issue, not a confirmed violation or suspension. Safe next step: compare the listing name with the name the business actually uses, then edit the name to the real-world business name if needed; do not add services or keywords to the name.",
+    "evidence": [
+     "flags.list",
+     "listing.name"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Contact details differ",
+    "text": "The flag says the Google listing and website show different phone numbers. In plain words: the listing phone ends in 2054, while the website shows 646-504-3330. This is a mismatch to check, not proof of a violation. Safe next step: confirm which number is the current public business number, then make the listing and website consistent without guessing.",
+    "evidence": [
+     "flags.list",
+     "listing.phone",
+     "website.p1",
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Another listing or address needs confirmation",
+    "text": "The flag says a second listing or address was observed and asks you to confirm it; it does not assume you own it. In plain words: check whether that second listing or address is yours. The evidence also shows a website contact address different from the listing address, so this needs review. Safe next step: verify whether the second listing/address belongs to this business; if it does, use Google’s process to confirm or correct it, and if it does not, do not claim it. This is not a confirmed duplication.",
+    "evidence": [
+     "flags.list",
+     "listing.address",
+     "website.p2"
+    ],
+    "owner_confirmation": true
+   }
+  ],
+  "rejected": []
+ },
+ "industry": {
+  "task": "industry",
+  "title": "Industry-specific evaluation",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "website.p1",
+   "website.p2",
+   "website.p3",
+   "website.p4",
+   "features.list"
+  ],
+  "status": "success",
+  "execution_id": 1329,
+  "prompt_id": 152,
+  "prompt_version": 1,
+  "input_tokens": 2403,
+  "output_tokens": 2235,
+  "estimated_cost_usd": 0.001701,
+  "executed_at": "2026-12-24T16:57:35+00:00",
+  "findings": {
+   "attributes.customer_fit": {
+    "state": "PASS",
+    "explanation": "The business is listed as Handyman/Handywoman/Handyperson and its supplied website text describes plumbing, electrical, maintenance, carpentry, HVAC, installation, project management, and construction services. The listed category features are relevant to this kind of local repair business; no owner confirmation is supplied.",
+    "evidence": [
+     "listing.category",
+     "website.p4",
+     "website.p2",
+     "features.list"
+    ],
+    "confidence": "high",
+    "owner_confirmation": false
+   }
+  },
+  "items": [
+   {
+    "title": "Service areas",
+    "text": "Relevant for a local handyman business. The listing gives a New York address and the website text refers to the Upper West Side Manhattan/NYC, but no explicit service-area list or radius is supplied.",
+    "evidence": [
+     "listing.address",
+     "website.p2",
+     "website.p3",
+     "features.list"
+    ],
+    "owner_confirmation": false
+   },
+   {
+    "title": "Emergency availability",
+    "text": "Relevant. The website states that 24-hour emergency service is available, and the listed hours show 24-hour opening every day.",
+    "evidence": [
+     "website.p2",
+     "listing.hours",
+     "features.list"
+    ],
+    "owner_confirmation": false
+   },
+   {
+    "title": "Specific repair services",
+    "text": "Relevant. The website services page lists plumbing, electrical, maintenance, carpentry, HVAC, mechanical repair, installation, project management, and construction.",
+    "evidence": [
+     "website.p4",
+     "listing.category",
+     "features.list"
+    ],
+    "owner_confirmation": false
+   },
+   {
+    "title": "Estimates",
+    "text": "Relevant. The website text invites customers to contact Vlad for a free quote; no prices or estimate process details are supplied.",
+    "evidence": [
+     "website.p1",
+     "website.p2",
+     "features.list"
+    ],
+    "owner_confirmation": false
+   },
+   {
+    "title": "Work photos",
+    "text": "Relevant in principle for a repair business, but no work-photo evidence appears in the supplied listing or website pages.",
+    "evidence": [
+     "features.list"
+    ],
+    "owner_confirmation": false
+   },
+   {
+    "title": "Call or enquiry options",
+    "text": "Relevant. The listing includes a phone number, and the website text provides call/text and contact options.",
+    "evidence": [
+     "listing.phone",
+     "website.p1",
+     "website.p2",
+     "features.list"
+    ],
+    "owner_confirmation": false
+   }
+  ],
+  "rejected": []
+ },
+ "growth": {
+  "task": "growth",
+  "title": "Prioritized opportunities",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "flags.list",
+   "findings.list"
+  ],
+  "status": "success",
+  "execution_id": 1330,
+  "prompt_id": 153,
+  "prompt_version": 1,
+  "input_tokens": 1847,
+  "output_tokens": 1090,
+  "estimated_cost_usd": 0.000912,
+  "executed_at": "2026-12-24T16:57:39+00:00",
+  "findings": [],
+  "items": [
+   {
+    "title": "Align the business name with your real-world name",
+    "text": "Replace the service-list name with the business name used on your website, and avoid added service keywords in the Google Business Profile name. Confirm the real-world business name before changing it.",
+    "evidence": [
+     "listing.name",
+     "flags.list",
+     "findings.list"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Make the phone number consistent",
+    "text": "Update either the Google Business Profile or the website so both show the same primary phone number. Confirm which number is correct before publishing it.",
+    "evidence": [
+     "listing.phone",
+     "flags.list",
+     "findings.list"
+    ],
+    "owner_confirmation": true
+   },
+   {
+    "title": "Add real photos of your work",
+    "text": "Upload clear photos showing real completed jobs, team members, vehicles, or premises instead of stock or graphic images.",
+    "evidence": [
+     "findings.list"
+    ],
+    "owner_confirmation": true
+   }
+  ],
+  "rejected": []
+ },
+ "headline": {
+  "task": "headline",
+  "title": "Customer headline",
+  "task_version": "1",
+  "evidence_refs": [
+   "listing.name",
+   "listing.category",
+   "listing.description",
+   "listing.phone",
+   "listing.hours",
+   "listing.address",
+   "findings.list"
+  ],
+  "status": "success",
+  "execution_id": 1331,
+  "prompt_id": 154,
+  "prompt_version": 1,
+  "input_tokens": 1756,
+  "output_tokens": 618,
+  "estimated_cost_usd": 0.000615,
+  "executed_at": "2026-12-24T16:57:42+00:00",
+  "findings": [],
+  "items": [
+   {
+    "title": "Headline",
+    "text": "Your Google Business Profile gets the basics right — a matching handyman category, published description, and complete hours and address — while a few things, like your business name, phone number, and photos, still need attention.",
+    "evidence": [
+     "findings.list",
+     "listing.category",
+     "listing.description",
+     "listing.hours",
+     "listing.address"
+    ],
+    "owner_confirmation": false
+   },
+   {
+    "title": "Supporting sentence",
+    "text": "The name strings together many service and location keywords, the phone number on your Google listing ends in 2054 while your website shows 3330, and the four photos reviewed look like stock images rather than your own work.",
+    "evidence": [
+     "listing.name",
+     "findings.list",
+     "listing.phone"
+    ],
+    "owner_confirmation": false
+   }
+  ],
+  "rejected": []
+ }
+}

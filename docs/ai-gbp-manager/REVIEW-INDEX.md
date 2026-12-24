@@ -6,6 +6,13 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## FINAL-CANDIDATE-02.2 — assessment standard 1.4 (2026-12-24)
+
+- Report: https://dev.greplio.com/design-final-candidate-02-2-vlad-growth-report/index.html
+- Review index: https://dev.greplio.com/design-final-candidate-02-2-vlad-growth-report/review.html
+- Checklist and gaps: `docs/ai-gbp-manager/evidence/assessment-1.4/README.md`
+- Proposed; awaiting independent review and owner approval.
+
 ## Business Growth Report Package 1 — production integration (2026-12-23)
 
 - Implemented `resources/views/components/prospects/report-content-v3.blade.php`

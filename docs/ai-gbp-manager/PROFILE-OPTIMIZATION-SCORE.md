@@ -108,3 +108,7 @@ Published at `public/design-final-candidate-02-1-vlad-growth-report/capability-m
 Every state cites a source and observation date. Each month: re-read listing, reviews, photos, posts; review new images; keep the earlier result; report only measured changes with the standard version. A change of standard is not progress. Scheduling and persistence are not built.
 
 Presentation: five-column table, rows numbered in displayed order inside "Evaluated element"; see the report layout rules in `AUDIT-UX-RESET.md`.
+
+## Standard 1.4 (proposed): assessment catalogue
+
+See `BUSINESS-PROFILE-ASSESSMENT-STANDARD.md`. Parent weights are unchanged from 1.3; the 19 areas subdivide them. It asks for more owner-confirmed evidence, so public coverage falls (Vlad 56% at 1.3, 45% at 1.4; 67% becomes 66%, preliminary). That is a change of standard, not of the business.

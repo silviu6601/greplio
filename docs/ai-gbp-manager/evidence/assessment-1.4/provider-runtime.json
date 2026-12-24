@@ -1,0 +1,296 @@
+{
+ "businesses": {
+  "handyman": {
+   "listing_fields_present": [
+    "address",
+    "address_info",
+    "category",
+    "cid",
+    "contributor_url",
+    "description",
+    "domain",
+    "feature_id",
+    "is_claimed",
+    "is_directory_item",
+    "latitude",
+    "logo",
+    "longitude",
+    "main_image",
+    "phone",
+    "place_id",
+    "position",
+    "rank_absolute",
+    "rank_group",
+    "rating",
+    "rating_distribution",
+    "snippet",
+    "title",
+    "total_photos",
+    "type",
+    "url",
+    "work_time"
+   ],
+   "info": {
+    "collected_at": "2026-12-24T16:41:38+00:00",
+    "error": null,
+    "returned": 1
+   },
+   "posts": {
+    "collected_at": "2026-12-24T16:42:00+00:00",
+    "error": null,
+    "returned": 0
+   },
+   "reviews": {
+    "collected_at": "2026-12-24T16:42:08+00:00",
+    "error": null,
+    "returned": 1
+   }
+  },
+  "plumber": {
+   "listing_fields_present": [
+    "address",
+    "address_info",
+    "attributes",
+    "category",
+    "category_ids",
+    "cid",
+    "feature_id",
+    "is_claimed",
+    "is_directory_item",
+    "latitude",
+    "longitude",
+    "main_image",
+    "people_also_search",
+    "phone",
+    "place_id",
+    "place_topics",
+    "position",
+    "rank_absolute",
+    "rank_group",
+    "rating",
+    "rating_distribution",
+    "services",
+    "snippet",
+    "title",
+    "total_photos",
+    "type"
+   ],
+   "info": {
+    "collected_at": "2026-12-24T16:42:19+00:00",
+    "error": null,
+    "returned": 1
+   },
+   "posts": {
+    "collected_at": "2026-12-24T16:42:51+00:00",
+    "error": null,
+    "returned": 0
+   },
+   "reviews": {
+    "collected_at": "2026-12-24T16:43:08+00:00",
+    "error": null,
+    "returned": 4
+   }
+  },
+  "dental": {
+   "listing_fields_present": [
+    "additional_categories",
+    "address",
+    "address_info",
+    "attributes",
+    "book_online_url",
+    "category",
+    "cid",
+    "contact_url",
+    "contributor_url",
+    "description",
+    "domain",
+    "feature_id",
+    "is_claimed",
+    "is_directory_item",
+    "latitude",
+    "logo",
+    "longitude",
+    "main_image",
+    "phone",
+    "place_id",
+    "place_topics",
+    "position",
+    "rank_absolute",
+    "rank_group",
+    "rating",
+    "rating_distribution",
+    "snippet",
+    "title",
+    "total_photos",
+    "type",
+    "url",
+    "work_time"
+   ],
+   "info": {
+    "collected_at": "2026-12-24T16:43:22+00:00",
+    "error": null,
+    "returned": 1
+   },
+   "posts": {
+    "collected_at": "2026-12-24T16:43:42+00:00",
+    "error": null,
+    "returned": 20
+   },
+   "reviews": {
+    "collected_at": "2026-12-24T16:44:17+00:00",
+    "error": null,
+    "returned": 50
+   }
+  },
+  "restaurant": {
+   "listing_fields_present": [
+    "address",
+    "address_info",
+    "attributes",
+    "book_online_url",
+    "category",
+    "cid",
+    "contact_url",
+    "contributor_url",
+    "description",
+    "domain",
+    "feature_id",
+    "is_claimed",
+    "is_directory_item",
+    "latitude",
+    "local_business_links",
+    "logo",
+    "longitude",
+    "main_image",
+    "phone",
+    "place_id",
+    "place_topics",
+    "position",
+    "rank_absolute",
+    "rank_group",
+    "rating",
+    "rating_distribution",
+    "snippet",
+    "title",
+    "total_photos",
+    "type",
+    "url",
+    "work_time"
+   ],
+   "info": {
+    "collected_at": "2026-12-24T16:44:25+00:00",
+    "error": null,
+    "returned": 1
+   },
+   "posts": {
+    "collected_at": "2026-12-24T16:44:53+00:00",
+    "error": null,
+    "returned": 0
+   },
+   "reviews": {
+    "collected_at": "2026-12-24T16:45:30+00:00",
+    "error": null,
+    "returned": 50
+   }
+  },
+  "retail": {
+   "listing_fields_present": [
+    "additional_categories",
+    "address",
+    "address_info",
+    "attributes",
+    "category",
+    "cid",
+    "contributor_url",
+    "description",
+    "domain",
+    "feature_id",
+    "is_claimed",
+    "is_directory_item",
+    "latitude",
+    "logo",
+    "longitude",
+    "main_image",
+    "phone",
+    "place_id",
+    "place_topics",
+    "position",
+    "rank_absolute",
+    "rank_group",
+    "rating",
+    "rating_distribution",
+    "snippet",
+    "title",
+    "total_photos",
+    "type",
+    "url",
+    "work_time"
+   ],
+   "info": {
+    "collected_at": "2026-12-24T16:45:32+00:00",
+    "error": null,
+    "returned": 1
+   },
+   "posts": {
+    "collected_at": "2026-12-24T16:46:03+00:00",
+    "error": null,
+    "returned": 20
+   },
+   "reviews": {
+    "collected_at": "2026-12-24T16:46:34+00:00",
+    "error": null,
+    "returned": 50
+   }
+  },
+  "hotel": {
+   "listing_fields_present": [
+    "address",
+    "address_info",
+    "category",
+    "cid",
+    "contributor_url",
+    "description",
+    "directory",
+    "domain",
+    "feature_id",
+    "hotel_rating",
+    "is_claimed",
+    "is_directory_item",
+    "latitude",
+    "logo",
+    "longitude",
+    "main_image",
+    "phone",
+    "place_id",
+    "place_topics",
+    "position",
+    "rank_absolute",
+    "rank_group",
+    "rating",
+    "rating_distribution",
+    "snippet",
+    "title",
+    "total_photos",
+    "type",
+    "url"
+   ],
+   "info": {
+    "collected_at": "2026-12-24T16:46:44+00:00",
+    "error": null,
+    "returned": 1
+   },
+   "posts": {
+    "collected_at": "2026-12-24T16:46:58+00:00",
+    "error": null,
+    "returned": 0
+   },
+   "reviews": {
+    "collected_at": "2026-12-24T16:47:25+00:00",
+    "error": null,
+    "returned": 50
+   }
+  }
+ },
+ "collection_cost_usd": 0.0729,
+ "ai_cost_usd_recorded": 0.02331
+}

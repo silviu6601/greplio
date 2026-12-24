@@ -1,0 +1,226 @@
+{
+ "G-RANK": {
+  "url": "https://support.google.com/business/answer/7091",
+  "status": 200,
+  "title": "Tips to improve your local ranking on Google - Google Business Profile Help",
+  "chars": 3642,
+  "retrieved": "2026-12-24"
+ },
+ "G-GUIDE": {
+  "url": "https://support.google.com/business/answer/3038177",
+  "status": 200,
+  "title": "Guidelines for representing your business on Google - Google Business Profile Help",
+  "chars": 27931,
+  "retrieved": "2026-12-24"
+ },
+ "G-STRENGTH": {
+  "url": "https://support.google.com/business/answer/15691556",
+  "status": 200,
+  "title": "Manage your Profile Strength - Google Business Profile Help",
+  "chars": 1049,
+  "retrieved": "2026-12-24"
+ },
+ "G-INFO": {
+  "url": "https://support.google.com/business/answer/3039617",
+  "status": 200,
+  "title": "Edit your Business Profile - Google Business Profile Help",
+  "chars": 11624,
+  "retrieved": "2026-12-24"
+ },
+ "G-CAT": {
+  "url": "https://support.google.com/business/answer/7249669",
+  "status": 200,
+  "title": "Manage your business category - Google Business Profile Help",
+  "chars": 3134,
+  "retrieved": "2026-12-24"
+ },
+ "G-SERV": {
+  "url": "https://support.google.com/business/answer/9455399",
+  "status": 200,
+  "title": "Manage your services on your Business Profile - Google Business Profile Help",
+  "chars": 2062,
+  "retrieved": "2026-12-24"
+ },
+ "G-PROD": {
+  "url": "https://support.google.com/business/answer/9124203",
+  "status": 200,
+  "title": "About product editor - Google Business Profile Help",
+  "chars": 3282,
+  "retrieved": "2026-12-24"
+ },
+ "G-MENU": {
+  "url": "https://support.google.com/business/answer/9455840",
+  "status": 200,
+  "title": "About the menu editor - Google Business Profile Help",
+  "chars": 5739,
+  "retrieved": "2026-12-24"
+ },
+ "G-AREA": {
+  "url": "https://support.google.com/business/answer/9157481",
+  "status": 200,
+  "title": "Manage your service areas for service-area & hybrid businesses - Google Business Profile Help",
+  "chars": 3437,
+  "retrieved": "2026-12-24"
+ },
+ "G-REV": {
+  "url": "https://support.google.com/business/answer/3474122",
+  "status": 200,
+  "title": "Tips to get more reviews - Google Business Profile Help",
+  "chars": 4037,
+  "retrieved": "2026-12-24"
+ },
+ "G-REVLINK": {
+  "url": "https://support.google.com/business/answer/16816815",
+  "status": 200,
+  "title": "Create a Google link or QR code to request reviews - Google Business Profile Help",
+  "chars": 1347,
+  "retrieved": "2026-12-24"
+ },
+ "G-PHOTO": {
+  "url": "https://support.google.com/business/answer/6103862",
+  "status": 200,
+  "title": "Manage your Business Profile photos & videos - Computer - Google Business Profile Help",
+  "chars": 4920,
+  "retrieved": "2026-12-24"
+ },
+ "G-BIZPHOTO": {
+  "url": "https://support.google.com/business/answer/6123536",
+  "status": 200,
+  "title": "Tips for business-specific photos on your Business Profile - Google Business Profile Help",
+  "chars": 4147,
+  "retrieved": "2026-12-24"
+ },
+ "G-POST": {
+  "url": "https://support.google.com/business/answer/7342169",
+  "status": 200,
+  "title": "Create & manage posts on your Business Profile - Google Business Profile Help",
+  "chars": 5633,
+  "retrieved": "2026-12-24"
+ },
+ "G-CONTENT": {
+  "url": "https://support.google.com/business/answer/7213077",
+  "status": 200,
+  "title": "Business Profile photos, videos & posts content policy - Google Business Profile Help",
+  "chars": 1611,
+  "retrieved": "2026-12-24"
+ },
+ "G-ATTR": {
+  "url": "https://support.google.com/business/answer/9049526",
+  "status": 200,
+  "title": "Manage your business attributes - Google Business Profile Help",
+  "chars": 5224,
+  "retrieved": "2026-12-24"
+ },
+ "G-SOCIAL": {
+  "url": "https://support.google.com/business/answer/13580646",
+  "status": 200,
+  "title": "Manage your social media links - Google Business Profile Help",
+  "chars": 3504,
+  "retrieved": "2026-12-24"
+ },
+ "G-LINKS": {
+  "url": "https://support.google.com/business/answer/6218037",
+  "status": 200,
+  "title": "Manage your local business links - Google Business Profile Help",
+  "chars": 2784,
+  "retrieved": "2026-12-24"
+ },
+ "G-MSG": {
+  "url": "https://support.google.com/business/answer/15013580",
+  "status": 200,
+  "title": "Chat with customers from your Business Profile - Google Business Profile Help",
+  "chars": 1262,
+  "retrieved": "2026-12-24"
+ },
+ "API-INFO": {
+  "url": "https://developers.google.com/my-business/reference/businessinformation/rest/v1/locations",
+  "status": 200,
+  "title": "REST Resource: locations \u00a0|\u00a0 Google Business Profile APIs \u00a0|\u00a0 Google for Developers",
+  "chars": 7180,
+  "retrieved": "2026-12-24"
+ },
+ "API-MEDIA": {
+  "url": "https://developers.google.com/my-business/reference/rest/v4/accounts.locations.media",
+  "status": 200,
+  "title": "REST Resource: accounts.locations.media \u00a0|\u00a0 Google Business Profile APIs \u00a0|\u00a0 Google for Developers",
+  "chars": 8878,
+  "retrieved": "2026-12-24"
+ },
+ "API-POSTS": {
+  "url": "https://developers.google.com/my-business/reference/rest/v4/accounts.locations.localPosts",
+  "status": 200,
+  "title": "REST Resource: accounts.locations.localPosts \u00a0|\u00a0 Google Business Profile APIs \u00a0|\u00a0 Google for Developers",
+  "chars": 15226,
+  "retrieved": "2026-12-24"
+ },
+ "API-REVIEWS": {
+  "url": "https://developers.google.com/my-business/reference/rest/v4/accounts.locations.reviews/list",
+  "status": 200,
+  "title": "Method: accounts.locations.reviews.list \u00a0|\u00a0 Google Business Profile APIs \u00a0|\u00a0 Google for Developers",
+  "chars": 3425,
+  "retrieved": "2026-12-24"
+ },
+ "API-ACTIONS": {
+  "url": "https://developers.google.com/my-business/reference/placeactions/rest/v1/locations.placeActionLinks",
+  "status": 200,
+  "title": "REST Resource: locations.placeActionLinks \u00a0|\u00a0 Google Business Profile APIs \u00a0|\u00a0 Google for Developers",
+  "chars": 5791,
+  "retrieved": "2026-12-24"
+ },
+ "API-VOM": {
+  "url": "https://developers.google.com/my-business/reference/verifications/rest/v1/locations/getVoiceOfMerchantState",
+  "status": 200,
+  "title": "Method: locations.getVoiceOfMerchantState \u00a0|\u00a0 Google Business Profile APIs \u00a0|\u00a0 Google for Developers",
+  "chars": 5725,
+  "retrieved": "2026-12-24"
+ },
+ "API-PERF": {
+  "url": "https://developers.google.com/my-business/reference/performance/rest",
+  "status": 200,
+  "title": "Business Profile Performance API \u00a0|\u00a0 Google Business Profile APIs \u00a0|\u00a0 Google for Developers",
+  "chars": 3536,
+  "retrieved": "2026-12-24"
+ },
+ "API-INV": {
+  "url": "https://developers.google.com/merchant/api/guides/inventories/overview",
+  "status": 200,
+  "title": "Overview of Inventories sub-API \u00a0|\u00a0 Merchant API \u00a0|\u00a0 Google for Developers",
+  "chars": 2270,
+  "retrieved": "2026-12-24"
+ },
+ "API-SUNSET": {
+  "url": "https://developers.google.com/my-business/content/sunset-dates",
+  "status": 200,
+  "title": "Deprecation schedule \u00a0|\u00a0 Google Business Profile APIs \u00a0|\u00a0 Google for Developers",
+  "chars": 7149,
+  "retrieved": "2026-12-24"
+ },
+ "API-PLACES": {
+  "url": "https://developers.google.com/maps/documentation/places/web-service/place-details",
+  "status": 200,
+  "title": "Place Details (New) \u00a0|\u00a0 Places API (New) \u00a0|\u00a0 Google for Developers",
+  "chars": 24757,
+  "retrieved": "2026-12-24"
+ },
+ "P-INFO": {
+  "url": "https://dataforseo.com/help-center/how-to-collect-data-on-google-my-business-gmb-profiles",
+  "status": 200,
+  "title": "How to collect data on Google My Business (GMB) profiles? \u2013 DataForSEO",
+  "chars": 16825,
+  "retrieved": "2026-12-24"
+ },
+ "P-POSTS": {
+  "url": "https://docs.dataforseo.com/v3/business_data-google-my_business_updates-task_post/",
+  "status": 200,
+  "title": "Setting Google My Business Updates Tasks | Business Data API | DataForSEO",
+  "chars": 96,
+  "retrieved": "2026-12-24"
+ },
+ "P-REVIEWS": {
+  "url": "https://dataforseo.com/help-center/collect-google-reviews",
+  "status": 200,
+  "title": "How to collect Google Reviews? \u2013 DataForSEO",
+  "chars": 49949,
+  "retrieved": "2026-12-24"
+ }
+}
