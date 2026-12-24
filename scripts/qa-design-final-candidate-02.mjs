@@ -61,7 +61,7 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 640]]
     check(`score-ring-round${w}`, Math.abs(ring.width - ring.height) < 1, `${ring.width}x${ring.height}`);
     check(`section1-order${w}`, hero.ordered, 'identity, headline, score, table, visibility, opportunity, priorities, CTA');
     check(`no-listing-comparison-in-section1${w}`, hero.comparison === 0, `${hero.comparison} found`);
-    check(`overall-score-insufficient-state${w}`, hero.ringNumber === '—' && /assessment in progress/.test(hero.overall) && /64% .*at least 80%/.test(hero.overall) && !/\d+% optimized/.test(hero.overall), hero.overall.slice(0, 200));
+    check(`overall-score-with-coverage${w}`, hero.ringNumber === '68%' && /68% optimized\. Needs improvement/.test(hero.overall) && /covers the 64% of my checklist/.test(hero.overall), hero.overall.slice(0, 220));
     const evidence = JSON.parse(fs.readFileSync(`${dir}/scoring-evidence.json`));
     const want = Object.entries(evidence.categories).map(([k, c]) => [k, c.score === null ? (c.status === 'not_assessed' ? 'Not assessed' : 'Not enough evidence') : `${c.display}%`, c.score === null ? '0%' : `${Math.floor(c.score + 0.5)}%`]);
     check(`ten-rows-match-evidence${w}`, hero.rows.length === 10 && hero.rows.every((r, i) => r.cells === 5 && r.key === want[i][0] && r.value === want[i][1] && r.bar === want[i][2]), hero.rows.map((r) => `${r.key} ${r.value}`).join(', '));
@@ -70,7 +70,7 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 640]]
     check(`no-purple-in-score${w}`, !hero.purpleScore, String(hero.purpleScore));
     check(`three-searches${w}`, hero.searches.join() === '16/56/23/5,0/5/7/88,0/0/0/100', hero.searches.join());
     check(`opportunity-links${w}`, hero.links.join() === '#move-contact,#move-services,#move-reviews', hero.links.join());
-    for (const id of ['score-method', 'score-breakdown']) {
+    for (const id of ['score-prepared', 'score-method', 'score-breakdown']) {
         await page.locator(`#${id} > summary`).focus();
         const closed = !(await page.locator(`#${id}`).evaluate((d) => d.open));
         await page.keyboard.press('Enter');

@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Greplio Profile Optimization Score, standard 1.0 (PROPOSED - awaiting owner approval).
+ * Greplio Profile Optimization Score, standard 1.1 (PROPOSED - awaiting owner approval).
+ * 1.1: no overall coverage minimum (owner instruction, 24 December 2026); applicability and prepared drafts added.
  * Greplio's own product standard. Not Google's ranking weights.
  * Change the version whenever a weight, check, criterion or threshold changes.
  * Source keys: docs/ai-gbp-manager/PROFILE-OPTIMIZATION-SCORE.md
@@ -10,11 +11,27 @@
 $check = fn (int $weight, string $basis, array $sources, string $pass, ?string $partial, string $fail, bool $ai = false): array => compact('weight', 'basis', 'sources', 'pass', 'partial', 'fail', 'ai');
 
 return [
-    'version' => '1.0',
+    'version' => '1.1',
     'status' => 'proposed',
     'points' => ['PASS' => 1.0, 'PARTIAL' => 0.5, 'FAIL' => 0.0],
     'category_coverage_minimum' => 70.0,
-    'overall_coverage_minimum' => 80.0,
+    // Zero: the overall score is shown whenever anything was verified, always with its coverage.
+    'overall_coverage_minimum' => 0.0,
+    'applicability' => [
+        'booking_categories' => ['Dentist', 'Dental clinic', 'Restaurant', 'Hotel', 'Hair salon', 'Barber shop', 'Beauty salon'],
+        'no_regular_hours_categories' => ['Park', 'Cemetery'],
+        'service_area_hidden_address' => 'A service-area business with a hidden address meets address suitability.',
+        'no_listed_offerings' => 'Services checks do not apply when the business has no services or products to list.',
+    ],
+    // Standard drafts, not AI output. Nothing is sent or published without owner approval.
+    'prepared' => [
+        'review_request' => 'Hi [customer name], thank you for choosing :business. If you have a moment, I would appreciate an honest review of your experience on Google: [your Google review link]',
+        'photo_checklists' => [
+            'Restaurant' => ['Real dishes as served', 'The entrance and exterior', 'Seating and atmosphere', 'Your team at work, with their permission'],
+            'Dentist' => ['Reception', 'A treatment room without patients', 'Your team, with their permission', 'Equipment patients will see'],
+            'default' => ['Completed jobs, with no customer details visible', 'Work in progress', 'Your tools and equipment', 'You or your team, and your vehicle if you use one'],
+        ],
+    ],
     // Lower bound of each band, applied to the displayed (half-up rounded) integer.
     'bands' => [
         ['min' => 90, 'key' => 'excellent', 'label' => 'Excellent', 'color' => '#15803D', 'text' => '#14532D'],

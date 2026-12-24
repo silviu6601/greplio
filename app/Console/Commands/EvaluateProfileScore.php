@@ -53,7 +53,7 @@ class EvaluateProfileScore extends Command
         $output = [
             ...$score, 'priorities' => $engine->priorities($score, $flags), 'evaluated_at' => now()->toIso8601String(), 'report_id' => $facts['report_id'], 'listing_id' => $facts['listing_id'],
             'evidence_mode' => $facts['mode'], 'evidence_observed_at' => $facts['observed_at'],
-            'flags' => $flags, 'competitor_benchmark' => $evidence->competitors($facts),
+            'flags' => $flags, 'prepared' => $evidence->prepared($facts), 'competitor_benchmark' => $evidence->competitors($facts),
             'supplement' => $supplement, 'records' => $records, 'ai_execution' => $ai,
         ];
         $json = json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

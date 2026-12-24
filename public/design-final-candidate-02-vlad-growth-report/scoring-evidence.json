@@ -1,21 +1,21 @@
 {
-  "standard_version": "1.0",
+  "standard_version": "1.1",
   "standard_status": "proposed",
   "overall": {
-    "status": "insufficient_evidence",
-    "score": null,
-    "display": null,
+    "status": "scored",
+    "score": 67.71479371636481,
+    "display": 68,
     "band": {
-      "key": "unknown",
-      "label": "Not assessed",
-      "color": "#9CA3AF",
-      "text": "#4B5563"
+      "min": 60,
+      "key": "needs_improvement",
+      "label": "Needs improvement",
+      "color": "#F97316",
+      "text": "#9A3412"
     },
     "coverage": 63.65,
     "applicable_weight": 100,
     "assessed_weight": 63.65,
     "earned_points": 43.1004662004662,
-    "provisional_internal": 67.71479371636481,
     "identity_confirmed": true
   },
   "categories": {
@@ -33,7 +33,6 @@
         "color": "#15803D",
         "text": "#14532D"
       },
-      "provisional_internal": 100,
       "coverage": 70
     },
     "services": {
@@ -49,7 +48,6 @@
         "color": "#9CA3AF",
         "text": "#4B5563"
       },
-      "provisional_internal": null,
       "coverage": 0
     },
     "keywords": {
@@ -66,7 +64,6 @@
         "color": "#F97316",
         "text": "#9A3412"
       },
-      "provisional_internal": 62.5,
       "coverage": 100
     },
     "description": {
@@ -83,7 +80,6 @@
         "color": "#F97316",
         "text": "#9A3412"
       },
-      "provisional_internal": 60,
       "coverage": 100
     },
     "contact": {
@@ -100,7 +96,6 @@
         "color": "#DC2626",
         "text": "#991B1B"
       },
-      "provisional_internal": 59.375,
       "coverage": 80
     },
     "hours": {
@@ -117,7 +112,6 @@
         "color": "#65A30D",
         "text": "#3F6212"
       },
-      "provisional_internal": 83.33333333333334,
       "coverage": 75
     },
     "reviews": {
@@ -134,7 +128,6 @@
         "color": "#DC2626",
         "text": "#991B1B"
       },
-      "provisional_internal": 48.775201406780354,
       "coverage": 95
     },
     "photos": {
@@ -150,7 +143,6 @@
         "color": "#9CA3AF",
         "text": "#4B5563"
       },
-      "provisional_internal": 100,
       "coverage": 15
     },
     "posts": {
@@ -166,7 +158,6 @@
         "color": "#9CA3AF",
         "text": "#4B5563"
       },
-      "provisional_internal": null,
       "coverage": 0
     },
     "actions": {
@@ -183,7 +174,6 @@
         "color": "#15803D",
         "text": "#14532D"
       },
-      "provisional_internal": 100,
       "coverage": 70
     }
   },
@@ -284,7 +274,7 @@
       "needs": "owner approval"
     }
   ],
-  "evaluated_at": "2026-12-24T15:07:59+00:00",
+  "evaluated_at": "2026-12-24T15:24:54+00:00",
   "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
   "listing_id": "ChIJna-z0TJZwokRbQ5OlIo_Q1w",
   "evidence_mode": "public",
@@ -306,6 +296,15 @@
       "detail": "A second listing or address was observed. I have not assumed you own it."
     }
   ],
+  "prepared": {
+    "review_request": "Hi [customer name], thank you for choosing Vlad Can Fix Anything In NYC. If you have a moment, I would appreciate an honest review of your experience on Google: [your Google review link]",
+    "photo_checklist": [
+      "Completed jobs, with no customer details visible",
+      "Work in progress",
+      "Your tools and equipment",
+      "You or your team, and your vehicle if you use one"
+    ]
+  },
   "competitor_benchmark": [
     {
       "name": "Upper West Handyman & Repair",
@@ -401,10 +400,10 @@
       "observed_at": "2026-12-23T21:46:00+00:00",
       "evidence_scope": "public",
       "ai_execution_id": null,
-      "explanation": "Primary category: Handyman/Handywoman/Handyperson.",
+      "explanation": "Primary category: Handyman/Handywoman/Handyperson (the source returned no category identifier).",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -432,7 +431,7 @@
       "explanation": "The primary category is Handyman/Handywoman/Handyperson, which matches the handyman business shown on the listing and website.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -458,7 +457,7 @@
       "explanation": "The handyman category fits a full-service repair business that covers many trades, and no clearly more specific category fits the core business better.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -481,7 +480,7 @@
       "explanation": "Additional categories were not returned by the source.",
       "suggested_action": null,
       "owner_confirmation_required": true,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -505,7 +504,7 @@
       "explanation": "Additional categories were not returned by the source.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -532,7 +531,7 @@
       "explanation": "The handyman category agrees with the website, which repeatedly presents Vlad as a handyman and lists handyman-type repair services.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -555,7 +554,7 @@
       "explanation": "The source does not show whether services are listed.",
       "suggested_action": null,
       "owner_confirmation_required": true,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -579,7 +578,7 @@
       "explanation": "The source does not show whether services are listed.",
       "suggested_action": null,
       "owner_confirmation_required": true,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -602,7 +601,7 @@
       "explanation": "The source does not show whether services are listed.",
       "suggested_action": null,
       "owner_confirmation_required": true,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -625,7 +624,7 @@
       "explanation": "The source does not show whether services are listed.",
       "suggested_action": null,
       "owner_confirmation_required": true,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -648,7 +647,7 @@
       "explanation": "The source does not show whether services are listed.",
       "suggested_action": null,
       "owner_confirmation_required": true,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -671,7 +670,7 @@
       "explanation": "The source does not show whether services are listed.",
       "suggested_action": null,
       "owner_confirmation_required": true,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -696,7 +695,7 @@
       "explanation": "8 relevant searches identified by Greplio research (research readiness, not an owner action).",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -724,7 +723,7 @@
       "explanation": "The priority searches are handyman-related and map to handyman services advertised on the website, but no owner confirmation appears in the evidence.",
       "suggested_action": "Priority searches map to offerings the owner confirmed.",
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -751,7 +750,7 @@
       "explanation": "Handyman-related terms appear on the website, but the service descriptions are brief one-line mentions rather than substantive multi-sentence sections or pages for each priority service.",
       "suggested_action": "Each priority service has substantive website content (its own section of several sentences or a page).",
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -778,7 +777,7 @@
       "explanation": "The website names New York City and the Upper West Side, and gives a New York address.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -807,7 +806,7 @@
       "explanation": "Keyword lists dominate the business name and page titles, with long strings of service and location terms rather than natural language.",
       "suggested_action": "Page titles and text read naturally.",
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -833,7 +832,7 @@
       "explanation": "A description is published.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -859,7 +858,7 @@
       "explanation": "The description identifies Vlad as a handyman, but it mainly offers praise and does not plainly state what the business does.",
       "suggested_action": "States plainly what kind of business this is and what it does.",
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -884,7 +883,7 @@
       "explanation": "The description only generically mentions repair and handyman work, without naming specific offerings.",
       "suggested_action": "Names the main offerings.",
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -909,7 +908,7 @@
       "explanation": "The description explicitly names NYC as the service area.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -934,7 +933,7 @@
       "explanation": "The description is understandable but is mostly self-praise and superlatives rather than being focused on what the customer needs.",
       "suggested_action": "Clear, plain and focused on what the customer needs.",
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -960,7 +959,7 @@
       "explanation": "The description contains the superlative claim 'best handyman in NYC' and a 'customers all agree' claim that the supplied evidence does not support, though it has no links, prices or promotions.",
       "suggested_action": "No links, prices, promotions or unsupported claims.",
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -987,7 +986,7 @@
       "explanation": "A phone number or website is shown.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1014,7 +1013,7 @@
       "explanation": "Listing phone ends 2054; website shows 3330.",
       "suggested_action": "Listing and website contact details match.",
       "owner_confirmation_required": true,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1037,7 +1036,7 @@
       "explanation": "It is not known whether customers are served at the listed address.",
       "suggested_action": null,
       "owner_confirmation_required": true,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1062,7 +1061,7 @@
       "explanation": "A website is linked.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1088,7 +1087,7 @@
       "explanation": "Listing identified by place ID; a related listing is unresolved.",
       "suggested_action": "Listing identified by stable ID with no unresolved related listing.",
       "owner_confirmation_required": true,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1113,7 +1112,7 @@
       "explanation": "The website loaded when checked.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1139,7 +1138,7 @@
       "explanation": "Regular hours are shown.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1164,7 +1163,7 @@
       "explanation": "7 of 7 days stated.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1190,7 +1189,7 @@
       "explanation": "The website advertises 24-hour emergency service but publishes no weekly schedule.",
       "suggested_action": "Website or owner states the same weekly hours.",
       "owner_confirmation_required": true,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1214,7 +1213,7 @@
       "explanation": "Holiday hours cannot be inspected publicly.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1237,7 +1236,7 @@
       "explanation": "Only the owner can confirm real availability.",
       "suggested_action": null,
       "owner_confirmation_required": true,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1264,7 +1263,7 @@
       "explanation": "1 public reviews; median of 12 comparable listings is 58.5.",
       "suggested_action": "min(1, reviews / valid competitor median) (continuous).",
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1290,7 +1289,7 @@
       "explanation": "5.0 stars from 1; adjusted for sample size: 4.09.",
       "suggested_action": "Sample-size adjusted rating (continuous).",
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1316,7 +1315,7 @@
       "explanation": "Newest accessible review was 164 days old when observed.",
       "suggested_action": "Newest public review is at most 90 days old.",
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1342,7 +1341,7 @@
       "explanation": "1 of 1 accessible reviews have a reply (complete).",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1367,7 +1366,7 @@
       "explanation": "The owner reply 'Thank you' is polite but generic and does not engage with the details of the review.",
       "suggested_action": "Replies are polite, personal and relevant to the review.",
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1390,7 +1389,7 @@
       "explanation": "Too few reviews to identify recurring feedback.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1416,7 +1415,7 @@
       "explanation": "6 public photos.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1439,7 +1438,7 @@
       "explanation": "Only a photo count is available; the images were not reviewed.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1463,7 +1462,7 @@
       "explanation": "Only a photo count is available; the images were not reviewed.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1486,7 +1485,7 @@
       "explanation": "Only a photo count is available; the images were not reviewed.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1509,7 +1508,7 @@
       "explanation": "Only a photo count is available; the images were not reviewed.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1532,7 +1531,7 @@
       "explanation": "Only a photo count is available; the images were not reviewed.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1556,7 +1555,7 @@
       "explanation": "No posts were observed; that does not prove none exist.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1579,7 +1578,7 @@
       "explanation": "No posts were observed; that does not prove none exist.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1602,7 +1601,7 @@
       "explanation": "No posts were observed; that does not prove none exist.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1625,7 +1624,7 @@
       "explanation": "No posts were observed; that does not prove none exist.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1649,7 +1648,7 @@
       "explanation": "No posts were observed; that does not prove none exist.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1672,7 +1671,7 @@
       "explanation": "No posts were observed; that does not prove none exist.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1699,7 +1698,7 @@
       "explanation": "Customers can call or visit the website.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1724,7 +1723,7 @@
       "explanation": "The website destination loaded. No forms were submitted.",
       "suggested_action": null,
       "owner_confirmation_required": false,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     },
     {
       "report_id": "5666e317-df9e-431c-80c1-c634fc3acfb3",
@@ -1747,7 +1746,7 @@
       "explanation": "Attributes were not returned by the source.",
       "suggested_action": null,
       "owner_confirmation_required": true,
-      "standard_version": "1.0"
+      "standard_version": "1.1"
     }
   ],
   "ai_execution": {

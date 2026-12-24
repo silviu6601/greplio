@@ -22,6 +22,8 @@ class ProfileScoreEvidence
         return [
             'report_id' => $report->uuid, 'listing_id' => $report->place_id, 'mode' => $connected ? 'connected' : 'public',
             'observed_at' => $public['observed_at'] ?? $report->observed_at?->toIso8601String(),
+            'category_id' => data_get($public, 'category_ids.0'),
+            'book_online_url' => $source['book_online_url'] ?? null,
             'name' => $source['business_name'] ?? $report->business_name, 'category' => $source['category'] ?? $report->category,
             'phone' => $source['phone'] ?? null, 'website' => $source['website'] ?? null, 'address' => $source['address'] ?? null,
             'latitude' => data_get($public, 'location.latitude'), 'longitude' => data_get($public, 'location.longitude'),
@@ -55,7 +57,7 @@ class ProfileScoreEvidence
         $text = implode(' ', array_column($pages, 'text'));
 
         filled($f['category'] ?? null)
-            ? $set('categories.primary_exists', 'PASS', 'Primary category: '.$f['category'].'.', ['listing.category'])
+            ? $set('categories.primary_exists', 'PASS', 'Primary category: '.$f['category'].(filled($f['category_id'] ?? null) ? ' (Google identifier '.$f['category_id'].').' : ' (the source returned no category identifier).'), ['listing.category'])
             : $unknown('categories.primary_exists', 'The category was not available.');
         $unknown('categories.secondary_coverage', 'Additional categories were not returned by the source.', true);
         $unknown('categories.no_irrelevant', 'Additional categories were not returned by the source.');
@@ -126,7 +128,7 @@ class ProfileScoreEvidence
             : $unknown('contact.functional', 'The website was not checked.');
 
         $hours = $f['work_hours'] ?? null;
-        if (($f['hours_applicable'] ?? true) === false) {
+        if (($f['hours_applicable'] ?? true) === false || in_array($f['category'] ?? null, config('profile_score.applicability.no_regular_hours_categories'), true)) {
             foreach (['regular', 'complete', 'consistency', 'special_hours', 'availability'] as $key) {
                 $set("hours.{$key}", 'NOT_APPLICABLE', 'Regular hours do not apply to this business.');
             }
@@ -201,9 +203,18 @@ class ProfileScoreEvidence
             $set('posts.exists', 'PASS', 'Published posts were observed.', ['listing.posts']);
         }
 
-        filled($f['phone'] ?? null) || filled($f['website'] ?? null)
-            ? $set('actions.action_available', 'PASS', 'Customers can call or visit the website.', ['listing.phone', 'listing.website'])
-            : $unknown('actions.action_available', 'No action was visible.', true);
+        $needsBooking = in_array($f['category'] ?? null, config('profile_score.applicability.booking_categories'), true);
+        $booking = $f['book_online_url'] ?? null;
+
+        if ($needsBooking && filled($booking)) {
+            $set('actions.action_available', 'PASS', 'Customers can book online.', ['listing.booking']);
+        } elseif ($needsBooking && ! ($connected && $booking === '')) {
+            $unknown('actions.action_available', 'Customers of this kind of business expect to book or order, and no such link was returned.', true);
+        } elseif (filled($f['phone'] ?? null) || filled($f['website'] ?? null)) {
+            $set('actions.action_available', $needsBooking ? 'PARTIAL' : 'PASS', $needsBooking ? 'Customers can call or visit the website, but there is no booking or ordering link.' : 'Customers can call or visit the website.', ['listing.phone', 'listing.website']);
+        } else {
+            $unknown('actions.action_available', 'No action was visible.', true);
+        }
         $pages !== []
             ? $set('actions.links_work', 'PASS', 'The website destination loaded. No forms were submitted.', ['website.p1'])
             : $unknown('actions.links_work', 'Destinations were not tested.');
@@ -262,6 +273,24 @@ class ProfileScoreEvidence
     private function allDay(array $hours): bool
     {
         return collect($hours)->every(fn (mixed $day): bool => data_get($day, '0.open.hour') === 0 && data_get($day, '0.close.hour') === 24);
+    }
+
+    /**
+     * Standard drafts for the owner to check; nothing is sent.
+     *
+     * @param  array<string, mixed>  $f
+     * @return array{review_request: string, photo_checklist: array<int, string>}
+     */
+    public function prepared(array $f): array
+    {
+        $name = (string) ($f['name'] ?? 'our business');
+        $name = str_contains($name, '|') ? trim(substr($name, strrpos($name, '|') + 1)) : $name;
+        $lists = config('profile_score.prepared.photo_checklists');
+
+        return [
+            'review_request' => str_replace(':business', $name, config('profile_score.prepared.review_request')),
+            'photo_checklist' => $lists[$f['category'] ?? ''] ?? $lists['default'],
+        ];
     }
 
     /**

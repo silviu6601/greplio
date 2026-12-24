@@ -1326,6 +1326,6 @@ before-section1-refinement.html. Awaiting independent review.
 ## Profile Optimization Score V1.0, FINAL-CANDIDATE-02 (24 December 2026) — awaiting review
 - Report: https://dev.greplio.com/design-final-candidate-02-vlad-growth-report/review.html
 - Specification: docs/ai-gbp-manager/PROFILE-OPTIMIZATION-SCORE.md
-- Vlad: no overall score (63.65% coverage, 80% required). 37 tests and 188 browser checks passed.
-- ZIP SHA-256: f71a91ebcd88bd735d1eed8a8abb248e042668b1ab326de81c13b272492a20bc
+- Version 1.1: Vlad 68% on 63.65% coverage (80% minimum removed on owner instruction). 39 tests and 192 browser checks passed.
+- ZIP SHA-256: e38e3121a590dea260a6e60efc2a0c5f289f892d7d2c25d4e618cd6f1cb27c0f
 - Independent review: pending. Not accepted.

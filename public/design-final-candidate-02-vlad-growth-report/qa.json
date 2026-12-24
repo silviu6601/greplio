@@ -1,5 +1,5 @@
 {
-  "checks": 188,
+  "checks": 192,
   "failed": 0,
   "tables": [
     3,
@@ -51,9 +51,9 @@
       "observed": "0 found"
     },
     {
-      "id": "overall-score-insufficient-state@1440",
+      "id": "overall-score-with-coverage@1440",
       "pass": true,
-      "observed": " — Greplio Profile Optimization Score Profile assessment in progress I do not have enough verified information to give you a reliable overall score yet. I could verify 64% of my checklist and I need a"
+      "observed": " 68% Greplio Profile Optimization Score Your profile is 68% optimized. Needs improvement. This score covers the 64% of my checklist that I could verify. Your service list, posts and photo content are not included, so it "
     },
     {
       "id": "ten-rows-match-evidence@1440",
@@ -84,6 +84,11 @@
       "id": "opportunity-links@1440",
       "pass": true,
       "observed": "#move-contact,#move-services,#move-reviews"
+    },
+    {
+      "id": "score-prepared-keyboard@1440",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
     },
     {
       "id": "score-method-keyboard@1440",
@@ -281,9 +286,9 @@
       "observed": "0 found"
     },
     {
-      "id": "overall-score-insufficient-state@768",
+      "id": "overall-score-with-coverage@768",
       "pass": true,
-      "observed": " — Greplio Profile Optimization Score Profile assessment in progress I do not have enough verified information to give you a reliable overall score yet. I could verify 64% of my checklist and I need a"
+      "observed": " 68% Greplio Profile Optimization Score Your profile is 68% optimized. Needs improvement. This score covers the 64% of my checklist that I could verify. Your service list, posts and photo content are not included, so it "
     },
     {
       "id": "ten-rows-match-evidence@768",
@@ -314,6 +319,11 @@
       "id": "opportunity-links@768",
       "pass": true,
       "observed": "#move-contact,#move-services,#move-reviews"
+    },
+    {
+      "id": "score-prepared-keyboard@768",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
     },
     {
       "id": "score-method-keyboard@768",
@@ -511,9 +521,9 @@
       "observed": "0 found"
     },
     {
-      "id": "overall-score-insufficient-state@390",
+      "id": "overall-score-with-coverage@390",
       "pass": true,
-      "observed": " — Greplio Profile Optimization Score Profile assessment in progress I do not have enough verified information to give you a reliable overall score yet. I could verify 64% of my checklist and I need a"
+      "observed": " 68% Greplio Profile Optimization Score Your profile is 68% optimized. Needs improvement. This score covers the 64% of my checklist that I could verify. Your service list, posts and photo content are not included, so it "
     },
     {
       "id": "ten-rows-match-evidence@390",
@@ -544,6 +554,11 @@
       "id": "opportunity-links@390",
       "pass": true,
       "observed": "#move-contact,#move-services,#move-reviews"
+    },
+    {
+      "id": "score-prepared-keyboard@390",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
     },
     {
       "id": "score-method-keyboard@390",
@@ -741,9 +756,9 @@
       "observed": "0 found"
     },
     {
-      "id": "overall-score-insufficient-state@320",
+      "id": "overall-score-with-coverage@320",
       "pass": true,
-      "observed": " — Greplio Profile Optimization Score Profile assessment in progress I do not have enough verified information to give you a reliable overall score yet. I could verify 64% of my checklist and I need a"
+      "observed": " 68% Greplio Profile Optimization Score Your profile is 68% optimized. Needs improvement. This score covers the 64% of my checklist that I could verify. Your service list, posts and photo content are not included, so it "
     },
     {
       "id": "ten-rows-match-evidence@320",
@@ -774,6 +789,11 @@
       "id": "opportunity-links@320",
       "pass": true,
       "observed": "#move-contact,#move-services,#move-reviews"
+    },
+    {
+      "id": "score-prepared-keyboard@320",
+      "pass": true,
+      "observed": "closed first true, open true, overflow 0px"
     },
     {
       "id": "score-method-keyboard@320",

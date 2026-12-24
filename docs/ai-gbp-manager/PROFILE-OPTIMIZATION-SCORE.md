@@ -1,4 +1,4 @@
-# Greplio Profile Optimization Score V1.0 (proposed)
+# Greplio Profile Optimization Score V1.1 (proposed)
 
 Status: awaiting independent review and explicit owner approval (24 December 2026).
 Not wired into any live report, customer screen or seeder.
@@ -30,12 +30,16 @@ Not wired into any live report, customer screen or seeder.
 No schema change and no migration. Rollback: remove the new files; the only persisted rows are one
 inactive draft prompt, its cost reservation and one AI execution record on DEV.
 
+## Version 1.1 (owner instruction, 24 December 2026)
+- No overall coverage minimum; the score is shown with its coverage. Vlad: 68% on 63.65%.
+  None of 27 retained public listings could reach the earlier 80%.
+- The 70% category minimum stays: without it Photos would read 100% from a photo count alone.
+- Applicability lists and standard review-request and photo drafts are in the configuration.
+- Official category identifiers are recorded when the source returns them. Vlad's has none.
+
 ## Open decisions for the owner
-1. Coverage threshold. None of 27 retained public listings can reach 80% (maximum 63.65%), so a
-   public prospect report never shows an overall score. Keep 80% (connect a profile to see the
-   score), or approve a different rule.
-2. Keyword category: 20% is earned by Greplio's own search research, not by the owner.
-3. Proposed thresholds with no external authority: recency 90/180 days, rating prior 4.0 with
+1. Keyword category: 20% is earned by Greplio's own search research, not by the owner.
+2. Proposed thresholds with no external authority: recency 90/180 days, rating prior 4.0 with
    weight 10, competitor radius 10 km, 70% category coverage.
 
 ## Not done

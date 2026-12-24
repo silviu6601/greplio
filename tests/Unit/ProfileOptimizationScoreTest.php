@@ -87,8 +87,11 @@ class ProfileOptimizationScoreTest extends TestCase
         foreach (array_keys(config('profile_score.categories.contact.checks')) as $check) {
             $results["contact.{$check}"] = ['state' => 'UNKNOWN'];
         }
-        $this->assertSame('insufficient_evidence', $this->engine()->score($results)['overall']['status']);
-        $this->assertNull($this->engine()->score($results)['overall']['score']);
+        $strict = new ProfileScoreEngine([...config('profile_score'), 'overall_coverage_minimum' => 80.0]);
+        $this->assertSame('insufficient_evidence', $strict->score($results)['overall']['status']);
+        $this->assertNull($strict->score($results)['overall']['score']);
+        $this->assertSame(100, $this->engine()->score($results)['overall']['display']);
+        $this->assertEqualsWithDelta(70.0, $this->engine()->score($results)['overall']['coverage'], 0.0001);
     }
 
     public function test_not_applicable_is_removed_from_the_calculation(): void
@@ -148,7 +151,7 @@ class ProfileOptimizationScoreTest extends TestCase
         $this->assertArrayNotHasKey('actions.booking', $results);
         $score = $this->engine()->score($results);
         $this->assertLessThan(80, $score['overall']['coverage']);
-        $this->assertNull($score['overall']['score']);
+        $this->assertNotNull($score['overall']['score']);
     }
 
     public function test_verified_missing_information_on_a_connected_fixture(): void
@@ -216,6 +219,22 @@ class ProfileOptimizationScoreTest extends TestCase
         }
         $priorities = $this->engine()->priorities($this->engine()->score($results), [['key' => 'contact_conflict', 'detail' => 'Differ.']]);
         $this->assertSame(['contact_conflict', 'contact', 'actions'], array_column($priorities, 'category'));
+    }
+
+    public function test_booking_applies_only_to_businesses_that_need_it(): void
+    {
+        $this->assertSame('PASS', $this->evaluate()['actions.action_available']['state']);
+        $this->assertSame('UNKNOWN', $this->evaluate(['category' => 'Dentist'])['actions.action_available']['state']);
+        $this->assertSame('PARTIAL', $this->evaluate(['category' => 'Dentist', 'mode' => 'connected', 'book_online_url' => ''])['actions.action_available']['state']);
+        $this->assertSame('PASS', $this->evaluate(['category' => 'Dentist', 'book_online_url' => 'https://fixture.example/book'])['actions.action_available']['state']);
+        $this->assertSame('NOT_APPLICABLE', $this->evaluate(['category' => 'Park'])['hours.regular']['state']);
+    }
+
+    public function test_prepared_drafts_use_the_real_name_and_suit_the_business(): void
+    {
+        $prepared = app(ProfileScoreEvidence::class)->prepared($this->facts(['name' => 'Repairs & Painting | Fixture Co', 'category' => 'Restaurant']));
+        $this->assertStringContainsString('choosing Fixture Co.', $prepared['review_request']);
+        $this->assertContains('Real dishes as served', $prepared['photo_checklist']);
     }
 
     public function test_unsupported_ai_assessments_become_unknown(): void

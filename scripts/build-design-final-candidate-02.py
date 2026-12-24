@@ -20,9 +20,12 @@ coverage = json.loads((STORE / 'coverage.json').read_text())
 records = {f"{r['category_id']}.{r['check_id']}": r for r in data['records']}
 categories = data['categories']
 overall = data['overall']
+for c in categories.values():
+    c.pop('provisional_internal', None)
+overall.pop('provisional_internal', None)
 half_up = lambda v: int(v + 0.5 + 1e-9)
 
-assert overall['status'] == 'insufficient_evidence' and overall['score'] is None, 'Section 1 copy is written for the insufficient-evidence state'
+assert overall['status'] == 'scored', 'Section 1 copy is written for a scored state'
 # The hand-written findings below are only valid for these states.
 for check, state in {'contact.consistency': 'FAIL', 'categories.primary_accurate': 'PASS', 'description.offerings': 'PARTIAL',
                      'description.accuracy_compliance': 'PARTIAL', 'keywords.natural_language': 'FAIL', 'keywords.website_relevance': 'PARTIAL',
@@ -83,12 +86,12 @@ flags = ''.join(f'<li><strong>{e(f["title"])}.</strong> {e(f["detail"])}{flag_li
 
 score_block = f'''
       <div class="card ps-overall" id="profile-score" aria-labelledby="ps-title">
-        <div class="ps-ring" role="img" aria-label="Overall score not yet available: assessment in progress"><span>—</span></div>
+        <div class="ps-ring" role="img" aria-label="Overall score {overall['display']} percent, {overall['band']['label']}, based on {cov} percent of the checklist" style="border:0;background:radial-gradient(closest-side,#fff 78%,transparent 80% 100%),conic-gradient({overall['band']['color']} {overall['display']}%,#E5E7EB 0)"><span style="color:{overall['band']['text']}">{overall['display']}%</span></div>
         <div>
           <h2 id="ps-title">Greplio Profile Optimization Score</h2>
-          <p class="ps-status">Profile assessment in progress</p>
-          <p>I do not have enough verified information to give you a reliable overall score yet. I could verify {cov}% of my checklist and I need at least {half_up(config['overall_coverage_minimum'])}%.</p>
-          <p>Your service list, posts and photo content are the main gaps. Confirming them, or connecting your Google profile, would let me check more.</p>
+          <p class="ps-status" style="color:{overall['band']['text']}">Your profile is {overall['display']}% optimized. {overall['band']['label']}.</p>
+          <p>This score covers the {cov}% of my checklist that I could verify.</p>
+          <p>Your service list, posts and photo content are not included, so it may go up or down once you confirm them or connect your Google profile.</p>
         </div>
       </div>
 
@@ -106,12 +109,21 @@ score_block = f'''
           </tbody>
         </table>
         <ul class="ps-legend" aria-label="Score colours">{''.join(f'<li><i style="background:{b["color"]}"></i>{rng} {b["label"]}</li>' for b, rng in zip(config['bands'], ['90–100%', '80–89%', '70–79%', '60–69%', '0–59%']))}<li><i style="background:{config['unknown_band']['color']}"></i>Not assessed</li></ul>
+        <details id="score-prepared" class="ps-details">
+          <summary>Drafts I prepared for reviews and photos</summary>
+          <p>These are standard drafts for you to check. Nothing is sent or published.</p>
+          <h4>Review request, for every customer, with no incentive</h4>
+          <p>{e(data['prepared']['review_request'])}</p>
+          <h4>Photo checklist</h4>
+          <ul>{''.join(f'<li>{e(item)}</li>' for item in data['prepared']['photo_checklist'])}</ul>
+        </details>
         <details id="score-method" class="ps-details">
           <summary>How your score is calculated</summary>
           <ul>
             <li>I compare your profile with a documented checklist (version {config['version']}, awaiting approval).</li>
             <li>Areas have different weights. An area gets a percentage when at least {half_up(config['category_coverage_minimum'])}% of its checks can be verified.</li>
             <li>Information I cannot see is left out. It is never counted as missing.</li>
+            <li>The overall score uses every check I could verify, including areas with too little evidence for their own percentage.</li>
             <li>This is Greplio’s own standard. It is not a Google ranking score and does not predict calls, customers or revenue.</li>
             <li>Google Maps positions below are measured separately and are not part of this score.</li>
           </ul>
@@ -128,8 +140,8 @@ CSS = '''<style id="profile-score-css">
 .ps-overall { display: flex; gap: 18px; align-items: flex-start; margin-top: 18px; padding: 18px; }
 .ps-overall h2, .ps-table-card h2, .ps-flags h2 { margin: 0 0 6px; font-size: 19px; line-height: 1.3; }
 .ps-overall p { margin: 0 0 6px; font-size: 15px; }
-.ps-status { color: #4B5563; font-weight: 700; }
-.ps-ring { flex: 0 0 auto; width: 96px; height: 96px; box-sizing: border-box; border-radius: 50%; border: 10px solid #9CA3AF; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; color: #4B5563; }
+.ps-status { font-weight: 700; }
+.ps-ring { flex: 0 0 auto; width: 96px; height: 96px; box-sizing: border-box; border-radius: 50%; border: 10px solid #9CA3AF; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; }
 .ps-flags { margin-top: 14px; padding: 14px 16px; border: 1px solid #FCD34D; border-radius: 16px; background: #FFFBEB; }
 .ps-flags ul { margin: 0; padding-left: 18px; font-size: 14.5px; }
 .ps-flags li + li { margin-top: 6px; }
@@ -217,7 +229,7 @@ spec = f'''<p>Standard version <strong>{config['version']}</strong>, status <str
 <h2>States and formulas</h2><ul>
 <li>PASS 100%, PARTIAL 50%, FAIL 0% of a check’s points. UNKNOWN leaves the score and lowers coverage. NOT_APPLICABLE leaves both.</li>
 <li>Category score = 100 × Σ(check weight × ratio) / Σ(assessed check weight). Category coverage = assessed / applicable. Below {half_up(config['category_coverage_minimum'])}% no percentage is shown.</li>
-<li>Overall = 100 × earned weighted points / assessed applicable weight, from unrounded atomic checks (category weight × check share). Overall coverage = assessed / applicable. Below {half_up(config['overall_coverage_minimum'])}%, or with an unidentified listing, no overall score is shown; the value is kept as <code>provisional_internal</code>.</li>
+<li>Overall = 100 × earned weighted points / assessed applicable weight, from unrounded atomic checks (category weight × check share). Overall coverage = assessed / applicable. Version 1.1 applies no overall coverage minimum: the score is always shown with its coverage. An unidentified listing or nothing verified gives no score.</li>
 <li>Rounding: half up, for display only. Colour bands apply to the displayed integer: 89.5 shows 90 (Excellent); 89.49 shows 89 (Good).</li>
 <li>Review count ratio = min(1, reviews / median). Median needs at least {f['review_count_min_competitors']} independent, same-category listings with relevance ≥ {f['competitor_min_relevance']} within {half_up(f['competitor_max_distance_km'])} km.</li>
 <li>Rating: adjusted = (n × rating + {f['rating_prior_weight']} × {f['rating_prior_mean']}) / (n + {f['rating_prior_weight']}); ratio = (adjusted − {f['rating_floor']}) / (5 − {f['rating_floor']}).</li>
@@ -225,6 +237,7 @@ spec = f'''<p>Standard version <strong>{config['version']}</strong>, status <str
 <li>Response coverage = accessible reviews with a reply / accessible reviews, labelled sample or complete.</li>
 <li>Service coverage = confirmed offerings listed / confirmed offerings. Website-only services never count until confirmed.</li></ul>
 <h2>Applicability and evidence rules</h2><ul>
+<li>Booking or ordering is expected only for: {', '.join(config['applicability']['booking_categories'])}. Regular hours do not apply to: {', '.join(config['applicability']['no_regular_hours_categories'])}.</li>
 <li>Public source: empty or null services, additional categories, attributes, links and posts are UNKNOWN. The provider does not distinguish them from empty.</li>
 <li>Connected profile: an empty list is a verified empty value; null is UNKNOWN.</li>
 <li>Service-area businesses with a hidden address are not penalized. Booking is not required where the category does not need it.</li>
@@ -242,12 +255,12 @@ matrix += table(['Check', 'Weight', 'Basis', 'Sources', 'PASS', 'PARTIAL', 'FAIL
 
 o = overall
 body = f'''<p>Report <code>{data['report_id']}</code>, listing <code>{data['listing_id']}</code>, public evidence observed {e(data['evidence_observed_at'])}. Standard {data['standard_version']} (proposed).</p>
-<h2>Result: no overall score</h2><p>Coverage {o['coverage']:.2f}% of the {half_up(o['applicable_weight'])} applicable points is below {half_up(config['overall_coverage_minimum'])}%. Internal provisional value: {o['provisional_internal']:.2f} ({o['earned_points']:.3f} earned / {o['assessed_weight']:.2f} assessed). It is <strong>not</strong> shown to the customer.</p>
-<h2>Evidence coverage by category</h2>''' + table(['Category', 'Weight', 'Status', 'Score', 'Coverage', 'Internal value'], [[e(c['label']), c['weight'], c['status'], '—' if c['score'] is None else f"{c['display']}% ({c['score']:.2f})", f"{c['coverage']:.1f}%", '—' if c['provisional_internal'] is None else f"{c['provisional_internal']:.2f}"] for c in categories.values()])
+<h2>Result: {o['display']}% ({o['band']['label']})</h2><p>{o['earned_points']:.3f} earned / {o['assessed_weight']:.2f} assessed points = {o['score']:.2f}. Coverage: {o['coverage']:.2f}% of {half_up(o['applicable_weight'])} applicable points. The rest is not verified and not counted.</p>
+<h2>Evidence coverage by category</h2>''' + table(['Category', 'Weight', 'Status', 'Score', 'Coverage'], [[e(c['label']), c['weight'], c['status'], '—' if c['score'] is None else f"{c['display']}% ({c['score']:.2f})", f"{c['coverage']:.1f}%"] for c in categories.values()])
 body += '<h2>Every check</h2>' + table(['Check', 'State', 'Points', 'Explanation', 'Evidence', 'Owner confirmation'], [[f"<code>{k}</code>", r['state'], '—' if r['earned_points'] is None else f"{r['earned_points']:.2f} / {r['maximum_assessed_points']}", e(r['explanation']), e(', '.join(r['source_evidence'])), 'yes' if r['owner_confirmation_required'] else ''] for k, r in records.items()])
 body += '<h2>Review-count benchmark</h2>' + table(['Listing', 'Reviews', 'km'], [[e(p['name']), p['review_count'], p['km']] for p in data['competitor_benchmark']])
 body += '<h2>Priority order</h2><ol>' + ''.join(f"<li>{p['type']}: {p['category']}</li>" for p in data['priorities']) + '</ol>'
-body += f"<h2>Threshold check across retained public listings</h2><p>{coverage['listings']} listings; achievable coverage {coverage['min']}% to {coverage['max']}% even if every AI check were assessable. <strong>{coverage['at_or_above_80']}</strong> reach 80%. <a href=\"coverage-across-listings.json\">Data</a></p>"
+body += f"<h2>Threshold check across retained public listings</h2><p>{coverage['listings']} listings; achievable coverage {coverage['min']}% to {coverage['max']}% even if every AI check were assessable. <strong>{coverage['at_or_above_80']}</strong> reach 80%, the reason version 1.1 applies no minimum. <a href=\"coverage-across-listings.json\">Data</a></p>"
 a = data['ai_execution']
 body += f"<h2>AI execution</h2><p>{a['provider']} / {a['model']}, execution {a['execution_id']}, prompt {a['prompt_id']} v{a['prompt_version']} ({a['prompt_status']}), {a['input_tokens']} input and {a['output_tokens']} output tokens, estimated ${a['estimated_cost_usd']}. Inputs and raw output: <a href=\"scoring-evidence.json\">scoring-evidence.json</a>.</p>"
 (OUT / 'vlad-breakdown.html').write_text(doc('Vlad Can Fix Anything NYC: scoring breakdown', body))
