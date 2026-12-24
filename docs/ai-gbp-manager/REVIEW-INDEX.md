@@ -6,6 +6,13 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## FINAL-CANDIDATE-02.3.2 — assessment standard 1.7 (2026-12-24)
+
+- Status: not accepted. The independent agent review fails the dental and retail reports and passes four with fixes.
+- Reports are in protected storage; the access link is delivered to the owner directly and is not recorded here.
+- Evidence (private repository): https://github.com/silviu6601/dentalpostify-evidence/tree/main/greplio-final-candidate-02-3-2
+- The 02.1, 02.2 and 02.3 public folders were moved to protected storage, so their older links below return 404.
+
 ## FINAL-CANDIDATE-02.2 — assessment standard 1.4 (2026-12-24)
 
 - Report: https://dev.greplio.com/design-final-candidate-02-2-vlad-growth-report/index.html
