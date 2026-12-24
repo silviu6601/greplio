@@ -27,6 +27,8 @@ class ProfileAssessment
                     $checks["{$areaKey}.{$key}"] = [
                         'id' => "{$areaKey}.{$key}", 'area' => $areaKey, 'criterion' => $criterion, 'share' => $share,
                         'label' => $label, 'rule' => $rule, 'class' => $class, 'sources' => explode(',', $sources),
+                        'access' => $access = $this->access("{$areaKey}.{$key}", $flags),
+                        'public_measures' => config('profile_assessment.access.partial')["{$areaKey}.{$key}"] ?? null,
                         'owner_required' => in_array('owner', $flags, true), 'ai' => in_array('ai', $flags, true),
                         'scored' => $rule !== 'flag' && $area['parent'] !== null,
                         'parent' => $area['parent'], 'area_points' => $area['points'], 'improvement' => $improvement,
@@ -37,6 +39,19 @@ class ProfileAssessment
         }
 
         return $checks;
+    }
+
+    /** @param array<int, string> $flags */
+    private function access(string $id, array $flags): string
+    {
+        $connected = config('profile_assessment.access.connected');
+
+        return match (true) {
+            in_array($id, $connected, true) || in_array(explode('.', $id)[0].'.*', $connected, true) => 'CONNECTED_REQUIRED',
+            array_key_exists($id, config('profile_assessment.access.partial')) => 'PUBLIC_PARTIALLY_OBSERVABLE',
+            in_array('owner', $flags, true) => 'OWNER_CONFIRMATION_REQUIRED',
+            default => 'PUBLIC_OBSERVABLE',
+        };
     }
 
     /**
@@ -139,12 +154,24 @@ class ProfileAssessment
      * @param  array<string, array<string, mixed>>  $observations
      * @return array<string, mixed>
      */
-    public function assess(array $business, array $observations, string $assessedAt): array
+    public function assess(array $business, array $observations, string $assessedAt, string $scope = 'connected'): array
     {
         $catalogue = $this->catalogue();
         if ($unknown = array_diff(array_keys($observations), array_keys($catalogue))) {
             throw new InvalidArgumentException('Unknown check: '.implode(', ', $unknown));
         }
+
+        if (! in_array($scope, ['public', 'connected'], true)) {
+            throw new InvalidArgumentException("Unknown scope {$scope}.");
+        }
+        if ($scope === 'public') {
+            // A public variant accepts public evidence for the narrower question it states.
+            foreach ($catalogue as &$check) {
+                $check['owner_required'] = $check['owner_required'] && $check['access'] !== 'PUBLIC_PARTIALLY_OBSERVABLE';
+            }
+            unset($check);
+        }
+        $inScope = fn (array $check): bool => $scope === 'connected' || str_starts_with($check['access'], 'PUBLIC_');
 
         $states = [];
         foreach ($catalogue as $id => $check) {
@@ -163,6 +190,15 @@ class ProfileAssessment
             }
         }
 
+        $shared = [];
+        foreach (config('profile_assessment.implied') as $second => $first) {
+            if ($states[$first]['state'] === 'FAIL' && $states[$second]['state'] === 'FAIL') {
+                $shared[$second] = $first;
+            }
+        }
+        $weight = fn (array $check): float => ($count = $applicable["{$check['area']}.{$check['criterion']}"] ?? 0) === 0 || ! $check['scored']
+            || $states[$check['id']]['state'] === 'NOT_APPLICABLE' || isset($shared[$check['id']]) ? 0.0 : $check['area_points'] * $check['share'] / 100 / $count;
+
         $config = config('profile_score');
         $config['version'] = config('profile_assessment.version');
         $results = [];
@@ -174,12 +210,26 @@ class ProfileAssessment
             if (! $check['scored']) {
                 continue;
             }
-            $count = $applicable["{$check['area']}.{$check['criterion']}"] ?? 0;
-            $key = "{$check['area']}_{$id}";
-            $key = str_replace('.', '_', $key);
-            $config['categories'][$check['parent']]['checks'][$key] = ['weight' => $count === 0 ? 0 : $check['area_points'] * $check['share'] / 100 / $count];
+            $key = str_replace('.', '_', "{$check['area']}_{$id}");
+            $config['categories'][$check['parent']]['checks'][$key] = ['weight' => $inScope($check) ? $weight($check) : 0];
             $results["{$check['parent']}.{$key}"] = ['state' => $states[$id]['state'], ...($states[$id]['ratio'] === null ? [] : ['ratio' => $states[$id]['ratio']])];
         }
+
+        // In public scope a parent counts only for the part that can be seen publicly, so nothing is scaled up.
+        $all = $seen = [];
+        $total = $assessedAll = 0.0;
+        foreach ($catalogue as $id => $check) {
+            if (($share = $weight($check)) > 0) {
+                $all[$check['parent']] = ($all[$check['parent']] ?? 0) + $share;
+                $seen[$check['parent']] = ($seen[$check['parent']] ?? 0) + ($inScope($check) ? $share : 0);
+                $total += $share;
+                $assessedAll += $inScope($check) && in_array($states[$id]['state'], ['PASS', 'PARTIAL', 'FAIL'], true) ? $share : 0;
+            }
+        }
+        foreach ($config['categories'] as $key => &$category) {
+            $category['weight'] = isset($all[$key]) ? $category['weight'] * $seen[$key] / $all[$key] : $category['weight'];
+        }
+        unset($category);
 
         $engine = new ProfileScoreEngine($config);
         $score = $engine->score($results, filled($business['place_id'] ?? null));
@@ -189,7 +239,6 @@ class ProfileAssessment
         foreach ($catalogue as $id => $check) {
             $o = $observations[$id] ?? [];
             $state = $states[$id]['state'];
-            $count = $applicable["{$check['area']}.{$check['criterion']}"] ?? 0;
             $records[] = [
                 'assessment_id' => hash('sha256', implode('|', [$business['report_id'] ?? '', $id, config('profile_assessment.version'), $assessedAt])),
                 'standard_version' => config('profile_assessment.version'), 'business_id' => $business['report_id'] ?? null,
@@ -198,7 +247,8 @@ class ProfileAssessment
                 'applicable' => $state !== 'NOT_APPLICABLE', 'evidence_status' => $o['status'] ?? null, 'evidence_source' => $o['source'] ?? null, 'evidence_ref' => $o['ref'] ?? null,
                 'observed_at' => $o['observed_at'] ?? null, 'evidence_scope' => $o['scope'] ?? null, 'value_observed' => $o['value'] ?? null,
                 'expected' => $check['label'], 'benchmark' => $o['benchmark'] ?? null, 'state' => $state,
-                'ratio' => $states[$id]['ratio'], 'weight' => $check['scored'] && $count > 0 && $state !== 'NOT_APPLICABLE' ? $check['area_points'] * $check['share'] / 100 / $count : 0,
+                'ratio' => $states[$id]['ratio'], 'weight' => $inScope($check) ? $weight($check) : 0, 'full_weight' => $weight($check),
+                'access' => $check['access'], 'in_scope' => $inScope($check), 'public_measures' => $check['public_measures'], 'shared_with' => $shared[$id] ?? null,
                 'confidence' => $state === 'UNKNOWN' ? 'none' : ($o['confidence'] ?? ($check['ai'] ? 'medium' : 'high')),
                 'explanation' => $o['note'] ?? $states[$id]['reason'],
                 'improvement' => in_array($state, ['FAIL', 'PARTIAL'], true) ? $check['improvement'] : null,
@@ -207,8 +257,8 @@ class ProfileAssessment
             ];
         }
 
-        return [...$score, 'assessed_at' => $assessedAt, 'business' => $business, 'areas' => $this->areas($records), 'records' => $records,
-            'priorities' => $this->priorities($records)];
+        return [...$score, 'scope' => $scope, 'full_availability' => $total > 0 ? $assessedAll / $total * 100 : 0.0, 'assessed_at' => $assessedAt, 'business' => $business, 'areas' => $this->areas($records), 'records' => $records,
+            'priorities' => $this->priorities($records), 'alerts' => $this->alerts($records, $observations)];
     }
 
     /**
@@ -226,15 +276,54 @@ class ProfileAssessment
             $weight = array_sum(array_column($assessed, 'weight'));
             $earned = array_sum(array_map(fn (array $r): float => $r['weight'] * ($r['ratio'] ?? config("profile_score.points.{$r['state']}")), $assessed));
             $coverage = $applicable > 0 ? $weight / $applicable * 100 : null;
+            $rowsApply = array_filter($rows, fn (array $r): bool => $r['applicable']);
+            $status = match (true) {
+                $rowsApply === [] => 'not_applicable',
+                $area['parent'] === null => 'status_only',
+                $applicable <= 0 => 'needs_connection',
+                $assessed === [] => 'not_assessed',
+                $coverage + 1e-9 < config('profile_score.category_coverage_minimum') => 'insufficient_evidence',
+                default => 'scored',
+            };
             $score = $coverage !== null && $coverage + 1e-9 >= config('profile_score.category_coverage_minimum') ? $earned / $weight * 100 : null;
             $areas[$key] = [
-                'title' => $area['title'], 'parent' => $area['parent'], 'points' => $area['points'], 'checks' => count($rows),
+                'title' => $area['title'], 'status' => $status, 'parent' => $area['parent'], 'points' => $area['points'], 'checks' => count($rows),
                 'states' => array_count_values(array_column($rows, 'state')), 'coverage' => $coverage,
                 'score' => $score, 'display' => $engine->display($score), 'band' => $engine->band($score, $coverage ?? 0.0),
             ];
         }
 
         return $areas;
+    }
+
+    /**
+     * Integrity concerns, reported beside the score and never deducted from it. Only confirmed
+     * evidence takes the configured severity; anything public or disputed goes to the owner first.
+     *
+     * @param  array<int, array<string, mixed>>  $records
+     * @param  array<string, array<string, mixed>>  $observations
+     * @return array<int, array<string, mixed>>
+     */
+    private function alerts(array $records, array $observations): array
+    {
+        $alerts = [];
+        foreach ($records as $record) {
+            $o = $observations[$record['check']] ?? [];
+            if ($record['area'] !== 'integrity' || ! ($o['concern'] ?? false)) {
+                continue;
+            }
+            $confirmed = ($o['status'] ?? 'observed') === 'observed' && in_array($o['scope'] ?? null, ['CONNECTED_GOOGLE', 'OWNER_CONFIRMED'], true);
+            $alerts[] = [
+                'type' => 'PROFILE_INTEGRITY_ALERT', 'check' => $record['check'], 'label' => $record['label'],
+                'severity' => $confirmed ? config('profile_assessment.integrity_severity.'.substr($record['check'], 10), 'informational') : 'needs_owner_confirmation',
+                'evidence_ref' => $o['ref'] ?? null, 'evidence_scope' => $o['scope'] ?? null, 'observed_at' => $o['observed_at'] ?? null,
+                'explanation' => $record['explanation'],
+            ];
+        }
+        $order = ['critical', 'important', 'needs_owner_confirmation', 'informational'];
+        usort($alerts, fn (array $x, array $y): int => array_search($x['severity'], $order, true) <=> array_search($y['severity'], $order, true));
+
+        return $alerts;
     }
 
     /**

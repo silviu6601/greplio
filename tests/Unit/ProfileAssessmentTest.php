@@ -94,7 +94,8 @@ class ProfileAssessmentTest extends TestCase
             $result = $this->assess($this->all($which));
             $this->assertEqualsWithDelta($expected, $result['overall']['score'], 1e-9);
             $this->assertEqualsWithDelta(100, $result['overall']['coverage'], 1e-9);
-            $this->assertEqualsWithDelta(100, array_sum(array_column($result['records'], 'weight')), 1e-6);
+            // When everything fails, the three implied deficiencies (3.25 points) are not deducted twice.
+            $this->assertEqualsWithDelta($which === 0 ? 100 : 96.75, array_sum(array_column($result['records'], 'weight')), 1e-6);
         }
         $this->assertSame('excellent', $this->assess($this->all(0))['overall']['band']['key']);
     }
@@ -212,6 +213,74 @@ class ProfileAssessmentTest extends TestCase
         $this->assertSame('provider_error', $this->collect([], ['posts' => ['error' => 'x']])['posts.latest']['status']);
     }
 
+    public function test_only_published_posts_count_as_live(): void
+    {
+        $post = fn (int $days, ?string $status = null, ?int $endedDaysAgo = null): array => [
+            'timestamp' => date('c', strtotime(self::NOW) - $days * 86400), 'status' => $status,
+            'ends_at' => $endedDaysAgo === null ? null : date('c', strtotime(self::NOW) - $endedDaysAgo * 86400),
+        ];
+        $result = $this->collect([], $this->sample('posts', [$post(1, 'REJECTED'), $post(2, 'draft'), $post(3, 'scheduled'), $post(-9), $post(100, 'LIVE')]));
+        $this->assertSame($post(100)['timestamp'], $result['posts.latest']['value']);
+        $this->assertSame(0, (int) $result['posts.activity_90']['value']);
+        $this->assertArrayNotHasKey('posts.in_date', $result);
+
+        $none = $this->collect([], $this->sample('posts', [$post(1, 'PENDING'), $post(5, 'expired')]));
+        $this->assertSame('unavailable', $none['posts.latest']['status']);
+
+        $this->assertFalse($this->collect([], $this->sample('posts', [$post(40, null, 10)]))['posts.in_date']['value']);
+        $this->assertTrue($this->collect([], $this->sample('posts', [$post(4, null, -10)]))['posts.in_date']['value']);
+    }
+
+    public function test_integrity_alerts_are_graded_by_evidence_and_leave_the_score_alone(): void
+    {
+        $seen = fn (string $scope): array => [...$this->seen(true, $scope), 'concern' => true];
+        $base = $this->all(0);
+        $result = $this->assess([...$base, 'integrity.possible_duplicate' => $seen('PUBLIC_PROVIDER'), 'integrity.ownership_conflict' => $seen('CONNECTED_GOOGLE')]);
+        $this->assertSame(['critical', 'needs_owner_confirmation'], array_column($result['alerts'], 'severity'));
+        $this->assertSame($this->assess($base)['overall'], $result['overall']);
+        $this->assertSame([], $this->assess($base)['alerts']);
+        $collected = $this->collect(['related_listings' => [['name' => 'Acme']]]);
+        $this->assertSame('needs_owner_confirmation', $this->assess($collected)['alerts'][0]['severity']);
+    }
+
+    public function test_public_scope_drops_only_connected_and_owner_checks_and_never_scales_up(): void
+    {
+        $observations = $this->all(0);
+        $public = $this->engine()->assess(['place_id' => 'p'], $observations, self::NOW, 'public');
+        $records = array_column($public['records'], null, 'check');
+        foreach ($records as $record) {
+            $this->assertSame(str_starts_with($record['access'], 'PUBLIC_'), $record['in_scope'], $record['check']);
+        }
+        $this->assertSame(0, (int) $records['services.pricing']['weight']);
+        $this->assertGreaterThan(0, $records['services.exists']['weight']);
+        $inScope = array_sum(array_column($public['records'], 'weight'));
+        $this->assertLessThan(100, $inScope);
+        $this->assertEqualsWithDelta($inScope, $public['overall']['applicable_weight'], 1e-6);
+        $this->assertEqualsWithDelta($inScope, $public['full_availability'], 1e-6);
+        $this->assertSame('needs_connection', $public['areas']['products']['status']);
+    }
+
+    public function test_an_unreturned_public_field_stays_in_the_public_denominator(): void
+    {
+        $result = $this->engine()->assess(['place_id' => 'p'], [], self::NOW, 'public');
+        $this->assertSame('not_assessed', $result['areas']['services']['status']);
+        $this->assertEqualsWithDelta(0, $result['overall']['coverage'], 1e-9);
+        $this->assertGreaterThan(0, $result['overall']['applicable_weight']);
+    }
+
+    public function test_one_observation_is_deducted_once(): void
+    {
+        $catalogue = $this->engine()->catalogue();
+        foreach (['identity.no_service_list', 'phone.no_conflicts', 'address.no_conflicts', 'website.call_link', 'website.contact_visible', 'reviews.consistency'] as $id) {
+            $this->assertFalse($catalogue[$id]['scored'], $id);
+        }
+        $records = fn (array $observations): array => array_column($this->assess($observations)['records'], null, 'check');
+        $stale = $records(['posts.latest' => $this->seen('2024-01-01'), 'posts.activity_90' => $this->seen(0.0)]);
+        $this->assertSame('posts.latest', $stale['posts.activity_90']['shared_with']);
+        $this->assertSame(0, (int) $stale['posts.activity_90']['weight']);
+        $this->assertNull($records(['posts.latest' => $this->seen('2026-12-23'), 'posts.activity_90' => $this->seen(0.0)])['posts.activity_90']['shared_with']);
+    }
+
     public function test_services_products_and_hidden_address_applicability(): void
     {
         $plumber = $this->collect(['address' => null, 'services' => null]);
@@ -272,15 +341,36 @@ class ProfileAssessmentTest extends TestCase
         }
     }
 
-    public function test_rows_are_composed_for_any_business_without_inventing_findings(): void
+    public function test_all_nineteen_areas_are_shown_in_the_permanent_order(): void
     {
-        $rows = (new ProfileAssessmentPresentation)->rows($this->assess(['reviews.reply_coverage' => $this->seen(0.0, 'PUBLIC_PROVIDER')]));
-        $this->assertCount(11, $rows);
-        $byKey = array_column($rows, null, 'key');
-        foreach ((new ProfileAssessmentPresentation)->rows($this->assess([])) as $row) {
-            $this->assertNull($row['display'], $row['key']);
+        $presentation = new ProfileAssessmentPresentation;
+        foreach ([null, 'hotel', 'restaurant', 'home_services'] as $vertical) {
+            $rows = $presentation->rows($this->engine()->assess(['place_id' => 'p', 'vertical' => $vertical], [], self::NOW, 'public'));
+            $this->assertSame(config('profile_assessment.order'), array_column($rows, 'key'));
+            $this->assertSame(range(1, 19), array_column($rows, 'number'));
+            foreach ($rows as $row) {
+                $this->assertNull($row['display'], $row['key']);
+                $this->assertNotEmpty($row['value']);
+                $this->assertNotEmpty($row['why']);
+                $this->assertNotEmpty($row['action']);
+            }
         }
-        $this->assertStringContainsString('Reply to unanswered reviews.', $byKey['reviews']['action']);
-        $this->assertStringContainsString('does not prove', $byKey['posts']['found']);
+        $rows = array_column($presentation->rows($this->assess(['reviews.reply_coverage' => $this->seen(0.0, 'PUBLIC_PROVIDER')])), null, 'key');
+        $this->assertStringContainsString('Reply to unanswered reviews.', $rows['reviews']['action']);
+        $this->assertStringContainsString('does not prove', $rows['posts']['found']);
+        $this->assertSame('Not applicable', array_column($presentation->rows($this->assess([], 'hotel')), null, 'key')['service_areas']['value']);
+    }
+
+    public function test_table_findings_never_contradict_their_score(): void
+    {
+        $presentation = new ProfileAssessmentPresentation;
+        $areaRows = array_column($presentation->rows($this->engine()->assess(
+            ['place_id' => 'p', 'vertical' => 'home_services'], ['service_areas.website_consistency' => $this->seen($this->values('state')[0], 'AI_DERIVED_FROM_VERIFIED_EVIDENCE')], self::NOW, 'public'
+        )), null, 'key');
+        $this->assertSame('Good so far', $areaRows['service_areas']['band']['label']);
+        $this->assertStringContainsString('same broad area', $areaRows['service_areas']['found']);
+
+        $posts = array_column($presentation->rows($this->assess(['posts.latest' => $this->seen($this->values('recency:posts')[1], 'PUBLIC_PROVIDER')])), null, 'key')['posts'];
+        $this->assertStringNotContainsString('No posts were returned', $posts['found']);
     }
 }

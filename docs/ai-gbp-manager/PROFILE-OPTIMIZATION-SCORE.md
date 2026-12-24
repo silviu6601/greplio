@@ -112,3 +112,10 @@ Presentation: five-column table, rows numbered in displayed order inside "Evalua
 ## Standard 1.4 (proposed): assessment catalogue
 
 See `BUSINESS-PROFILE-ASSESSMENT-STANDARD.md`. Parent weights are unchanged from 1.3; the 19 areas subdivide them. It asks for more owner-confirmed evidence, so public coverage falls (Vlad 56% at 1.3, 45% at 1.4; 67% becomes 66%, preliminary). That is a change of standard, not of the business.
+
+## Standard 1.5 rules for the public report (FINAL-CANDIDATE-02.3, proposed)
+
+- The public score counts only publicly observable checks. Show public coverage and full-assessment availability beside it.
+- The connected score is reported only for a genuine connected profile.
+- One observation is deducted once. An area judged only on a narrower public question is never "Excellent".
+- Full rules and registry: BUSINESS-PROFILE-ASSESSMENT-STANDARD.md.

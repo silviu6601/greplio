@@ -1359,3 +1359,10 @@ Full-width headline, numbered sections and assessment rows.
 
 - Report: https://dev.greplio.com/design-final-candidate-02-1-vlad-growth-report/index.html
 - ZIP SHA-256: 2d5c39c1aa647cd652209515ceb1ba555417e822552a9248c5f97a50b6700b42
+
+## FINAL-CANDIDATE-02.3 (24 December 2026) — awaiting independent review
+
+- Review index: https://dev.greplio.com/design-final-candidate-02-3/review.html
+- Evidence notes: docs/ai-gbp-manager/evidence/assessment-1.5/README.md
+- Standard 1.5 (proposed). Six businesses. 99 tests; browser results in the review index.
+- Independent review: pending. Not accepted.

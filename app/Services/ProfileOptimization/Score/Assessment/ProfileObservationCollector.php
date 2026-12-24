@@ -74,7 +74,8 @@ class ProfileObservationCollector
         $info = (array) data_get($item('info'), 'items.0', []);
         $collectedAt = data_get($collected, 'info.collected_at', $observedAt);
         $vertical = $this->assessment->vertical($f['category'] ?? null);
-        $pages = (array) ($f['website_pages'] ?? []);
+        $web = (array) ($collected['web'] ?? []);
+        $pages = (array) (($f['website_pages'] ?? []) ?: ($web['pages'] ?? []));
         $text = mb_strtolower(implode(' ', array_column($pages, 'text')).' '.implode(' ', array_column($pages, 'title')));
         $plain = fn (string $value): string => preg_replace('/[^a-z0-9]+/', '', mb_strtolower($value));
 
@@ -198,6 +199,8 @@ class ProfileObservationCollector
             }
         }
 
+        $this->website($web, $f, $vertical, $see, $mark);
+
         // Booking and actions.
         foreach (['actions.action_available' => 'booking.action_available', 'actions.links_work' => 'booking.accessible'] as $old => $new) {
             if (in_array($previous[$old]['state'] ?? null, ['PASS', 'PARTIAL', 'FAIL'], true)) {
@@ -218,13 +221,18 @@ class ProfileObservationCollector
 
         // Photos and integrity.
         if (isset($info['total_photos']) || isset($f['photo_count'])) {
-            $see('photos.total_count', (int) ($info['total_photos'] ?? $f['photo_count']), 'listing.total_photos');
+            $count = (int) ($info['total_photos'] ?? $f['photo_count']);
+            $target = config('profile_assessment.photo_targets.'.($vertical ?? 'default')) ?? config('profile_assessment.photo_targets.default');
+            $see('photos.total_count', $count, 'listing.total_photos');
+            // Competitor counts stay context; the measure is Google's suggestion of three per relevant kind.
+            $see('photos.quantity', min(1, $count / $target), 'listing.total_photos', $listingScope, ['observed_at' => $collectedAt,
+                'note' => "{$count} public ".($count === 1 ? 'photo' : 'photos')."; we suggest at least {$target} for your kind of business.", 'benchmark' => $o['photos.quantity']['benchmark'] ?? null]);
         }
         if (isset($info['is_claimed'])) {
-            $see('integrity.verification', $info['is_claimed'] ? 'claimed (public flag, not proof of verification)' : 'public source shows it as unclaimed; needs owner confirmation', 'listing.is_claimed');
+            $see('integrity.verification', $info['is_claimed'] ? 'claimed (public flag, not proof of verification)' : 'public source shows it as unclaimed; needs owner confirmation', 'listing.is_claimed', 'PUBLIC_PROVIDER', ['concern' => ! $info['is_claimed']]);
         }
         if (($f['related_listings'] ?? []) !== []) {
-            $see('integrity.possible_duplicate', count($f['related_listings']), 'website.contact');
+            $see('integrity.possible_duplicate', count($f['related_listings']), 'website.contact', 'PUBLIC_PROVIDER', ['concern' => true]);
         }
         if ($vertical !== null) {
             $see('category_features.vertical', $vertical, 'listing.category');
@@ -241,6 +249,76 @@ class ProfileObservationCollector
         }
 
         return $o;
+    }
+
+    /** Read-only visit of the listed website: what a visitor on a phone meets. */
+    private function website(array $web, array $f, ?string $vertical, callable $see, callable $mark): void
+    {
+        if ($web === []) {
+            return;
+        }
+        $more = ['observed_at' => $web['collected_at'] ?? null];
+        $site = fn (string $id, mixed $value, string $note = '') => $see($id, $value, 'website.visit', 'PUBLIC_WEBSITE', $note === '' ? $more : [...$more, 'note' => $note]);
+        if (isset($web['error']) || ! isset($web['status'])) {
+            $mark('website.loads', 'provider_error', 'The website could not be checked.');
+
+            return;
+        }
+        $site('website.loads', $web['status'] < 400);
+        if ($web['status'] >= 400) {
+            return;
+        }
+        $site('website.https', (bool) $web['https']);
+        $fits = $web['overflow'] <= 1;
+        $site('website.mobile_usable', $web['viewport_meta'] && $fits ? 'PASS' : ($web['viewport_meta'] || $fits ? 'PARTIAL' : 'FAIL'));
+        $site('website.readable', $web['small_text'] <= 0.1 ? 'PASS' : ($web['small_text'] <= 0.3 ? 'PARTIAL' : 'FAIL'));
+        if ($web['menu']) {
+            $site('website.mobile_navigation', 'PASS');
+        }
+        // A timeout proves nothing; only an error page counts as broken.
+        $answered = array_filter((array) $web['links'], fn (array $l): bool => $l['status'] > 0);
+        if ($answered !== []) {
+            $site('website.no_broken_pages', array_filter($answered, fn (array $l): bool => $l['status'] >= 400) === []);
+        }
+        $site('website.performance', $web['load_ms'] <= 2500 ? 'PASS' : ($web['load_ms'] <= 5000 ? 'PARTIAL' : 'FAIL'), 'Single load test on a phone-sized screen.');
+
+        $ten = fn (string $value): string => substr(preg_replace('/\D/', '', $value), -10);
+        $listed = $ten((string) ($f['phone'] ?? ''));
+        $dialable = array_values(array_unique(array_filter(array_map($ten, (array) ($web['tel_links'] ?? [])))));
+        if ($listed !== '') {
+            $site('phone.click_to_call', in_array($listed, $dialable, true) ? true : ($dialable === [] ? false : 'partial'));
+            $onPage = str_contains(preg_replace('/\D/', '', implode(' ', array_column((array) $web['pages'], 'text'))), $listed);
+            if (in_array($listed, $dialable, true) || $onPage) {
+                $see('phone.website_match', count($dialable) > 1 ? 'PARTIAL' : 'PASS', 'listing.phone,website.phone', 'PUBLIC_WEBSITE',
+                    [...$more, 'note' => count($dialable) > 1 ? 'Your listing number appears on your website, along with other numbers.' : 'Your website shows the same phone number as your listing.']);
+                $site('website.owned', true);
+            } elseif ($dialable !== []) {
+                $see('phone.website_match', 'FAIL', 'listing.phone,website.phone', 'PUBLIC_WEBSITE',
+                    [...$more, 'note' => 'Your Google listing shows a phone number ending '.substr($listed, -4).'; your website shows one ending '.substr($dialable[0], -4).'.']);
+            }
+        }
+
+        if (($web['tel_links'] ?? []) !== [] || ($web['forms'] ?? 0) > 0 || ($web['booking_links'] ?? []) !== []) {
+            $site('booking.action_available', true);
+        }
+        if (($web['booking_links'] ?? []) !== []) {
+            $site('website.booking_link', true);
+        } elseif (in_array($vertical, ['restaurant', 'hotel', 'dental_health', 'beauty'], true)) {
+            $site('website.booking_link', 'partial', 'No booking or ordering link was found on the pages opened.');
+        }
+
+        $names = fn (array $links): string => collect($links)->map(fn (array $l): string => match (true) {
+            str_contains($l['url'], 'facebook') => 'Facebook', str_contains($l['url'], 'instagram') => 'Instagram', str_contains($l['url'], 'youtube') => 'YouTube',
+            str_contains($l['url'], 'tiktok') => 'TikTok', str_contains($l['url'], 'linkedin') => 'LinkedIn', str_contains($l['url'], 'pinterest') => 'Pinterest', default => 'X',
+        })->unique()->values()->join(', ', ' and ');
+        $social = (array) ($web['social'] ?? []);
+        $mark('social.profile_links', 'unavailable', $social === [] ? 'Your website pages we opened link to no social accounts.' : 'Your website links to '.$names($social).'.');
+        // Social networks often refuse automated visits, so only a clear answer counts.
+        $dead = array_filter($social, fn (array $l): bool => in_array($l['status'], [404, 410], true));
+        $live = array_filter($social, fn (array $l): bool => $l['status'] >= 200 && $l['status'] < 400);
+        if ($dead !== [] || $live !== []) {
+            $site('social.accessible', $dead === []);
+        }
     }
 
     private function reviews(array $collected, callable $see, callable $mark): void
@@ -305,7 +383,11 @@ class ProfileObservationCollector
             return;
         }
         $now = strtotime((string) $at);
-        $times = array_values(array_filter(array_map(fn (array $p): int|false => strtotime((string) ($p['timestamp'] ?? $p['post_date'] ?? '')), $items)));
+        $time = fn (array $p): int|false => strtotime((string) ($p['timestamp'] ?? $p['post_date'] ?? ''));
+        // Only published content is live. Public records carry no status; connected ones do.
+        $live = array_values(array_filter($items, fn (array $p): bool => in_array(strtolower((string) ($p['status'] ?? '')), ['', 'live', 'published'], true)
+            && ($now === false || $time($p) === false || $time($p) <= $now + 86400)));
+        $times = array_values(array_filter(array_map($time, $live)));
         if ($times === [] || $now === false) {
             $mark('posts.latest', 'unavailable', 'No posts were returned. That does not show the business has none.');
 
@@ -321,7 +403,12 @@ class ProfileObservationCollector
             $periods = count(array_filter([$within(0, 30), $within(30, 60), $within(60, 90)]));
             $see('posts.consistency', $periods / 3, 'posts.sample', 'PUBLIC_PROVIDER', $more);
         }
-        $linked = count(array_filter($items, fn (array $p): bool => filled($p['links'] ?? null)));
-        $see('posts.action_share', $linked / count($items), 'posts.sample', 'PUBLIC_PROVIDER', [...$more, 'note' => "{$linked} of ".count($items).' posts offer a next step.']);
+        $linked = count(array_filter($live, fn (array $p): bool => filled($p['links'] ?? null)));
+        $see('posts.action_share', $linked / count($live), 'posts.sample', 'PUBLIC_PROVIDER', [...$more, 'note' => "{$linked} of ".count($live).' posts offer a next step.']);
+        $ends = array_filter(array_map(fn (array $p): int|false => strtotime((string) ($p['ends_at'] ?? '')), $live));
+        if ($ends !== []) {
+            $expired = count(array_filter($ends, fn (int $end): bool => $end < $now));
+            $see('posts.in_date', $expired === 0, 'posts.sample', 'PUBLIC_PROVIDER', [...$more, 'note' => "{$expired} of ".count($ends).' dated offers or events have ended but still show as live.']);
+        }
     }
 }

@@ -595,3 +595,11 @@ Never guarantee new customers, rankings or revenue.
 - Five-column optimization assessment table.
 - Semantic percentage colors.
 - Clear customer-oriented explanations.
+
+## Permanent report rules (FINAL-CANDIDATE-02.3, proposed)
+
+- Full-width headline, single column, numbered sections.
+- "How well is your Google profile optimized?" always shows 19 individual numbered rows in the permanent order with five columns: element, score, finding, why it matters, improvement. On phones each row is a card with all five.
+- Unknown reads "Needs verification"; not applicable reads "Not applicable"; integrity uses status words.
+- The public report gives value before connection; every area explains the customer consequence.
+- A strong business gets no invented problem. Priorities that are only confirmations are labelled "Needs confirmation".

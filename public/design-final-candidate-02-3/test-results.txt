@@ -1,0 +1,8 @@
+php artisan test --compact tests/Unit/ProfileAssessmentTest.php tests/Unit/ProfileOptimizationScoreTest.php
+
+  ............................................................................
+  .......................
+
+  Tests:    99 passed (2557 assertions)
+  Duration: 4.52s
+

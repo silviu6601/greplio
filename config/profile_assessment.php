@@ -18,7 +18,7 @@ $area = fn (?string $parent, float $points, string $title, string $outcome, arra
 $watch = fn (string $what, string $can, string $frequency, string $draft, string $verify): array => compact('what', 'can', 'frequency', 'draft') + ['publish' => 'Not available in this prototype', 'verify' => $verify];
 
 return [
-    'version' => '1.4',
+    'version' => '1.5',
     'status' => 'proposed',
     // Greplio targets, not Google requirements.
     'review_activity_target_90_days' => 3,
@@ -26,16 +26,63 @@ return [
     'reply_grace_days' => 7,
     // A reply within this many days counts as prompt.
     'reply_prompt_days' => 7,
+    // Severity once an integrity concern is confirmed by the owner or a connected profile.
+    'integrity_severity' => [
+        'ownership_conflict' => 'critical', 'confirmed_duplicate' => 'critical', 'closure' => 'critical',
+        'verification' => 'critical', 'merchant_control' => 'critical', 'guideline_concern' => 'critical',
+        'possible_duplicate' => 'important', 'unexpected_changes' => 'important', 'configured_published' => 'important',
+        'rejected_edits' => 'important', 'pending_edits' => 'informational', 'identity_established' => 'important',
+    ],
+
+    // Public report scope. Checks listed nowhere here are observable from public sources.
+    'access' => [
+        // Only an authorized profile can show these.
+        'connected' => [
+            'services.descriptions', 'services.pricing', 'services.grouping', 'photos.latest_business_upload', 'hours.holiday', 'hours.seasonal',
+            'hours.additional_hours', 'service_areas.configured', 'products.*',
+        ],
+        // Public evidence can answer a narrower question, stated here.
+        'partial' => [
+            'services.exists' => 'Whether the public listing data returns a service list.',
+            'services.clear_names' => 'Names in the publicly returned service list only.',
+            'services.no_duplicates' => 'Duplicates in the publicly returned service list only.',
+            'services.compliant' => 'Prices or phone numbers in publicly returned service names only.',
+            'keywords.intent_alignment' => 'Services advertised on the website against what customers search for.',
+            'keywords.intent_distinction' => 'Whether website wording separates repair, installation, emergency and maintenance work.',
+            'keywords.core_covered' => 'Core services advertised on the website.',
+            'keywords.customer_terms' => 'Customer terms used in public listing and website wording.',
+            'keywords.website_content' => 'Public website content for advertised services.',
+            'description.confirmed_offerings' => 'Whether the public description names services the website advertises.',
+            'description.consistent' => 'Agreement between the public description and the website.',
+            'posts.relevance' => 'Public posts against advertised services.',
+            'posts.important_offerings' => 'Advertised services mentioned in public posts.',
+            'posts.accurate' => 'Public posts against website statements.',
+            'attributes.relevant_populated' => 'Attributes returned by public listing data.',
+            'attributes.consistent' => 'Public attributes against website statements.',
+            'attributes.customer_fit' => 'Whether publicly returned attributes answer customer questions.',
+            'service_areas.website_consistency' => 'Area wording on the website only.',
+        ],
+    ],
+
+    // When both fail, the second is the same deficiency and is not deducted again.
+    'implied' => ['reviews.new_90' => 'reviews.latest', 'posts.activity_90' => 'posts.latest', 'posts.consistency' => 'posts.latest'],
+
+    // Greplio target: Google suggests three photos of each relevant kind.
+    'photo_targets' => ['home_services' => 6, 'restaurant' => 12, 'hotel' => 13, 'retail' => 12, 'dental_health' => 9, 'beauty' => 9, 'automotive' => 9, 'professional' => 6, 'default' => 9],
+
+    // Permanent customer-facing order.
+    'order' => ['identity', 'categories', 'keywords', 'services', 'description', 'reviews', 'phone', 'address', 'service_areas', 'hours', 'website', 'photos', 'posts', 'products', 'booking', 'attributes', 'social', 'category_features', 'integrity'],
+
     'areas' => [
         'identity' => $area('contact', 2, 'Business name and identity', 'Customers recognize the correct business.', $watch('Name and listing identity changes', 'Public re-check', 'Monthly', 'Recommended name', 'Re-read the public listing'), [
             'authenticity' => [40, 'Confirm your real-world business name, as shown on your signage and website.', [
                 'name_exists' => 'A business name is published|bool|A|G-GUIDE',
                 'trading_name' => 'The name is the real trading name|bool|A|G-GUIDE|owner',
-                'identity_agreement' => 'The name agrees with other identity evidence|bool|C|G-GUIDE',
+                'identity_agreement' => 'The name agrees with other identity evidence|flag|C|G-GUIDE',
             ]],
             'guidelines' => [40, 'Use only your real business name, without services, places or contact details.', [
                 'no_keywords' => 'No inserted search keywords|bool|A|G-GUIDE',
-                'no_service_list' => 'No list of services in the name|bool|A|G-GUIDE',
+                'no_service_list' => 'No list of services in the name|flag|A|G-GUIDE',
                 'no_promotion' => 'No promotional claims in the name|bool|A|G-GUIDE',
                 'no_location_padding' => 'No unnecessary address or place names|bool|A|G-GUIDE',
                 'no_contact_details' => 'No phone number or website in the name|bool|A|G-GUIDE',
@@ -148,7 +195,7 @@ return [
                 'new_30' => 'New reviews in 30 days|flag|D|G-REV',
                 'new_60' => 'New reviews in 60 days|flag|D|G-REV',
                 'new_90' => 'New reviews in 90 days|ratio|C|G-REV',
-                'consistency' => 'Reviews arrive steadily|ratio|C|G-REV',
+                'consistency' => 'Reviews arrive steadily|flag|C|G-REV',
             ]],
             'replies' => [20, 'Reply to unanswered reviews.', [
                 'reply_coverage' => 'Share of reviews with a reply|ratio|B|G-REV,G-RANK',
@@ -169,7 +216,7 @@ return [
             ]],
             'consistency' => [30, 'Use the same number on your listing and website.', [
                 'website_match' => 'Listing and website numbers match|state|C|G-GUIDE',
-                'no_conflicts' => 'No conflicting contact details|bool|C|G-GUIDE',
+                'no_conflicts' => 'No conflicting contact details|flag|C|G-GUIDE',
                 'additional_numbers' => 'Additional numbers|flag|D|G-GUIDE',
                 'format' => 'Number is formatted correctly|bool|D|G-GUIDE',
             ]],
@@ -189,7 +236,7 @@ return [
             'completeness' => [20, 'Complete the street, city, state and ZIP code.', ['complete' => 'Address is complete|bool|A|G-GUIDE']],
             'consistency' => [25, 'Use one address on your listing and website.', [
                 'website_match' => 'Website shows the same address|bool|C|G-GUIDE',
-                'no_conflicts' => 'No conflicting location details|bool|C|G-GUIDE',
+                'no_conflicts' => 'No conflicting location details|flag|C|G-GUIDE',
             ]],
             'map' => [15, 'Check the map pin position.', ['pin' => 'Map pin is correct|bool|C|G-GUIDE|owner']],
             'status' => [15, 'Keep open, closed and moved status accurate.', [
@@ -236,8 +283,8 @@ return [
             ]],
         ]),
         'photos' => $area('photos', 7, 'Photos and videos', 'Real pictures help customers judge your work.', $watch('New and missing photo subjects', 'Public sample without dates', 'Monthly', 'Photo request list', 'Connected media read-back'), [
-            'quantity' => [20, 'Add real photos until you match comparable businesses.', [
-                'quantity' => 'Photo count against comparable listings|ratio|C|G-BIZPHOTO',
+            'quantity' => [20, 'Add real photos of the things customers want to see.', [
+                'quantity' => 'Photo count against the suggested number for this kind of business|ratio|C|G-BIZPHOTO',
                 'total_count' => 'Total public photo count|flag|D|G-PHOTO',
                 'customer_uploads' => 'Customer-uploaded photos|flag|D|G-PHOTO',
             ]],
@@ -303,8 +350,8 @@ return [
                 'mobile_navigation' => 'Mobile navigation works|state|C|G-GUIDE',
             ]],
             'enquiry' => [25, 'Make calling, booking or asking obvious.', [
-                'contact_visible' => 'Contact and location are visible|bool|C|G-GUIDE',
-                'call_link' => 'Tap-to-call works|bool|C|G-GUIDE',
+                'contact_visible' => 'Contact and location are visible|flag|C|G-GUIDE',
+                'call_link' => 'Tap-to-call works|flag|C|G-GUIDE',
                 'enquiry_path' => 'Clear enquiry path|state|E|G-GUIDE|ai',
                 'booking_link' => 'Booking link destination works|bool|C|G-LINKS',
             ]],
