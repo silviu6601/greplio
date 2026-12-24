@@ -420,7 +420,7 @@ body = f'''<p>Verification by the implementing team against retained public evid
 <h2>Limits</h2><ul><li>Photo dates, the service list and posts are not verifiable from public data.</li><li>Photo appearance was judged on 4 of 6 images.</li><li>No connected profile or owner confirmation was available.</li><li>Independent review is pending.</li></ul>'''
 (OUT / 'factual-verification.html').write_text(doc('Factual verification: Vlad Can Fix Anything NYC', body))
 
-shot = lambda folder, n: f'<a href="{folder}{n}.png?v=3"><img src="{folder}{n}.png?v=3" alt="{n}" loading="lazy"></a>'
+shot = lambda folder, n: f'<a href="{folder}{n}.png?v=4"><img src="{folder}{n}.png?v=4" alt="{n}" loading="lazy"></a>'
 review = f'''<p><strong>Awaiting independent review and owner approval.</strong></p>
 <p><a href="index.html">Report</a> · <a href="index.html" download="greplio-vlad-growth-report.html">Download</a> · <a href="previous.html">Previous version</a> · <a href="factual-verification.html">Factual verification</a> · <a href="scoring-specification.html">Scoring specification</a> · <a href="qa.json">Browser QA</a></p>
 <h2>What changed</h2>{table(['Section', 'Change'], [['1', 'Full-width headline; numbered sections and table rows. New order: business, headline, score, three opportunities, five-column table, then Google visibility. Services and Products are separate rows. Photo and post findings use collected evidence. Opening button, paragraph and green card removed.'], ['4, 5, 7, 8', 'Wording (“I” became “Greplio”) and section number.'], ['6', 'Wording, number, and actions reordered to match the opportunities.'], ['9 (was 7)', 'Only its number changed.']])}
