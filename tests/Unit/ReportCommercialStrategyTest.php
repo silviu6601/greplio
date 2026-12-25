@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessmentAi;
 use App\Services\ProfileOptimization\Score\Assessment\RelatedListings;
 use App\Services\ProfileOptimization\Score\Assessment\ReviewIntelligence;
 use App\Services\ProfileOptimization\Score\Assessment\SearchDemand;
@@ -77,5 +78,30 @@ class ReportCommercialStrategyTest extends TestCase
         $this->assertSame('confirm', $groups['mechanical repairs near me']);
         $this->assertSame('customer', $groups['dental clinic near me']);
         $this->assertSame('excluded', $groups['guitar tuner']);
+    }
+
+    public function test_a_finding_does_not_explain_how_it_was_judged(): void
+    {
+        $plain = fn (string $text): string => app(ProfileAssessmentAi::class)->plain($text);
+
+        $this->assertSame('The page names both services.', $plain('The page names both services. A website is not expected to contain the words near me.'));
+        $this->assertSame('The category matches the search.', $plain("The category matches the search; 'near me' is not treated as a required content term."));
+        $this->assertSame('The page lists repairs.', $plain('The page lists repairs. This describes content coverage only and makes no claim about rankings or demand.'));
+        $this->assertSame('Rates near the station are listed.', $plain('Rates near the station are listed.'));
+    }
+
+    public function test_a_limit_of_the_check_is_not_scored_against_the_business(): void
+    {
+        $ai = app(ProfileAssessmentAi::class);
+        $finding = ['state' => 'PARTIAL', 'explanation' => 'A booking button is shown. Page text was read, which does not verify the booking flow.'];
+
+        $this->assertSame('UNKNOWN', $ai->settle('booking.clear_journey', $finding, 'hotel')['state']);
+        $urgency = ['state' => 'PARTIAL', 'explanation' => 'Repair and installation are not distinguished.'];
+        $this->assertSame('UNKNOWN', $ai->settle('keywords.intent_distinction', $urgency, 'retail')['state']);
+        $this->assertSame('PARTIAL', $ai->settle('keywords.intent_distinction', $urgency, null)['state']);
+        $pictures = ['state' => 'PARTIAL', 'explanation' => 'Posts are useful. No post image evidence is supplied, so useful pictures cannot be confirmed.'];
+        $this->assertSame('UNKNOWN', $ai->settle('posts.useful', $pictures, 'retail')['state']);
+        $routes = $ai->settle('booking.clear_journey', ['state' => 'PARTIAL', 'explanation' => 'Several routes are shown without a primary path or a confirmed online-booking completion flow.'], 'dental_health');
+        $this->assertSame(['PARTIAL', 'Several routes are shown without a primary path.'], [$routes['state'], $routes['explanation']]);
     }
 }

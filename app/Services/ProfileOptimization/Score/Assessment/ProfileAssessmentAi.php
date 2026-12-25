@@ -47,6 +47,44 @@ class ProfileAssessmentAi
         return implode(' ', array_filter(preg_split('/(?<=[.!?])\s+/', trim($text)), fn (string $s): bool => preg_match($note, $s) !== 1));
     }
 
+    /** A finding without the sentences or clauses that explain how it was judged. */
+    public function plain(string $text): string
+    {
+        $note = '/\b(the task says|not expected|need(s)? not (contain|say)|(does|do) not need to (contain|say)|is positional|intent is supported|rather than the exact phrase|without needing those words|not treated as a required|makes no claim|this describes|this is inferred)\b/i';
+        $kept = [];
+        foreach (preg_split('/(?<=[.!?])\s+/', trim($text)) as $sentence) {
+            $parts = array_filter(explode('; ', rtrim($sentence, '.')), fn (string $part): bool => preg_match($note, $part) !== 1);
+            if ($parts !== []) {
+                $kept[] = ucfirst(implode('; ', $parts)).'.';
+            }
+        }
+
+        return implode(' ', $kept);
+    }
+
+    /**
+     * A shortfall that rests on how far the check could read, or on a test that does not apply to
+     * this kind of business, is not a fault of the business.
+     *
+     * @param  array<string, mixed>  $finding
+     * @return array<string, mixed>
+     */
+    public function settle(string $check, array $finding, ?string $vertical): array
+    {
+        $finding['explanation'] = $this->plain((string) ($finding['explanation'] ?? ''));
+        // A real shortfall stated beside an unverifiable one keeps only the real part.
+        $finding['explanation'] = (string) preg_replace('/,? (or|and) (a )?(confirmed|verified) [\w -]*?completion flow\b/i', '', $finding['explanation']);
+        $short = in_array($finding['state'] ?? null, ['PARTIAL', 'FAIL'], true);
+        $limit = preg_match('/\b(does|do|did) not verify\b|\b(could|can) ?not (be )?verif|\bonly shows? page snippets\b|\bpage text was read\b|\bcannot be confirmed\b|\bno (post )?(images?|pictures?)\b[^.]*\b(supplied|seen)\b/i', $finding['explanation']) === 1;
+        $urgency = $check === 'keywords.intent_distinction' && in_array($vertical, ['retail', 'hotel', 'restaurant', 'beauty'], true);
+        if ($short && ($limit || $urgency)) {
+            $finding['state'] = 'UNKNOWN';
+            $finding['explanation'] = '';
+        }
+
+        return $finding;
+    }
+
     /**
      * @param  array<string, mixed>  $output
      * @param  array<string, string>  $evidence

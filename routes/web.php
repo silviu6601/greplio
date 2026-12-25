@@ -17,6 +17,7 @@ use App\Http\Controllers\ProspectClaimController;
 use App\Http\Controllers\ProspectReportController;
 use App\Http\Controllers\ReviewAccessController;
 use App\Http\Controllers\ReviewMaterialScanController;
+use App\Http\Controllers\ReviewServiceCheckController;
 use App\Http\Controllers\RoadmapController;
 use App\Http\Controllers\SubscriptionCheckoutController;
 use App\Http\Controllers\SubscriptionController;
@@ -93,6 +94,11 @@ Route::get('/free-audit/activate/{connection}', [ConnectedFreeAuditReportControl
 Route::get('/evidence/download/{file}', [EvidenceDownloadController::class, 'download'])
     ->middleware('signed')
     ->name('evidence.download');
+
+Route::post('/review-access/{set}/{expires}/{signature}/service-check', ReviewServiceCheckController::class)
+    ->where(['set' => '[a-z0-9-]+', 'expires' => '[0-9]+', 'signature' => '[a-f0-9]+'])
+    ->middleware('throttle:30,1,service-check')
+    ->name('review.service-check');
 
 Route::get('/review-access/{set}/{expires}/{signature}/{path}', ReviewAccessController::class)
     ->where(['set' => '[a-z0-9-]+', 'expires' => '[0-9]+', 'signature' => '[a-f0-9]+', 'path' => '.*'])

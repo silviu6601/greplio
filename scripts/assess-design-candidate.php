@@ -159,6 +159,12 @@ foreach ($ids as $type => $id) {
 
     file_put_contents($dir."ai0232-{$type}.json", json_encode(['evidence' => $e, 'tasks' => $ai], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
 
+    foreach ($ai as &$task) {
+        foreach ($task['findings'] ?? [] as $id => $finding) {
+            $task['findings'][$id] = app(ProfileAssessmentAi::class)->settle($id, $finding, $assessment->vertical($f['category']));
+        }
+    }
+    unset($task);
     $obs = $collector->collect($f, $previous, $collected, $ai);
     $result = $assessment->assess($business, $obs, $now, 'public');
     $result['operating'] = $operating;
@@ -192,7 +198,7 @@ foreach ($ids as $type => $id) {
     $number = strtok((string) $context['website_street'], ' ');
     $main = $context['website_street'] === null ? [] : array_filter($result['related_listings'], fn (array $x): bool => $x['shares'] === 'website'
         && str_starts_with((string) ($x['address'] ?? ''), $number.' ') && (int) ($x['reviews'] ?? 0) > 5 * max(1, (int) $f['review_count']));
-    $context['main_listing_question'] = $main === [] ? null : ['street' => $context['website_street'], 'reviews' => (int) reset($main)['reviews']];
+    $context['main_listing_question'] = $main === [] ? null : ['street' => $context['website_street'], 'reviews' => (int) reset($main)['reviews'], 'top3' => reset($main)['top3']];
     $result['context'] = $context;
     $result['growth'] = app(GrowthPriorities::class)->build($result, $context);
     file_put_contents($dir."r0232-{$type}.json", json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));

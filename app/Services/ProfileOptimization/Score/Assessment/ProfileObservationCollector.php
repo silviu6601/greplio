@@ -248,7 +248,7 @@ class ProfileObservationCollector
             $holiday = $schedule['holiday'] === null ? '' : " Checked in the week of {$schedule['holiday']}, so holiday hours may be showing.";
             $stated = (new HoursSchedule)->websiteStatement(implode(' ', array_column($pages, 'text')));
             if ($stated !== null) {
-                $holiday = " Your website states: “{$stated}”.".($schedule['holiday'] === null ? '' : " Your listing was read in the week of {$schedule['holiday']}, so closed or shorter days may be holiday hours.");
+                $holiday = " Your website states: “{$stated}”.".($schedule['holiday'] === null ? '' : " Your listing was read in the week of {$schedule['holiday']}, so the listed times may be holiday hours.");
             }
             $see('hours.regular', true, 'listing.hours', $listingScope, ['note' => "Listed hours: {$schedule['summary']}.{$holiday}"]);
             // A closed day is stated hours; only a day the source did not return is missing.

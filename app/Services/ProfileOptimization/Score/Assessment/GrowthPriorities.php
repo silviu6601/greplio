@@ -125,7 +125,7 @@ class GrowthPriorities
 
         if ($weak !== []) {
             $add($mostlyWeak ? 100 : 55, 'discovery', 'Measured gap', (self::DISCOVERY[$vertical ?? 'default'] ?? self::DISCOVERY['default'])[1],
-                $measured($weak).'.', ucfirst($terms['customers']).' usually compare the businesses shown first.', 'Accurate services and clear wording help them see that you offer what they need. Position is not guaranteed.',
+                $measured($weak).'.'.$this->elsewhere($weak, $context['main_listing_question']['top3'] ?? []), ucfirst($terms['customers']).' usually compare the businesses shown first.', 'Accurate services and clear wording help them see that you offer what they need. Position is not guaranteed.',
                 'Prepares wording for the searches that match your business and measures the same places again.', 'Which of these searches describe business you actually want?');
         }
         if ($conflict) {
@@ -157,10 +157,25 @@ class GrowthPriorities
         $books = in_array($vertical, ['hotel', 'restaurant', 'dental_health', 'beauty'], true);
         // Elsewhere only a concrete observed obstacle earns a place.
         if (($books && $journey !== []) || $notes !== []) {
-            $add(65, 'journey', 'Measured gap', $books ? 'Fix the specific friction between Google and booking' : 'Fix what can stop someone reaching you',
-                trim(implode(' ', $notes).' '.implode(' ', array_map(fn (string $k): string => implode(' ', $rows[$k]['gaps']), $journey))),
-                'Someone who cannot act quickly may choose somewhere else.', 'Removing a concrete obstacle makes the next step easier.',
-                'Lists each issue with where it was seen and checks it again.', 'Who maintains your website?');
+            // An observed obstacle is named; unverified checks are not presented as one.
+            $call = preg_grep('/tap-to-call/', $notes) !== [];
+            $slow = preg_grep('/seconds to load/', $notes) !== [];
+            $action = match (true) {
+                $vertical === 'hotel' => 'book a stay', $vertical === 'restaurant' => 'order or book', $vertical === 'dental_health' => 'ask for an appointment',
+                default => 'contact you',
+            };
+            $add(65, 'journey', 'Measured gap',
+                match (true) {
+                    $call => 'Fix the call link on your website so people can '.$action, $slow => 'Make your website load faster on phones', default => 'Make it clearer on your website how to '.$action
+                },
+                $notes !== [] ? implode(' ', $notes) : implode(' ', array_map(fn (string $k): string => implode(' ', $rows[$k]['gaps']), $journey)),
+                match (true) {
+                    $call => 'Someone who taps to call on a phone may not get through.', $slow => 'People on a phone may leave before the page appears.', default => 'Someone who cannot see the next step may choose somewhere else.'
+                },
+                match (true) {
+                    $call => 'A working call link lets people reach you in one tap.', $slow => 'A faster page lets people see your offer before they give up.', default => 'A clear next step makes it easier to '.$action.'.'
+                },
+                $call ? 'Gives you the exact link correction and checks the page again.' : 'Lists what was seen and checks the page again.', 'Who maintains your website?');
         }
         if (($rows['posts']['status'] ?? null) === 'scored' && ($rows['posts']['display'] ?? 100) !== null && ($rows['posts']['display'] ?? 100) < 60) {
             // Updates more than a year old matter more than smaller website points.
@@ -168,15 +183,42 @@ class GrowthPriorities
                 'Old updates say little about what you offer now.', 'Current posts give '.$terms['customers'].' a reason to choose you.',
                 'Has a draft post ready below, built from your website, for you to check.', 'Is everything in the draft still true?');
         }
+        // Shops are found by what they stock. Searches naming a product, not a place or a service.
+        $products = $vertical === 'retail' ? array_slice(array_values(array_filter((array) ($context['demand'] ?? []), fn (array $r): bool => ($r['group'] ?? '') === 'customer'
+            && (int) ($r['volume'] ?? 0) > 0 && preg_match('/\b(near me|store|shop|repair|service|in)\b/i', (string) $r['keyword']) !== 1)), 0, 3) : [];
+        if ($products !== []) {
+            $unmeasured = array_filter($products, fn (array $r): bool => empty($r['total']));
+            $add(72, 'products', 'Opportunity to explore', 'Show shoppers what you stock',
+                'People search for '.implode(', ', array_map(fn (array $r): string => "“{$r['keyword']}” (about ".number_format((int) $r['volume']).' a month)', $products)).'.'
+                    .($unmeasured === [] ? '' : ' Your map position has not been checked for all of these.'),
+                'A shopper who can see you carry what they want has a reason to visit.', 'A clear product list helps them decide before they travel.',
+                'Prepares a short product line below from the items you confirm.', 'Which of these do you keep in stock?');
+        }
+        // A hotel with its own booking page has a reason to send guests there.
+        if ($vertical === 'hotel' && ($context['booking_links'] ?? []) !== []) {
+            $add(70, 'direct', 'Opportunity to explore', 'Make booking direct the easy choice', 'Your website has its own online booking link.',
+                'Guests often compare your website with booking sites before they decide where to book.', 'A clear, honest reason to book with you helps them finish on your website.',
+                'Drafts direct-booking wording below. It adds no benefit you have not confirmed.', 'What, if anything, does a guest get only by booking with you directly?');
+        }
         $extra = preg_grep('/cater|party|private.?(event|dining)|group|meeting|wedding|event/i', $context['booking_links'] ?? []);
         if ($extra) {
             $events = array_values(array_filter($searches, fn (array $s): bool => preg_match('/cater|wedding|meeting|event/i', $s['keyword']) === 1));
             $leads = $events !== [] && array_filter($events, fn (array $s): bool => $s['total'] > $s['top3'] * 2) === [];
-            $add(45, 'opportunity', 'Opportunity to explore', $vertical === 'hotel' ? 'Explore meeting and event inquiries' : 'Explore catering and group inquiries',
+            $volume = array_sum(array_map(fn (array $s): int => (int) ($s['volume'] ?? 0), array_slice($events, 0, 1)));
+            $demand = match (true) {
+                $volume === 0 => ' We have no local demand figure for it.',
+                $volume < 100 => ' Few people search for it (about '.number_format($volume).' a month), so treat it as a modest extra.',
+                default => '',
+            };
+            // Where the business already shows, the gain is in the request itself, not in being found.
+            $add(45, 'opportunity', 'Opportunity to explore', match (true) {
+                $vertical === 'hotel' => $leads ? 'Make meeting and event inquiries easy to send' : 'Explore meeting and event inquiries',
+                default => $leads ? 'Make catering and group requests easy to send' : 'Explore catering and group inquiries',
+            },
                 'Your website has a link for group, event or catering requests.'.($events === [] ? '' : ' '.$measured($events).'.'),
-                'These customers often search differently from everyday visitors.', ($leads ? 'You are in the first three at most sampled locations for this search, so the next step is making the offer easy to understand and request.'
-                    : 'If you want more of this work, clearer wording about it could bring relevant inquiries.').(array_filter(array_column($events, 'volume')) === [] ? ' We have no local demand figure for it.' : ''),
-                'Prepares wording for this offer and measures the same search again.', 'Do you want more of this business?');
+                'One group or event request can be worth much more than one everyday visit.', ($leads ? 'People already see you for this search. Check that your request page states the options, the notice needed and how to ask; I have not reviewed that page.'
+                    : 'If you want more of this work, clearer wording about it could bring relevant inquiries.').$demand,
+                $leads ? 'Drafts inquiry wording below for you to compare with your request page.' : 'Prepares wording for this offer and measures the same search again.', 'Do you want more of this business?');
         }
         // A business that already shows well keeps what works before anything is fixed.
         $thriving = $core !== [] && $weak === [];
@@ -209,6 +251,24 @@ class GrowthPriorities
         return ['strategy' => $strategy, 'headline' => $this->headline($context, $core, $weak, $mostlyWeak, $few, $low, $unanswered, $conflict, $terms['customers']),
             'summary' => $this->summary($result, $core, $weak, $mostlyWeak),
             'priorities' => $sort(), 'searches' => $searches];
+    }
+
+    /**
+     * Where the other listing that shares the website already leads, which changes what the gap means.
+     *
+     * @param  array<int, array{keyword: string, total: int}>  $weak
+     * @param  array<string, int>  $top3
+     */
+    private function elsewhere(array $weak, array $top3): string
+    {
+        $notes = [];
+        foreach ($weak as $search) {
+            if (($top3[$search['keyword']] ?? 0) * 2 >= $search['total']) {
+                $notes[] = " The other listing that uses your website is in the first three at {$top3[$search['keyword']]} of {$search['total']} places for “{$search['keyword']}”.";
+            }
+        }
+
+        return implode('', $notes);
     }
 
     /** The business name is shown above the headline, so it is not repeated here. */

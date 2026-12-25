@@ -6,6 +6,12 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## FINAL-CANDIDATE-02.3.5 — service validation and report corrections (2026-12-25)
+
+- Status: two agent reviews found no blockers; awaiting owner approval and independent ChatGPT review. Not accepted.
+- Checklist: `docs/ai-gbp-manager/evidence/final-candidate-02-3-5/README.md`
+- Reports and evidence are in protected storage; access links are delivered to the owner directly and are not recorded here.
+
 ## FINAL-CANDIDATE-02.3.4 — customer-facing quality and commercial intelligence (2026-12-25)
 
 - Status: agent reviews found no blockers; minor items open; awaiting owner approval and independent ChatGPT review. Not accepted.
