@@ -127,7 +127,7 @@ Revisit AI visibility across named assistants with reproducible prompts, advance
 
 ### Business Growth Report (application version, 25 December 2026)
 
-Built into the public report workflow and switched by `GROWTH_REPORT_ENABLED` (DEV only). Specification: `AUDIT-UX-RESET.md`, "application version". Open: tenth validation report, prompt approval, exposed-link revocation, independent acceptance.
+Built into the public report workflow and switched by `GROWTH_REPORT_ENABLED` (DEV only). Specification: `AUDIT-UX-RESET.md`, "application version". Open: tenth validation report, prompt approval, exposed-link revocation, independent acceptance. Completion pass of 25 December: cross-business corrections, saved report on the account, agent reviews clear; traceability in `evidence/final-business-growth-report/TRACEABILITY.md`.
 
 ## 4. Rules for every release
 

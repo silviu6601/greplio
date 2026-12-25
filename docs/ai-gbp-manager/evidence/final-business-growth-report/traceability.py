@@ -11,6 +11,8 @@ rows = []
 def add(rid, what, where, how, result, status='PASS'):
     rows.append((rid, what, where, how, result, status))
 
+add('2', 'Genuine opportunities without exaggeration or guarantees', 'resources/growth-report/, ' + A, 'agent reviews, reports', 'Findings tied to evidence; no score lowered, no guarantee.')
+
 for i, (what, result) in enumerate([
     ('Single-column layout', 'No overflow or clipping at four widths.'), ('Personalized full-width headline', 'Checked per report and width.'),
     ('Opportunities before the assessment', 'Opening order checked.'), ('Score prominent in the opening', 'Opening order checked.'),
@@ -82,7 +84,7 @@ add('8.2', 'Resume only outstanding provider work', 'evidence.json per step', T,
 add('8.3', 'Reuse retained measurements', 'GrowthReportStore::adopt, --reassess', T, 'Nine rebuilt with no provider call.')
 add('8.4', 'Reused report path', 'GenerateGrowthReportJob::ensure, ProspectReportService', T, 'Pass.')
 add('8.5', 'Bounded retries', 'GenerateGrowthReportJob', 'veterinary job on DEV', 'Three attempts, 2 and 15 minutes apart.')
-add('8.6', 'No duplicate generation or charge', 'ShouldBeUnique, build lock', 'DEV queue run', 'Duplicate dispatch ignored; no provider call.')
+add('8.6', 'No duplicate generation or charge', 'ShouldBeUnique, build lock', 'DEV queue run', 'Duplicate dispatch ignored; a second visitor waits for the build in progress.')
 add('8.7', 'Generation and failure states', 'prospects/report.blade.php', T, 'Preparing and failed messages.')
 add('8.8', 'Loading a report buys nothing', 'ProspectReportController::show', T, 'Read only.')
 add('8.9', 'Genuine queue flow on DEV', 'Horizon ai queue', 'DEV run', 'Two reports rebuilt in 10 s; a first-time build needs provider balance.', 'BLOCKED')
@@ -114,12 +116,12 @@ for rid, what in [('11.3', 'Data collection'), ('11.4', 'Keyword discovery'), ('
     add(rid, what, B, 'retained evidence', 'Nine complete for what was measured; tenth and unmeasured searches outstanding.', 'BLOCKED')
 for rid, what, how in [('11.7', 'Rendering', Q), ('11.8', 'Technical evidence access', Q), ('11.9', 'Questionnaire', Q), ('11.10', 'Service and product classification', Q),
                        ('11.11', 'Draft synchronisation', Q), ('11.12', 'Break-even incl. invalid input', Q), ('11.13', 'Standalone and offline', Q),
-                       ('11.14', 'Registration with a dedicated test account', 'journey.json'), ('11.15', 'Registration completes', 'journey.json'), ('11.16', 'Report on the right account', 'journey.json'),
+                       ('11.14', 'Registration with a dedicated test account', 'journey.json (labeled example.com addresses)'), ('11.15', 'Registration completes', 'journey.json'), ('11.16', 'Report on the right account', 'journey.json'),
                        ('11.17', 'Signed-in access', 'journey.json'), ('11.18', 'Cross-account refused', 'journey.json; ' + T), ('11.19', 'Keyboard and accessibility', Q),
                        ('11.20', '1440, 768, 390, 320', Q), ('11.21', 'Headings, text, colours, labels', Q), ('11.22', 'No overflow or errors', Q), ('11.23', 'Full regression', 'php artisan test')]:
     add(rid, what, 'application', how, 'Pass on nine reports.' if how.startswith(Q) else 'Pass.')
 
-add('12', 'Independent reviews of the final revision', 'reviews.md', 'agent reviewers', '{{REVIEWS}}', '{{REVIEW_STATUS}}')
+add('12', 'Independent reviews of the final revision', 'reviews.md', 'agent reviewers', 'Three reviewers, two areas each; all blockers fixed and re-reviewed.', 'PASS')
 add('13', 'This matrix', 'TRACEABILITY.md', 'generator', 'Every numbered requirement listed.')
 for i, (what, status) in enumerate([('Review index', 'PASS'), ('Ten live reports', 'BLOCKED'), ('Ten standalone reports and archive', 'BLOCKED'), ('Screenshots for every business', 'BLOCKED'), ('Full-page screenshots', 'BLOCKED'),
         ('Keyword and demand evidence', 'PASS'), ('10×10 evidence', 'PASS'), ('Factual verification', 'PASS'), ('Journey evidence', 'PASS'), ('Registration and association evidence', 'PASS'), ('Scoring verification', 'PASS'),

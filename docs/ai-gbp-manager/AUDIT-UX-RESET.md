@@ -625,3 +625,8 @@ Opening order: business identity; personalized evidence-backed headline; short e
 - "Create my free account" is the only primary button, full width; "Share by email" is a small text link under it.
 - The live page and the offline copy come from the same snapshot; the offline copy carries no access token and makes no AI call.
 - Access links, signed URLs and tokens are never committed (`.githooks/pre-commit`; enable per clone with `git config core.hooksPath .githooks`).
+- A place that could not be checked is left out of "of N places"; an unmeasured search is shown as unmeasured, and a stored AI judgment made from other ranking figures is asked again.
+- A four or five star review is thanked, never answered with an apology or a request to get in touch about a problem.
+- The offline copy carries no link to a page that only exists online.
+- A visitor's report stays with the account they register or sign in to, and only that account reaches it (`/my-report`).
+- A second visitor for the same business waits for the build in progress; nothing is bought twice.

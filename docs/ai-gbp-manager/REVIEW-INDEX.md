@@ -1404,3 +1404,9 @@ Full-width headline, numbered sections and assessment rows.
 - Evidence notes: docs/ai-gbp-manager/evidence/assessment-1.6/README.md
 - Standard 1.6 (proposed). Starting revision 48cda9e603926b2919b26ebb5d4d6928c24b751a.
 - Not accepted.
+
+## Business Growth Report, completion pass (25 December 2026) — not complete, awaiting owner
+
+- Commits 9541c628 and 691d3f61. The review index and ZIP are delivered as expiring signed links, not committed.
+- Checklist: `evidence/final-business-growth-report/README.md`; matrix: `TRACEABILITY.md` in the same folder.
+- Blocked: tenth report (provider balance). Owner approvals: prompt activation, exposed-link revocation.
