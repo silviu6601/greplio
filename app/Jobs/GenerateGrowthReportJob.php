@@ -4,34 +4,79 @@ namespace App\Jobs;
 
 use App\Models\ProspectReport;
 use App\Services\GrowthReport\GrowthReportBuilder;
+use App\Services\GrowthReport\GrowthReportStore;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use InvalidArgumentException;
+use Throwable;
 
 /** A failure leaves the previous report page in place. */
 class GenerateGrowthReportJob implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 1;
+    public int $tries = 3;
 
-    public int $uniqueFor = 1800;
+    public int $uniqueFor = 3600;
 
     public int $timeout = 1500;
 
     public function __construct(public int $reportId) {}
+
+    /** Gives a report its growth page: from the report it was copied from when possible, else by building it. */
+    public static function ensure(ProspectReport $report, ?ProspectReport $source = null): void
+    {
+        $store = app(GrowthReportStore::class);
+        if (! config('growth_report.enabled') || ! $report->isPubliclyAvailable() || $store->has($report)) {
+            return;
+        }
+        if ($source !== null && $store->has($source)) {
+            $store->adopt($source, $report);
+
+            return;
+        }
+        $store->mark($report, 'preparing');
+        self::dispatch($report->getKey())->onQueue('ai');
+    }
+
+    /** @return array<int, int> */
+    public function backoff(): array
+    {
+        return [120, 900];
+    }
 
     public function uniqueId(): string
     {
         return 'growth-report:'.$this->reportId;
     }
 
-    public function handle(GrowthReportBuilder $builder): void
+    public function handle(GrowthReportBuilder $builder, GrowthReportStore $store): void
     {
         $report = ProspectReport::query()->find($this->reportId);
 
-        if (config('growth_report.enabled') && $report instanceof ProspectReport && $report->isPubliclyAvailable()) {
+        if (! config('growth_report.enabled') || ! $report instanceof ProspectReport || ! $report->isPubliclyAvailable()) {
+            return;
+        }
+        // A rebuild of an older report starts from what was already bought for it.
+        $previous = ProspectReport::query()->where('uuid', (string) data_get($report->source_metadata, 'rebuild_of_report_uuid'))->first();
+        if ($previous instanceof ProspectReport) {
+            $store->adopt($previous, $report, ['evidence.json']);
+        }
+        try {
             $builder->build($report);
+            $store->mark($report, null);
+        } catch (InvalidArgumentException $exception) {
+            // Trying again cannot change the answer.
+            $this->fail($exception);
+        }
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        $report = ProspectReport::query()->find($this->reportId);
+        if ($report instanceof ProspectReport) {
+            app(GrowthReportStore::class)->mark($report, 'failed');
         }
     }
 }

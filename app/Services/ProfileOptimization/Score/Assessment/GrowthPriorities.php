@@ -86,7 +86,13 @@ class GrowthPriorities
                 'Explains Google’s claiming steps and what to have ready.', 'Do you already manage this profile in a Google account?');
         }
 
-        if (($records['description.compliant_content']['state'] ?? null) === 'FAIL') {
+        // Without the website there is nothing to call a claim wrong by: it is a question, not a fault.
+        if (($records['description.compliant_content']['state'] ?? null) === 'FAIL' && ($context['website_read'] ?? true) === false) {
+            $add(50, 'statement', 'Needs confirmation', 'Check the claims in your description',
+                preg_replace('/,? which (are|is) misleading[^.]*/i', '', (new ProfileAssessmentPresentation)->claim($records['description.compliant_content']['explanation'])),
+                ucfirst($terms['customers']).' may rely on them when they decide.', 'Claims you can show are easier to trust.',
+                'Prepares wording without the claims you cannot support.', 'Is each claim true today, and can you show where it comes from?');
+        } elseif (($records['description.compliant_content']['state'] ?? null) === 'FAIL') {
             $add(93, 'statement', 'Measured gap', 'Correct a statement in your description', (new ProfileAssessmentPresentation)->claim($records['description.compliant_content']['explanation']),
                 ucfirst($terms['customers']).' may rely on it when they decide.', 'A description that matches your website avoids a misunderstanding.',
                 'Prepares corrected wording for you to approve.', 'Which statement is correct?');
@@ -148,7 +154,8 @@ class GrowthPriorities
                 $unanswered => 'Answer customer feedback and build trust',
                 default => 'Build trust with genuine reviews',
             };
-            $add($low ? 95 : ($few ? 92 : 75), 'reputation', 'Measured gap', $title, trim($facts),
+            // A handful of reviews is a material weakness, ahead of wording corrections.
+            $add($few && $reviews < 10 ? 96 : ($low ? 95 : ($few ? 92 : 75)), 'reputation', 'Measured gap', $title, trim($facts),
                 ucfirst($terms['customers']).' read reviews and replies before they choose.', ($theme === null ? '' : 'Fixing a repeated problem, ').($theme === null ? 'Answering thoughtfully and collecting genuine reviews help' : 'answering thoughtfully and collecting genuine reviews help').' someone decide with confidence.',
                 'Drafts replies to real reviews and a neutral request you send to every genuine customer.', 'Approve each reply, and send the same request to all customers, whatever their experience.');
         }

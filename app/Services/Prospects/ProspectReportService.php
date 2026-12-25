@@ -3,6 +3,7 @@
 namespace App\Services\Prospects;
 
 use App\Jobs\BuildProspectReportJob;
+use App\Jobs\GenerateGrowthReportJob;
 use App\Models\AiBrainFeature;
 use App\Models\AiExecution;
 use App\Models\ProspectEvent;
@@ -139,6 +140,10 @@ class ProspectReportService
 
             if ($search->anonymous_session_hash === null
                 || hash_equals((string) $reusable->anonymous_session_hash, (string) $search->anonymous_session_hash)) {
+                if ($dispatch) {
+                    GenerateGrowthReportJob::ensure($reusable);
+                }
+
                 return $reusable;
             }
 
@@ -166,6 +171,9 @@ class ProspectReportService
                 'prospect_report_id' => $copy->getKey(),
                 'event' => 'report_cache_reused',
             ]);
+            if ($dispatch) {
+                GenerateGrowthReportJob::ensure($copy, $reusable);
+            }
 
             return $copy;
         }

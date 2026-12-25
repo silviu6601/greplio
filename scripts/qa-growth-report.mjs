@@ -63,8 +63,8 @@ for (const [type, file] of Object.entries(REPORTS)) {
         goals[type] = await page.$eval('#growth-summary .strategy strong', (x) => x.innerText);
         if (width === 1440) words[type] = body.split(/\s+/).length;
         const snapshot = await page.$$eval('#opportunity-snapshot li', (l) => l.map((x) => x.innerText));
-        t('opportunities show demand, market and visibility', status || (snapshot.length >= 1 && snapshot.every((x) => /estimated monthly searches in/.test(x) && /(Top three at|Not yet measured)/.test(x) && /Next step:/.test(x))), snapshot);
-        t('unmeasured searches are not called missing', snapshot.every((x) => !/Not yet measured/.test(x) || !/At none of the places|Untapped/i.test(x)), snapshot);
+        t('opportunities show demand, market and visibility', status || (snapshot.length >= 1 && snapshot.every((x) => /estimated monthly searches in/.test(x) && /(Top three at|Not yet measured|Measurement unavailable)/.test(x) && /Next step:/.test(x))), snapshot);
+        t('unmeasured searches are not called missing', snapshot.every((x) => !/Not yet measured|Measurement unavailable/.test(x) || !/At none of the places|Untapped/i.test(x)), snapshot);
         for (const summary of await page.$$('details.other-results > summary, details.factor-block > summary, details.calculator-details > summary, #measurement-details > summary, #management-details > summary, #score-method > summary')) {
             await summary.click();
             t(`opens "${(await summary.innerText()).slice(0, 40)}"`, await summary.evaluate((x) => x.parentElement.open));
@@ -200,9 +200,35 @@ for (const [type, file] of Object.entries(REPORTS)) {
         t('calculator never shows zero or less', (await page.textContent('#break-even-jobs')) === '1', await page.textContent('#break-even-jobs'));
         await page.click('a[href="#score-method"]');
         t('score explanation link opens it', await page.$eval('#score-method', (d) => d.open));
+        for (const [revenue, cost] of [['', '10'], ['0', '0'], ['-5', '1'], ['50', '80'], ['50', '50'], ['100', '-4']]) {
+            await page.fill('#job-revenue', revenue);
+            await page.fill('#direct-cost', cost);
+            const answer = await page.textContent('#break-even-jobs');
+            t(`calculator handles revenue "${revenue}" cost "${cost}"`, !/NaN|Infinity|^-|^0$/.test(answer.trim()), answer);
+        }
         await page.fill('#job-revenue', '100');
         await page.fill('#direct-cost', '60');
         t('calculator', (await page.textContent('#break-even-jobs')) === '3');
+        const headings = await page.$$eval('h1,h2,h3,h4,h5,h6', (h) => h.filter((x) => x.checkVisibility()).map((x) => [+x.tagName[1], x.textContent.trim().slice(0, 30)]));
+        const skipped = headings.filter(([level], i) => i > 0 && level > headings[i - 1][0] + 1);
+        t('headings never skip a level', headings[0]?.[0] === 1 && skipped.length === 0, JSON.stringify(skipped.slice(0, 3)));
+        const unnamed = await page.$$eval('input:not([type=hidden]), button, select, textarea, a[href]', (c) => c.filter((x) => x.checkVisibility()
+            && !(x.labels?.length || x.getAttribute('aria-label') || x.getAttribute('aria-labelledby') || x.textContent.trim() || x.title)).map((x) => x.outerHTML.slice(0, 80)));
+        t('every control has a name', unnamed.length === 0, unnamed.join(' '));
+        // Every suggested service can be selected, removed and selected again from the keyboard.
+        const stuck = [];
+        for (const box of await page.$$('#service-options input')) {
+            const value = await box.getAttribute('value');
+            if (await box.isChecked()) await box.uncheck();
+            await box.focus();
+            const seen = [];
+            for (let i = 0; i < 4; i++) {
+                await page.keyboard.press('Space');
+                seen.push(await box.isChecked(), await page.$$eval('#service-preview-list .confirmed', (c, v) => c.some((x) => x.textContent === `${v} · confirmed`), value));
+            }
+            if (JSON.stringify(seen) !== JSON.stringify([true, true, false, false, true, true, false, false])) stuck.push(`${value}: ${seen}`);
+        }
+        t('services select, deselect and reselect', stuck.length === 0, stuck.join('; '));
         const internal = await page.$$eval('a[href]', (a) => a.map((x) => x.href).filter((h) => /(-evidence|scoring-|review|registry|ai-results|qa)[^/]*\.(html|json)/.test(h)));
         t('no internal review page linked', internal.length === 0, internal.join(' '));
         t('no console errors', errors.length === 0, errors.join(' | '));
@@ -218,6 +244,24 @@ for (const [type, file] of Object.entries(REPORTS)) {
         }
         await context.close();
     }
+}
+// Touch screens: each suggestion can be tapped on, off and on again.
+for (const [type, url] of Object.entries(REPORTS)) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 900 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto(url);
+    const stuck = [];
+    for (const box of await page.$$('#service-options input')) {
+        const label = await box.evaluateHandle((i) => i.closest('label') ?? document.querySelector(`label[for="${i.id}"]`));
+        const seen = [];
+        for (let i = 0; i < 3; i++) {
+            await label.asElement().tap();
+            seen.push(await box.isChecked());
+        }
+        if (JSON.stringify(seen) !== '[true,false,true]') stuck.push(`${await box.getAttribute('value')}: ${seen}`);
+    }
+    check(type, 390, 'services can be tapped on, off and on', stuck.length === 0, stuck.join('; '));
+    await context.close();
 }
 // The offline copy, the other views and the way into registration.
 for (const [type, url] of Object.entries(REPORTS)) {

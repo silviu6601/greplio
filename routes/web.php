@@ -105,6 +105,11 @@ Route::get('/review-access/{set}/{expires}/{signature}/{path}', ReviewAccessCont
     ->middleware('throttle:600,1')
     ->name('review.access');
 
+Route::get('/my-report/{uuid?}', [ProspectReportController::class, 'mine'])
+    ->whereUuid('uuid')
+    ->middleware(['auth', 'throttle:30,1,my-report'])
+    ->name('prospect-reports.mine');
+
 Route::get('/prospect/report/{token}', [ProspectReportController::class, 'show'])
     ->middleware('throttle:60,1')
     ->name('prospect-reports.show');

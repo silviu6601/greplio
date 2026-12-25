@@ -6,6 +6,7 @@ use App\Models\ProspectReport;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessment;
 use App\Services\ProfileOptimization\Score\Assessment\SearchDemand;
+use App\Services\ProfileOptimization\Score\Assessment\SearchRelevance;
 use App\Services\ProfileOptimization\Score\Assessment\ServiceExtraction;
 use App\Services\ProfileOptimization\Score\ProfileScoreEvidence;
 use App\Services\Prospects\GeographicRankingScanService;
@@ -13,6 +14,7 @@ use App\Services\Prospects\KeywordIntelligenceService;
 use App\Services\Prospects\ProspectBudgetService;
 use App\Services\Prospects\SearchIntelligenceService;
 use Illuminate\Support\Facades\Process;
+use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 
@@ -40,7 +42,7 @@ class GrowthReportCollector
         $business = (array) $report->business_snapshot;
         $facts = $this->facts->factsFromReport($report);
         $city = self::city((string) ($facts['address'] ?? $report->address))
-            ?? throw new RuntimeException('The city could not be read from the address.');
+            ?? throw new InvalidArgumentException('The city could not be read from the address.');
         $internal = data_get($report->source_metadata, 'authorization_mode') === 'internal_validation';
         $identity = [$city, $report->place_id, $report->cid];
 
@@ -80,6 +82,10 @@ class GrowthReportCollector
                 'listed_services' => array_values(array_filter(array_column((array) ($info['services'] ?? []), 'title'))),
                 'website_services' => $advertised,
                 'comparable_listings' => array_values(array_unique(array_filter(array_column((array) data_get($report->competitor_comparison, 'competitors', []), 'category')))),
+                'business_name' => $report->business_name,
+                'website_page_titles' => array_values(array_filter(array_column((array) ($evidence['web']['pages'] ?? []), 'title'))),
+                'listing_description' => (string) ($info['description'] ?? ''),
+                'listing_attributes' => array_values(array_merge([], ...array_values(array_filter((array) data_get($info, 'attributes.available_attributes', []), is_array(...))))),
             ], $report->uuid));
         }
         if (! isset($evidence['demand'])) {
@@ -91,23 +97,26 @@ class GrowthReportCollector
                 ...array_column($evidence['discovery'], 'keyword'),
             ]));
             $keywords = array_column($keywords, 'keyword');
-            $response = $this->buy($report, 'demand', 0.1, $internal, fn () => $this->client->keywordSearchVolumeLive($keywords, $city, 'United States', 'en'));
+            $region = self::state((string) ($facts['address'] ?? $report->address));
+            $response = $this->buy($report, 'demand', 0.1, $internal, fn () => $this->client->keywordSearchVolumeLive($keywords, $city, 'United States', 'en', $region));
             $save('demand', ['source' => 'Google Ads keyword volume', 'collected_at' => now()->toIso8601String(), 'city' => $city, 'country' => 'United States', 'language' => 'en',
-                'location_code' => $this->client->resolveAdsLocationCode($city), 'requested' => $keywords, 'items' => $response['items']]);
+                'location_code' => $this->client->resolveAdsLocationCode($city, 'United States', $region), 'region' => $region, 'requested' => $keywords, 'items' => $response['items']]);
         }
         if (! isset($evidence['intent'])) {
-            $rows = array_map(fn (array $i): array => ['keyword' => $i['keyword'], 'search_volume_local' => $i['search_volume'] ?? null], $evidence['demand']['items']);
-            $result = app(KeywordIntelligenceService::class)->reclassify(['acquisition_keywords' => $rows], $business, $city, 'United States', 'en');
-            $save('intent', $result['groups'] ?? $result);
+            $save('intent', $this->classify($report, $evidence));
         }
         $this->scan($report, $evidence, $facts, $info, $advertised, $vertical, $internal, $save);
-        // Places that could not be checked are not places where the business is missing.
-        $evidence['scans'] = array_filter($evidence['scans'] ?? [], self::measured(...));
-        if ($evidence['scans'] === []) {
-            throw new RuntimeException('No search could be measured on the map.');
-        }
 
-        return $evidence;
+        return self::measuredOnly($evidence);
+    }
+
+    /** @return array<string, mixed> */
+    public function classify(ProspectReport $report, array $evidence): array
+    {
+        $rows = array_map(fn (array $i): array => ['keyword' => $i['keyword'], 'search_volume_local' => $i['search_volume'] ?? null], $evidence['demand']['items']);
+        $result = app(KeywordIntelligenceService::class)->reclassify(['acquisition_keywords' => $rows], (array) $report->business_snapshot, (string) $evidence['demand']['city'], 'United States', 'en');
+
+        return $result['groups'] ?? $result;
     }
 
     /** Measures the searches with the most demand among those a customer of this business would use. */
@@ -120,14 +129,14 @@ class GrowthReportCollector
         $rows = array_filter($rows, fn (array $row): bool => in_array($row['group'], ['customer', 'confirm'], true) && ($row['volume'] ?? 0) > 0);
         $rows = app(SearchDemand::class)->distinct(array_values($rows), (string) $evidence['demand']['city']);
         usort($rows, fn (array $a, array $b): int => [$a['group'] === 'confirm', -$a['volume']] <=> [$b['group'] === 'confirm', -$b['volume']]);
-        $keywords = self::distinctIntents($rows, (string) $facts['category'], config('growth_report.max_scans'));
+        $keywords = self::distinctIntents($rows, (string) $facts['category'], config('growth_report.max_scans'), (string) $evidence['demand']['city'], (string) $report->business_name);
         // A business with no measurable demand is still shown where it stands for its own category.
         $keywords = $keywords ?: [mb_strtolower((string) $facts['category']).' near me'];
 
         $lat = (float) data_get($business, 'location.latitude');
         $lng = (float) data_get($business, 'location.longitude');
         if ($lat === 0.0 && $lng === 0.0) {
-            throw new RuntimeException('The listing has no map position.');
+            throw new InvalidArgumentException('The listing has no map position.');
         }
         $radius = config('growth_report.scan_radius_meters.'.$vertical) ?? config('growth_report.scan_radius_meters.default');
         $context = app(SearchIntelligenceService::class)->resolveContext($business['country_code'] ?? null, null, (string) $business['address'], (string) $business['address'], $lat, $lng);
@@ -154,48 +163,115 @@ class GrowthReportCollector
     }
 
     /**
+     * Searches that wait for the owner: work the evidence does not show, and specialist titles the
+     * listing is not categorized under. Neither is dropped as irrelevant.
+     *
      * @param  array<int, array<string, mixed>>  $rows
      * @return array<int, array<string, mixed>>
      */
     public static function unconfirmed(array $rows, array $evidence): array
     {
         $unsure = array_column(array_filter((array) ($evidence['discovery'] ?? []), fn (array $d): bool => ! $d['confirmed']), 'keyword');
+        $info = (array) data_get($evidence, 'info.items.0.items.0', []);
         // Delivery the listing itself announces is not waiting for confirmation.
-        $published = (string) data_get($evidence, 'info.items.0.items.0.description');
+        $published = (string) ($info['description'] ?? '');
         if (preg_match('/\b(we deliver|delivery)\b/i', $published) === 1) {
             $unsure = array_filter($unsure, fn (string $keyword): bool => preg_match('/deliver/i', $keyword) !== 1
                 || (preg_match('/same.day/i', $keyword) === 1 && preg_match('/same.day/i', $published) !== 1));
         }
+        $listed = array_values(array_filter(array_map(strval(...), [(string) ($info['category'] ?? ''), ...(array) ($info['additional_categories'] ?? [])])));
+        $categories = mb_strtolower(implode(' ', $listed));
+        $city = self::stems((string) data_get($evidence, 'demand.city'));
+        $meaning = function (string $keyword) use ($city): string {
+            $words = array_values(array_diff(self::stems($keyword), $city));
+            sort($words);
+
+            return implode(' ', $words);
+        };
+        // Wordings of one search are judged alike, and a search naming a listed category is the business's own.
+        $own = array_flip(array_map(fn (array $row): string => $meaning($row['keyword']), array_filter($rows, fn (array $row): bool => $row['group'] === 'customer')));
+        $rows = array_map(function (array $row) use ($own, $listed, $meaning, $unsure): array {
+            $key = $meaning($row['keyword']);
+            $category = $key !== '' && array_filter($listed, fn (string $name): bool => array_diff(explode(' ', $key), self::stems($name)) === []) !== [];
+
+            return in_array($row['group'], ['confirm', 'excluded'], true) && ($category || (isset($own[$key]) && ! in_array($row['keyword'], $unsure, true)))
+                ? [...$row, 'group' => 'customer', 'category_search' => $category] : [...$row, 'category_search' => $category];
+        }, $rows);
 
         // Job seekers, and people looking for a shipping counter, are not this business's customers.
         $rows = array_filter($rows, fn (array $row): bool => preg_match('/^shipping\b|\b(hygienist|jobs?|hiring|careers?)\b/i', $row['keyword']) !== 1);
 
-        return array_values(array_map(fn (array $row): array => $row['group'] === 'customer' && in_array($row['keyword'], $unsure, true) ? [...$row, 'group' => 'confirm'] : $row, $rows));
+        $discovered = array_column((array) ($evidence['discovery'] ?? []), 'keyword');
+
+        return array_values(array_map(function (array $row) use ($unsure, $categories, $discovered): array {
+            // A search proposed from this business's own evidence is not dropped as irrelevant: the owner decides.
+            if ($row['group'] === 'excluded' && in_array($row['keyword'], $discovered, true)
+                && (new SearchRelevance)->classify($row['keyword'], [$row['keyword']])['intent'] !== 'informational') {
+                $row['group'] = 'confirm';
+            }
+            $specialist = preg_match('/(endodont|periodont|orthodont|prosthodont|oral surg|pediatric dent)/i', $row['keyword'], $m) === 1
+                && $categories !== '' && ! str_contains($categories, mb_strtolower($m[1]));
+            $waits = $specialist || (! ($row['category_search'] ?? false) && in_array($row['keyword'], $unsure, true)
+                && ($row['group'] === 'customer' || ($row['group'] === 'excluded' && ($row['need'] ?? '') !== 'comparing prices')));
+
+            return $waits && in_array($row['group'], ['customer', 'excluded'], true) ? [...$row, 'group' => 'confirm'] : $row;
+        }, $rows));
     }
 
     /**
      * One search per intent, so that wordings of the same thing do not crowd out the business's
-     * services. The general "find me one" search is measured once.
+     * services. The general "find me one" search is measured once, then work the business names
+     * itself after, then the rest in the order given.
      *
-     * @param  array<int, array{keyword: string}>  $rows  in order of preference
+     * @param  array<int, array{keyword: string, group?: string}>  $rows  in order of preference
      * @return array<int, string>
      */
-    public static function distinctIntents(array $rows, string $category, int $limit): array
+    public static function distinctIntents(array $rows, string $category, int $limit, string $city = '', string $name = ''): array
     {
-        $stems = fn (string $text): array => array_values(array_unique(array_map(
-            fn (string $word): string => mb_substr($word, 0, 4),
-            array_diff(preg_split('/[^\pL\pN]+/u', mb_strtolower($text), -1, PREG_SPLIT_NO_EMPTY), ['near', 'me', 'nearest', 'to', 'in', 'a', 'the', 'my', 'best', 'local', 'find', 'pro', 'professional', 'service', 'services', 'work', 'company']),
-        )));
+        $stems = self::stems(...);
         $general = $stems($category);
-        $chosen = [];
+        $place = [...$stems($city), 'al', 'ak', 'az', 'ar', 'ca', 'co', 'ct', 'de', 'fl', 'ga', 'hi', 'id', 'il', 'ia', 'ks', 'ky', 'la', 'me', 'md', 'ma', 'mi', 'mn', 'ms', 'mo', 'mt', 'ne', 'nv', 'nh', 'nj', 'nm', 'ny', 'nc', 'nd', 'oh', 'ok', 'or', 'pa', 'ri', 'sc', 'sd', 'tn', 'tx', 'ut', 'vt', 'va', 'wa', 'wv', 'wi', 'wy'];
+        $named = array_diff($stems($name), $general, $place);
+        $chosen = $specialty = [];
         foreach ($rows as $row) {
-            $words = $stems($row['keyword']);
+            $words = array_values(array_diff($stems($row['keyword']), $place));
             sort($words);
             $intent = array_diff($words, $general) === [] ? '*' : implode(' ', $words);
-            $chosen[$intent] ??= $row['keyword'];
+            if (! isset($chosen[$intent])) {
+                $chosen[$intent] = $row['keyword'];
+                $specialty[$intent] = $intent !== '*' && ($row['group'] ?? 'customer') === 'customer' && array_intersect($words, $named) !== [];
+            }
+        }
+        $first = isset($chosen['*']) ? ['*' => $chosen['*']] : [];
+        $first += array_filter($chosen, fn (string $intent): bool => $specialty[$intent], ARRAY_FILTER_USE_KEY);
+
+        return array_slice(array_values($first + $chosen), 0, $limit);
+    }
+
+    /** @return array<int, string>  the meaningful words of a search, with one stem for one thing */
+    public static function stems(string $text): array
+    {
+        $text = (string) preg_replace('/\bplaces? to stay\b/', 'hotel', mb_strtolower($text));
+
+        return array_values(array_unique(array_map(
+            fn (string $word): string => mb_substr(['auto' => 'car', 'automotive' => 'car', 'bbq' => 'barbecue', 'barbeque' => 'barbecue', 'lodging' => 'hotel', 'accommodation' => 'hotel', 'accommodations' => 'hotel'][$word] ?? $word, 0, 4),
+            array_diff(preg_split('/[^\pL\pN]+/u', $text, -1, PREG_SPLIT_NO_EMPTY), ['near', 'me', 'nearest', 'to', 'in', 'a', 'the', 'my', 'best', 'local', 'find', 'pro', 'professional', 'service', 'services', 'work', 'company']),
+        )));
+    }
+
+    /**
+     * Places that could not be checked are not places where the business is missing.
+     *
+     * @return array<string, mixed>
+     */
+    public static function measuredOnly(array $evidence): array
+    {
+        $evidence['scans'] = array_filter($evidence['scans'] ?? [], self::measured(...));
+        if ($evidence['scans'] === []) {
+            throw new RuntimeException('No search could be measured on the map.');
         }
 
-        return array_slice(array_values($chosen), 0, $limit);
+        return $evidence;
     }
 
     /** @param  array{points?: array<int, array{status?: string}>}  $scan */
@@ -210,6 +286,17 @@ class GrowthReportCollector
     public static function city(string $address): ?string
     {
         return preg_match('/(?:^|,)\s*([^,\d][^,]*),\s*[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?(?:,\s*(?:US|USA|United States))?\s*$/u', trim($address), $m) ? trim($m[1]) : null;
+    }
+
+    /** The state's full name, so that a town is not priced in another state's town of the same name. */
+    public static function state(string $address): ?string
+    {
+        if (preg_match('/,\s*([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?(?:,\s*(?:US|USA|United States))?\s*$/u', trim($address), $m) !== 1) {
+            return null;
+        }
+
+        return array_combine(explode(' ', 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'),
+            explode(',', 'Alabama,Alaska,Arizona,Arkansas,California,Colorado,Connecticut,Delaware,District of Columbia,Florida,Georgia,Hawaii,Idaho,Illinois,Indiana,Iowa,Kansas,Kentucky,Louisiana,Maine,Maryland,Massachusetts,Michigan,Minnesota,Mississippi,Missouri,Montana,Nebraska,Nevada,New Hampshire,New Jersey,New Mexico,New York,North Carolina,North Dakota,Ohio,Oklahoma,Oregon,Pennsylvania,Rhode Island,South Carolina,South Dakota,Tennessee,Texas,Utah,Vermont,Virginia,Washington,West Virginia,Wisconsin,Wyoming'))[$m[1]] ?? null;
     }
 
     private function buy(ProspectReport $report, string $step, float $estimate, bool $internal, \Closure $call): array

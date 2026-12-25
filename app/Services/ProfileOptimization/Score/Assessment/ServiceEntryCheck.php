@@ -67,7 +67,8 @@ class ServiceEntryCheck
         $reservation = null;
         try {
             $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->firstOrFail();
-            $prompt = $feature->prompts()->where('key', self::KEY)->latest('version')->first()
+            $prompt = $this->prompts->activeFor($feature, self::KEY)
+                ?? $feature->prompts()->where('key', self::KEY)->latest('version')->first()
                 ?? $this->prompts->createDraft($feature, self::KEY, [
                     'title' => 'Profile assessment: owner-typed service', 'system_template' => self::SYSTEM,
                     'user_template' => "Business:\n{{business}}\n\nEntry:\n{{entry}}", 'variables' => ['business', 'entry'],

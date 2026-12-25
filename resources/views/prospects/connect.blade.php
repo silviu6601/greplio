@@ -18,6 +18,9 @@
                 . Connect the exact Google Business Profile and Greplio will carry the audit into your dashboard. Greplio will not change your profile without your approval.
             </p>
 
+ 
+            <p class="mt-4"><a href="{{ route('prospect-reports.mine', ['uuid' => $reportUuid]) }}" class="text-base font-semibold text-primary-700 underline">View your Business Growth Report</a></p>
+
             <form method="POST" action="{{ route('free-audit.google.connect') }}" class="mt-6">
                 @csrf
                 <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-3 text-base font-semibold text-white hover:bg-primary-700">

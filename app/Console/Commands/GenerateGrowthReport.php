@@ -8,14 +8,18 @@ use Illuminate\Console\Command;
 
 class GenerateGrowthReport extends Command
 {
-    protected $signature = 'growth-report:generate {report : Prospect report id} {--render : Render the stored snapshot only}';
+    protected $signature = 'growth-report:generate {report : Prospect report id} {--render : Render the stored snapshot only} {--reassess : Apply current rules to held evidence without buying search data}';
 
     protected $description = 'Build the Business Growth Report of one completed prospect report.';
 
     public function handle(GrowthReportBuilder $builder): int
     {
         $report = ProspectReport::query()->findOrFail($this->argument('report'));
-        $this->option('render') ? $builder->render($report) : $builder->build($report);
+        match (true) {
+            (bool) $this->option('render') => $builder->render($report),
+            (bool) $this->option('reassess') => $builder->reassess($report),
+            default => $builder->build($report),
+        };
         $this->info("Built the growth report of prospect report {$report->id}.");
 
         return self::SUCCESS;

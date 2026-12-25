@@ -31,9 +31,22 @@ class ProspectReportController extends Controller
             return $this->private(response($store->page($report, $file, $token)));
         }
 
-        return response()->view('prospects.report', compact('report', 'token', 'detailed'))
+        $growthState = ! $detailed && config('growth_report.enabled') ? $store->state($report) : null;
+
+        return response()->view('prospects.report', compact('report', 'token', 'detailed', 'growthState'))
             ->header('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->header('Cache-Control', 'private, no-store, max-age=0');
+    }
+
+    /** The signed-in owner's way back to a report. Another account gets the same answer as a missing one. */
+    public function mine(Request $request, ProspectReportAccessService $access, ?string $uuid = null): RedirectResponse
+    {
+        $ids = $access->claimed($request->user());
+        $report = ProspectReport::query()->whereIn('id', $ids)->when($uuid !== null, fn ($query) => $query->where('uuid', $uuid))->get()
+            ->filter->isPubliclyAvailable()->sortBy(fn (ProspectReport $report) => $ids->search($report->getKey()))->first();
+        abort_unless($report instanceof ProspectReport, 404, 'This report is unavailable or has expired.');
+
+        return redirect()->route('prospect-reports.show', ['token' => $access->issueToken($report)]);
     }
 
     public function download(Request $request, string $token, ProspectReportAccessService $access, GrowthReportStore $store): Response
@@ -52,9 +65,12 @@ class ProspectReportController extends Controller
         $report = $access->resolve($token);
         $data = $request->validate(['entry' => ['required', 'string', 'max:200']]);
         abort_unless(config('growth_report.enabled') && $store->has($report), 404);
-        $key = 'growth-service-check:'.$report->uuid.':'.now()->toDateString();
-        Cache::add($key, 0, now()->addDay());
-        abort_if(Cache::increment($key) > config('growth_report.service_checks_per_day'), 429);
+        // A limit for each report, and one across all of them: anonymous visitors cause paid calls here.
+        foreach ([$report->uuid => config('growth_report.service_checks_per_day'), 'all' => config('growth_report.service_checks_per_day_total')] as $scope => $limit) {
+            $key = "growth-service-check:{$scope}:".now()->toDateString();
+            Cache::add($key, 0, now()->addDay());
+            abort_if(Cache::increment($key) > $limit, 429);
+        }
 
         return response()->json(['type' => $check->classify($data['entry'], $this->serviceContext($report, $store))]);
     }
@@ -114,6 +130,10 @@ class ProspectReportController extends Controller
             'cid' => $report->cid,
             'selected_at' => now()->toIso8601String(),
         ]);
+
+        if ($request->user() !== null) {
+            $access->claim($request->user(), $report->uuid);
+        }
 
         return redirect()->route('plan.start');
     }

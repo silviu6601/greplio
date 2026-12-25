@@ -2,17 +2,26 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\GenerateGrowthReportJob;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
+use App\Models\User;
+use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\GrowthReport\GrowthReportBuilder;
 use App\Services\GrowthReport\GrowthReportCollector;
 use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\GrowthReport\KeywordDiscovery;
+use App\Services\ProfileOptimization\Score\Assessment\WebsiteIdentity;
+use App\Services\Prospects\KeywordIntelligenceService;
 use App\Services\Prospects\ProspectReportAccessService;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Tests\TestCase;
 
 /** The whole pipeline on stored, invented evidence: no provider or model is called. */
@@ -110,6 +119,156 @@ class GrowthReportTest extends TestCase
         $this->assertTrue(GrowthReportCollector::measured(['points' => [...array_fill(0, 95, $point('observed')), ...array_fill(0, 5, $point('provider_failure'))]]));
         $this->assertFalse(GrowthReportCollector::measured(['points' => [...array_fill(0, 94, $point('observed')), ...array_fill(0, 6, $point('provider_failure'))]]));
         $this->assertFalse(GrowthReportCollector::measured([]));
+    }
+
+    public function test_an_expired_or_revoked_report_serves_nothing_and_keeps_no_files(): void
+    {
+        [$report, $token] = $this->builtReport();
+
+        $report->forceFill(['expires_at' => now()->subMinute()])->save();
+        $this->get(route('prospect-reports.show', $token))->assertNotFound();
+        $this->get(route('prospect-reports.download', $token))->assertNotFound();
+
+        $report->forceFill(['expires_at' => now()->addDay()])->save();
+        app(ProspectReportAccessService::class)->revoke($report);
+        $this->get(route('prospect-reports.show', $token))->assertNotFound();
+        $this->get(route('prospect-reports.download', $token))->assertNotFound();
+        $this->postJson(route('prospect-reports.service-check', $token), ['entry' => 'Cleaning'])->assertNotFound();
+        $this->assertFalse(app(GrowthReportStore::class)->has($report));
+    }
+
+    public function test_paid_entry_checks_are_capped_across_all_reports(): void
+    {
+        [, $token] = $this->builtReport();
+        config(['growth_report.service_checks_per_day_total' => 0]);
+
+        $this->postJson(route('prospect-reports.service-check', $token), ['entry' => 'Cleaning for $5'])->assertStatus(429);
+    }
+
+    public function test_registration_saves_the_report_to_that_account_and_no_other(): void
+    {
+        Notification::fake();
+        $this->seed(RolesAndPermissionsSeeder::class);
+        [$report, $token] = $this->builtReport();
+        $this->post(route('prospect-reports.convert', $token));
+
+        $this->post(route('register'), ['name' => 'Test Owner', 'email' => 'owner@example.com', 'password' => 'Long-Test-Passw0rd!', 'password_confirmation' => 'Long-Test-Passw0rd!'])
+            ->assertRedirect(route('prospect-connect.show'));
+        $owner = User::query()->where('email', 'owner@example.com')->firstOrFail();
+        $this->assertSame([$report->getKey()], app(ProspectReportAccessService::class)->claimed($owner)->all());
+        $this->get(route('prospect-reports.mine', ['uuid' => $report->uuid]))->assertRedirect(route('prospect-reports.show', $token));
+
+        $this->actingAs(User::factory()->create())->get(route('prospect-reports.mine', ['uuid' => $report->uuid]))->assertNotFound();
+        $this->actingAs(User::factory()->create())->get(route('prospect-reports.mine'))->assertNotFound();
+        auth()->logout();
+        $this->get(route('prospect-reports.mine'))->assertRedirect();
+    }
+
+    public function test_demand_is_priced_for_the_town_in_the_business_state(): void
+    {
+        config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+        Http::fake(['*' => Http::response(['status_code' => 20000, 'tasks' => [['status_code' => 20000, 'result' => [
+            ['location_code' => 1, 'location_name' => 'Portland,Maine,United States', 'location_type' => 'City'],
+            ['location_code' => 2, 'location_name' => 'Portland,Oregon,United States', 'location_type' => 'City'],
+        ]]]])]);
+
+        $this->assertSame('Oregon', GrowthReportCollector::state('1 Main St, Portland, OR 97201, United States'));
+        $this->assertSame(2, app(DataForSeoClient::class)->resolveAdsLocationCode('Portland', 'United States', 'Oregon'));
+    }
+
+    public function test_brand_names_keep_their_initials_and_generic_searches_stay_generic(): void
+    {
+        $brand = new \ReflectionMethod(KeywordIntelligenceService::class, 'isOwnBrand');
+        $service = app(KeywordIntelligenceService::class);
+
+        $this->assertFalse($brand->invoke($service, 'plumbing emergency', 'S & D Plumbing'));
+        $this->assertFalse($brand->invoke($service, 'plumbing pipe repair', 'S & D Plumbing'));
+        $this->assertTrue($brand->invoke($service, 's&d plumbing giddings', 'S & D Plumbing'));
+        $this->assertTrue($brand->invoke($service, 'jerrys auto repair', "Jerry's Auto Repair"));
+    }
+
+    public function test_wordings_of_one_search_are_judged_alike_and_discovered_searches_are_not_dropped(): void
+    {
+        $evidence = [
+            'discovery' => [['keyword' => 'wedding flowers', 'confirmed' => false], ['keyword' => 'bouquet', 'confirmed' => true]],
+            'info' => ['items' => [['items' => [['category' => 'Florist', 'additional_categories' => ['Teeth whitening service']]]]]],
+        ];
+        $row = fn (string $keyword, string $group): array => ['keyword' => $keyword, 'group' => $group, 'need' => 'general'];
+        $groups = array_column(GrowthReportCollector::unconfirmed([
+            $row('wedding flowers', 'excluded'), $row('bouquet', 'excluded'), $row('teeth whitening', 'confirm'),
+            $row('flower shop near me', 'customer'), $row('flower shops', 'excluded'), $row('orthodontist', 'customer'), $row('guitar tuner', 'excluded'),
+        ], $evidence), 'group', 'keyword');
+
+        $this->assertSame('confirm', $groups['wedding flowers']);
+        $this->assertSame('confirm', $groups['bouquet']);
+        $this->assertSame('customer', $groups['teeth whitening']);
+        // A specialist title the listing does not carry waits for the owner.
+        $this->assertSame('confirm', $groups['orthodontist']);
+        $this->assertSame('excluded', $groups['guitar tuner']);
+    }
+
+    public function test_work_the_business_names_itself_after_is_measured_before_other_wordings(): void
+    {
+        $rows = array_map(fn (string $k): array => ['keyword' => $k], [
+            'auto repair near me', 'car repair near me', 'auto repair shop in tucson az', 'brake replacement near me', 'car ac repair near me', 'transmission repair near me',
+        ]);
+
+        $this->assertSame(
+            ['auto repair near me', 'transmission repair near me', 'brake replacement near me'],
+            GrowthReportCollector::distinctIntents($rows, 'Auto repair shop', 3, 'Tucson', "Jerry's Transmission & Auto Repair"),
+        );
+    }
+
+    public function test_the_friendly_name_is_used_only_when_the_website_uses_it(): void
+    {
+        $names = new WebsiteIdentity;
+        $listed = 'Handyman Service & Painter | Vlad Can Fix Anything';
+
+        $this->assertSame('Vlad Can Fix Anything', $names->friendlyName($listed, [['title' => 'Home - Vlad Can Fix Anything']]));
+        $this->assertSame($listed, $names->friendlyName($listed, []));
+    }
+
+    public function test_a_reused_report_keeps_the_growth_page_and_a_missing_one_is_built(): void
+    {
+        [$report] = $this->builtReport();
+        Queue::fake();
+        $copy = $report->replicate()->forceFill(['uuid' => (string) Str::uuid(), 'listing_key' => 'copy', 'public_token_hash' => hash('sha256', Str::random(64))]);
+        $copy->save();
+
+        GenerateGrowthReportJob::ensure($copy, $report);
+        Queue::assertNothingPushed();
+        $this->assertTrue(app(GrowthReportStore::class)->has($copy));
+
+        app(GrowthReportStore::class)->forget($copy);
+        GenerateGrowthReportJob::ensure($copy);
+        Queue::assertPushed(GenerateGrowthReportJob::class, 1);
+        $this->assertSame('preparing', app(GrowthReportStore::class)->state($copy));
+    }
+
+    public function test_a_failed_build_is_explained_and_the_earlier_findings_stay_available(): void
+    {
+        [$report, $token] = $this->builtReport();
+        app(GrowthReportStore::class)->forget($report);
+
+        (new GenerateGrowthReportJob($report->getKey()))->failed(new RuntimeException('provider unavailable'));
+
+        $this->get(route('prospect-reports.show', $token))->assertOk()
+            ->assertSee('I could not finish your Business Growth Report')
+            ->assertDontSee('provider unavailable');
+        $this->assertGreaterThan(1, (new GenerateGrowthReportJob($report->getKey()))->tries);
+    }
+
+    public function test_held_evidence_is_reassessed_without_buying_anything(): void
+    {
+        [$report] = $this->builtReport();
+        $store = app(GrowthReportStore::class);
+        $before = $store->json($report, 'evidence.json');
+
+        app(GrowthReportBuilder::class)->reassess($report);
+
+        Http::assertNothingSent();
+        $this->assertSame($before['demand'], $store->json($report, 'evidence.json')['demand']);
+        $this->assertTrue($store->has($report));
     }
 
     /** @return array{0: ProspectReport, 1: string} */

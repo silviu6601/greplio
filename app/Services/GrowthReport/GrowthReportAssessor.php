@@ -155,9 +155,10 @@ class GrowthReportAssessor
         $replies = ['seen' => count(array_filter($sample, fn ($x) => filled($x['owner_answer'] ?? null))), 'due' => count($due), 'inspected' => count($sample)];
         $records = array_column($result['records'], null, 'check');
         preg_match('/median of (\d+) comparable listings is ([\d.]+)/', (string) ($records['reviews.count']['explanation'] ?? ''), $median);
-        $context = ['name' => $r->business_name, 'listing_name' => $result['listing_name'], 'category' => $f['category'], 'rating' => $f['rating'], 'reviews' => $f['review_count'], 'median_reviews' => isset($median[2]) ? (float) $median[2] : null,
+        $context = ['name' => app(WebsiteIdentity::class)->friendlyName((string) $r->business_name, (array) ($w['pages'] ?? [])), 'listing_name' => $result['listing_name'], 'category' => $f['category'], 'rating' => $f['rating'], 'reviews' => $f['review_count'], 'median_reviews' => isset($median[2]) ? (float) $median[2] : null,
             'replies' => $replies, 'visibility' => $visibility, 'booking_links' => $w['booking_links'] ?? []];
         $context['operating'] = $operating;
+        $context['website_read'] = ($w['pages'] ?? []) !== [];
         $context['review_intelligence'] = $intelligence;
         $context['reply_target'] = $target === null ? null : ['stars' => $target['rating']['value'], 'text' => $target['review_text'], 'date' => $target['timestamp']];
         $context['journey_notes'] = app(WebsiteIdentity::class)->journeyIssues($w);

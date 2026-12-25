@@ -195,7 +195,8 @@ class ProfileAssessmentAi
         }
 
         $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->firstOrFail();
-        $prompt = $feature->prompts()->where('key', $key)->latest('version')->first()
+        $prompt = $this->prompts->activeFor($feature, $key)
+            ?? $feature->prompts()->where('key', $key)->latest('version')->first()
             ?? $this->prompts->createDraft($feature, $key, [
                 'title' => 'Profile assessment: '.$definition['title'], 'system_template' => self::SYSTEM,
                 'user_template' => "Task:\n{{task}}\n\nChecks (leave findings empty if none):\n{{checks}}\n\nEvidence:\n{{evidence}}",
@@ -220,7 +221,7 @@ class ProfileAssessmentAi
         $execution = AiExecution::query()->create([
             'ai_brain_feature_id' => $feature->getKey(), 'ai_brain_prompt_id' => $prompt->getKey(), 'ai_cost_reservation_id' => $reservation->getKey(),
             'operation' => $key, 'provider' => $result->provider, 'model' => $result->model, 'status' => 'success',
-            'input_summary' => ['report' => $reportId], 'output_summary' => $validated,
+            'input_summary' => ['report' => $reportId, 'evidence' => array_keys($evidence)], 'output_summary' => $validated,
             'input_tokens' => $result->inputTokens, 'output_tokens' => $result->outputTokens,
             'estimated_cost' => $result->estimatedCost, 'cost_basis' => $reservation->cost_basis, 'retention_expires_at' => now()->addDays(30),
         ]);

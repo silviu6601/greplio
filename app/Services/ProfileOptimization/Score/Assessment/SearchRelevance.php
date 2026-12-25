@@ -13,7 +13,7 @@ class SearchRelevance
     private const LOCAL = '/\b(near me|nearby|nearest|near|in [a-z]{3,})\b/i';
 
     /** Different words for one thing, reduced to one stem. */
-    private const SYNONYMS = ['bbq' => 'barb', 'barbeque' => 'barb', 'flower' => 'flor', 'flowers' => 'flor', 'florist' => 'flor', 'florists' => 'flor', 'floral' => 'flor', 'auto' => 'car', 'automotive' => 'car', 'spa' => 'spa', 'vet' => 'vete'];
+    private const SYNONYMS = ['bbq' => 'barb', 'barbeque' => 'barb', 'flower' => 'flor', 'flowers' => 'flor', 'florist' => 'flor', 'florists' => 'flor', 'floral' => 'flor', 'auto' => 'car', 'automotive' => 'car', 'spa' => 'spa', 'vet' => 'vete', 'accommodation' => 'hote', 'accommodations' => 'hote', 'lodging' => 'hote'];
 
     /**
      * @param  array<int, string>  $offerings  categories, evidenced services and place names for the business

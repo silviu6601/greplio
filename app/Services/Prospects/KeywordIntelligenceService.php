@@ -949,18 +949,16 @@ TXT;
             : null;
     }
 
+    /**
+     * Every word of the name, as a whole word. Initials count: in "S & D Plumbing" they are what
+     * make it a name, and without them every plumbing search would read as a brand search.
+     */
     private function isOwnBrand(string $keyword, string $businessName): bool
     {
-        if ($businessName === '') {
-            return false;
-        }
+        $words = fn (string $text): array => preg_split('/[^a-z0-9]+/', str_replace(["'", '’'], '', mb_strtolower(Str::ascii($text))), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $name = array_diff($words($businessName), ['and', 'the', 'of']);
 
-        $tokens = preg_split('/\s+/', mb_strtolower(Str::ascii($businessName)) ?: '');
-        $tokens = array_values(array_filter((array) $tokens, fn (string $token): bool => mb_strlen($token) >= 3));
-        $normalizedKeyword = mb_strtolower(Str::ascii($keyword));
-
-        return $tokens !== []
-            && collect($tokens)->every(fn (string $token): bool => str_contains($normalizedKeyword, $token));
+        return $name !== [] && array_diff($name, $words($keyword)) === [];
     }
 
     private function looksLikeEmployment(string $keyword): bool

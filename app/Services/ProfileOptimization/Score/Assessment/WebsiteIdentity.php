@@ -68,6 +68,29 @@ class WebsiteIdentity
         return $issues;
     }
 
+    /**
+     * The trading name inside a listing name padded with services, when the business's own website
+     * uses it. The exact listing name stays in the evidence.
+     *
+     * @param  array<int, array{title?: string, text?: string}>  $pages
+     */
+    public function friendlyName(string $listed, array $pages): string
+    {
+        $key = fn (string $text): string => trim((string) preg_replace('/[^\pL\pN]+/u', ' ', mb_strtolower($text)));
+        $segments = array_values(array_filter(array_map(trim(...), explode('|', $listed))));
+        if (count($segments) < 2) {
+            return $listed;
+        }
+        $site = ' '.$key(implode(' ', [...array_column($pages, 'title'), ...array_column($pages, 'text')])).' ';
+        foreach (array_reverse($segments) as $segment) {
+            if (str_contains($site, ' '.$key($segment).' ')) {
+                return $segment;
+            }
+        }
+
+        return $listed;
+    }
+
     /** @param  array<string, mixed>  $web */
     public function badTelLink(array $web): ?string
     {

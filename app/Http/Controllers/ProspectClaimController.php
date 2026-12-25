@@ -22,6 +22,7 @@ class ProspectClaimController extends Controller
         return view('prospects.connect', [
             'businessName' => (string) ($conversion['business_name'] ?? ''),
             'address' => (string) ($conversion['address'] ?? ''),
+            'reportUuid' => (string) $conversion['report_uuid'],
         ]);
     }
 }

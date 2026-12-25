@@ -30,6 +30,10 @@ class SearchDemand
         foreach (['acquisition_keywords' => 'customer', 'informational_topics' => 'research', 'candidate_services' => 'confirm',
             'own_brand_keywords' => 'brand', 'competitor_brand_keywords' => 'brand', 'rejected_candidates' => 'excluded'] as $key => $name) {
             foreach ((array) ($intent[$key] ?? []) as $row) {
+                // Another wording of a search already held is a duplicate, not an irrelevant search.
+                if (($row['rejection_reason'] ?? $row['why_it_matters'] ?? $row['reason'] ?? null) === 'duplicate_wording') {
+                    continue;
+                }
                 $group[$this->key((string) ($row['keyword'] ?? ''))] = $name;
             }
         }
@@ -66,6 +70,10 @@ class SearchDemand
             }
             if ($class === 'excluded' && $category !== '' && trim((string) preg_replace('/\b(near me|nearby)\b/', '', $this->key($keyword))) === $this->key($category)) {
                 $class = 'customer';
+            }
+            // A search for a tool or information is not a customer, whatever a classifier said.
+            if ($class === 'customer' && $relevance['intent'] === 'informational' && $need !== 'comparing prices') {
+                $class = 'excluded';
             }
             // Price research is people preparing to hire; it is shown, not counted as a visibility gap.
             if ($need === 'comparing prices' && $relevance['offered'] && $class !== 'brand') {

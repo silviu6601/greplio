@@ -9,8 +9,10 @@ use App\Models\ProspectOutreachDraft;
 use App\Models\ProspectProviderCall;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
+use App\Models\User;
 use App\Services\GrowthReport\GrowthReportStore;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -31,6 +33,27 @@ class ProspectReportAccessService
         ])->save();
 
         return $token;
+    }
+
+    /** Recorded as an event, so the account keeps the report without a schema change. */
+    public function claim(User $user, string $uuid): void
+    {
+        $report = ProspectReport::query()->where('uuid', $uuid)->first();
+        if (! $report instanceof ProspectReport || ! $report->isPubliclyAvailable() || $this->claimed($user)->contains($report->getKey())) {
+            return;
+        }
+        ProspectEvent::query()->create([
+            'prospect_search_id' => $report->prospect_search_id,
+            'prospect_report_id' => $report->getKey(),
+            'event' => 'report_claimed',
+            'metadata' => ['user_id' => $user->getKey()],
+        ]);
+    }
+
+    /** @return Collection<int, int> report ids this account continued from, newest first */
+    public function claimed(User $user): Collection
+    {
+        return ProspectEvent::query()->where('event', 'report_claimed')->where('metadata->user_id', $user->getKey())->latest('id')->pluck('prospect_report_id');
     }
 
     public function resolve(string $token): ProspectReport

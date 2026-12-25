@@ -13,8 +13,12 @@ use App\Services\ProfileOptimization\Score\Assessment\RelatedListings;
 use App\Services\ProfileOptimization\Score\Assessment\ReportConsistency;
 use App\Services\ProfileOptimization\Score\Assessment\ReviewIntelligence;
 use App\Services\ProfileOptimization\Score\Assessment\SearchDemand;
+use App\Services\ProfileOptimization\Score\Assessment\WebsiteIdentity;
 use App\Services\ProfileOptimization\Score\ProfileScoreEvidence;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Process;
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
@@ -31,13 +35,48 @@ class GrowthReportBuilder
 
     public function build(ProspectReport $report): void
     {
-        $evidence = $this->collector->collect($report);
-        ['result' => $result, 'ai' => $ai] = $this->assessor->assess($report, $evidence, function (array $tasks) use (&$evidence, $report): void {
-            $evidence['ai'] = $tasks;
-            $this->store->put($report, 'evidence.json', $evidence);
+        $this->once($report, fn () => $this->assessAndRender($report, $this->collector->collect($report)));
+    }
+
+    /** Applies the current rules to evidence already held. No search data or map points are bought. */
+    public function reassess(ProspectReport $report): void
+    {
+        $this->once($report, function () use ($report): void {
+            $evidence = $this->store->json($report, 'evidence.json');
+            if (! isset($evidence['info'], $evidence['demand'])) {
+                throw new InvalidArgumentException('No collected evidence is held for this report.');
+            }
+            // The stored judgement is kept, so the same evidence reads the same way each time.
+            if (! isset($evidence['intent'])) {
+                $evidence['intent'] = $this->collector->classify($report, $evidence);
+                $this->store->put($report, 'evidence.json', $evidence);
+            }
+            $this->assessAndRender($report, GrowthReportCollector::measuredOnly($evidence));
         });
-        $snapshot = $this->snapshot($report, $evidence, $result, $ai);
-        $this->store->put($report, 'snapshot.json', $snapshot);
+    }
+
+    /** A second request while one is running would buy the same evidence twice. */
+    private function once(ProspectReport $report, \Closure $work): void
+    {
+        $lock = Cache::lock('growth-build:'.$report->uuid, 1800);
+        if (! $lock->get()) {
+            throw new RuntimeException('This report is already being built.');
+        }
+        try {
+            $work();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function assessAndRender(ProspectReport $report, array $evidence): void
+    {
+        ['result' => $result, 'ai' => $ai] = $this->assessor->assess($report, $evidence, function (array $tasks) use (&$evidence, $report): void {
+            // Failed measurements stay on record so a later build knows they were tried.
+            $evidence['ai'] = $tasks;
+            $this->store->put($report, 'evidence.json', [...$evidence, 'scans' => [...(array) data_get($this->store->json($report, 'evidence.json'), 'scans', []), ...$evidence['scans']]]);
+        });
+        $this->store->put($report, 'snapshot.json', $this->snapshot($report, $evidence, $result, $ai));
         $this->render($report);
     }
 
@@ -54,7 +93,7 @@ class GrowthReportBuilder
         $violations = app(ReportConsistency::class)->violations($pages['claims']['facts'], $pages['claims']['sections']);
         $this->store->put($report, 'consistency.json', ['violations' => $violations]);
         if ($violations !== []) {
-            throw new RuntimeException('The report contradicts its own evidence: '.json_encode($violations));
+            throw new InvalidArgumentException('The report contradicts its own evidence: '.json_encode($violations));
         }
         $this->store->put($report, 'evidence.html', $pages['evidence']);
         $this->store->put($report, 'report.html', $pages['html']);
@@ -87,13 +126,15 @@ class GrowthReportBuilder
             'collected' => ['info' => $evidence['info'], 'reviews' => $evidence['reviews'] ?? (object) [], 'posts' => $evidence['posts'] ?? (object) []],
             'web' => (object) ($evidence['web'] ?? []),
             'scans' => $evidence['scans'],
-            'report' => ['name' => $report->business_name, 'address' => $facts['address'], 'phone' => $facts['phone'] ?? null, 'website' => $facts['website'] ?? null,
+            // Searches that were tried and could not be measured, never shown as absent.
+            'unavailable' => array_values(array_diff(array_keys((array) data_get($this->store->json($report, 'evidence.json'), 'scans', [])), array_keys($evidence['scans']))),
+            'report' => ['name' => app(WebsiteIdentity::class)->friendlyName((string) $report->business_name, (array) ($evidence['web']['pages'] ?? [])), 'listed_name' => $report->business_name, 'address' => $facts['address'], 'phone' => $facts['phone'] ?? null, 'website' => $facts['website'] ?? null,
                 'place_id' => $report->place_id, 'rating' => data_get($report->business_snapshot, 'rating'), 'reviews' => data_get($report->business_snapshot, 'review_count')],
             'own_categories' => $own,
             'direct_categories' => $seen->filter(fn (string $category): bool => $related->isDirectCompetitor($category, $own, $assessment->vertical($category), $vertical))->values()->all(),
             'sample_limit' => app(ReviewIntelligence::class)->sampleLimit($result['review_intelligence']),
             'demand' => app(SearchDemand::class)->distinct($rows, (string) $result['context']['city']),
-            'demand_meta' => ['city' => $evidence['demand']['city'], 'collected_at' => $evidence['demand']['collected_at']],
+            'demand_meta' => Arr::only($evidence['demand'], ['city', 'region', 'country', 'language', 'location_code', 'source', 'collected_at']),
             'terms' => (new GrowthPriorities)->terms($result['business']['vertical']),
             'publishable' => $publishable->publishable($drafted),
         ];

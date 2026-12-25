@@ -117,7 +117,7 @@ STATE = {'PASS': 'Met', 'PARTIAL': 'Partly met', 'FAIL': 'Not met', 'UNKNOWN': '
 
 
 def method(t):
-    parts = ''.join(f'<h4>{i}. {e(std["areas"][k]["title"])}</h4><ul>' + ''.join(f'<li><strong>{STATE[r["state"]]}</strong> · {e(r["label"])}</li>' for r in R[t]['records'] if r['area'] == k and r['weight'] > 0) + '</ul>'
+    parts = ''.join(f'<h3>{i}. {e(std["areas"][k]["title"])}</h3><ul>' + ''.join(f'<li><strong>{STATE[r["state"]]}</strong> · {e(r["label"])}</li>' for r in R[t]['records'] if r['area'] == k and r['weight'] > 0) + '</ul>'
                     for i, k in enumerate(std['order'], 1) if any(r['area'] == k and r['weight'] > 0 for r in R[t]['records']))
     return f'''<details id="score-method" class="ps-details">
           <summary>How your score is calculated</summary>
@@ -395,7 +395,7 @@ def demand_block(t):
         body += f'<tr><td data-label="What people search"><strong>{e(r["keyword"])}</strong></td><td data-label="Searches a month in {e(city)}">{volume}</td><td data-label="Where you appear">{e(seen)}</td><td data-label="Next step">{e(next_step(t, r))}</td></tr>'
     return f'''<div id="search-demand"><div class="subsection-head"><p class="kicker">What customers search</p><h2>Which searches deserve your attention?</h2></div>
     <div class="card table-shell"><table class="data-table demand-table"><thead><tr><th scope="col">What people search</th><th scope="col">Searches a month in {e(city)}</th><th scope="col">Where you appear</th><th scope="col">Next step</th></tr></thead><tbody>{body}</tbody></table></div>
-    <p class="table-note">Estimated searches for {e(city)}, collected {day(DEMAND_META[t]["collected_at"])}. Searches are not customers, and similar wordings can share one figure.</p></div>'''
+    <p class="table-note">Estimated searches for {e(city)}, collected {day(DEMAND_META[t]["collected_at"])} for the whole city, not only the area mapped below. Searches are not customers, and similar wordings can share one figure.</p></div>'''
 
 
 US_STATES = ('al', 'ak', 'az', 'ar', 'ca', 'co', 'ct', 'de', 'fl', 'ga', 'hi', 'id', 'il', 'ia', 'ks', 'ky', 'la', 'me', 'md', 'ma', 'mi', 'mn', 'ms', 'mo', 'mt', 'ne', 'nv', 'nh', 'nj', 'nm', 'ny', 'nc', 'nd', 'oh', 'ok', 'or', 'pa', 'ri', 'sc', 'sd', 'tn', 'tx', 'ut', 'vt', 'va', 'wa', 'wv', 'wi', 'wy')
@@ -403,10 +403,58 @@ US_STATES = ('al', 'ak', 'az', 'ar', 'ca', 'co', 'ct', 'de', 'fl', 'ga', 'hi', '
 
 def intent(t, keyword):
     """Wordings of one intent share a key; the general "find one near me" search has the key "*"."""
-    stems = lambda text: {w[:4] for w in re.findall(r'[^\W_]+', text.lower()) if w not in ('near', 'me', 'nearest', 'to', 'in', 'a', 'the', 'my', 'best', 'local', 'find', 'pro', 'professional', 'service', 'services', 'work', 'company')}
+    same = {'auto': 'car', 'automotive': 'car', 'bbq': 'barbecue', 'barbeque': 'barbecue', 'lodging': 'hotel', 'accommodation': 'hotel', 'accommodations': 'hotel'}
+    stems = lambda text: {same.get(w, w)[:4] for w in re.findall(r'[^\W_]+', text.lower()) if w not in ('near', 'me', 'nearest', 'to', 'in', 'a', 'the', 'my', 'best', 'local', 'find', 'pro', 'professional', 'service', 'services', 'work', 'company')}
     place = stems(f"{DEMAND_META[t]['city'] or ''}") | {s.lower()[:4] for s in US_STATES}
     words = stems(keyword) - place
     return ' '.join(sorted(words)) if words - stems((CATEGORIES[t]['own'] or [''])[0]) else '*'
+
+
+SEARCH_FILLER = {'book', 'booking', 'order', 'near', 'me', 'nearest', 'to', 'in', 'a', 'the', 'my', 'best', 'local', 'find', 'shop', 'store', 'service', 'services', 'company'}
+
+
+def mentions(text, words):
+    """Every meaningful word of the search, by its first letters, in one piece of published text."""
+    have = {w[:4] for w in re.findall(r'[^\W_]+', text.lower())}
+    return bool(words) and all(w[:4] in have for w in words)
+
+
+def next_action(t, r):
+    """What this business's own listing and website already say about one search, and the step that follows."""
+    city = {w.lower() for w in re.findall(r'[^\W_]+', DEMAND_META[t]['city'] or '')} | set(US_STATES)
+    words = [w for w in re.findall(r'[^\W_]+', r['keyword'].lower()) if w not in SEARCH_FILLER and w not in city]
+    wanted = f'“{" ".join(words) or r["keyword"]}”'
+    info = (((C[t]['info'].get('items') or [{}])[0]).get('items') or [{}])[0]
+    listed = [x.get('title') or '' for x in (info.get('services') or [])] + [info.get('category') or '', info.get('description') or ''] + list(info.get('additional_categories') or [])
+    pages = [f"{p.get('title') or ''} {p.get('text') or ''}" for p in WEB.get(t, {}).get('pages', [])]
+    place = 'products or description' if R[t]['business']['vertical'] == 'retail' else 'services'
+    on_profile = any(mentions(x, words) for x in listed)
+    on_site = any(mentions(x, words) for x in pages)
+    if not pages:
+        step = f'Your profile mentions {wanted}. Your website could not be read, so check that it says the same.' if on_profile else f'Your profile, as returned publicly, does not mention {wanted}. If you offer it, add it to your Google {place}.'
+    elif on_profile and on_site:
+        step = f'Your profile and website both mention {wanted}. Add your own photos of this and measure the same places again.'
+    elif on_site:
+        step = f'Your website mentions {wanted}; your public categories, services and description do not. Add it to your Google {place}.'
+    elif on_profile:
+        step = f'Your Google profile mentions {wanted}; the website pages opened do not. Give it a short section of its own.'
+    else:
+        step = f'Neither your public profile nor the website pages opened mention {wanted}. If you offer it, describe it in both places.'
+    if re.search(r'emergency|urgent|24 ?hour|same day', r['keyword'], re.I):
+        step += ' State when you take urgent requests.'
+    elif re.search(r'\b(book|booking|reserv\w*|order)\b', r['keyword'], re.I):
+        step += ' Make the direct way to book or order easy to find.'
+    return step
+
+
+def separate_listing(t, keyword):
+    """A related business with its own listing answers some searches instead of this one."""
+    words = {w[:4] for w in re.findall(r'[^\W_]+', keyword.lower()) if w not in SEARCH_FILLER}
+    own = {w[:4] for w in re.findall(r'[^\W_]+', (reports[t]['name'] + ' ' + ' '.join(CATEGORIES[t]['own'])).lower())}
+    for x in R[t]['related_listings']:
+        if x['shares'] == 'address' and words - own and (words - own) <= {w[:4] for w in re.findall(r'[^\W_]+', x['name'].lower())}:
+            return x['name']
+    return None
 
 
 def opportunities(t):
@@ -438,27 +486,34 @@ def opportunities(t):
         points = (SNAP['scans'].get(r['keyword']) or {}).get('points', [])
         within = sum(1 for x in points if x['position'] is not None)
         measured = r['total'] is not None
-        if not measured or r['group'] == 'confirm':
-            kind, tone = 'New opportunity', 'status-attention'
+        tried = r['keyword'] in (SNAP.get('unavailable') or [])
+        if r['group'] == 'confirm':
+            kind, tone = 'New opportunity · confirm first', 'status-attention'
+        elif not measured:
+            kind, tone = ('New opportunity · measurement unavailable' if tried else 'New opportunity · not measured yet'), 'status-neutral'
         elif not weak(r):
             kind, tone = 'Existing strength', 'status-positive'
         elif points and not within:
             kind, tone = 'Untapped search', 'status-fact'
         else:
             kind, tone = 'Visibility gap', 'status-fact'
-        offer = 'Confirm you offer it first.' if r['group'] == 'confirm' else ''
+        other = separate_listing(t, r['keyword'])
         if not measured:
-            meaning = 'People search for this. Where you appear has not been measured.'
-            step = offer or 'I can measure where you appear for it.'
+            meaning = 'People search for this. The map check did not return a usable result, so your position is unknown.' if tried else 'People search for this. Where you appear has not been measured.'
         elif not weak(r):
             meaning = 'People see you here. This is worth protecting.'
-            step = 'Keep these details accurate and measure again.'
         elif r['top3'] == 0:
             meaning = 'At none of the places checked were you among the first three results people see.'
-            step = offer or 'check your profile and website clearly describe it, add real photos, then measure again.'
         else:
             meaning = 'In much of the area, people see other businesses first.'
-            step = offer or 'describe it clearly on your profile and website, add real photos, then measure again.'
+        if other:
+            step = f'{other} has its own listing at your address. Decide which of the two should answer this search.'
+        elif r['group'] == 'confirm':
+            step = 'Confirm you offer it first.'
+        elif measured and not weak(r):
+            step = 'Keep these details accurate and measure again.'
+        else:
+            step = next_action(t, r)
         if measured:
             share_top = r['top3'] * 100 / r['total']
             seen = f'Top three at <strong>{r["top3"]} of {r["total"]}</strong> places'
@@ -466,7 +521,7 @@ def opportunities(t):
                 seen += f' · in the first 20 at {within}' if within else ' · not in the first 20 at any of them'
             bar = f'<span class="opp-bar" role="img" aria-label="First three at {r["top3"]} of {r["total"]} places"><i style="width:{share_top:g}%"></i></span><p class="opp-seen">{seen}</p>'
         else:
-            bar = '<p class="opp-seen">Not yet measured on the map</p>'
+            bar = f'<p class="opp-seen">{"Measurement unavailable" if tried else "Not yet measured on the map"}</p>'
         cards += f'<li><div class="opp-head"><h3>{e(r["keyword"][:1].upper() + r["keyword"][1:])}</h3><span class="status-chip {tone}">{kind}</span></div><p class="opp-volume"><strong>{r["volume"]:,}</strong> estimated monthly searches in {e(city)}</p>{bar}<p>{e(meaning)}</p><p class="opp-next"><strong>Next step:</strong> {e(step[:1].upper() + step[1:])}</p></li>'
     return f'''<div class="card snapshot" id="opportunity-snapshot"><h2>Where you could attract more customers</h2><ul>{cards}</ul><p class="micro">Green shows the measured places where you appear in the first three results; the pale track is every other place, where you may still appear lower. Searches are market estimates, not customers, and similar wordings can overlap. <a href="#be-discovered">See the measurements</a></p></div>'''
 
@@ -582,9 +637,10 @@ def generic(t):
     other = R[t]['context']['website_numbers']['other_branch'] or {}
     dialable = sorted({fmt_phone(urllib.parse.unquote(x)) for x in web.get('tel_links', []) if phone_digits(urllib.parse.unquote(x)) not in other})
     text = ' '.join(p['text'] for p in web.get('pages', []))
+    shown = sorted({fmt_phone(n) for n in re.findall(r'(?<!\d)\(?\d{3}\)?[ .-]?\d{3}[ .-]\d{4}(?!\d)', text) if phone_digits(n) not in other})
     street = re.sub(r'\W', '', info['address'].split(',')[0].lower())
     site_address = 'Same street address shown' if records.get('address.website_match', {}).get('state') == 'PASS' else R[t]['context'].get('website_street') or 'Not found on the pages opened'
-    site_card = f'''<article class="card contact-card"><span class="status-chip status-fact">Observed on your website</span><h3 style="margin-top:12px;">Your website</h3><dl class="detail-list">{detail(site_address, ', '.join(dialable) or 'No tap-to-call number found', domain(info['website']))}</dl></article>''' if web.get('pages') else '''<article class="card contact-card"><span class="status-chip status-neutral">Not observed</span><h3 style="margin-top:12px;">Your website</h3><p>No website is listed in the public data, so nothing could be compared.</p></article>''' if not info['website'] else '''<article class="card contact-card"><span class="status-chip status-neutral">Not checked</span><h3 style="margin-top:12px;">Your website</h3><p>Your website did not let our automated check read it, so nothing was compared. That does not mean customers cannot open it.</p></article>'''
+    site_card = f'''<article class="card contact-card"><span class="status-chip status-fact">Observed on your website</span><h3 style="margin-top:12px;">Your website</h3><dl class="detail-list">{detail(site_address, ', '.join(dialable) or (f'{", ".join(shown)} shown as text; no tap-to-call link found on the pages opened' if shown else 'No phone number found on the pages opened'), domain(info['website']))}</dl></article>''' if web.get('pages') else '''<article class="card contact-card"><span class="status-chip status-neutral">Not observed</span><h3 style="margin-top:12px;">Your website</h3><p>No website is listed in the public data, so nothing could be compared.</p></article>''' if not info['website'] else '''<article class="card contact-card"><span class="status-chip status-neutral">Not checked</span><h3 style="margin-top:12px;">Your website</h3><p>Your website did not let our automated check read it, so nothing was compared. That does not mean customers cannot open it.</p></article>'''
     match = 'CONFLICT' if records['phone.website_match']['evidence_status'] == 'conflict' else records['phone.website_match']['state']
     contact_title = 'Make sure customers call the right number.' if match == 'CONFLICT' else 'Make sure customers can reach you.'
     contact_lede = {'PASS': 'Your Google listing number also appears on your website.', 'PARTIAL': 'Your listing number appears on your website along with other numbers. Check that customers can tell which to call.',
@@ -721,8 +777,9 @@ def generic(t):
     tail = once(tail, r'<div class="button-row">.*?</div>', '''<form class="cta-form" method="post" action="__REGISTER__">__CSRF__<button type="submit" class="btn btn-on-dark btn-register">Create my free account</button></form>
           <p class="share-link"><a href="mailto:?subject=''' + urllib.parse.quote(f'Business Growth Report {name}') + '''&amp;body=__SHARE__">Share by email</a></p>''')
 
-    if not info['website']:
-        for old, new in {'The first website comparison is in this report.': 'No website was listed, so no website comparison was made.',
+    if not web.get('pages'):
+        unread = 'Your website could not be read by the automated check, so no website comparison was made.' if info['website'] else 'No website was listed, so no website comparison was made.'
+        for old, new in {'The first website comparison is in this report.': unread,
                          'Checks your hours and contact details, compares Google with your website': 'Checks your hours and contact details'}.items():
             tail = tail.replace(old, new)
     tail = order_tail(t, adapt_tail(t, tail))
@@ -1039,7 +1096,7 @@ def details(t):
     named = {'customer': 'Shown: customer search', 'price': 'Shown: price research', 'confirm': 'Shown: needs your confirmation', 'research': 'Left out: research question', 'brand': 'Left out: brand name', 'excluded': 'Left out: not relevant'}
     body += '<h2 id="searches">All searches considered</h2>' + table(['Search', 'Monthly searches in ' + DEMAND_META[t]['city'], 'Use in your report', 'Map places found / top three'], [[
         e(x['keyword']), '—' if x['volume'] is None else f'{x["volume"]:,}', named[x['group']], '—' if x['total'] is None else f'{x["found"]} / {x["top3"]} of {x["total"]}'] for x in searched])
-    body += f'<p>Demand: Google Ads city estimates, English, collected {day(DEMAND_META[t]["collected_at"])}. Map positions: Google Maps results at 100 places per search. The two are different measurements.</p>'
+    body += f'<p>Demand: {e(DEMAND_META[t].get("source") or "Google Ads city estimates")} for {e(", ".join(filter(None, [DEMAND_META[t]["city"], DEMAND_META[t].get("region"), DEMAND_META[t].get("country")])))} (location code {e(str(DEMAND_META[t].get("location_code") or "not recorded"))}), language {e(DEMAND_META[t].get("language") or "en")}, collected {day(DEMAND_META[t]["collected_at"])}. Name as listed on Google: {e(reports[t].get("listed_name") or reports[t]["name"])}. Map positions: Google Maps results at 100 places per search. The two are different measurements.</p>'
     title = f'Detailed technical report: {R[t]["context"]["name"]}'
     return doc(title, body)
 

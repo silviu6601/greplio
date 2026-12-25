@@ -39,9 +39,7 @@ class BuildProspectReportJob implements ShouldBeUnique, ShouldQueue
                 $reports->build($report);
             }
 
-            if (config('growth_report.enabled') && $report->fresh()?->isPubliclyAvailable()) {
-                GenerateGrowthReportJob::dispatch($report->getKey())->onQueue('ai');
-            }
+            GenerateGrowthReportJob::ensure($report->fresh() ?? $report);
         }
     }
 

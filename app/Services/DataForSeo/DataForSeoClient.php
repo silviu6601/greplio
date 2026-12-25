@@ -402,6 +402,7 @@ class DataForSeoClient
         string $cityName,
         string $countryName = 'United States',
         string $languageCode = 'en',
+        ?string $regionName = null,
     ): array {
         $keywords = collect($keywords)
             ->filter(fn ($keyword): bool => is_string($keyword) && trim($keyword) !== '')
@@ -415,7 +416,7 @@ class DataForSeoClient
             throw new ProfileOptimizationException('keyword_missing', 'At least one keyword is required.');
         }
 
-        $locationCode = $this->resolveAdsLocationCode($cityName, $countryName);
+        $locationCode = $this->resolveAdsLocationCode($cityName, $countryName, $regionName);
 
         if ($locationCode === null) {
             throw new ProfileOptimizationException(
@@ -432,19 +433,20 @@ class DataForSeoClient
         ]]);
     }
 
-    public function resolveAdsLocationCode(string $cityName, string $countryName = 'United States'): ?int
+    public function resolveAdsLocationCode(string $cityName, string $countryName = 'United States', ?string $regionName = null): ?int
     {
         $normalizedCity = mb_strtolower(trim((string) Str::ascii(Str::before($cityName, ','))));
         $normalizedCountry = mb_strtolower(trim((string) Str::ascii($countryName)));
+        $normalizedRegion = mb_strtolower(trim((string) Str::ascii((string) $regionName)));
 
         if ($normalizedCity === '') {
             return null;
         }
 
-        return Cache::remember('dataforseo:ads-location:'.hash('sha256', $normalizedCity.'|'.$normalizedCountry), now()->addDays(30), function () use ($normalizedCity, $normalizedCountry): ?int {
+        return Cache::remember('dataforseo:ads-location:'.hash('sha256', $normalizedCity.'|'.$normalizedCountry.'|'.$normalizedRegion), now()->addDays(30), function () use ($normalizedCity, $normalizedCountry, $normalizedRegion): ?int {
             $response = $this->get('v3/keywords_data/google_ads/locations');
             $matches = collect((array) data_get($response, 'tasks.0.result', []))
-                ->filter(function (mixed $location) use ($normalizedCity, $normalizedCountry): bool {
+                ->filter(function (mixed $location) use ($normalizedCity, $normalizedCountry, $normalizedRegion): bool {
                     if (! is_array($location) || ! is_numeric($location['location_code'] ?? null)) {
                         return false;
                     }
@@ -455,6 +457,7 @@ class DataForSeoClient
                     return $type === 'city'
                         && $candidate !== ''
                         && ($candidate === $normalizedCity || str_starts_with($candidate, $normalizedCity.','))
+                        && ($normalizedRegion === '' || str_contains($candidate, ','.$normalizedRegion.','))
                         && ($normalizedCountry === '' || str_contains($candidate, $normalizedCountry));
                 })
                 ->sortBy(fn (array $location): int => mb_strlen((string) ($location['location_name'] ?? '')))

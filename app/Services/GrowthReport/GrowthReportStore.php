@@ -43,6 +43,27 @@ class GrowthReportStore
         $this->disk()->put($this->path($report, $file), $content);
     }
 
+    /** A report reused for another visitor keeps the evidence already bought. */
+    public function adopt(ProspectReport $from, ProspectReport $to, array $files = ['evidence.json', 'snapshot.json', 'consistency.json', 'evidence.html', 'report.html']): void
+    {
+        foreach ($files as $file) {
+            if ($this->has($from, $file) && ! $this->has($to, $file)) {
+                $this->disk()->copy($this->path($from, $file), $this->path($to, $file));
+            }
+        }
+    }
+
+    /** "preparing", "failed" or null when there is nothing to say. */
+    public function state(ProspectReport $report): ?string
+    {
+        return $this->json($report, 'status.json')['state'] ?? null;
+    }
+
+    public function mark(ProspectReport $report, ?string $state): void
+    {
+        $this->put($report, 'status.json', ['state' => $state, 'at' => now()->toIso8601String()]);
+    }
+
     /** Fills the link placeholders for the online page or the offline copy. */
     public function page(ProspectReport $report, string $file, ?string $token): string
     {
