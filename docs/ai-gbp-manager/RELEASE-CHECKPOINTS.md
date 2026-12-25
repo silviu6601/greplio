@@ -914,3 +914,10 @@ replace the production report until V3.0.1 is accepted.
 
 Decision: implementation incomplete for full delivery. **Independent review
 and explicit owner approval remain required.** Do not deploy to production.
+
+## Business Growth Report — application implementation (2026-12-25)
+
+- Status: implemented and deployed on DEV; **not complete**. Not accepted. No production deployment.
+- Blocked: the data provider account balance is empty, so the tenth report and new measurements cannot run.
+- Awaiting owner: AI Brain prompt approval; revocation of report links exposed in repository history.
+- Checklist: `evidence/final-business-growth-report/README.md`

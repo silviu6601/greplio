@@ -1,0 +1,19 @@
+<?php
+
+return [
+    // Off in production until the owner approves the release.
+    'enabled' => (bool) env('GROWTH_REPORT_ENABLED', false),
+    'python' => env('GROWTH_REPORT_PYTHON', 'python3'),
+    'node' => env('GROWTH_REPORT_NODE', 'node'),
+    // Browser used to read the business's website, when not the one Playwright ships with.
+    'chromium' => env('GROWTH_REPORT_CHROMIUM'),
+    // Searches measured on the 10x10 map for one report.
+    // The website reader runs as this unprivileged user, from a copy it can read. Without it a root
+    // worker does not open business websites at all.
+    'browser_user' => env('GROWTH_REPORT_BROWSER_USER'),
+    'browser_dir' => env('GROWTH_REPORT_BROWSER_DIR'),
+
+    'max_scans' => (int) env('GROWTH_REPORT_MAX_SCANS', 8),
+    'scan_radius_meters' => ['home_services' => 5000, 'hotel' => 3000, 'default' => 1000],
+    'service_checks_per_day' => 200,
+];

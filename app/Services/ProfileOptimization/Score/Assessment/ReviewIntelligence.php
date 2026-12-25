@@ -118,6 +118,7 @@ class ReviewIntelligence
 
             return blank($row['owner_answer'] ?? null) && mb_strlen($text) >= 60
                 && ! (new OperatingStatus)->reportsClosure($text)
+                && preg_match('/\b(?:the one|location|branch)\b[^.!?]{0,25}\bin [A-Z][a-z]+/', $text) !== 1
                 && array_filter(self::SENSITIVE, fn (string $pattern): bool => preg_match($pattern, $text) === 1) === [];
         }));
         // A critical review shows the most useful example when one is waiting.

@@ -117,7 +117,7 @@ class GrowthPriorities
 
             return ['strategy' => ['key' => 'status', 'goal' => 'First confirm you are open', 'plan' => 'Nothing that brings in new customers is recommended until you confirm the business is operating and reachable.'],
                 'headline' => $strong !== []
-                    ? 'First confirm you are open for business. Nearby searches still show your listing in the top three.'
+                    ? 'First confirm you are open for business. Some nearby searches still show your listing in the top three.'
                     : 'First confirm customers can still reach you.',
                 'summary' => 'Public reviews raise a question about whether you are still open. It is not confirmed, and it comes before any growth work.',
                 'priorities' => $sort(), 'searches' => $searches];
@@ -159,7 +159,8 @@ class GrowthPriorities
         if (($books && $journey !== []) || $notes !== []) {
             // An observed obstacle is named; unverified checks are not presented as one.
             $call = preg_grep('/tap-to-call/', $notes) !== [];
-            $slow = preg_grep('/seconds to load/', $notes) !== [];
+            $gaps = $notes !== [] ? $notes : array_merge(...array_map(fn (string $k): array => $rows[$k]['gaps'], $journey));
+            $slow = preg_grep('/seconds to load|slow to load/', $gaps) !== [];
             $action = match (true) {
                 $vertical === 'hotel' => 'book a stay', $vertical === 'restaurant' => 'order or book', $vertical === 'dental_health' => 'ask for an appointment',
                 default => 'contact you',
@@ -185,7 +186,9 @@ class GrowthPriorities
         }
         // Shops are found by what they stock. Searches naming a product, not a place or a service.
         $products = $vertical === 'retail' ? array_slice(array_values(array_filter((array) ($context['demand'] ?? []), fn (array $r): bool => ($r['group'] ?? '') === 'customer'
-            && (int) ($r['volume'] ?? 0) > 0 && preg_match('/\b(near me|store|shop|repair|service|in)\b/i', (string) $r['keyword']) !== 1)), 0, 3) : [];
+            && (int) ($r['volume'] ?? 0) > 0 && preg_match('/\b(near me|store|shop|repair|service|delivery|shipping|open|in)\b|florist/i', (string) $r['keyword']) !== 1
+            // A search naming the kind of business or its town is not a product.
+            && array_intersect(preg_split('/\W+/', mb_strtolower((string) $r['keyword'])), preg_split('/\W+/', mb_strtolower(implode(' ', $offerings)), -1, PREG_SPLIT_NO_EMPTY)) === [])), 0, 3) : [];
         if ($products !== []) {
             $unmeasured = array_filter($products, fn (array $r): bool => empty($r['total']));
             $add(72, 'products', 'Opportunity to explore', 'Show shoppers what you stock',
@@ -288,11 +291,11 @@ class GrowthPriorities
             $weak === [] => 'You show up well in '.($count === 2 ? 'both' : "all {$count}").' relevant searches we measured.',
             default => 'You show up well in '.($count - count($weak))." of {$count} relevant searches we measured.",
         };
-        $seen = $count === 1 ? 'the search we measured' : 'more of the searches that matter';
+        $seen = $count === 1 ? 'the search we measured' : 'many searches for what you offer';
 
         return match (true) {
             $mostlyWeak && $few => "Customers near you often see other {$kind} first. Here are three changes to help more {$customers} find and choose you.",
-            $mostlyWeak && ! $low && $rated !== null => ucfirst($customers)." rate you {$rated}. The next opportunity is being seen in {$seen}.",
+            $mostlyWeak && ! $low && $rated !== null => "Your {$customers} rate you {$this->praise($context)}. But {$seen} show other {$kind} first.",
             $mostlyWeak => "Nearby searches often show other {$kind} first. Here is where to start.",
             $count === 0 => 'Here is what to confirm and improve first.',
             $low => "{$well} Customer trust is the next thing to work on.",
@@ -300,6 +303,12 @@ class GrowthPriorities
             $conflict => "{$well} Make sure callers know which number to use.",
             default => "{$well} Here is what to protect and explore next.",
         };
+    }
+
+    /** "Highly" only for a rating that earns it; otherwise the number speaks. */
+    private function praise(array $context): string
+    {
+        return $context['rating'] >= 4.5 ? 'highly' : "{$context['rating']} stars";
     }
 
     private function summary(array $result, array $searches, array $weak, bool $mostlyWeak): string

@@ -12,6 +12,9 @@ class SearchRelevance
 
     private const LOCAL = '/\b(near me|nearby|nearest|near|in [a-z]{3,})\b/i';
 
+    /** Different words for one thing, reduced to one stem. */
+    private const SYNONYMS = ['bbq' => 'barb', 'barbeque' => 'barb', 'flower' => 'flor', 'flowers' => 'flor', 'florist' => 'flor', 'florists' => 'flor', 'floral' => 'flor', 'auto' => 'car', 'automotive' => 'car', 'spa' => 'spa', 'vet' => 'vete'];
+
     /**
      * @param  array<int, string>  $offerings  categories, evidenced services and place names for the business
      * @return array{intent: string, geographic: bool, offered: bool, commercial: bool, reason: string}
@@ -20,16 +23,17 @@ class SearchRelevance
     {
         $keyword = mb_strtolower(trim($keyword));
         $geographic = preg_match(self::LOCAL, $keyword) === 1;
+        $stem = fn (string $word): ?string => self::SYNONYMS[$word] ?? (mb_strlen($word) >= 4 ? mb_substr($word, 0, 4) : null);
         $vocabulary = [];
         foreach ($offerings as $offering) {
             foreach (preg_split('/\W+/', mb_strtolower($offering)) as $word) {
-                if (mb_strlen($word) >= 4 && ! in_array($word, ['store', 'shop', 'near', 'service'], true)) {
-                    $vocabulary[mb_substr($word, 0, 4)] = true;
+                if ($stem($word) !== null && ! in_array($word, ['store', 'shop', 'near', 'service'], true)) {
+                    $vocabulary[$stem($word)] = true;
                 }
             }
         }
         $words = preg_split('/\W+/', $keyword);
-        $matched = array_filter($words, fn (string $word): bool => mb_strlen($word) >= 4 && isset($vocabulary[mb_substr($word, 0, 4)]));
+        $matched = array_filter($words, fn (string $word): bool => $stem($word) !== null && isset($vocabulary[$stem($word)]));
         $offered = $matched !== [];
         // A place name from the address makes a search local even without "near me".
         $geographic = $geographic || count($matched) >= 2;

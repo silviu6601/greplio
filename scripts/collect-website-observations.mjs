@@ -1,33 +1,74 @@
 #!/usr/bin/env node
 // Read-only website observations for the profile assessment: GET requests only, public hosts only,
 // no clicks, form submissions or bookings. Usage: node scripts/collect-website-observations.mjs targets.json out.json
+// ("-" reads stdin and writes stdout). Every browser connection goes through a local proxy that resolves the
+// name itself and connects to the checked address, so redirects and DNS changes cannot reach private hosts.
 import fs from 'node:fs';
 import dns from 'node:dns/promises';
+import http from 'node:http';
 import net from 'node:net';
 import { chromium } from 'playwright';
 
 const [, , input, output] = process.argv;
-const targets = JSON.parse(fs.readFileSync(input, 'utf8'));
-const PRIVATE = /^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1$|f[cd]|fe80|::ffff:)/i;
+const targets = JSON.parse(fs.readFileSync(input === '-' ? 0 : input, 'utf8'));
+const PRIVATE = new net.BlockList();
+for (const [address, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 4], ['240.0.0.0', 4]]) PRIVATE.addSubnet(address, bits);
+// Node matches IPv4 addresses against IPv4-mapped rules, so "::..." addresses are refused by their text.
+for (const [address, bits] of [['64:ff9b::', 96], ['2002::', 16], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]]) PRIVATE.addSubnet(address, bits, 'ipv6');
 const SOCIAL = /^https?:\/\/(www\.)?(facebook\.com|instagram\.com|x\.com|twitter\.com|linkedin\.com|youtube\.com|tiktok\.com|pinterest\.com)\//i;
 const BOOKING = /\b(book|reserve|reservation|appointment|schedule|order online|order now|get a quote|free estimate|request (a )?(quote|estimate|service))\b/i;
 
 const hosts = new Map();
-async function isPublic(url) {
-    let parsed;
-    try { parsed = new URL(url); } catch { return false; }
-    if (!['http:', 'https:'].includes(parsed.protocol)) return false;
-    const host = parsed.hostname.replace(/^\[|\]$/g, '');
+/** The address to connect to, only when every address of the host is public. */
+async function resolve(host) {
+    host = host.replace(/^\[|\]$/g, '');
     if (!hosts.has(host)) {
         hosts.set(host, (async () => {
             const addresses = net.isIP(host) ? [host] : (await dns.lookup(host, { all: true })).map((a) => a.address);
-            return addresses.length > 0 && addresses.every((a) => !PRIVATE.test(a));
-        })().catch(() => false));
+            return addresses.length > 0 && addresses.every((a) => !a.startsWith('::') && !PRIVATE.check(a, net.isIPv6(a) ? 'ipv6' : 'ipv4')) ? addresses[0] : null;
+        })().catch(() => null));
     }
     return hosts.get(host);
 }
+async function isPublic(url) {
+    let parsed;
+    try { parsed = new URL(url); } catch { return false; }
+    return ['http:', 'https:'].includes(parsed.protocol) && (await resolve(parsed.hostname)) !== null;
+}
 
-const browser = await chromium.launch();
+const proxy = http.createServer(async (request, response) => {
+    let target;
+    try { target = new URL(request.url); } catch { return response.destroy(); }
+    const address = request.method === 'GET' && target.protocol === 'http:' && ['', '80'].includes(target.port) ? await resolve(target.hostname) : null;
+    if (address === null) { response.writeHead(403); return response.end(); }
+    const upstream = http.request({ host: address, port: 80, path: target.pathname + target.search, headers: request.headers }, (answer) => {
+        response.writeHead(answer.statusCode, answer.headers);
+        answer.pipe(response);
+    });
+    upstream.on('error', () => response.destroy());
+    upstream.end();
+});
+proxy.on('connect', async (request, socket, head) => {
+    socket.on('error', () => {});
+    const [, host, port] = request.url.match(/^(.*):(\d+)$/) ?? [];
+    const address = port === '443' ? await resolve(host) : null;
+    if (address === null) return socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    const upstream = net.connect(443, address, () => {
+        socket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+        upstream.write(head);
+        upstream.pipe(socket);
+        socket.pipe(upstream);
+    });
+    upstream.on('error', () => socket.destroy());
+});
+await new Promise((ready) => proxy.listen(0, '127.0.0.1', ready));
+
+const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM || undefined,
+    // Loopback goes through the proxy too, where it is refused.
+    proxy: { server: `http://127.0.0.1:${proxy.address().port}`, bypass: '<-loopback>' },
+    args: ['--force-webrtc-ip-handling-policy=disable_non_proxied_udp'],
+});
 const results = {};
 for (const target of targets) {
     const result = { url: target.url, collected_at: new Date().toISOString(), pages: [], links: [], social: [] };
@@ -93,7 +134,9 @@ for (const target of targets) {
         result.error = String(error.message).split('\n')[0].slice(0, 200);
     }
     await context.close();
-    console.log(target.type, result.error ?? `status=${result.status} pages=${result.pages.length} tel=${result.tel_links?.length} booking=${result.booking_links?.length} social=${result.social.length} overflow=${result.overflow} ms=${result.load_ms}`);
+    console.error(target.type, result.error ?? `status=${result.status} pages=${result.pages.length} tel=${result.tel_links?.length} booking=${result.booking_links?.length} social=${result.social.length} overflow=${result.overflow} ms=${result.load_ms}`);
 }
 await browser.close();
-fs.writeFileSync(output, JSON.stringify(results, null, 1));
+proxy.closeAllConnections();
+proxy.close();
+fs.writeFileSync(output === '-' ? 1 : output, JSON.stringify(results, null, 1));

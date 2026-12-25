@@ -438,14 +438,14 @@ return [
             'Furniture assembly' => 'furniture assembly|assembl(e|ing) furniture', 'Property maintenance' => 'property maintenance|regular maintenance', 'Construction and renovation' => 'construction|renovation|remodel', 'Mechanical repairs' => 'mechanical repair', 'Installation' => '\\binstall(ation)?\\b', 'Project management' => 'project management', 'Apartment repair' => 'apartment repair',
         ],
         'dental_health' => [
-            'Dental implants' => 'dental implant', 'Emergency dentistry' => 'emergency dent', 'Cosmetic dentistry' => 'cosmetic dent', 'Teeth whitening' => 'whitening',
+            'Dental implants' => 'implants?\\b', 'Emergency dentistry' => 'emergency dent', 'Cosmetic dentistry' => 'cosmetic', 'Teeth whitening' => 'whitening',
             'Veneers' => 'veneer', 'Crowns' => '\\bcrowns?\\b', 'Root canal treatment' => 'root canal', 'Cleanings and checkups' => 'teeth cleaning|cleanings', 'Invisalign' => 'invisalign', 'Gum disease treatment' => 'gum disease|periodont', 'Oral surgery' => 'oral surgery', 'Extractions' => 'extraction',
         ],
         'retail' => [
-            'Instrument repairs' => '\\brepairs?\\b', 'Buying and trade-ins' => 'sell (and|&) trade|trade[- ]ins?|sell your (gear|guitar)', 'Shipping' => 'free shipping|\\bshipping\\b',
+            'Instrument repairs' => '\\brepairs?\\b', 'Buying and trade-ins' => 'sell(ing)?,? (and|&) trad(e|ing)|trade[- ]ins?|sell your (gear|guitar)', 'Shipping' => 'free shipping|\\bshipping\\b',
             'Gear advice by phone' => 'advice by phone',
         ],
-        'restaurant' => ['Catering' => 'catering', 'Private events and group dining' => 'private (dining|events?)|large part(y|ies)', 'Online ordering' => 'order online|online ordering', 'Reservations' => 'reservations?'],
+        'restaurant' => ['Catering' => 'catering', 'Private events and group dining' => 'private (dining|events?)|large part(y|ies)', 'Online ordering' => 'order online|online ordering|orders? (are |is )?(taken )?online( only)?', 'Reservations' => 'reservations?'],
         'hotel' => ['Meetings and events' => 'meetings?|event space', 'Weddings' => 'wedding', 'Rooftop lounge' => 'rooftop', 'Restaurant and dining' => 'dining', 'Accessible rooms' => 'accessible'],
     ],
 

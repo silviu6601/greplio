@@ -19,14 +19,16 @@ $cases = [
         ['Lunch special' => 'promotion', 'Happy hour specials' => 'promotion', 'Early bird discount' => 'promotion', 'Student deals' => 'promotion', 'Award winning brisket' => 'claim']],
     'Musical instrument store' => [['Point of sale installation', 'Guitar setup and repair', 'Amplifier servicing', 'Instrument rental'],
         ['Fender Stratocaster' => 'product', 'Guitar strings' => 'product', 'Clearance sale' => 'promotion', 'We love music' => 'slogan']],
-    'Hotel' => [['Airport shuttle', 'Meeting room hire', 'Wedding hosting', 'Valet parking', 'Commercial cleaning'],
-        ['Book now and save' => 'promotion', 'Weekend deal' => 'promotion', 'Free airport shuttle' => 'promotion', 'Complimentary breakfast' => 'promotion', 'Free breakfast' => 'promotion', 'The finest stay in River North' => 'claim']],
+    'Hotel' => [['Meeting room hire', 'Wedding hosting', 'Commercial cleaning'],
+        ['Airport shuttle' => 'amenity', 'Valet parking' => 'amenity', 'Book now and save' => 'promotion', 'Weekend deal' => 'promotion', 'Free parking' => 'amenity', 'Free airport shuttle' => 'amenity', 'Complimentary breakfast' => 'amenity', 'Free breakfast' => 'amenity', 'Free Wi-Fi' => 'amenity', '$10 parking' => 'pricing', 'Rooms from $99' => 'pricing', 'The finest stay in River North' => 'claim']],
 ];
 $rows = [];
 foreach ($cases as $category => [$services, $others]) {
     foreach ([...array_fill_keys($services, 'service'), ...$others] as $entry => $expected) {
         $got = app(ServiceEntryCheck::class)->classify($entry, ['category' => $category]);
-        $passed = ($got === 'service') === ($expected === 'service');
+        // A service or an amenity must be exactly that; anything else only has to stay out of both.
+        $listed = ['service', 'amenity'];
+        $passed = in_array($expected, $listed, true) ? $got === $expected : ! in_array($got, $listed, true);
         $rows[] = compact('category', 'entry', 'expected', 'got', 'passed');
         if (! $passed) {
             echo "WRONG {$category} | {$entry} | expected {$expected} | got {$got}\n";

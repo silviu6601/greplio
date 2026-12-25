@@ -31,7 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         // A report is a static page with no session; its signed access link authorizes the request.
-        $middleware->validateCsrfTokens(except: ['review-access/*/*/*/service-check']);
+        $middleware->validateCsrfTokens(except: ['review-access/*/*/*/service-check', 'prospect/report/*/service-check']);
 
         $middleware->appendToGroup('web', [
             BlockedUser::class,

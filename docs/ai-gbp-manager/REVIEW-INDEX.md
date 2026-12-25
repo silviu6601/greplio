@@ -6,6 +6,12 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Business Growth Report — application implementation (2026-12-25)
+
+- Status: on DEV, not complete and not accepted (tenth report blocked by the empty data provider balance; owner approvals open).
+- Checklist: `docs/ai-gbp-manager/evidence/final-business-growth-report/README.md`
+- Reports and evidence are in protected storage; access links are delivered to the owner directly and are not recorded here.
+
 ## FINAL-CANDIDATE-02.3.5 — service validation and report corrections (2026-12-25)
 
 - Status: two agent reviews found no blockers; awaiting owner approval and independent ChatGPT review. Not accepted.

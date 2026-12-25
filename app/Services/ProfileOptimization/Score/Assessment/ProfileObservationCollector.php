@@ -312,7 +312,7 @@ class ProfileObservationCollector
         }
         $more = ['observed_at' => $web['collected_at'] ?? null];
         $site = fn (string $id, mixed $value, string $note = '') => $see($id, $value, 'website.visit', 'PUBLIC_WEBSITE', $note === '' ? $more : [...$more, 'note' => $note]);
-        if (isset($web['error']) || ! isset($web['status'])) {
+        if (isset($web['error']) || ! isset($web['status']) || in_array($web['status'], [401, 403, 429], true)) {
             $mark('website.loads', 'provider_error', 'The website could not be checked.');
 
             return;

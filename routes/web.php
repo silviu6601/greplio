@@ -109,6 +109,14 @@ Route::get('/prospect/report/{token}', [ProspectReportController::class, 'show']
     ->middleware('throttle:60,1')
     ->name('prospect-reports.show');
 
+Route::get('/prospect/report/{token}/download', [ProspectReportController::class, 'download'])
+    ->middleware('throttle:20,1,report-download')
+    ->name('prospect-reports.download');
+
+Route::post('/prospect/report/{token}/service-check', [ProspectReportController::class, 'serviceCheck'])
+    ->middleware('throttle:20,1,report-service-check')
+    ->name('prospect-reports.service-check');
+
 Route::get('/prospect/report/{token}/pdf', [ProspectReportController::class, 'pdf'])
     ->middleware('throttle:60,1')
     ->name('prospect-reports.pdf');

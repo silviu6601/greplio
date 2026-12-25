@@ -610,3 +610,18 @@ Never guarantee new customers, rankings or revenue.
 - Each priority answers: what was found, why the owner should care, how it could help, what Greplio can do, what the owner confirms.
 - A strong business gets maintenance or a supported opportunity, not an invented problem.
 - The build fails when one section contradicts a fact established in another.
+
+## Permanent report rules — Business Growth Report, application version (customer growth first, 25 December 2026)
+
+These govern where they differ from the earlier report rules above.
+
+Opening order: business identity; personalized evidence-backed headline; short explanation of the main customer-growth opportunity; "Where you could attract more customers"; the most important growth opportunities (up to three); the public profile optimization score (prominent, circular, methodology unchanged); the 19-area assessment.
+
+- Sell customer growth, not profile completeness. The score is never the opening message and is never altered or hidden.
+- Each opportunity shows: search, estimated monthly volume and market, top-three results across the 10×10 grid, appearances within the first 20 where measured, a plain-English meaning and a next step.
+- Types: Untapped search, Visibility gap, New opportunity, Existing strength. An unmeasured search is never called missing. An unconfirmed service is never stated as offered. Volume is not presented as lost customers. No invented growth percentage.
+- Uncertain operating status is confirmed first; no promotion is prepared until then.
+- All seven benefits stay visible: pain, why it matters, what Greplio does, what the owner confirms, availability.
+- "Create my free account" is the only primary button, full width; "Share by email" is a small text link under it.
+- The live page and the offline copy come from the same snapshot; the offline copy carries no access token and makes no AI call.
+- Access links, signed URLs and tokens are never committed (`.githooks/pre-commit`; enable per clone with `git config core.hooksPath .githooks`).

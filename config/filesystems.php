@@ -30,6 +30,17 @@ return [
 
     'disks' => [
 
+        // Growth report evidence and pages. Outside the public folder; readable by the web server
+        // when a queue worker running as another user wrote it.
+        'growth_reports' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/growth-reports'),
+            'visibility' => 'private',
+            'directory_visibility' => 'private',
+            'permissions' => ['file' => ['private' => 0644], 'dir' => ['private' => 0755]],
+            'throw' => true,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app'),

@@ -2,13 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ProspectReport;
+use App\Services\GrowthReport\GrowthReportStore;
+use App\Services\ProfileOptimization\Score\Assessment\ServiceEntryCheck;
 use App\Services\Prospects\ProspectReportAccessService;
 use App\Services\Prospects\ProspectReportPdf;
 use App\Services\Prospects\ProspectReportPresentation;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class ProspectReportController extends Controller
@@ -18,10 +23,56 @@ class ProspectReportController extends Controller
         $report = $access->resolve($token);
         $access->recordView($report, $request);
         $detailed = $request->boolean('detailed');
+        $store = app(GrowthReportStore::class);
+
+        if (! $detailed && config('growth_report.enabled') && $store->has($report)) {
+            $file = $request->query('view') === 'evidence' ? 'evidence.html' : 'report.html';
+
+            return $this->private(response($store->page($report, $file, $token)));
+        }
 
         return response()->view('prospects.report', compact('report', 'token', 'detailed'))
             ->header('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->header('Cache-Control', 'private, no-store, max-age=0');
+    }
+
+    public function download(Request $request, string $token, ProspectReportAccessService $access, GrowthReportStore $store): Response
+    {
+        $report = $access->resolve($token);
+        abort_unless(config('growth_report.enabled') && $store->has($report), 404);
+        $access->recordView($report, $request, 'report_html_downloaded');
+
+        return $this->private(response($store->page($report, 'report.html', null)))
+            ->header('Content-Disposition', 'attachment; filename="greplio-growth-report.html"');
+    }
+
+    /** Is what the owner typed a service or an amenity? The answer is not saved to the report. */
+    public function serviceCheck(Request $request, string $token, ProspectReportAccessService $access, GrowthReportStore $store, ServiceEntryCheck $check): JsonResponse
+    {
+        $report = $access->resolve($token);
+        $data = $request->validate(['entry' => ['required', 'string', 'max:200']]);
+        abort_unless(config('growth_report.enabled') && $store->has($report), 404);
+        $key = 'growth-service-check:'.$report->uuid.':'.now()->toDateString();
+        Cache::add($key, 0, now()->addDay());
+        abort_if(Cache::increment($key) > config('growth_report.service_checks_per_day'), 429);
+
+        return response()->json(['type' => $check->classify($data['entry'], $this->serviceContext($report, $store))]);
+    }
+
+    /** @return array{category: string, services: array<int, string>} */
+    private function serviceContext(ProspectReport $report, GrowthReportStore $store): array
+    {
+        $snapshot = $store->json($report, 'snapshot.json');
+
+        return ['category' => (string) ($snapshot['own_categories'][0] ?? $report->category),
+            'services' => array_values(array_column((array) data_get($snapshot, 'result.context.website_services', []), 'name'))];
+    }
+
+    private function private(Response $response): Response
+    {
+        return $response->header('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->header('Cache-Control', 'private, no-store, max-age=0')
+            ->header('Referrer-Policy', 'no-referrer');
     }
 
     public function pdf(

@@ -15,6 +15,9 @@ class RelatedListings
     private const GENERIC = ['the', 'and', 'hotel', 'dental', 'dentist', 'restaurant', 'store', 'shop', 'center', 'centre', 'plumbing', 'plumber', 'handyman',
         'services', 'service', 'group', 'company', 'downtown', 'midtown', 'east', 'west', 'north', 'south', 'park', 'loop', 'river', 'city', 'chicago', 'austin', 'york'];
 
+    /** Categories that name the same work in other words. */
+    private const SAME_WORK = ['/\b(auto repair|car repair|mechanic|transmission shop|brake shop)\b/i', '/\b(florist|flower)\b/i', '/\b(barbecue|bbq)\b/i', '/\b(bakery|bake shop)\b/i'];
+
     /**
      * A shared street address alone is not enough: medical and office buildings hold unrelated businesses.
      *
@@ -53,6 +56,12 @@ class RelatedListings
     {
         if (blank($category)) {
             return false;
+        }
+
+        foreach (self::SAME_WORK as $pattern) {
+            if (preg_match($pattern, $category) === 1 && preg_grep($pattern, $categories) !== []) {
+                return true;
+            }
         }
 
         return in_array(mb_strtolower($category), array_map(mb_strtolower(...), $categories), true)

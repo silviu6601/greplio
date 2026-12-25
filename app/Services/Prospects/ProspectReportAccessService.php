@@ -9,6 +9,7 @@ use App\Models\ProspectOutreachDraft;
 use App\Models\ProspectProviderCall;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
+use App\Services\GrowthReport\GrowthReportStore;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -101,6 +102,7 @@ class ProspectReportAccessService
             'prospect_report_id' => $report->getKey(),
             'event' => 'report_revoked',
         ]);
+        app(GrowthReportStore::class)->forget($report);
     }
 
     public function purgeExpired(): array
@@ -158,6 +160,8 @@ class ProspectReportAccessService
                     'public_token_encrypted' => null,
                     'updated_at' => now(),
                 ]);
+
+            ProspectReport::query()->whereIn('id', $reportIds)->get(['id', 'uuid'])->each(fn (ProspectReport $report) => app(GrowthReportStore::class)->forget($report));
 
             // The token hash is unique, so each old link is replaced separately.
             foreach ($reportIds as $reportId) {

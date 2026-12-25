@@ -71,7 +71,7 @@ class ReportIntelligenceTest extends TestCase
 
         $weak = $this->growth(['visibility' => [$search(0), $search(1)]]);
         $this->assertSame('discovery', $weak['priorities'][0]['key']);
-        $this->assertStringContainsString('Customers rate you 4.8 stars', $weak['headline']);
+        $this->assertStringContainsString('Your customers rate you highly', $weak['headline']);
 
         $trust = $this->growth(['rating' => 2.8, 'reviews' => 4, 'visibility' => [$search(90)], 'replies' => ['seen' => 0, 'due' => 4, 'inspected' => 4]]);
         $this->assertSame('reputation', $trust['priorities'][0]['key']);

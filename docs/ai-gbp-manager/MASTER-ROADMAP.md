@@ -125,6 +125,10 @@ Record audit completion, audit-to-connect, first approval, verified work and ren
 
 Revisit AI visibility across named assistants with reproducible prompts, advanced attribution, optional SMS/email follow-ups with consent, CRM integrations, large-scale content automation, more industries and agency tools. Keep these out of the initial audit release. Extend one area only when pilot evidence shows a clear need.
 
+### Business Growth Report (application version, 25 December 2026)
+
+Built into the public report workflow and switched by `GROWTH_REPORT_ENABLED` (DEV only). Specification: `AUDIT-UX-RESET.md`, "application version". Open: tenth validation report, prompt approval, exposed-link revocation, independent acceptance.
+
 ## 4. Rules for every release
 
 - **One system of facts.** PHP calculates counts, scores, eligibility, costs and statuses. The central Admin AI Brain manages per-feature interpretation, drafts, prompt versions, evaluation and rollback. The Business AI Manager remembers authorized owner decisions. Research changes require evaluation before activation.
