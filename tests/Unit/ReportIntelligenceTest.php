@@ -123,7 +123,7 @@ class ReportIntelligenceTest extends TestCase
         $growth = $this->growth(['operating' => $operating, 'rating' => 2.8, 'reviews' => 4, 'replies' => ['seen' => 0, 'due' => 4, 'inspected' => 4],
             'visibility' => [['keyword' => 'plumber near me', 'found' => 100, 'top3' => 99, 'total' => 100]]]);
         $this->assertSame(['open', 'protect'], array_column($growth['priorities'], 'key'));
-        $this->assertStringContainsString('still appears in the top three', $growth['headline']);
+        $this->assertStringContainsString('still show your listing in the top three', $growth['headline']);
         $this->assertStringNotContainsString('closed', $growth['headline']);
     }
 
@@ -327,5 +327,17 @@ class ReportIntelligenceTest extends TestCase
 
         $growth = (new GrowthPriorities)->build($result, ['name' => 'Acme', 'listing_name' => 'Plumber Painter | Acme', 'category' => 'Dentist', 'rating' => 4.8, 'reviews' => 200, 'visibility' => []]);
         $this->assertSame(['statement', 'listing_name'], array_slice(array_column($growth['priorities'], 'key'), 0, 2));
+    }
+
+    public function test_each_kind_of_business_gets_its_own_goal(): void
+    {
+        $result = ['rows' => [['key' => 'services', 'status' => 'not_applicable', 'found' => '']], 'records' => [], 'business' => ['vertical' => 'hotel'], 'overall' => ['display' => 85]];
+        $goal = fn (int $top3, array $context = []): string => (new GrowthPriorities)->build($result, ['name' => 'Acme', 'category' => 'Hotel', 'rating' => 4.8, 'reviews' => 900,
+            'visibility' => [['keyword' => 'hotel near me', 'found' => 100, 'top3' => $top3, 'total' => 100]], ...$context])['strategy']['goal'];
+
+        $this->assertSame('Turn more searches into reservations', $goal(0));
+        $this->assertSame('Protect your success and add new business', $goal(98));
+        $this->assertSame('Turn visibility into trust and contact', $goal(98, ['reviews' => 3]));
+        $this->assertSame('First confirm you are open', $goal(98, ['operating' => ['eligible' => false, 'note' => 'Reported closed.', 'state' => 'reported']]));
     }
 }

@@ -43,6 +43,22 @@ class RelatedListings
         return compact('related', 'others');
     }
 
+    /**
+     * A direct competitor does the same kind of work. A bar with a rooftop appears in a hotel's
+     * search results without competing for its rooms.
+     *
+     * @param  array<int, string>  $categories  the business's primary and additional categories
+     */
+    public function isDirectCompetitor(?string $category, array $categories, ?string $family = null, ?string $ownFamily = null): bool
+    {
+        if (blank($category)) {
+            return false;
+        }
+
+        return in_array(mb_strtolower($category), array_map(mb_strtolower(...), $categories), true)
+            || (in_array($ownFamily, ['dental_health', 'hotel'], true) && $family === $ownFamily);
+    }
+
     /** @return array<int, string> */
     private function words(?string $name): array
     {

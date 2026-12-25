@@ -107,7 +107,7 @@ foreach ($ids as $type => $id) {
         $e['listing.services'] = mb_substr(json_encode($info['services']), 0, 1500);
     }
     foreach (array_slice((array) $f['website_pages'], 0, 4) as $i => $p) {
-        $e['website.p'.($i + 1)] = mb_substr($p['url'].' | title: '.$p['title'].' | '.$p['text'], 0, 2500);
+        $e['website.p'.($i + 1)] = mb_substr($p['url'].' | title: '.$p['title'].' | '.$p['text'], 0, 8000);
     }
     foreach (array_slice(data_get($c, 'reviews.items.0.items', []), 0, 8) as $i => $v) {
         $e['reviews.r'.($i + 1)] = mb_substr('Review: '.($v['review_text'] ?? '').' | Owner reply: '.($v['owner_answer'] ?? '(none)'), 0, 800);
@@ -118,6 +118,17 @@ foreach ($ids as $type => $id) {
     $e['features.list'] = implode(', ', config('profile_assessment.verticals.'.$business['vertical'].'.features', []));
     $e['flags.list'] = implode(' | ', array_map(fn ($x) => $x['label'].': '.$x['explanation'], $base['alerts']));
     $e['findings.list'] = implode(' | ', array_map(fn ($x) => $x['label'].': '.$x['state'].' - '.$x['explanation'], array_filter($base['records'], fn ($x) => in_array($x['state'], ['PASS', 'PARTIAL', 'FAIL'], true) && $x['weight'] > 0)));
+
+    // Only searches that count as customer demand are used to judge the website.
+    $demandData = $read("demand0233-{$type}.json");
+    $intent = $read("intent0233-{$type}.json")['groups'] ?? $read("intent0233-{$type}.json");
+    $offerings = [(string) $f['category'], ...array_map(strval(...), (array) ($info['additional_categories'] ?? [])), ...array_column($f['website_services'], 'name'),
+        ...array_map(strval(...), array_column((array) ($info['services'] ?? []), 'title')), (string) ($f['address'] ?? ''), (string) data_get($w, 'pages.0.title', '')];
+    $customer = array_column(array_filter(app(SearchDemand::class)->rows($demandData['items'] ?? [], $intent, $visibility, $offerings, array_column($f['website_services'], 'name'), (string) $f['category']),
+        fn (array $row): bool => $row['group'] === 'customer'), 'keyword');
+    $counted = array_filter($visibility, fn (array $s): bool => in_array($s['keyword'], $customer, true));
+    $e['search.keywords'] = implode('; ', array_column($counted, 'keyword'));
+    $e['search.rankings'] = implode(' | ', array_map(fn ($s) => "{$s['keyword']}: found at {$s['found']} of {$s['total']} sampled locations, in the first three at {$s['top3']}", $counted));
 
     $items = (array) data_get($rv, 'items', []);
     $operating = app(OperatingStatus::class)->assess(data_get($info, 'work_time.work_hours.current_status'), $items);
@@ -153,6 +164,7 @@ foreach ($ids as $type => $id) {
     $result['operating'] = $operating;
     $result['review_intelligence'] = $intelligence;
     $result['listing_name'] = (string) ($info['title'] ?? '');
+    $result['additional_categories'] = array_values(array_map(strval(...), (array) ($info['additional_categories'] ?? [])));
     $result['rows'] = $present->rows($result);
     $sample = (array) data_get($rv, 'items', []);
     $due = array_filter($sample, fn ($x) => filled($x['owner_answer'] ?? null) || strtotime((string) ($x['timestamp'] ?? '')) <= strtotime((string) data_get($c, 'reviews.collected_at')) - config('profile_assessment.reply_grace_days') * 86400);
@@ -168,15 +180,19 @@ foreach ($ids as $type => $id) {
     $context['website_numbers'] = app(WebsiteIdentity::class)->numbers((array) ($w['pages'] ?? []), (string) $f['name']);
     $context['website_services'] = $f['website_services'];
     // Words that describe what this business offers and where, used to judge whether a search fits it.
-    $context['offerings'] = [(string) $f['category'], ...array_map(strval(...), (array) ($info['additional_categories'] ?? [])), ...array_column($f['website_services'], 'name'),
-        ...array_map(strval(...), array_column((array) ($info['services'] ?? []), 'title')), (string) ($f['address'] ?? ''), (string) data_get($w, 'pages.0.title', '')];
+    $context['offerings'] = $offerings;
     $context['unclaimed'] = ($info['is_claimed'] ?? true) === false;
     $newest = array_map(fn ($p) => strtotime((string) ($p['timestamp'] ?? $p['post_date'] ?? '')), data_get($c, 'posts.items.0.items', []) ?? []);
     $context['post_age_days'] = $newest === [] ? null : (int) floor((strtotime((string) data_get($c, 'posts.collected_at')) - max($newest)) / 86400);
     $context['city'] = $demandData['city'] ?? null;
-    $context['demand'] = app(SearchDemand::class)->rows($demandData['items'] ?? [], $read("intent0233-{$type}.json")['groups'] ?? $read("intent0233-{$type}.json"), $visibility, $context['offerings']);
+    $context['demand'] = app(SearchDemand::class)->rows($demandData['items'] ?? [], $intent, $visibility, $offerings, array_column($f['website_services'], 'name'), (string) $f['category']);
     $result['related_listings'] = array_values($related);
     $context['website_street'] = app(WebsiteIdentity::class)->otherStreet((string) $f['address'], (array) ($w['pages'] ?? []));
+    // The website shows another street, and a listing there uses the same website with many more reviews.
+    $number = strtok((string) $context['website_street'], ' ');
+    $main = $context['website_street'] === null ? [] : array_filter($result['related_listings'], fn (array $x): bool => $x['shares'] === 'website'
+        && str_starts_with((string) ($x['address'] ?? ''), $number.' ') && (int) ($x['reviews'] ?? 0) > 5 * max(1, (int) $f['review_count']));
+    $context['main_listing_question'] = $main === [] ? null : ['street' => $context['website_street'], 'reviews' => (int) reset($main)['reviews']];
     $result['context'] = $context;
     $result['growth'] = app(GrowthPriorities::class)->build($result, $context);
     file_put_contents($dir."r0232-{$type}.json", json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));

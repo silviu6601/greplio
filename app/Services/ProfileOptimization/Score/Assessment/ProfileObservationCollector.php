@@ -485,7 +485,7 @@ class ProfileObservationCollector
                 $windows[] = $within(0, $days)." in the last {$days} days";
             }
         }
-        $see('posts.latest', date('c', max($times)), 'posts.newest', 'PUBLIC_PROVIDER', [...$more, 'note' => count($live).' recent posts were inspected. The newest is dated '.date('F j, Y', max($times))." ({$age} days before this check)".($windows === [] ? '' : '; '.implode(', ', $windows)).'.']);
+        $see('posts.latest', date('c', max($times)), 'posts.newest', 'PUBLIC_PROVIDER', [...$more, 'note' => count($live).' posts returned by public data were inspected. The newest is dated '.date('F j, Y', max($times))." ({$age} days before this check)".($age > 90 ? ', so none of them is recent' : ($windows === [] ? '' : '; '.implode(', ', $windows))).'.']);
         // A newest-first sample that reaches past the window counts it completely.
         if (min($times) < $now - 90 * 86400 || count($items) < 20) {
             $count = $within(0, 90);

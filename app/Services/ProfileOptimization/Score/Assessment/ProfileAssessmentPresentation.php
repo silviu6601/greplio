@@ -130,9 +130,24 @@ class ProfileAssessmentPresentation
                     $found[$said] = $said;
                 }
             }
+            // The review total is stated once, with its comparison when there is one.
+            if ($key === 'reviews' && preg_grep('/public reviews; median of/', $found)) {
+                $found = array_combine($same = preg_replace('/^([\d.]+ stars) from [\d,]+ reviews?\.$/', '$1.', array_values($found)), $same);
+            }
             // Observations worth telling the owner even though they cannot settle a check.
             $conflicts = [];
+            $about = 'Your listing description mentions';
+            if ($key === 'description') {
+                foreach ($result['records'] as $record) {
+                    if ($record['state'] === 'UNKNOWN' && str_starts_with($record['explanation'], $about)) {
+                        $found = [$record['explanation'] => $record['explanation']] + $found;
+                    }
+                }
+            }
             foreach ($records as $record) {
+                if (str_starts_with($record['explanation'], $about)) {
+                    continue;
+                }
                 if ($record['state'] === 'UNKNOWN' && in_array($record['evidence_status'], ['conflict', 'unavailable'], true) && preg_match('/^(Your|No owner|No website|None of) /', $record['explanation'])) {
                     $found = $record['evidence_status'] === 'conflict' ? [$record['explanation'] => $record['explanation']] + $found : $found + [$record['explanation'] => $record['explanation']];
                     if ($record['evidence_status'] === 'conflict' && $record['in_scope']) {
@@ -167,7 +182,14 @@ class ProfileAssessmentPresentation
                     $found['themes'] = "Raised more than once in the {$reviews['low']} lower-rated of {$reviews['inspected']} reviews inspected: ".implode(', ', array_map($say, array_slice($reviews['recurring'], 0, 3))).'.';
                     $action = 'Look into '.$reviews['recurring'][0]['theme'].' first, then tell customers what changed where it is true.';
                 } elseif (preg_grep('/Read your lower-rated reviews/', [$action])) {
-                    $action = 'No complaint theme repeated in the sample. Reply to lower-rated reviews individually.';
+                    $action = 'No complaint theme repeated in the sample.';
+                }
+                // Replies already given are never recommended again.
+                if ($reviews['overdue'] === 0 && $reviews['recent_waiting'] === 0) {
+                    $action = ($reviews['recurring'] === [] ? '' : $action.' ').'Every review inspected has a reply. Keep that routine.';
+                }
+                if ($reviews['recurring'] === [] && ($limit = (new ReviewIntelligence)->sampleLimit($reviews)) !== null) {
+                    $found['sample'] = $limit;
                 }
                 if ($reviews['sensitive'] !== []) {
                     $action .= ' Have a person check the '.implode(' and ', array_column($reviews['sensitive'], 'theme')).' mention; it is an allegation, not a confirmed fact.';
@@ -226,12 +248,28 @@ class ProfileAssessmentPresentation
                     ['Patient confidentiality', 'Regulated-content limits', 'Offer posts are restricted for hotels', 'Local inventory data']));
                 $row = [...$row, 'value' => $features === [] ? 'Needs verification' : 'Checklist', 'note' => 'Counted within other rows, not twice'];
                 $found = [$features === [] ? 'No specific checklist matches your business type yet.' : 'For your kind of business, customers look for: '.implode(', ', array_map(fn (string $f): string => str_replace('_', ' ', $f), $features)).'.', $unverified];
-            } elseif ($open !== [] && ! preg_grep('/link to no social accounts/', $found)) {
+            } elseif ($open !== [] && $found === []) {
                 $found[] = $unverified;
             }
 
             if ($key === 'social' && ($result['business']['website'] ?? null) === '') {
                 $found = ['No website was listed, so social accounts could not be checked.'];
+            }
+
+            $passed = array_column(array_filter($records, fn (array $r): bool => $r['state'] === 'PASS'), 'check');
+            if ($actions === [] && $key === 'identity' && array_diff(['identity.no_keywords', 'identity.public_consistency'], $passed) === []) {
+                $action = 'No change needed, if this is the name on your signs.';
+            }
+            if ($actions === [] && $key === 'address' && in_array('address.website_match', $passed, true)) {
+                $action = 'No change needed. Update both places if you move.';
+            }
+            if ($actions === [] && $key === 'social' && preg_grep('/^Your website links to (?!no )/', $found)) {
+                $action = 'Check now and then that the linked accounts are current.';
+            }
+            if ($key === 'categories' && ($extra = array_values(array_filter((array) ($result['additional_categories'] ?? [])))) !== []) {
+                $found = array_filter($found, fn (string $text): bool => ! str_starts_with($text, 'Additional categories'));
+                $found[] = 'Your listing also shows '.count($extra).' additional '.(count($extra) === 1 ? 'category' : 'categories').', including '.implode(', ', array_slice($extra, 0, 3)).'.';
+                $action = $actions === [] ? 'Check that each additional category describes work you really do.' : $action;
             }
 
             if ($area['status'] === 'scored') {

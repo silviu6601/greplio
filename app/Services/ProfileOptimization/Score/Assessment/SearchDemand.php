@@ -24,7 +24,7 @@ class SearchDemand
      * @param  array<int, array{keyword: string, found: int, top3: int, total: int, related_top3?: int}>  $visibility
      * @return array<int, array<string, mixed>>
      */
-    public function rows(array $items, array $intent, array $visibility, array $offerings): array
+    public function rows(array $items, array $intent, array $visibility, array $offerings, array $services = [], string $category = ''): array
     {
         $group = [];
         foreach (['acquisition_keywords' => 'customer', 'informational_topics' => 'research', 'candidate_services' => 'confirm',
@@ -60,6 +60,13 @@ class SearchDemand
             if ($class === 'excluded' && $scan !== null && $relevance['commercial'] && $relevance['offered']) {
                 $class = 'customer';
             }
+            // A service the business itself advertises cannot be called irrelevant: it awaits the owner.
+            if ($class === 'excluded' && $this->names($keyword, $services)) {
+                $class = 'confirm';
+            }
+            if ($class === 'excluded' && $category !== '' && trim((string) preg_replace('/\b(near me|nearby)\b/', '', $this->key($keyword))) === $this->key($category)) {
+                $class = 'customer';
+            }
             // Price research is people preparing to hire; it is shown, not counted as a visibility gap.
             if ($need === 'comparing prices' && $relevance['offered'] && $class !== 'brand') {
                 $class = 'price';
@@ -72,6 +79,14 @@ class SearchDemand
         usort($rows, fn (array $a, array $b): int => [$b['volume'] ?? -1, $a['keyword']] <=> [$a['volume'] ?? -1, $b['keyword']]);
 
         return $rows;
+    }
+
+    /** @param  array<int, string>  $services */
+    private function names(string $keyword, array $services): bool
+    {
+        $text = ' '.$this->key($keyword).' ';
+
+        return array_filter($services, fn (string $service): bool => $this->key($service) !== '' && str_contains($text, ' '.$this->key($service).' ')) !== [];
     }
 
     /**

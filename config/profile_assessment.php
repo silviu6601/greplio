@@ -222,7 +222,7 @@ return [
             ]],
             'location' => [20, 'Use a number that reaches this location.', ['location_specific' => 'The number belongs to this location|bool|A|G-GUIDE|owner']],
             'links' => [15, 'Make your number tappable on your website.', [
-                'click_to_call' => 'Website call link matches|bool|C|G-GUIDE',
+                'click_to_call' => 'Website has a working tap-to-call link|bool|C|G-GUIDE',
                 'messaging' => 'Messaging option information|flag|D|G-MSG',
             ]],
             'owner' => [10, 'Confirm your preferred contact channel.', ['confirmed_channel' => 'Preferred contact channel confirmed|bool|D|G-GUIDE|owner']],

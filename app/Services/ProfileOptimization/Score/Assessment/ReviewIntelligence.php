@@ -86,6 +86,25 @@ class ReviewIntelligence
     }
 
     /**
+     * What a small or short sample cannot show, so that no finding is not read as no problem.
+     *
+     * @param  array<string, mixed>  $summary  from analyze()
+     */
+    public function sampleLimit(array $summary): ?string
+    {
+        if (($summary['inspected'] ?? 0) === 0) {
+            return null;
+        }
+        $days = (int) round((strtotime((string) $summary['to']) - strtotime((string) $summary['from'])) / 86400);
+
+        return match (true) {
+            $summary['inspected'] < 10 => "Only {$summary['inspected']} ".($summary['inspected'] === 1 ? 'review was' : 'reviews were').' available, too few to show whether any problem repeats.',
+            $days < 30 => "The reviews read cover only {$days} ".($days === 1 ? 'day' : 'days').', too short a period to judge reply habits or repeated problems.',
+            default => null,
+        };
+    }
+
+    /**
      * The newest unanswered review that can safely have a drafted reply: it has text and raises no
      * sensitive allegation or closure report.
      *

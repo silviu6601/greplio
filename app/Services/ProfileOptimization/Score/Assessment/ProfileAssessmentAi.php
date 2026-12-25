@@ -110,6 +110,10 @@ class ProfileAssessmentAi
                 $reason = 'judges replies that were not observed';
             }
             $supported = $refs !== [] && $reason === null && ($row['confidence'] ?? 'low') !== 'low' && in_array($row['state'] ?? null, ['PASS', 'PARTIAL', 'FAIL'], true);
+            // People type "near me"; a website is not expected to say it.
+            if ($id === 'keywords.website_content' && ($row['state'] ?? null) !== 'PASS' && preg_match('/near[- ]me\b[^.]*\b(construct|wording|phrase|term)|(construct|wording|phrase)[^.]*near[- ]me\b/i', (string) ($row['explanation'] ?? ''))) {
+                $reason = 'expects near-me wording on a website';
+            }
             if ($reason !== null) {
                 $rejected[] = "{$id}: {$reason}";
             }

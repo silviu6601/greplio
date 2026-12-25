@@ -19,6 +19,15 @@ class GrowthPriorities
         'default' => ['customers' => 'customers', 'unit' => 'job', 'units' => 'jobs'],
     ];
 
+    /** [goal when nearby searches are missed, the matching first action] */
+    private const DISCOVERY = [
+        'hotel' => ['Turn more searches into reservations', 'Help travelers discover your hotel'],
+        'restaurant' => ['Bring more guests through the door', 'Be found by more people choosing where to eat'],
+        'retail' => ['Bring more shoppers to your store', 'Be found by more shoppers'],
+        'dental_health' => ['Attract the right patients', 'Be found by patients looking for your treatments'],
+        'default' => ['Find new customers', 'Be found by people who need the work you do'],
+    ];
+
     /** @return array{customers: string, unit: string, units: string} */
     public function terms(?string $vertical): array
     {
@@ -29,7 +38,7 @@ class GrowthPriorities
      * @param  array<string, mixed>  $result  assessment result including rows
      * @param  array<string, mixed>  $context  name, category, rating, reviews, median_reviews, replies, visibility,
      *                                         offerings, booking_links, journey_notes, review_intelligence, operating, unclaimed, post_age_days
-     * @return array{headline: string, summary: string, priorities: array<int, array<string, mixed>>, searches: array<int, array<string, mixed>>}
+     * @return array{strategy: array{key: string, goal: string, plan: string}, headline: string, summary: string, priorities: array<int, array<string, mixed>>, searches: array<int, array<string, mixed>>}
      */
     public function build(array $result, array $context): array
     {
@@ -88,6 +97,14 @@ class GrowthPriorities
                 'Prepares the corrected name for you to approve.', 'What name do you use on your signs, invoices and website?');
         }
 
+        // The website points to another listing with far more reviews: which one is current comes first.
+        $other = $context['main_listing_question'] ?? null;
+        if ($other !== null) {
+            $add(101, 'which_listing', 'Needs confirmation', 'Confirm which Google listing is your main one', "Your website gives {$other['street']}, where another listing uses your website and has ".number_format($other['reviews']).' reviews. This one has '.number_format((int) $reviews).'.',
+                'Reviews and updates added to the wrong listing may not reach your '.$terms['customers'].'.', 'Settling this first puts later work on the listing you actually use.',
+                'Puts both listings side by side. It does not assume who owns them.', 'Do you manage both listings, and which one is current?');
+        }
+
         // Until it is clear the business is open, no growth or outreach is suggested.
         if (! $open['eligible']) {
             $add(200, 'open', 'Needs confirmation', 'First, confirm your business is open and reachable', (string) $open['note'],
@@ -98,15 +115,16 @@ class GrowthPriorities
                     'That makes accurate status and contact details more important.', 'Repeats the measurement after your status is confirmed.', 'Are these the services you still offer?');
             }
 
-            return ['headline' => $strong !== []
-                    ? 'First confirm you are open for business. Your listing still appears in the top three for searches people nearby can make.'
+            return ['strategy' => ['key' => 'status', 'goal' => 'First confirm you are open', 'plan' => 'Nothing that brings in new customers is recommended until you confirm the business is operating and reachable.'],
+                'headline' => $strong !== []
+                    ? 'First confirm you are open for business. Nearby searches still show your listing in the top three.'
                     : 'First confirm customers can still reach you.',
                 'summary' => 'Public reviews raise a question about whether you are still open. It is not confirmed, and it comes before any growth work.',
                 'priorities' => $sort(), 'searches' => $searches];
         }
 
         if ($weak !== []) {
-            $add($mostlyWeak ? 100 : 55, 'discovery', 'Measured gap', $sells ? 'Be found for more of the services you offer' : 'Be found for more of the searches that matter',
+            $add($mostlyWeak ? 100 : 55, 'discovery', 'Measured gap', (self::DISCOVERY[$vertical ?? 'default'] ?? self::DISCOVERY['default'])[1],
                 $measured($weak).'.', ucfirst($terms['customers']).' usually compare the businesses shown first.', 'Accurate services and clear wording help them see that you offer what they need. Position is not guaranteed.',
                 'Prepares wording for the searches that match your business and measures the same places again.', 'Which of these searches describe business you actually want?');
         }
@@ -160,13 +178,20 @@ class GrowthPriorities
                     : 'If you want more of this work, clearer wording about it could bring relevant inquiries.').(array_filter(array_column($events, 'volume')) === [] ? ' We have no local demand figure for it.' : ''),
                 'Prepares wording for this offer and measures the same search again.', 'Do you want more of this business?');
         }
+        // A business that already shows well keeps what works before anything is fixed.
+        $thriving = $core !== [] && $weak === [];
+        if ($thriving && ! $few && ! $low && ! $unanswered && $reviews !== null && $rating !== null && $rating >= 4.5) {
+            $add(36, 'reputation_keep', 'Maintenance', 'Keep your reputation strong', number_format($reviews)." public reviews, {$rating} stars.",
+                ucfirst($terms['customers']).' compare ratings and recent reviews before they choose.', 'A steady reply routine shows new '.$terms['customers'].' that feedback is read.',
+                'Drafts replies for your approval as new reviews arrive, once you connect.', 'Who should approve replies?');
+        }
         if ($sells && $weak === []) {
             $add(34, 'services', 'Needs confirmation', 'Confirm what you offer', $rows['services']['found'],
                 ucfirst($terms['customers']).' look for the exact thing they need.', 'A confirmed list helps them see that you offer it.',
                 'Prepares the list and descriptions from your answers.', 'Which of these do you currently offer?');
         }
         if ($core !== [] && ! $mostlyWeak && $strong !== []) {
-            $add(30, 'protect', 'Maintenance', 'Protect the visibility you already have', $measured($strong).'.',
+            $add($thriving ? 40 : 30, 'protect', 'Maintenance', 'Protect the visibility you already have', $measured($strong).'.',
                 'This visibility is worth protecting.', 'Watching the same places shows early if nearby competitors move ahead.',
                 'Repeats the measurement when monitoring is available and compares like with like.', 'Are there other searches you want measured?');
         }
@@ -174,7 +199,14 @@ class GrowthPriorities
             'Wrong details can stop someone at the last step.', 'Accurate information helps '.$terms['customers'].' reach you when you are available.',
             'Checks your profile once you connect it.', 'Are your hours and holiday hours up to date?');
 
-        return ['headline' => $this->headline($context, $core, $weak, $mostlyWeak, $few, $low, $unanswered, $conflict, $terms['customers']),
+        $strategy = match (true) {
+            $mostlyWeak => ['key' => 'discovery', 'goal' => (self::DISCOVERY[$vertical ?? 'default'] ?? self::DISCOVERY['default'])[0], 'plan' => 'Most of your opportunity is in searches where nearby '.$terms['customers'].' see other businesses first.'],
+            $unanswered || $low || $few => ['key' => 'trust', 'goal' => 'Turn visibility into trust and contact', 'plan' => 'You are already found. The gain is in giving '.$terms['customers'].' more reason to choose you and an easy way to reach you.'],
+            $thriving => ['key' => 'grow', 'goal' => 'Protect your success and add new business', 'plan' => 'Your profile is working. Keep it that way and look for extra kinds of business.'],
+            default => ['key' => 'mixed', 'goal' => 'Win more of the searches you are missing', 'plan' => 'You show well in some searches and not in others.'],
+        };
+
+        return ['strategy' => $strategy, 'headline' => $this->headline($context, $core, $weak, $mostlyWeak, $few, $low, $unanswered, $conflict, $terms['customers']),
             'summary' => $this->summary($result, $core, $weak, $mostlyWeak),
             'priorities' => $sort(), 'searches' => $searches];
     }
