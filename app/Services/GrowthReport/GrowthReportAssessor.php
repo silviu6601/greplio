@@ -52,9 +52,14 @@ class GrowthReportAssessor
         }
 
         $scans = (array) ($evidence['scans'] ?? []);
-        $searches = array_map(fn (array $scan): array => array_column($scan['points'], 'position'), $scans);
+        // A place that could not be checked is not a place where the business is missing.
+        $searches = array_map(fn (array $scan): array => array_column(array_filter($scan['points'], fn (array $p): bool => ($p['status'] ?? null) !== 'provider_failure'), 'position'), $scans);
         $visibility = [];
         foreach ($searches as $keyword => $positions) {
+            // A search that is not from a customer drives no finding or priority.
+            if (GrowthReportCollector::notCustomer((string) $keyword)) {
+                continue;
+            }
             $visibility[] = ['keyword' => $keyword, 'total' => count($positions), 'found' => count(array_filter($positions, fn ($p) => $p !== null)), 'top3' => count(array_filter($positions, fn ($p) => $p !== null && $p <= 3))];
         }
 
@@ -120,7 +125,9 @@ class GrowthReportAssessor
 
         $ai = (array) ($evidence['ai'] ?? []);
         foreach (array_keys(config('profile_assessment_ai.tasks')) as $task) {
-            if (in_array($ai[$task]['status'] ?? null, ['success', 'not_run'], true)) {
+            // A stored judgment made from other ranking figures is asked again, never repeated.
+            $basis = in_array('search', (array) config("profile_assessment_ai.tasks.{$task}.evidence"), true) ? hash('sha256', $e['search.rankings']) : null;
+            if (in_array($ai[$task]['status'] ?? null, ['success', 'not_run'], true) && ($basis === null || ($ai[$task]['search_basis'] ?? null) === $basis)) {
                 continue;
             }
             // Nothing promotional is drafted while the operating status is in doubt.
@@ -131,6 +138,9 @@ class GrowthReportAssessor
             }
             try {
                 $ai[$task] = app(ProfileAssessmentAi::class)->run($task, $e, $r->uuid);
+                if ($basis !== null) {
+                    $ai[$task]['search_basis'] = $basis;
+                }
             } catch (Throwable $x) {
                 $ai[$task] = ['task' => $task, 'status' => 'failed', 'reason' => class_basename($x).': '.mb_substr($x->getMessage(), 0, 150)];
             }

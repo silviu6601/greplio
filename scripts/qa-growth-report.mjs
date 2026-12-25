@@ -92,7 +92,15 @@ for (const [type, file] of Object.entries(REPORTS)) {
         });
         t('drafts naming suggested services need confirmation', open.length === 0, open);
         const gated = await page.$$('.confirm-draft');
-        if (gated.length) {
+        // Without a questionnaire each draft is unlocked by its own confirmation box.
+        if (gated.length && !(await page.$('#service-options input'))) {
+            const locked = () => page.$$eval('.confirm-draft', (b) => b.map((x) => x.closest('article').querySelector('.copy-draft').disabled));
+            t('gated drafts start locked', (await locked()).every(Boolean));
+            for (const box of gated) await box.check();
+            t('confirming unlocks the drafts', (await locked()).every((d) => !d), await locked());
+            for (const box of gated) await box.uncheck();
+            t('unticking locks them again', (await locked()).every(Boolean));
+        } else if (gated.length) {
             const all = () => page.$$eval('.confirm-draft', (b) => b.map((x) => [x.checked, x.closest('article').querySelector('.copy-draft').disabled]));
             t('gated drafts start locked', (await all()).every(([c, d]) => !c && d));
             for (const box of await page.$$('#service-options input')) await box.check();

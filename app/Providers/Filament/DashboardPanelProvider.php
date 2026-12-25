@@ -11,6 +11,7 @@ use App\Filament\Dashboard\Pages\TwoFactorAuth\TwoFactorAuth;
 use App\Http\Middleware\UpdateUserLastSeenAt;
 use App\Livewire\AddressForm;
 use App\Models\Tenant;
+use App\Services\Prospects\ProspectReportAccessService;
 use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -74,6 +75,11 @@ class DashboardPanelProvider extends PanelProvider
                     )
                     ->url(fn () => route('filament.admin.pages.dashboard'))
                     ->icon('heroicon-s-cog-8-tooth'),
+                Action::make('growth-report')
+                    ->label(__('My Business Growth Report'))
+                    ->visible(fn () => app(ProspectReportAccessService::class)->claimed(auth()->user())->isNotEmpty())
+                    ->url(fn () => route('prospect-reports.mine'))
+                    ->icon('heroicon-s-chart-bar'),
                 Action::make('workspace-settings')
                     ->label(__('Workspace Settings'))
                     ->visible(

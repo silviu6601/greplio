@@ -169,6 +169,11 @@ Route::get('/plan/start', function (
         }
     }
 
+    // A signed-in visitor has no registration to do; their report is on the connect page.
+    if (auth()->check() && filled(session('prospect_conversion.report_uuid'))) {
+        return redirect()->route('prospect-connect.show');
+    }
+
     return redirect()->route('register');
 })->name('plan.start');
 

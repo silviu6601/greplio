@@ -15,6 +15,11 @@ trait RedirectAwareTrait
             return route('home');
         }
 
+        // Someone who signs in while continuing from a report goes back to it.
+        if (! $user->is_admin && filled(session('prospect_conversion.report_uuid'))) {
+            return route('prospect-connect.show');
+        }
+
         if (Redirect::getIntendedUrl() !== null && rtrim(Redirect::getIntendedUrl(), '/') !== rtrim((route('home')), '/')) {
             return Redirect::getIntendedUrl();
         }

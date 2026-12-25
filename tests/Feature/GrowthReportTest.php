@@ -176,6 +176,35 @@ class GrowthReportTest extends TestCase
         $this->assertSame(2, app(DataForSeoClient::class)->resolveAdsLocationCode('Portland', 'United States', 'Oregon'));
     }
 
+    public function test_job_seekers_are_not_customers(): void
+    {
+        $this->assertTrue(GrowthReportCollector::notCustomer('dental hygienist'));
+        $this->assertFalse(GrowthReportCollector::notCustomer('dental implants'));
+    }
+
+    public function test_the_offline_copy_has_no_dead_links(): void
+    {
+        $store = app(GrowthReportStore::class);
+        $report = new ProspectReport;
+        $report->uuid = '00000000-0000-0000-0000-00000000dead';
+        $store->put($report, 'report.html', '<p>Found. <a href="__EVIDENCE__#services">See the service evidence</a></p><p class="technical-audit-note"><a href="__TECHNICAL__">Detailed technical report</a></p>');
+
+        $offline = $store->page($report, 'report.html', null);
+        $store->forget($report);
+
+        $this->assertStringNotContainsString('href="#', $offline);
+        $this->assertStringContainsString('<p>Found.</p>', $offline);
+    }
+
+    public function test_signing_in_to_an_existing_account_returns_to_the_report(): void
+    {
+        $user = User::factory()->create(['password' => bcrypt('secret-pass-123')]);
+        $this->withSession(['prospect_conversion' => ['report_uuid' => 'abc']])
+            ->post(route('login'), ['email' => $user->email, 'password' => 'secret-pass-123'])
+            ->assertRedirect(route('prospect-connect.show'));
+        $this->get(route('plan.start'))->assertRedirect(route('prospect-connect.show'));
+    }
+
     public function test_brand_names_keep_their_initials_and_generic_searches_stay_generic(): void
     {
         $brand = new \ReflectionMethod(KeywordIntelligenceService::class, 'isOwnBrand');
@@ -243,6 +272,45 @@ class GrowthReportTest extends TestCase
         GenerateGrowthReportJob::ensure($copy);
         Queue::assertPushed(GenerateGrowthReportJob::class, 1);
         $this->assertSame('preparing', app(GrowthReportStore::class)->state($copy));
+    }
+
+    public function test_a_second_visitor_waits_for_the_build_in_progress(): void
+    {
+        [$report] = $this->builtReport();
+        Queue::fake();
+        $store = app(GrowthReportStore::class);
+        $copy = $report->replicate()->forceFill(['uuid' => (string) Str::uuid(), 'listing_key' => 'copy', 'public_token_hash' => hash('sha256', Str::random(64))]);
+        $copy->save();
+        $store->forget($report);
+        $store->mark($report, 'preparing');
+
+        GenerateGrowthReportJob::ensure($copy, $report);
+
+        Queue::assertNothingPushed();
+        $third = $report->replicate()->forceFill(['uuid' => (string) Str::uuid(), 'listing_key' => 'third', 'public_token_hash' => hash('sha256', Str::random(64))]);
+        $third->save();
+        GenerateGrowthReportJob::ensure($third, $copy);
+        Queue::assertNothingPushed();
+        $this->assertSame([$copy->getKey(), $third->getKey()], $store->json($report, 'waiting.json'));
+        (new GenerateGrowthReportJob($report->getKey()))->failed(new RuntimeException('x'));
+        $this->assertSame('failed', $store->state($copy));
+        $this->assertSame('failed', $store->state($third));
+    }
+
+    public function test_waiting_visitors_receive_the_finished_report(): void
+    {
+        [$report] = $this->builtReport();
+        Queue::fake();
+        $store = app(GrowthReportStore::class);
+        $copy = $report->replicate()->forceFill(['uuid' => (string) Str::uuid(), 'listing_key' => 'copy', 'public_token_hash' => hash('sha256', Str::random(64))]);
+        $copy->save();
+        $store->mark($copy, 'preparing');
+        $store->put($report, 'waiting.json', [$copy->getKey()]);
+
+        (new GenerateGrowthReportJob($report->getKey()))->handle($this->mock(GrowthReportBuilder::class, fn ($mock) => $mock->shouldReceive('build')->once()), $store);
+
+        $this->assertTrue($store->has($copy));
+        $this->assertNull($store->state($copy));
     }
 
     public function test_a_failed_build_is_explained_and_the_earlier_findings_stay_available(): void

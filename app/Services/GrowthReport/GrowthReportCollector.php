@@ -199,7 +199,7 @@ class GrowthReportCollector
         }, $rows);
 
         // Job seekers, and people looking for a shipping counter, are not this business's customers.
-        $rows = array_filter($rows, fn (array $row): bool => preg_match('/^shipping\b|\b(hygienist|jobs?|hiring|careers?)\b/i', $row['keyword']) !== 1);
+        $rows = array_filter($rows, fn (array $row): bool => ! self::notCustomer($row['keyword']));
 
         $discovered = array_column((array) ($evidence['discovery'] ?? []), 'keyword');
 
@@ -216,6 +216,12 @@ class GrowthReportCollector
 
             return $waits && in_array($row['group'], ['customer', 'excluded'], true) ? [...$row, 'group' => 'confirm'] : $row;
         }, $rows));
+    }
+
+    /** Job seekers, and people looking for a shipping counter. */
+    public static function notCustomer(string $keyword): bool
+    {
+        return preg_match('/^shipping\b|\b(hygienist|jobs?|hiring|careers?)\b/i', $keyword) === 1;
     }
 
     /**

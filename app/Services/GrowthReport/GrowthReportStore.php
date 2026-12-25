@@ -79,8 +79,11 @@ class GrowthReportStore
             '__CSRF__' => $token === null ? '' : (string) csrf_field(),
             '__DOWNLOAD__' => $token === null ? '#' : route('prospect-reports.download', ['token' => $token]),
         ];
-        // An offline copy has no session, so its button opens registration directly.
+        // An offline copy has no session, so its button opens registration directly, and it carries no link
+        // to a page that only exists online.
         if ($token === null) {
+            $html = (string) preg_replace('/\s*<a href="__(?:EVIDENCE|DOWNLOAD)__[^"]*"[^>]*>.*?<\/a>/s', '', $html);
+            $html = (string) preg_replace('/<p class="technical-audit-note">.*?<\/p>/s', '<p class="technical-audit-note">The detailed technical report is in the online version.</p>', $html);
             $html = (string) preg_replace('/<form class="cta-form"[^>]*>.*?<\/form>/s', '<p class="cta-form"><a class="btn btn-on-dark btn-register" href="'.route('register').'">Create my free account</a></p>', $html);
         }
 

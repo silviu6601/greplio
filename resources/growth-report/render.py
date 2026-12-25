@@ -47,6 +47,7 @@ def once(page, pattern, replacement):
 
 
 def clean(text):
+    text = re.sub(r'\b([Aa])n (?=(?:observed|seen)\b)', r'\1 ', (text or '').replace(' as null', ' with no hours listed'))
     text = re.sub(r'\s*without substantiation in the evidence', '', text or '')
     text = re.sub(r'\b([Tt]he) unverified\b', r'\1', text).replace('unverified superlative', 'superlative')
     return re.sub(r'\s*\(?\b(?:website\.p\d|reviews?\.r\d|posts\.p\d|listing\.\w+|findings\.list|flags\.list|search\.keywords|features\.list)\b,?\)?', '', text or '').strip()
@@ -284,6 +285,9 @@ def drafts_cards(t):
         gate, button = confirm_gate(check)
         cards.append(card('Google post draft', 'Names no specific service · check it, then copy' if trade else 'Confirm before using' if check else 'Check it, then copy', f'<p class="draft-text">{e(post)}</p>{gate}{button}<p class="micro">Not published.</p>'))
     reply, target = draft_items(t, 'reply'), ctx.get('reply_target')
+    # A happy review is thanked, never met with an apology or a request to get in touch about a problem.
+    if reply and target and target['stars'] >= 4 and re.search(r'sorry|apolog|contact us|look into|reach out', reply, re.I):
+        reply = 'Thank you for the kind review. We are glad you enjoyed your visit and hope to see you again.'
     if reply and target:
         quote = re.sub(r'\s+', ' ', target['text']).strip()
         quote = quote if len(quote) <= 220 else quote[:220].rsplit(' ', 1)[0] + '…'
@@ -323,6 +327,9 @@ def drafts_cards(t):
         text = f'Planning {"a meeting or an event" if hotel else "food for a group"}? Tell us the date, the number of people and what you need, and we will reply with what we can offer.'
         cards.append(card('Event inquiry wording' if hotel else 'Catering inquiry wording', 'Confirm before using', f'<p class="draft-text">{e(text)}</p>{gate}{button}'))
     subjects = PHOTO_LIST.get(R[t]['business']['vertical'])
+    # The repair bench is a music shop's picture; other shops get one that fits any of them.
+    if subjects and R[t]['business']['vertical'] == 'retail' and not re.search(r'music|instrument|guitar', ' '.join(CATEGORIES[t]['own']), re.I):
+        subjects = [subjects[0], 'Your team preparing an order or helping a customer, with their consent', subjects[2]]
     if subjects:
         cards.append(card('Real photos worth taking', 'Checklist', '<ul>' + ''.join(f'<li>{e(x)}</li>' for x in subjects) + '</ul><p>Your current photos were not assessed, so keep any that already show these.</p>'))
     return cards
@@ -359,7 +366,7 @@ def next_step(t, row):
     if not R[t]['operating']['eligible'] and (row['total'] is None or row['top3'] * 2 < row['total']):
         return 'Confirm you are open before working on this.'
     if row['total'] is None:
-        return 'Not yet checked on the map.'
+        return 'The map check did not return a usable result.' if row['keyword'] in (SNAP.get('unavailable') or []) else 'Not yet checked on the map.'
     if (row.get('related_top3') or 0) * 2 >= row['total']:
         return 'A related listing at your address already appears here. If you manage it, keep it accurate.'
     if row['top3'] * 2 >= row['total']:
@@ -389,7 +396,7 @@ def demand_block(t):
         volume = 'No reliable figure' if r['volume'] is None else f'About {r["volume"]:,}'
         if r['volume'] is not None and r['trend'] and r['trend'] != 'steady':
             volume += f' ({r["trend"]})'
-        seen = 'Not checked' if r['total'] is None else f'Top three at {r["top3"]} of {r["total"]} places'
+        seen = ('Measurement unavailable' if r['keyword'] in (SNAP.get('unavailable') or []) else 'Not checked') if r['total'] is None else f'Top three at {r["top3"]} of {r["total"]} places'
         if r.get('related_top3'):
             seen += f'; a related listing at {r["related_top3"]}'
         body += f'<tr><td data-label="What people search"><strong>{e(r["keyword"])}</strong></td><td data-label="Searches a month in {e(city)}">{volume}</td><td data-label="Where you appear">{e(seen)}</td><td data-label="Next step">{e(next_step(t, r))}</td></tr>'
@@ -413,16 +420,23 @@ def intent(t, keyword):
 SEARCH_FILLER = {'book', 'booking', 'order', 'near', 'me', 'nearest', 'to', 'in', 'a', 'the', 'my', 'best', 'local', 'find', 'shop', 'store', 'service', 'services', 'company'}
 
 
+def plain(text):
+    """One spelling for air conditioning."""
+    return re.sub(r'\ba/c\b|\bair[ -]?condition\w*', ' ac ', text.lower())
+
+
 def mentions(text, words):
     """Every meaningful word of the search, by its first letters, in one piece of published text."""
-    have = {w[:4] for w in re.findall(r'[^\W_]+', text.lower())}
+    have = {w[:4] for w in re.findall(r'[^\W_]+', plain(text))}
     return bool(words) and all(w[:4] in have for w in words)
 
 
 def next_action(t, r):
     """What this business's own listing and website already say about one search, and the step that follows."""
     city = {w.lower() for w in re.findall(r'[^\W_]+', DEMAND_META[t]['city'] or '')} | set(US_STATES)
-    words = [w for w in re.findall(r'[^\W_]+', r['keyword'].lower()) if w not in SEARCH_FILLER and w not in city]
+    words = [w for w in re.findall(r'[^\W_]+', plain(r['keyword'])) if w not in SEARCH_FILLER and w not in city]
+    if R[t]['business']['vertical'] in ('auto', 'automotive') or re.search(r'\bauto\b|\bcar\b', ' '.join(CATEGORIES[t]['own']), re.I):
+        words = [w for w in words if w not in ('car', 'auto')] or words
     wanted = f'“{" ".join(words) or r["keyword"]}”'
     info = (((C[t]['info'].get('items') or [{}])[0]).get('items') or [{}])[0]
     listed = [x.get('title') or '' for x in (info.get('services') or [])] + [info.get('category') or '', info.get('description') or ''] + list(info.get('additional_categories') or [])
@@ -956,7 +970,10 @@ def order_tail(t, tail):
     facts = for_you(t)
     tailored = lambda a: next((a.replace('</h3>', f'</h3><p class="for-you"><strong>For you now:</strong> {e(line)}</p>', 1) for word, line in facts.items() if word in title(a)), a)
     ranked_articles = [tailored(a) for a in sorted(articles, key=rank)]
-    owner = lambda a: next((a.replace('<p class="benefit-status">', f'<p><strong>You:</strong> {e(line)}</p><p class="benefit-status">', 1) for word, line in OWNER_PART.items() if word in title(a)), a)
+    # Asking for a tick only makes sense where the report has boxes to tick.
+    no_boxes = next(r for r in R[t]['rows'] if r['key'] == 'services')['status'] == 'not_applicable'
+    owner_part = {**OWNER_PART, **({'Show customers': 'Check what you currently offer or stock. Nothing unconfirmed is described.'} if no_boxes else {})}
+    owner = lambda a: next((a.replace('<p class="benefit-status">', f'<p><strong>You:</strong> {e(line)}</p><p class="benefit-status">', 1) for word, line in owner_part.items() if word in title(a)), a)
     tail = tail[:start] + '\n          '.join(map(owner, ranked_articles)) + tail[end:]
     goal = strategy['goal'][0].lower() + strategy['goal'][1:]
     if strategy['key'] == 'status':
