@@ -296,4 +296,36 @@ class ReportIntelligenceTest extends TestCase
         $this->assertFalse($site->showsStreet('158 W 72nd St, New York, NY', [['text' => '254 West 98th Street, New York']]));
         $this->assertSame('254 West 98th Street', $site->otherStreet('158 W 72nd St, New York, NY', [['text' => 'Visit 254 West 98th Street, New York']]));
     }
+
+    public function test_closed_days_count_as_stated_hours(): void
+    {
+        $open = [['open' => ['hour' => 8, 'minute' => 0], 'close' => ['hour' => 17, 'minute' => 0]]];
+        $week = ['monday' => $open, 'tuesday' => $open, 'wednesday' => $open, 'thursday' => $open, 'friday' => $open, 'saturday' => null, 'sunday' => null];
+        $this->assertSame('PASS', $this->collect(['work_hours' => $week])['hours.all_days']['value']);
+        unset($week['sunday']);
+        $this->assertSame('PARTIAL', $this->collect(['work_hours' => $week])['hours.all_days']['value']);
+    }
+
+    public function test_a_description_draft_holds_no_research_notes(): void
+    {
+        $draft = 'Acme is a music store in Chicago. Staff are described as musicians, and the business says it has served players for 30 years. The website states that members get a plan. Visit the showroom. Please confirm details with the office.';
+        $this->assertSame('Acme is a music store in Chicago. Visit the showroom.', app(ProfileAssessmentAi::class)->publishable($draft));
+    }
+
+    public function test_a_disputed_claim_and_a_service_stuffed_name_are_named(): void
+    {
+        $present = new ProfileAssessmentPresentation;
+        $this->assertSame('“spa” is not supported by what we could see.', $present->claim('No prohibited content is apparent, but “spa” is not supported by the supplied website snippet.'));
+
+        $facts = ['description.compliant_content' => ['status' => 'observed', 'scope' => 'AI_DERIVED_FROM_VERIFIED_EVIDENCE', 'source' => 'ai', 'value' => 'FAIL'], 'identity.no_keywords' => ['status' => 'observed', 'scope' => 'PUBLIC_PROVIDER', 'value' => false]];
+        $result = (new ProfileAssessment)->assess(['place_id' => 'p', 'vertical' => 'dental_health'], $facts, self::NOW, 'public');
+        $result['listing_name'] = 'Plumber Painter | Acme';
+        $result['rows'] = $present->rows($result);
+        $rows = array_column($result['rows'], null, 'key');
+        $this->assertStringContainsString('Plumber Painter | Acme', $rows['identity']['found']);
+        $this->assertStringContainsString('Check this in your description:', $rows['description']['found']);
+
+        $growth = (new GrowthPriorities)->build($result, ['name' => 'Acme', 'listing_name' => 'Plumber Painter | Acme', 'category' => 'Dentist', 'rating' => 4.8, 'reviews' => 200, 'visibility' => []]);
+        $this->assertSame(['statement', 'listing_name'], array_slice(array_column($growth['priorities'], 'key'), 0, 2));
+    }
 }

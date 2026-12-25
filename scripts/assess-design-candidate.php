@@ -8,7 +8,9 @@ use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessmentAi;
 // FINAL-CANDIDATE-02.3.2: assess the six validation businesses. Run: php artisan tinker scripts/assess-design-candidate.php
 use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessmentPresentation;
 use App\Services\ProfileOptimization\Score\Assessment\ProfileObservationCollector;
+use App\Services\ProfileOptimization\Score\Assessment\RelatedListings;
 use App\Services\ProfileOptimization\Score\Assessment\ReviewIntelligence;
+use App\Services\ProfileOptimization\Score\Assessment\SearchDemand;
 use App\Services\ProfileOptimization\Score\Assessment\ServiceExtraction;
 use App\Services\ProfileOptimization\Score\Assessment\WebsiteIdentity;
 use App\Services\ProfileOptimization\Score\ProfileScoreEvidence;
@@ -49,10 +51,7 @@ foreach ($ids as $type => $id) {
 
     $searches = [];
     if ($type === 'handyman') {
-        preg_match('/const GRIDS = (\[.*?\]);\n/s', file_get_contents(storage_path('app/private/review/design-final-candidate-02-2-vlad-growth-report/index.html')), $m);
-        foreach (json_decode($m[1], true) as $g) {
-            $searches[$g['keyword']] = array_column($g['cells'], 'p');
-        }
+        // Every handyman search is measured in grid0232; nothing is carried over from an earlier page.
     } else {
         foreach ($read("grid023-{$type}.json") as $keyword => $scan) {
             $searches[$keyword] = array_column($scan['points'], 'position');
@@ -65,6 +64,23 @@ foreach ($ids as $type => $id) {
     foreach ($searches as $keyword => $positions) {
         $visibility[] = ['keyword' => $keyword, 'total' => count($positions), 'found' => count(array_filter($positions, fn ($p) => $p !== null)), 'top3' => count(array_filter($positions, fn ($p) => $p !== null && $p <= 3))];
     }
+
+    // Listings sharing this address or website are reported separately from competitors.
+    $scans = [...($type === 'handyman' ? [] : $read("grid023-{$type}.json")), ...$read("grid0232-{$type}.json")];
+    $related = [];
+    $target = ['name' => $r->business_name, 'place_id' => $r->place_id, 'address' => $f['address'], 'website' => $f['website'] ?? null];
+    foreach ($visibility as &$v) {
+        $split = (new RelatedListings)->split($target, $scans[$v['keyword']]['competitors'] ?? []);
+        foreach ($split['related'] as $x) {
+            $related[$x['place_id'] ?? $x['name']] ??= ['name' => $x['name'], 'address' => $x['address'] ?? null, 'shares' => $x['shares'], 'rating' => $x['rating'] ?? null, 'reviews' => $x['review_count'] ?? null, 'top3' => []];
+            $related[$x['place_id'] ?? $x['name']]['top3'][$v['keyword']] = $x['top_three_cells'];
+            if ($x['shares'] === 'address') {
+                $v['related_top3'] = max($v['related_top3'] ?? 0, $x['top_three_cells']);
+            }
+        }
+    }
+    unset($v);
+    $demandData = $read("demand0233-{$type}.json");
 
     $previous = [];
     if ($type === 'handyman') {
@@ -136,13 +152,14 @@ foreach ($ids as $type => $id) {
     $result = $assessment->assess($business, $obs, $now, 'public');
     $result['operating'] = $operating;
     $result['review_intelligence'] = $intelligence;
+    $result['listing_name'] = (string) ($info['title'] ?? '');
     $result['rows'] = $present->rows($result);
     $sample = (array) data_get($rv, 'items', []);
     $due = array_filter($sample, fn ($x) => filled($x['owner_answer'] ?? null) || strtotime((string) ($x['timestamp'] ?? '')) <= strtotime((string) data_get($c, 'reviews.collected_at')) - config('profile_assessment.reply_grace_days') * 86400);
     $replies = ['seen' => count(array_filter($sample, fn ($x) => filled($x['owner_answer'] ?? null))), 'due' => count($due), 'inspected' => count($sample)];
     $records = array_column($result['records'], null, 'check');
     preg_match('/median of (\d+) comparable listings is ([\d.]+)/', (string) ($records['reviews.count']['explanation'] ?? ''), $median);
-    $context = ['name' => $r->business_name, 'category' => $f['category'], 'rating' => $f['rating'], 'reviews' => $f['review_count'], 'median_reviews' => isset($median[2]) ? (float) $median[2] : null,
+    $context = ['name' => $r->business_name, 'listing_name' => $result['listing_name'], 'category' => $f['category'], 'rating' => $f['rating'], 'reviews' => $f['review_count'], 'median_reviews' => isset($median[2]) ? (float) $median[2] : null,
         'replies' => $replies, 'visibility' => $visibility, 'booking_links' => $w['booking_links'] ?? []];
     $context['operating'] = $operating;
     $context['review_intelligence'] = $intelligence;
@@ -156,6 +173,10 @@ foreach ($ids as $type => $id) {
     $context['unclaimed'] = ($info['is_claimed'] ?? true) === false;
     $newest = array_map(fn ($p) => strtotime((string) ($p['timestamp'] ?? $p['post_date'] ?? '')), data_get($c, 'posts.items.0.items', []) ?? []);
     $context['post_age_days'] = $newest === [] ? null : (int) floor((strtotime((string) data_get($c, 'posts.collected_at')) - max($newest)) / 86400);
+    $context['city'] = $demandData['city'] ?? null;
+    $context['demand'] = app(SearchDemand::class)->rows($demandData['items'] ?? [], $read("intent0233-{$type}.json")['groups'] ?? $read("intent0233-{$type}.json"), $visibility, $context['offerings']);
+    $result['related_listings'] = array_values($related);
+    $context['website_street'] = app(WebsiteIdentity::class)->otherStreet((string) $f['address'], (array) ($w['pages'] ?? []));
     $result['context'] = $context;
     $result['growth'] = app(GrowthPriorities::class)->build($result, $context);
     file_put_contents($dir."r0232-{$type}.json", json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));

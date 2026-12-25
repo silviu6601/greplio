@@ -6,6 +6,12 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## FINAL-CANDIDATE-02.3.3 — commercial intelligence and accuracy, standard 1.7 (2026-12-25)
+
+- Status: agent reviews of the final revision found no blockers; minor items open; awaiting owner approval. Not accepted.
+- Checklist: `docs/ai-gbp-manager/evidence/final-candidate-02-3-3/README.md`
+- Reports and evidence are in protected storage; access links are delivered to the owner directly and are not recorded here.
+
 ## FINAL-CANDIDATE-02.3.2 — assessment standard 1.7 (2026-12-24)
 
 - Status: not accepted. The independent agent review fails the dental and retail reports and passes four with fixes.

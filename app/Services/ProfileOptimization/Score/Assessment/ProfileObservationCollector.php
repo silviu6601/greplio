@@ -131,7 +131,9 @@ class ProfileObservationCollector
                 return $kept === [] ? $plain($name) : implode(' ', $kept);
             }, $names);
             $repeated = array_filter($names, fn (string $name): bool => count($words($name)) !== count(array_unique($words($name))));
-            $see('services.no_duplicates', count(array_unique($keys)) === count($keys) && $repeated === [], 'listing.services');
+            $twice = array_values(array_filter($names, fn (string $name, int $i): bool => count(array_keys($keys, $keys[$i], true)) > 1, ARRAY_FILTER_USE_BOTH));
+            $doubtful = array_slice(array_values(array_unique([...array_values($repeated), ...$twice])), 0, 4);
+            $see('services.no_duplicates', $doubtful === [], 'listing.services', $listingScope, $doubtful === [] ? [] : ['note' => 'Entries in your service list that look repeated: “'.implode('”, “', $doubtful).'”.']);
             $see('services.compliant', preg_match('/(\$\s?\d|\d{3}\D?\d{3}\D?\d{4})/', implode(' | ', $names)) !== 1, 'listing.services');
         }
         if ($this->evidence->offers($f, 'products') === false) {
@@ -241,17 +243,25 @@ class ProfileObservationCollector
 
         // Hours.
         $hours = $info['work_time']['work_hours']['timetable'] ?? $f['work_hours'] ?? null;
-        if (is_array($hours) && $hours !== []) {
-            $see('hours.regular', true, 'listing.hours', $listingScope);
-            $stated = count(array_filter($hours));
-            $see('hours.all_days', $stated >= 7 ? 'PASS' : 'PARTIAL', 'listing.hours', $listingScope, ['note' => "{$stated} of 7 days stated."]);
-            if ($stated < 7 && preg_match('/open (7|seven) days/', $text) === 1) {
-                $mark('hours.all_days', 'conflict', "Your listing showed times for {$stated} of 7 days when checked, while your website says you are open 7 days a week. Holiday hours can explain this, so please confirm.");
+        $schedule = (new HoursSchedule)->read($hours, $collectedAt);
+        if ($schedule['known']) {
+            $holiday = $schedule['holiday'] === null ? '' : " Checked in the week of {$schedule['holiday']}, so holiday hours may be showing.";
+            $stated = (new HoursSchedule)->websiteStatement(implode(' ', array_column($pages, 'text')));
+            if ($stated !== null) {
+                $holiday = " Your website states: “{$stated}”.".($schedule['holiday'] === null ? '' : " Your listing was read in the week of {$schedule['holiday']}, so closed or shorter days may be holiday hours.");
             }
-            $allDay = count($hours) >= 7 && preg_match('/"hour":0,"minute":0},"close":{"hour":24/', (string) json_encode($hours)) === 1;
+            $see('hours.regular', true, 'listing.hours', $listingScope, ['note' => "Listed hours: {$schedule['summary']}.{$holiday}"]);
+            // A closed day is stated hours; only a day the source did not return is missing.
+            $see('hours.all_days', $schedule['stated'] >= 7 ? 'PASS' : 'PARTIAL', 'listing.hours', $listingScope, ['note' => "{$schedule['stated']} of 7 days stated."]);
+            if ($schedule['open_days'] < 7 && $schedule['holiday'] === null && preg_match('/open (7|seven) days/', $text) === 1) {
+                $mark('hours.all_days', 'conflict', "Your website says you are open 7 days a week, while your listing showed opening times for {$schedule['open_days']} days. Please confirm.");
+            }
+            $allDay = count(array_filter($schedule['days'], fn (array $d): bool => $d['state'] === 'open_24')) === 7;
             if ($allDay && str_contains($text, 'emergency')) {
                 $mark('hours.emergency', 'conflict', 'Your listing shows open 24 hours every day. Your website advertises emergency service.');
             }
+        } else {
+            $mark('hours.regular', 'unavailable', 'Your listing showed no opening hours when checked.');
         }
 
         // Photos and integrity.

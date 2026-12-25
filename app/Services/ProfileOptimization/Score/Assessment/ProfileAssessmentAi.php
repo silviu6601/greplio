@@ -39,6 +39,14 @@ class ProfileAssessmentAi
         ]);
     }
 
+    /** Customer-facing draft text without the sentences that report on sources or speak to the owner. */
+    public function publishable(string $text): string
+    {
+        $note = '/\b(described as|according to|(web ?site|site|listing|evidence) (also )?(states|says|lists|shows|mentions|advertises|names)|(the|this) (business|store|shop|company|office|practice|restaurant|hotel) (also )?(says|states|lists|claims|reports)|please (confirm|verify)|(needs?|awaiting) (owner )?confirmation)\b/i';
+
+        return implode(' ', array_filter(preg_split('/(?<=[.!?])\s+/', trim($text)), fn (string $s): bool => preg_match($note, $s) !== 1));
+    }
+
     /**
      * @param  array<string, mixed>  $output
      * @param  array<string, string>  $evidence

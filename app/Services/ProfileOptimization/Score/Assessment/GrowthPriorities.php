@@ -38,9 +38,14 @@ class GrowthPriorities
         $vertical = $result['business']['vertical'] ?? null;
         $terms = $this->terms($vertical);
         $offerings = $context['offerings'] ?? [$context['category'] ?? ''];
-        $searches = array_map(fn (array $s): array => [...$s, 'relevance' => (new SearchRelevance)->classify($s['keyword'], $offerings)], $context['visibility']);
-        $core = array_values(array_filter($searches, fn (array $s): bool => $s['relevance']['commercial']));
-        $weak = array_values(array_filter($core, fn (array $s): bool => $s['total'] > $s['top3'] * 2));
+        $demand = array_column($context['demand'] ?? [], null, 'keyword');
+        $searches = array_map(fn (array $s): array => [...$s, 'relevance' => (new SearchRelevance)->classify($s['keyword'], $offerings),
+            'volume' => $demand[$s['keyword']]['volume'] ?? null, 'group' => $demand[$s['keyword']]['group'] ?? null], $context['visibility']);
+        // Work the owner has not confirmed, and price research, are never counted as a visibility gap.
+        $core = array_values(array_filter($searches, fn (array $s): bool => $s['relevance']['commercial'] && ! in_array($s['group'], ['confirm', 'price', 'excluded', 'research', 'brand'], true)));
+        usort($core, fn (array $a, array $b): int => ($b['volume'] ?? -1) <=> ($a['volume'] ?? -1));
+        // A search already answered by another listing at the same premises is not a gap.
+        $weak = array_values(array_filter($core, fn (array $s): bool => $s['total'] > max($s['top3'], $s['related_top3'] ?? 0) * 2));
         $mostlyWeak = $core !== [] && count($weak) * 2 > count($core);
         $strong = array_values(array_filter($core, fn (array $s): bool => $s['total'] <= $s['top3'] * 2));
         $rating = $context['rating'] ?? null;
@@ -54,7 +59,8 @@ class GrowthPriorities
         $unanswered = $replies['due'] >= 3 && $replies['due'] > $replies['seen'] * 2;
         $conflict = ($records['phone.website_match']['evidence_status'] ?? null) === 'conflict';
         $sells = ($rows['services']['status'] ?? null) !== 'not_applicable';
-        $measured = fn (array $list): string => implode('; ', array_map(fn (array $s): string => "“{$s['keyword']}”: in the first three at {$s['top3']} of {$s['total']} locations", $list));
+        $city = $context['city'] ?? null;
+        $measured = fn (array $list): string => implode('; ', array_map(fn (array $s): string => "“{$s['keyword']}”".($s['volume'] === null || $city === null ? '' : ' (about '.number_format($s['volume'])." searches a month in {$city})").": in the first three at {$s['top3']} of {$s['total']} locations", $list));
         $candidates = [];
         $add = function (int $weight, string $key, string $type, string $title, string $found, string $why, string $helps, string $greplio, string $confirm) use (&$candidates): void {
             $candidates[$key] ??= compact('weight', 'key', 'type', 'title', 'found', 'why', 'helps', 'greplio', 'confirm');
@@ -71,20 +77,31 @@ class GrowthPriorities
                 'Explains Google’s claiming steps and what to have ready.', 'Do you already manage this profile in a Google account?');
         }
 
-        // Until it is clear the business is trading, no growth or outreach is suggested.
+        if (($records['description.compliant_content']['state'] ?? null) === 'FAIL') {
+            $add(93, 'statement', 'Measured gap', 'Correct a statement in your description', (new ProfileAssessmentPresentation)->claim($records['description.compliant_content']['explanation']),
+                ucfirst($terms['customers']).' may rely on it when they decide.', 'A description that matches your website avoids a misunderstanding.',
+                'Prepares corrected wording for you to approve.', 'Which statement is correct?');
+        }
+        if (($records['identity.no_keywords']['state'] ?? null) === 'FAIL' && filled($context['listing_name'] ?? null)) {
+            $add(85, 'listing_name', 'Measured gap', 'Check your business name on Google', "Your listing name reads “{$context['listing_name']}”.",
+                'Google’s guidelines ask for your real-world business name, and a listing that adds services to it can be edited or suspended.', 'Using your real name lowers that risk.',
+                'Prepares the corrected name for you to approve.', 'What name do you use on your signs, invoices and website?');
+        }
+
+        // Until it is clear the business is open, no growth or outreach is suggested.
         if (! $open['eligible']) {
             $add(200, 'open', 'Needs confirmation', 'First, confirm your business is open and reachable', (string) $open['note'],
                 'Someone who reads this may not call at all.', 'If you are open, correct details and a factual reply show it. If you have closed, the listing should say so.',
-                'Prepares a status checklist. No review requests or promotion are suggested until you answer.', 'Is the business still trading, and does the listed number work?');
+                'Prepares a status checklist. No review requests or promotion are suggested until you answer.', 'Is the business still open, and does the listed number work?');
             if ($strong !== []) {
                 $add(30, 'protect', 'Maintenance', 'Your listing is still being found', $measured($strong).'.', 'People searching nearby can still reach this listing.',
                     'That makes accurate status and contact details more important.', 'Repeats the measurement after your status is confirmed.', 'Are these the services you still offer?');
             }
 
             return ['headline' => $strong !== []
-                    ? 'First confirm you are trading. Your listing still appears in the top three for searches people nearby can make.'
+                    ? 'First confirm you are open for business. Your listing still appears in the top three for searches people nearby can make.'
                     : 'First confirm customers can still reach you.',
-                'summary' => 'Public reviews raise a question about whether you are trading. It is not confirmed, and it comes before any growth work.',
+                'summary' => 'Public reviews raise a question about whether you are still open. It is not confirmed, and it comes before any growth work.',
                 'priorities' => $sort(), 'searches' => $searches];
         }
 
@@ -114,7 +131,7 @@ class GrowthPriorities
                 default => 'Build trust with genuine reviews',
             };
             $add($low ? 95 : ($few ? 92 : 75), 'reputation', 'Measured gap', $title, trim($facts),
-                ucfirst($terms['customers']).' read reviews and replies before they choose.', 'Fixing a repeated problem, answering thoughtfully and collecting genuine reviews help someone decide with confidence.',
+                ucfirst($terms['customers']).' read reviews and replies before they choose.', ($theme === null ? '' : 'Fixing a repeated problem, ').($theme === null ? 'Answering thoughtfully and collecting genuine reviews help' : 'answering thoughtfully and collecting genuine reviews help').' someone decide with confidence.',
                 'Drafts replies to real reviews and a neutral request you send to every genuine customer.', 'Approve each reply, and send the same request to all customers, whatever their experience.');
         }
         $journey = array_values(array_filter(['website', 'booking'], fn (string $k): bool => ($rows[$k]['status'] ?? null) === 'scored' && ($rows[$k]['gaps'] ?? []) !== []));
@@ -122,9 +139,8 @@ class GrowthPriorities
         $books = in_array($vertical, ['hotel', 'restaurant', 'dental_health', 'beauty'], true);
         // Elsewhere only a concrete observed obstacle earns a place.
         if (($books && $journey !== []) || $notes !== []) {
-            $working = ($context['booking_links'] ?? []) !== [] ? 'Your website already has booking or ordering links. ' : '';
             $add(65, 'journey', 'Measured gap', $books ? 'Fix the specific friction between Google and booking' : 'Fix what can stop someone reaching you',
-                trim($working.implode(' ', $notes).' '.implode(' ', array_map(fn (string $k): string => implode(' ', $rows[$k]['gaps']), $journey))),
+                trim(implode(' ', $notes).' '.implode(' ', array_map(fn (string $k): string => implode(' ', $rows[$k]['gaps']), $journey))),
                 'Someone who cannot act quickly may choose somewhere else.', 'Removing a concrete obstacle makes the next step easier.',
                 'Lists each issue with where it was seen and checks it again.', 'Who maintains your website?');
         }
@@ -138,10 +154,10 @@ class GrowthPriorities
         if ($extra) {
             $events = array_values(array_filter($searches, fn (array $s): bool => preg_match('/cater|wedding|meeting|event/i', $s['keyword']) === 1));
             $leads = $events !== [] && array_filter($events, fn (array $s): bool => $s['total'] > $s['top3'] * 2) === [];
-            $add(45, 'opportunity', 'Opportunity to explore', $vertical === 'hotel' ? 'Explore meeting and event enquiries' : 'Explore catering and group enquiries',
+            $add(45, 'opportunity', 'Opportunity to explore', $vertical === 'hotel' ? 'Explore meeting and event inquiries' : 'Explore catering and group inquiries',
                 'Your website has a link for group, event or catering requests.'.($events === [] ? '' : ' '.$measured($events).'.'),
                 'These customers often search differently from everyday visitors.', ($leads ? 'You are in the first three at most sampled locations for this search, so the next step is making the offer easy to understand and request.'
-                    : 'If you want more of this work, clearer wording about it could bring relevant enquiries.').' Search demand was not measured.',
+                    : 'If you want more of this work, clearer wording about it could bring relevant inquiries.').(array_filter(array_column($events, 'volume')) === [] ? ' We have no local demand figure for it.' : ''),
                 'Prepares wording for this offer and measures the same search again.', 'Do you want more of this business?');
         }
         if ($sells && $weak === []) {
@@ -202,7 +218,7 @@ class GrowthPriorities
         }
 
         return match (true) {
-            $weak !== [] && $score >= 80 => 'A strong profile score does not mean strong visibility. In '.count($weak).' of '.count($searches).' relevant searches you were in the first three at fewer than half of the locations.',
+            $weak !== [] && $score >= 80 => 'A strong profile score does not mean strong visibility. In '.count(array_filter($searches, fn (array $s): bool => $s['total'] > $s['top3'] * 2)).' of '.count($searches).' relevant searches you were in the first three at fewer than half of the locations.',
             $score < 80 && ! $mostlyWeak => 'The score shows profile details to improve. It does not mean you cannot be found: see the searches below.',
             default => 'The profile score and search visibility are measured separately. One does not prove the other.',
         };

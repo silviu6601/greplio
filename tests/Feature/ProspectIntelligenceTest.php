@@ -656,6 +656,10 @@ class ProspectIntelligenceTest extends FeatureTest
             ->assertSuccessful()
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->assertSee($report->business_name)
+            ->assertSee('View the detailed technical audit');
+        $this->get(route('prospect-reports.show', ['token' => $token, 'detailed' => 1]))
+            ->assertSuccessful()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->assertSee('Key recommendations');
         $this->get(route('prospect-reports.pdf', ['token' => $token]))
             ->assertSuccessful()

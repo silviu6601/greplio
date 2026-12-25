@@ -77,7 +77,7 @@ return [
         'identity' => $area('contact', 2, 'Business name and identity', 'Customers recognize the correct business.', $watch('Name and listing identity changes', 'Public re-check', 'Monthly', 'Recommended name', 'Re-read the public listing'), [
             'authenticity' => [40, 'Confirm your real-world business name, as shown on your signage and website.', [
                 'name_exists' => 'A business name is published|bool|A|G-GUIDE',
-                'trading_name' => 'The name is the real trading name|bool|A|G-GUIDE|owner',
+                'trading_name' => 'The name is the real business name|bool|A|G-GUIDE|owner',
                 'identity_agreement' => 'The name agrees with other identity evidence|flag|C|G-GUIDE',
             ]],
             'guidelines' => [40, 'Use only your real business name, without services, places or contact details.', [
@@ -337,7 +337,7 @@ return [
                 'link_destination' => 'Post links go to the right place|state|C|G-POST',
             ]],
         ]),
-        'website' => $area('contact', 3, 'Website and landing pages', 'Interested visitors can turn into enquiries.', $watch('Important pages and enquiry links', 'Page loading only', 'Weekly', 'Page content suggestions', 'Re-load the page'), [
+        'website' => $area('contact', 3, 'Website and landing pages', 'Interested visitors can turn into inquiries.', $watch('Important pages and inquiry links', 'Page loading only', 'Weekly', 'Page content suggestions', 'Re-load the page'), [
             'destination' => [30, 'Link a website or destination that belongs to this business and loads.', [
                 'exists' => 'A website or destination is linked|bool|C|G-INFO',
                 'owned' => 'The destination belongs to this business|bool|A|G-GUIDE',
@@ -352,7 +352,7 @@ return [
             'enquiry' => [25, 'Make calling, booking or asking obvious.', [
                 'contact_visible' => 'Contact and location are visible|flag|C|G-GUIDE',
                 'call_link' => 'Tap-to-call works|flag|C|G-GUIDE',
-                'enquiry_path' => 'Clear enquiry path|state|E|G-GUIDE|ai',
+                'enquiry_path' => 'Clear inquiry path|state|E|G-GUIDE|ai',
                 'booking_link' => 'Booking link destination works|bool|C|G-LINKS',
             ]],
             'information' => [15, 'Describe your services or products on the site.', ['offering_information' => 'Relevant service or product information|state|E|G-RANK|ai']],
@@ -455,9 +455,9 @@ return [
         'restaurant' => ['words' => ['restaurant', 'cafe', 'cafeteria', 'coffee', 'pizza', 'bakery', 'bar', 'diner'], 'features' => ['Menu', 'Dine-in, pickup and delivery', 'Ordering and reservations', 'Food photos', 'Dietary attributes', 'Service hours']],
         'automotive' => ['words' => ['auto', 'car ', 'tire', 'mechanic'], 'features' => ['Repair services', 'Appointments', 'Facilities', 'Work photos']],
         'beauty' => ['words' => ['salon', 'barber', 'spa', 'beauty', 'nail'], 'features' => ['Treatment list', 'Appointment booking', 'Portfolio photos', 'Accessibility']],
-        'home_services' => ['words' => ['handyman', 'plumber', 'electrician', 'contractor', 'roofing', 'locksmith', 'cleaning', 'painter', 'mover', 'landscap', 'heating', 'hvac'], 'features' => ['Service areas', 'Emergency availability', 'Specific repair services', 'Estimates', 'Work photos', 'Call or enquiry options']],
+        'home_services' => ['words' => ['handyman', 'plumber', 'electrician', 'contractor', 'roofing', 'locksmith', 'cleaning', 'painter', 'mover', 'landscap', 'heating', 'hvac'], 'features' => ['Service areas', 'Emergency availability', 'Specific repair services', 'Estimates', 'Work photos', 'Call or inquiry options']],
         'retail' => ['words' => ['store', 'shop', 'boutique', 'dealer', 'florist', 'supermarket'], 'features' => ['Product inventory', 'Product photos', 'Pickup or delivery', 'Payment options', 'Local inventory data']],
-        'professional' => ['words' => ['lawyer', 'attorney', 'accountant', 'consultant', 'agency', 'advisor'], 'features' => ['Specializations', 'Enquiry or appointment pathway', 'Credentials', 'Service territory']],
+        'professional' => ['words' => ['lawyer', 'attorney', 'accountant', 'consultant', 'agency', 'advisor'], 'features' => ['Specializations', 'Inquiry or appointment pathway', 'Credentials', 'Service territory']],
     ],
     // Areas that do not apply to a business type. Everything else stays applicable or unknown.
     'not_applicable' => [

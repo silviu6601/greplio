@@ -7,7 +7,7 @@ use App\Services\Prospects\GeographicRankingScanService;
 use App\Services\Prospects\SearchIntelligenceService;
 
 $targets = [
-    'handyman' => [668, 5000, ['tv mounting near me']],
+    'handyman' => [668, 5000, ['tv mounting near me', 'handyman near me', 'handyman services', 'handyman plumber']],
     'dental' => [629, 1000, ['cosmetic dentist near me']],
     'restaurant' => [660, 1000, ['bbq catering near me']],
     'retail' => [614, 1000, ['guitar store near me', 'guitar repair near me']],

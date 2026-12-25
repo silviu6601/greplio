@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 
-const DIR = 'storage/app/private/review/design-final-candidate-02-3-2';
+const DIR = 'storage/app/private/review/design-final-candidate-02-3-2-r2';
 const BASE = process.env.BASE || 'file://' + path.resolve(DIR) + '/';
 const ORDER = ['identity', 'categories', 'keywords', 'services', 'description', 'reviews', 'phone', 'address', 'service_areas', 'hours', 'website', 'photos', 'posts', 'products', 'booking', 'attributes', 'social', 'category_features', 'integrity'];
 const REPORTS = { handyman: 'index.html', plumber: 'plumber.html', dental: 'dental.html', restaurant: 'restaurant.html', retail: 'retail.html', hotel: 'hotel.html' };
@@ -80,6 +80,8 @@ for (const [type, file] of Object.entries(REPORTS)) {
         await page.fill('#direct-cost', '60');
         t('calculator', (await page.textContent('#break-even-jobs')) === '3');
         t('CTA', (await page.getAttribute('.conversion .btn-on-dark', 'href')) === 'https://dev.greplio.com/register');
+        const internal = await page.$$eval('a[href]', (a) => a.map((x) => x.href).filter((h) => /(-evidence|scoring-|review|registry|ai-results|qa)[^/]*\.(html|json)/.test(h)));
+        t('no internal review page linked', internal.length === 0, internal.join(' '));
         t('no console errors', errors.length === 0, errors.join(' | '));
         {
             await page.reload({ waitUntil: 'load' });

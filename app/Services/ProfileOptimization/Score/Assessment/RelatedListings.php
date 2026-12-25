@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Services\ProfileOptimization\Score\Assessment;
+
+/**
+ * Listings that share the business's website or street address are not competitors. They are
+ * reported separately and ownership is never assumed.
+ */
+class RelatedListings
+{
+    /** Domains many unrelated businesses share. */
+    private const SHARED = ['facebook.com', 'instagram.com', 'square.site', 'yelp.com', 'google.com', 'business.site', 'linktr.ee', 'wixsite.com'];
+
+    /** Words that say what or where a business is, not which business it is. */
+    private const GENERIC = ['the', 'and', 'hotel', 'dental', 'dentist', 'restaurant', 'store', 'shop', 'center', 'centre', 'plumbing', 'plumber', 'handyman',
+        'services', 'service', 'group', 'company', 'downtown', 'midtown', 'east', 'west', 'north', 'south', 'park', 'loop', 'river', 'city', 'chicago', 'austin', 'york'];
+
+    /**
+     * A shared street address alone is not enough: medical and office buildings hold unrelated businesses.
+     *
+     * @param  array{name?: ?string, place_id?: ?string, address?: ?string, website?: ?string}  $target
+     * @param  array<int, array<string, mixed>>  $listings
+     * @return array{related: array<int, array<string, mixed>>, others: array<int, array<string, mixed>>}
+     */
+    public function split(array $target, array $listings): array
+    {
+        $related = $others = [];
+        $street = $this->street($target['address'] ?? null);
+        $domain = $this->domain($target['website'] ?? null);
+        foreach ($listings as $listing) {
+            if (($listing['place_id'] ?? null) !== null && ($listing['place_id'] ?? null) === ($target['place_id'] ?? null)) {
+                continue;
+            }
+            $shares = match (true) {
+                $domain !== '' && $this->domain($listing['website'] ?? $listing['domain'] ?? null) === $domain => 'website',
+                $street !== '' && $this->street($listing['address'] ?? null) === $street
+                    && array_intersect($this->words($target['name'] ?? null), $this->words($listing['name'] ?? null)) !== [] => 'address',
+                default => null,
+            };
+            $shares === null ? $others[] = $listing : $related[] = [...$listing, 'shares' => $shares];
+        }
+
+        return compact('related', 'others');
+    }
+
+    /** @return array<int, string> */
+    private function words(?string $name): array
+    {
+        return array_values(array_diff(preg_split('/\W+/u', mb_strtolower((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [], self::GENERIC));
+    }
+
+    private function street(?string $address): string
+    {
+        $first = mb_strtolower(explode(',', (string) $address)[0]);
+
+        return preg_match('/^\s*\d/', $first) === 1 ? (string) preg_replace('/\b(suite|ste|apt|unit|floor|fl)\b.*$|#.*$|\W/', '', $first) : '';
+    }
+
+    private function domain(?string $url): string
+    {
+        $host = mb_strtolower((string) preg_replace('#^https?://#i', '', trim((string) $url)));
+        $host = (string) preg_replace(['/^www\./', '#[/?].*$#'], '', $host);
+
+        return in_array($host, self::SHARED, true) ? '' : $host;
+    }
+}

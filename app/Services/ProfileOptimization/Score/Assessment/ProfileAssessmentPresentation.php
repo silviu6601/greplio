@@ -11,7 +11,7 @@ class ProfileAssessmentPresentation
 {
     /** Plain sentences for checks whose own note is not customer wording: [not met, met]. */
     private const SAY = [
-        'identity.no_keywords' => ['Your listing name includes a list of services. Check it against your real trading name.', 'Your listing name has no added service terms.'],
+        'identity.no_keywords' => ['Your listing name includes a list of services. Check it against your real business name.', 'Your listing name has no added service terms.'],
         'identity.public_consistency' => ['Your website and listing do not use exactly the same name.', 'Your website uses the same name as your listing.'],
         'categories.primary_accurate' => ['Your primary category does not clearly match your main work.', 'Your primary category matches your main work.'],
         'keywords.natural' => ['Your website page titles read like lists of keywords.', 'Your website wording reads naturally.'],
@@ -32,7 +32,7 @@ class ProfileAssessmentPresentation
         'website.https' => ['Your website does not use a secure connection.', 'Your website uses a secure connection.'],
         'website.no_broken_pages' => ['Some links on your website lead to pages that do not load.', 'The pages we opened load.'],
         'website.performance' => ['Your website was slow to load in our test.', null],
-        'website.enquiry_path' => ['It is not obvious how to send an enquiry.', 'Visitors can see how to enquire.'],
+        'website.enquiry_path' => ['It is not obvious how to send an inquiry.', 'Visitors can see how to inquire.'],
         'booking.action_available' => ['No clear way to contact or book was found.', 'Customers can contact you.'],
         'booking.clear_journey' => ['The next step on your website could be clearer.', 'The next step is clear.'],
         'phone.click_to_call' => ['No tap-to-call link was found on the website pages we opened.', 'Visitors can tap a phone number on your website to call.'],
@@ -44,11 +44,11 @@ class ProfileAssessmentPresentation
     ];
 
     /** Notes from these checks are measured facts and are shown as they are. */
-    private const NOTED = ['services.exists', 'posts.latest', 'phone.website_match', 'reviews.count', 'reviews.rating', 'reviews.new_90', 'reviews.reply_coverage', 'photos.quantity', 'posts.activity_90', 'posts.action_share'];
+    private const NOTED = ['services.no_duplicates', 'hours.regular', 'services.exists', 'posts.latest', 'phone.website_match', 'reviews.count', 'reviews.rating', 'reviews.new_90', 'reviews.reply_coverage', 'photos.quantity', 'posts.activity_90', 'posts.action_share'];
 
     /** [why it matters, what is still unverified, what to do when nothing failed] */
     private const AREA = [
-        'identity' => ['A clear, recognizable name helps customers know they found the right business.', 'Your real trading name still needs your confirmation.', 'Confirm your trading name.'],
+        'identity' => ['A clear, recognizable name helps customers know they found the right business.', 'Your real business name still needs your confirmation.', 'Confirm your business name.'],
         'categories' => ['The right category helps Google show you to people searching for your kind of work.', 'Additional categories and Google’s full category list were not checked.', 'Confirm which additional categories describe work you really do.'],
         'keywords' => ['Clear wording connects you with people searching for the work you actually do.', 'Matching your wording to customer searches needs your confirmed services.', 'Confirm your services, then describe each one in plain words.'],
         'services' => ['Customers can see whether you do the exact job they need.', 'The public data does not show your full service list.', 'Confirm which services you offer so a list can be prepared.'],
@@ -58,7 +58,7 @@ class ProfileAssessmentPresentation
         'address' => ['A correct location stops customers going to the wrong place or giving up.', 'Map position and visit arrangements are not verified.', 'Confirm your address and whether customers visit you.'],
         'service_areas' => ['Customers can tell whether you work where they are.', 'The service areas set on your profile cannot be seen publicly.', 'Confirm the towns or neighborhoods you serve.'],
         'hours' => ['Customers know when they can reach you before they try.', 'Holiday hours and real availability are not verified.', 'Confirm your hours, including holidays.'],
-        'website' => ['An easy website turns interested visitors into enquiries.', 'Parts of the visitor journey are not verified.', 'Keep contact and service information easy to find on a phone.'],
+        'website' => ['An easy website turns interested visitors into inquiries.', 'Parts of the visitor journey are not verified.', 'Keep contact and service information easy to find on a phone.'],
         'photos' => ['Real photographs help customers judge your work before they contact you.', 'Photo subjects and quality were not assessed.', 'Add recent photos of your own work, premises or team.'],
         'posts' => ['Current updates show customers what you offer now.', 'No posts were returned. That does not prove you have never posted.', 'Confirm whether you post. If not, start with one update about a service you offer.'],
         'products' => ['Customers can see what they can buy before they visit or ask.', 'Your product list cannot be seen publicly.', 'Confirm your main products so a list can be prepared.'],
@@ -88,6 +88,15 @@ class ProfileAssessmentPresentation
         'integrity.closure' => 'There is closure or relocation information to check.',
     ];
 
+    /** An assessment note about a description claim, without references to what was supplied for checking. */
+    public function claim(string $note): string
+    {
+        return ucfirst((string) preg_replace(
+            ['/^No prohibited[^,]*, but /i', '/\b(the )?supplied (website )?(evidence|snippet)\b/i', '/\b(the )?supplied website/i', '/,? though [^.]*(?=\.)/i', '/ (that|which) what we could see does not support/i'],
+            ['', 'what we could see', 'your website', '', ' that we could not verify'],
+            trim($note)));
+    }
+
     /**
      * @param  array<string, mixed>  $result  from ProfileAssessment::assess()
      * @return array<int, array<string, mixed>>
@@ -106,10 +115,17 @@ class ProfileAssessmentPresentation
             foreach ([...$lost, ...array_filter($records, fn (array $r): bool => $r['state'] === 'PASS' && $r['in_scope'])] as $record) {
                 // A faulty link is not a missing link: say what was seen.
                 $faulty = $record['check'] === 'phone.click_to_call' && $record['state'] === 'PARTIAL';
-                $said = $faulty || in_array($record['check'], self::NOTED, true)
-                    ? preg_replace(['/^1 public reviews/', '/; adjusted for sample size: \d+\.\d+/'], ['1 public review', ''],
+                $said = $faulty || (in_array($record['check'], self::NOTED, true) && ! ($record['check'] === 'services.no_duplicates' && $record['state'] === 'PASS'))
+                    ? preg_replace(['/^1 public reviews/', '/; adjusted for sample size: \d+\.\d+/', '/stars from 1(?=[;.]|$)/'], ['1 public review', '', 'stars from 1 review'],
                         preg_replace_callback('/\b\d{4,}(?= public reviews|\.\z| comparable)|(?<=stars from )\d{4,}|(?<=listings is )\d{4,}/', fn (array $m): string => number_format((int) $m[0]), $record['explanation']))
                     : (self::SAY[$record['check']][$record['state'] === 'PASS' ? 1 : 0] ?? null);
+                // A problem the owner cannot identify cannot be fixed: quote the name or the claim.
+                if ($record['state'] !== 'PASS' && $record['check'] === 'description.compliant_content') {
+                    $said = 'Check this in your description: '.$this->claim($record['explanation']);
+                }
+                if ($record['state'] !== 'PASS' && $record['check'] === 'identity.no_keywords' && filled($result['listing_name'] ?? null)) {
+                    $said = "Your listing name on Google reads “{$result['listing_name']}”, which includes a list of services. Check it against your real business name.";
+                }
                 if ($said !== null && count($found) < 3) {
                     $found[$said] = $said;
                 }
@@ -168,6 +184,12 @@ class ProfileAssessmentPresentation
                 'note' => $coverage === null ? '' : ($coverage + 1e-9 >= 100 ? 'All public checks for this area verified' : (int) floor($coverage + 0.5).'% of this area verified'),
             ];
 
+            if ($key === 'phone' && $actions === [] && in_array('phone.website_match', array_column(array_filter($records, fn (array $r): bool => $r['state'] === 'PASS'), 'check'), true)) {
+                $action = 'No change needed. Check now and then that the number still reaches you.';
+            }
+            if ($key === 'hours' && $actions === [] && preg_grep('/may be holiday hours/', $found)) {
+                $action = 'After the holidays, check that your listing shows the regular hours your website states.';
+            }
             if ($key === 'services' && preg_grep('/^Your listing shows \d+ service/', $found)) {
                 $action = 'Check these services are current and add any that are missing.';
             }
@@ -204,8 +226,12 @@ class ProfileAssessmentPresentation
                     ['Patient confidentiality', 'Regulated-content limits', 'Offer posts are restricted for hotels', 'Local inventory data']));
                 $row = [...$row, 'value' => $features === [] ? 'Needs verification' : 'Checklist', 'note' => 'Counted within other rows, not twice'];
                 $found = [$features === [] ? 'No specific checklist matches your business type yet.' : 'For your kind of business, customers look for: '.implode(', ', array_map(fn (string $f): string => str_replace('_', ' ', $f), $features)).'.', $unverified];
-            } elseif ($open !== []) {
+            } elseif ($open !== [] && ! preg_grep('/link to no social accounts/', $found)) {
                 $found[] = $unverified;
+            }
+
+            if ($key === 'social' && ($result['business']['website'] ?? null) === '') {
+                $found = ['No website was listed, so social accounts could not be checked.'];
             }
 
             if ($area['status'] === 'scored') {
@@ -221,9 +247,10 @@ class ProfileAssessmentPresentation
             // Nothing about reaching the business can read as verified while its operating status is in doubt.
             if (! ($result['operating']['eligible'] ?? true)) {
                 $hold = [
-                    'phone' => 'Confirm the business is trading and this number is answered.', 'hours' => 'Confirm the business is trading and these hours apply.',
-                    'booking' => 'Confirm the business is trading before adding ways to contact or book.', 'reviews' => 'Do not ask for new reviews until you have confirmed the business is trading.',
-                    'posts' => 'Wait until you have confirmed the business is trading.', 'photos' => 'Wait until you have confirmed the business is trading.',
+                    'phone' => 'Confirm you are open for business and this number is answered.', 'hours' => preg_grep('/showed no opening hours/', $found) ? 'Once you confirm you are open, add your opening hours.' : 'Confirm you are open for business and that these hours apply.',
+                    'booking' => 'Confirm you are open for business before adding ways to contact or book.', 'reviews' => 'Do not ask for new reviews until you have confirmed you are open for business.',
+                    'services' => 'Wait until you have confirmed you are open for business.', 'attributes' => 'Wait until you have confirmed you are open for business.',
+                    'posts' => 'Wait until you have confirmed you are open for business.', 'photos' => 'Wait until you have confirmed you are open for business.',
                 ];
                 if (isset($hold[$key])) {
                     $action = $hold[$key];

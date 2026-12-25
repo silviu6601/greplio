@@ -8,7 +8,7 @@ Run: python3 -I scripts/build-design-final-candidate-02-3-2.py (after scripts/as
 """
 import datetime, html, json, pathlib, re, subprocess, urllib.parse
 
-OLD, NAME = 'design-final-candidate-02-2-vlad-growth-report', 'design-final-candidate-02-3-2'
+OLD, NAME = 'design-final-candidate-02-2-vlad-growth-report', 'design-final-candidate-02-3-2-r2'
 REVIEW = pathlib.Path('storage/app/private/review')
 OUT = REVIEW / NAME
 STORE = pathlib.Path('storage/app/private/profile-score')
@@ -52,6 +52,9 @@ for t in TYPES:
     assert [r['key'] for r in R[t]['rows']] == std['order'], t
 
 SERVICE_TERMS = std['service_terms']
+drafted = {t: next((i['text'] for i in AI[t].get('description', {}).get('items') or [] if len(i['text']) > 80), '') for t in TYPES}
+(STORE / 'drafted0232.json').write_text(json.dumps(drafted))
+PUBLISHABLE = tinker('echo json_encode(array_map((new App\\Services\\ProfileOptimization\\Score\\Assessment\\ProfileAssessmentAi(app(App\\Services\\AiBrain\\PromptRegistryService::class), app(App\\Services\\AiBrain\\AiProviderRouter::class), app(App\\Services\\AiBrain\\BudgetGuard::class)))->publishable(...), json_decode(file_get_contents(storage_path("app/private/profile-score/drafted0232.json")), true)));')
 template = (REVIEW / OLD / 'index.html').read_text()
 
 
@@ -95,7 +98,7 @@ def table_rows(t):
             links.append(f'<a href="#{ANCHOR[row["key"]] if R[t]["operating"]["eligible"] or row["key"] != "reviews" else "prepared-work"}">See what is prepared</a>')
         if row['key'] in EVIDENCE:
             page, text = EVIDENCE[row['key']]
-            links.append(f'<a href="{BASE}{page}#{t}">{text}</a>')
+            links.append(f'<a href="{BASE}details-{t}.html#{row["key"]}">{text}</a>')
         body.append(f'''            <tr data-category="{row['key']}" data-status="{row['status']}">
               <th scope="row"><span class="ps-num">{row['number']}.</span> {e(row['label'])}</th>
               <td data-label="Optimization score">{score_cell(row)}</td>
@@ -148,7 +151,6 @@ def method(t):
           <details id="score-breakdown">
             <summary>See every public check</summary>
             {parts}
-            <p><a href="{BASE}scoring-public.html">Full scoring specification</a></p>
           </details>
         </details>'''
 
@@ -270,7 +272,7 @@ def drafts_cards(t):
         # A profile description carries no prices or promotions and fits Google's 750 characters.
         kept = ''
         site = ' '.join(p['text'] for p in WEB.get(t, {}).get('pages') or [])
-        for sentence in re.split(r'(?<=[.!?])\s+', clean(description['text'])):
+        for sentence in re.split(r'(?<=[.!?])\s+', clean(PUBLISHABLE[t])):
             unsupported = any(re.search(p, sentence, re.I) and not re.search(p, site, re.I) for p in SERVICE_TERMS.get(R[t]['business']['vertical'], {}).values())
             if not unsupported and not re.search(r'\$\d|\d%|discount|guarantee|no charge|@|https?:|www\.|\d{3}\D{0,2}\d{3}\D?\d{4}|degree|university', sentence, re.I) and len(kept) + len(sentence) < 750:
                 kept += sentence + ' '
@@ -601,7 +603,19 @@ def vlad():
         page = page.replace(old, new)
     page = once(page, r'<p class="table-note">Classification note:.*?</p>', '')
     page = re.sub(r'href="mailto:[^"]*"', 'href="mailto:?subject=Business%20Growth%20Report&amp;body=' + BASE.replace(':', '%3A') + FILES['handyman'] + '"', page)
-    page = page.replace(f'https://dev.greplio.com/{OLD}/photo-evidence.html', f'{BASE}photo-evidence.html#handyman').replace(f'https://dev.greplio.com/{OLD}/', BASE)
+    seen = day(WEB[t]['collected_at'])
+    tv = day(max(s['observed_at'] for s in EXTRA[t].values()))
+    for old, new in {'Your website was last observed on 20 December.': f'Your website was last observed on {seen}.',
+                     'These three searches are a sample': 'These searches are a sample',
+                     'People comparing prices did not see this listing in the first 20 results at any sampled place.': 'This search is about prices rather than hiring someone nearby, so it is not counted as a weakness.',
+                     'observed 23 December 2026. These': f'observed December 23, 2026 (TV mounting: {tv}). These',
+                     'This is the genuine 10×10 sample from 23 December 2026.': 'This is the genuine 10×10 sample from December 23, 2026. The totals include the price search “handyman rates”, which is not counted as a weakness.',
+                     'Public data observed 23 December 2026 for': f'Google Maps rankings sampled December 23, 2026 (TV mounting: {tv}) for'}.items():
+        assert old in page, old
+        page = page.replace(old, new)
+    page = page.replace('15 July 2026', 'July 15, 2026')
+    page = page.replace(f'https://dev.greplio.com/{OLD}/photo-evidence.html', f'{BASE}details-handyman.html#photos')
+    assert f'/{OLD}/' not in page
     page = page.replace('Observed December 23, 2026</span>', f'Public profile observed {day(C[t]["info"]["collected_at"])}; rankings December 23, 2026</span>')
     page = page.replace('href="#move-contact">See the contact check', 'href="#be-contacted">See the contact check')
     page = page.replace('Observed 23 December 2026', f'Profile observed {day(C[t]["info"]["collected_at"])}').replace('about 5 km', 'about 3.1 miles').replace('About 5 km', 'About 3.1 miles')
@@ -727,6 +741,20 @@ def web_note(t):
                                             ['Booking or ordering links', len(w['booking_links'])], ['Social links', e(', '.join(domain(s['url']) for s in w['social']) or 'None')]])
 
 
+def details(t):
+    notes = {'photos': '<p>Your listing photos were not analyzed, so nothing here judges them.</p>', 'posts': post_note(t), 'website': web_note(t)}
+    body = f'<p><a href="{BASE}{FILES[t]}">Back to your report</a></p>'
+    for area in EVIDENCE:
+        rows = [r for r in R[t]['records'] if r['area'] == area and (r['weight'] > 0 or r['state'] == 'NOT_APPLICABLE')]
+        said = lambda r: re.sub(r'\b(the )?supplied (website )?(evidence|snippet)\b', 'what we could see', re.sub(r'\b([Tt]he) supplied ', r'\1 ', clean(r['explanation'])))
+        body += f'<h2 id="{area}">{e(std["areas"][area]["title"])}</h2>{notes.get(area, "")}' + table(['Check', 'Result', 'What was seen'], [[e(r['label']), STATE[r['state']], e(said(r))] for r in rows])
+    title = f'What we checked: {R[t]["context"]["name"]}'
+    return doc(title, body).replace(f'<p><a href="{BASE}review.html">Review index</a></p>', '')
+
+
+for t in TYPES:
+    (OUT / f'details-{t}.html').write_text(details(t))
+
 pages = {
     'photo-evidence.html': ('Photo assessment evidence', per_business('photos', 'photos', 'Suggested photos', photo_note)),
     'posts-evidence.html': ('Post assessment evidence', per_business('posts', 'posts', 'Post ideas', post_note)),
@@ -801,7 +829,7 @@ pages['factual-verification.html'] = ('Factual verification', '<h2>Search releva
      STATE[next(r['state'] for r in R[t]['records'] if r['check'] == 'phone.website_match')], len(items('posts', t)), f"{0} of {(listing[t].get('total_photos') or 0):,}"] for t in TYPES])
     + '<p>Vlad: the audited listing is 158 W 72nd St. The 254 W 98th St listing stays separate and ownership is not assumed. Listing number ends 2054; the website shows 646-504-3330; neither is called wrong. Listing hours show 24 hours every day while the website advertises emergency service; the owner must confirm.</p>')
 
-links = [(f'{TYPES[t]} report (also the standalone HTML)', BASE + FILES[t]) for t in TYPES] + [('Previous version (02.3.1)', 'https://dev.greplio.com/design-final-candidate-02-3-1/review.html'), ('Restricted earlier version 02.3', access('design-final-candidate-02-3') + 'review.html')] + [(pages[f][0], BASE + f) for f in pages] + [('Browser QA results', BASE + 'qa.json'), ('Cross-section consistency results', BASE + 'consistency.json'), ('Independent review results', BASE + 'independent-review.html'), ('Standalone HTML files (ZIP)', BASE + 'standalone-html.zip'), ('Automated test results', BASE + 'test-results.txt')]
+links = [(f'{TYPES[t]} report (also the standalone HTML)', BASE + FILES[t]) for t in TYPES] + [('First 02.3.2 revision (not accepted)', access('design-final-candidate-02-3-2') + 'review.html'), ('Previous version (02.3.1)', 'https://dev.greplio.com/design-final-candidate-02-3-1/review.html'), ('Restricted earlier version 02.3', access('design-final-candidate-02-3') + 'review.html')] + [(pages[f][0], BASE + f) for f in pages] + [('Browser QA results', BASE + 'qa.json'), ('Cross-section consistency results', BASE + 'consistency.json'), ('Independent review results', BASE + 'independent-review.html'), ('Standalone HTML files (ZIP)', BASE + 'standalone-html.zip'), ('Automated test results', BASE + 'test-results.txt')]
 shots = [f'{t}-{n}' for t in TYPES for n in ['1440', '1440-full', '768', '390', '390-full', '320', 'prepared-1440', 'prepared-390']]
 before = table(['Area', 'Vlad 02.3.1', 'Vlad 02.3.2'], [[e(r['label']), e(next((('Needs verification' if x['display'] is None else str(x['display']) + '%') for x in v22['handyman']['rows'] if x['key'] == r['key']), 'Grouped, not shown alone')), e(r['value'])] for r in R['handyman']['rows']])
 pages['before-after.html'] = ('Before and after (02.3.1 to 02.3.2)', before + table(CROSS_HEAD, cross))

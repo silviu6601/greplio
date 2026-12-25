@@ -25,6 +25,11 @@ class ServiceExtraction
             }
         }
 
+        // Walk-in service with a bookable extra is not a reservations service.
+        if (preg_match('/first come,? first served/i', implode(' ', array_column($pages, 'text'))) === 1) {
+            $found = array_values(array_filter($found, fn (array $x): bool => $x['name'] !== 'Reservations'));
+        }
+
         return $found;
     }
 }
