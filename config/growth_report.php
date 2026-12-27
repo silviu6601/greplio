@@ -14,7 +14,6 @@ return [
     'browser_dir' => env('GROWTH_REPORT_BROWSER_DIR'),
 
     'max_scans' => (int) env('GROWTH_REPORT_MAX_SCANS', 8),
-    'scan_radius_meters' => ['home_services' => 5000, 'hotel' => 3000, 'default' => 1000],
     'service_checks_per_day' => 100,
     'service_checks_per_day_total' => 1500,
     'service_checks_per_day_per_address' => 200,

@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Jobs\GenerateGrowthReportJob;
+use App\Models\AiActivationEvent;
 use App\Models\AiBrainFeature;
+use App\Models\AiBrainPrompt;
 use App\Models\AiExecution;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
@@ -12,11 +14,13 @@ use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\DataForSeo\DataForSeoClient;
+use App\Services\GrowthReport\GeographicScope;
 use App\Services\GrowthReport\GrowthReportAssessor;
 use App\Services\GrowthReport\GrowthReportBuilder;
 use App\Services\GrowthReport\GrowthReportCollector;
 use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\GrowthReport\KeywordDiscovery;
+use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessmentAi;
 use App\Services\ProfileOptimization\Score\Assessment\WebsiteIdentity;
 use App\Services\Prospects\GeographicRankingScanService;
 use App\Services\Prospects\KeywordIntelligenceService;
@@ -63,6 +67,9 @@ class GrowthReportTest extends TestCase
         $this->assertStringNotContainsString('<details class="more-benefits">', $html);
         $this->assertStringContainsString(route('prospect-reports.convert', $token), $html);
         $this->assertStringContainsString('1,500', $html);
+        $this->assertStringContainsString('How Greplio helps you grow', $html);
+        $this->assertStringContainsString('in a square about 1.2 miles across', $html);
+        $this->assertSame(2, substr_count($html, 'action="'.route('prospect-reports.convert', $token).'"'));
         $this->assertStringContainsString('not in the first 20 at any of them', $html);
     }
 
@@ -228,13 +235,58 @@ class GrowthReportTest extends TestCase
         });
         $this->mock(GeographicRankingScanService::class, fn ($mock) => $mock->shouldNotReceive('scan'));
         $store = app(GrowthReportStore::class);
-        $store->put($report, 'evidence.json', [...$store->json($report, 'evidence.json'), 'web' => ['pages' => []]]);
+        // Already measured over a dentist's area, main and wider: nothing on the map is missing.
+        $held = $store->json($report, 'evidence.json');
+        $held['scans']['dental implants']['radius_meters'] = 3000;
+        $held['scans_wider'] = ['dental implants' => [...$held['scans']['dental implants'], 'radius_meters' => 5000]];
+        $store->put($report, 'evidence.json', [...$held, 'web' => ['pages' => []]]);
 
         app(GrowthReportBuilder::class)->build($report, resume: true);
 
         $evidence = $store->json($report, 'evidence.json');
         $this->assertSame(['teeth whitening'], array_column($evidence['discovery'], 'keyword'));
         $this->assertSame(['dental implants'], array_column($evidence['demand']['items'], 'keyword'));
+    }
+
+    public function test_a_new_map_area_starts_a_new_baseline_and_keeps_the_old_one(): void
+    {
+        [$report] = $this->builtReport();
+        $this->mock(ProspectBudgetService::class, fn ($mock) => $mock->shouldIgnoreMissing());
+        $this->mock(KeywordDiscovery::class, function ($mock): void {
+            $mock->shouldReceive('propose')->andReturn([]);
+            $mock->shouldReceive('clean')->andReturnUsing(fn (array $rows): array => $rows);
+        });
+        $store = app(GrowthReportStore::class);
+        $held = $store->json($report, 'evidence.json');
+        $this->mock(DataForSeoClient::class, fn ($mock) => $mock->shouldIgnoreMissing()->shouldReceive('keywordSearchVolumeLive')->andThrow(new RuntimeException('Payment Required')));
+        $asked = [];
+        $scanner = $this->mock(GeographicRankingScanService::class);
+        $scanner->shouldReceive('scan')->andReturnUsing(function (...$given) use (&$asked, $held): array {
+            $meters = collect($given)->first(fn ($value): bool => is_int($value));
+            $asked[] = $meters;
+
+            return [...$held['scans']['dental implants'], 'radius_meters' => $meters];
+        });
+        $store->put($report, 'evidence.json', [...$held, 'web' => ['pages' => []]]);
+
+        app(GrowthReportBuilder::class)->build($report, resume: true);
+
+        $evidence = $store->json($report, 'evidence.json');
+        $this->assertSame([3000, 5000], $asked);
+        $this->assertSame(3000, $evidence['scans']['dental implants']['radius_meters']);
+        $this->assertSame(1000, $evidence['baselines'][0]['scans']['dental implants']['radius_meters']);
+        $this->assertSame(5000, $evidence['scans_wider']['dental implants']['radius_meters']);
+    }
+
+    public function test_the_map_area_follows_what_the_business_is(): void
+    {
+        $this->assertSame(3000, GeographicScope::for('Dental clinic')['radius']);
+        $this->assertSame(5000, GeographicScope::for('Orthodontist')['radius']);
+        $this->assertSame(1500, GeographicScope::for('Cafe', ['Bakery'], 'City Bakery')['radius']);
+        $this->assertSame(1000, GeographicScope::for('Cafe', ['Bakery'], 'Corner Cup')['radius']);
+        $this->assertSame(5000, GeographicScope::for('Musical instrument store')['radius']);
+        $this->assertSame(5000, GeographicScope::forSearch(GeographicScope::for('Barbecue restaurant'), 'barbecue catering')['radius']);
+        $this->assertSame(3000, GeographicScope::for('Hotel', ['Spa'], 'The Godfrey Hotel')['radius']);
     }
 
     public function test_a_saved_report_outlives_its_public_link_for_its_owner_only(): void
@@ -290,6 +342,58 @@ class GrowthReportTest extends TestCase
         app(KeywordDiscovery::class)->propose(['category' => 'Dentist'], 'second');
 
         $this->assertSame($approved->getKey(), AiExecution::query()->where('operation', KeywordDiscovery::KEY)->latest('id')->value('ai_brain_prompt_id'));
+    }
+
+    public function test_report_prompts_are_activated_and_rolled_back_by_an_admin_with_an_audit_trail(): void
+    {
+        $this->seed(AiBrainSeeder::class);
+        $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->firstOrFail();
+        $registry = app(PromptRegistryService::class);
+        $draft = fn (): AiBrainPrompt => $registry->createDraft($feature, KeywordDiscovery::KEY, ['system_template' => 'x', 'user_template' => '{{evidence}}', 'variables' => ['evidence']]);
+        [$first, $second] = [$draft(), $draft()];
+        $admin = User::factory()->create(['is_admin' => true]);
+        $run = fn (string $action, int $id, User $actor) => $this->artisan('ai:report-prompts', ['action' => $action, 'ids' => [$id], '--actor' => $actor->getKey(), '--notes' => 'test']);
+
+        $run('activate', $first->getKey(), User::factory()->create(['is_admin' => false]))->assertFailed();
+        $run('activate', $feature->prompts()->where('key', '!=', KeywordDiscovery::KEY)->firstOrFail()->getKey(), $admin)->assertFailed();
+        $run('activate', $first->getKey(), $admin)->assertSuccessful();
+        $run('activate', $second->getKey(), $admin)->assertSuccessful();
+        $this->assertSame($second->getKey(), $registry->activeFor($feature, KeywordDiscovery::KEY)->getKey());
+        $this->assertSame('superseded', $first->fresh()->status);
+
+        $run('rollback', $second->getKey(), $admin)->assertSuccessful();
+
+        $this->assertSame($first->getKey(), $registry->activeFor($feature, KeywordDiscovery::KEY)->getKey());
+        $this->assertSame('draft', $second->fresh()->status);
+        $this->assertSame(3, AiActivationEvent::query()->where('actor_id', $admin->getKey())->count());
+    }
+
+    public function test_a_guarded_task_gets_a_new_draft_and_the_website_task_needs_website_text(): void
+    {
+        $this->seed(AiBrainSeeder::class);
+        $this->mock(AiProviderRouter::class, fn ($mock) => $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult(provider: 'deepseek', model: 'deepseek-flash', protocol: 'responses',
+            content: '{}', structured: ['findings' => [], 'items' => []], inputTokens: 10, outputTokens: 10, durationMs: 1, estimatedCost: 0.000001)));
+        $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->firstOrFail();
+        $key = 'profile_assessment_hours_v'.config('profile_assessment_ai.version');
+        app(PromptRegistryService::class)->createDraft($feature, $key, ['system_template' => 'earlier', 'user_template' => '{{task}}', 'variables' => ['task']]);
+        $ai = app(ProfileAssessmentAi::class);
+
+        $hours = $ai->run('hours', ['listing.name' => 'A', 'listing.hours' => '{}']);
+        $website = $ai->run('website', ['listing.name' => 'A']);
+
+        $this->assertSame(2, $hours['prompt_version']);
+        $this->assertStringContainsString(config('profile_assessment_ai.tasks.hours.guard'), $feature->prompts()->where('key', $key)->latest('version')->first()->system_template);
+        $this->assertSame('not_run', $website['status']);
+    }
+
+    public function test_shown_contact_details_are_not_reported_missing_and_no_headline_is_drafted(): void
+    {
+        $ai = app(ProfileAssessmentAi::class);
+        $result = $ai->validate(['findings' => [['check_id' => 'website.enquiry_path', 'state' => 'PARTIAL', 'confidence' => 'high', 'evidence_refs' => ['website.p1'],
+            'explanation' => 'The page text does not show a phone number or contact form.']]], ['website.p1' => 'Phone: 312-555-0100'], ['website.enquiry_path']);
+
+        $this->assertSame('UNKNOWN', $result['findings']['website.enquiry_path']['state']);
+        $this->assertSame('not_run', $ai->run('headline', ['listing.name' => 'A'])['status']);
     }
 
     public function test_brand_names_keep_their_initials_and_generic_searches_stay_generic(): void

@@ -106,6 +106,11 @@ class ProfileAssessmentAi
             if (preg_match('/\b(guaranteed|we guarantee|guarantees? (more|results?|rankings?)|will rank|more customers will)\b/i', $text)) {
                 return 'promises a result';
             }
+            // Contact details the page text plainly shows cannot be reported as missing.
+            if (preg_match('/\b(no|not|without|missing|lacks?)\b[^.]*\b(phone number|email address)\b/i', $text)
+                && preg_match('/\b\d{3}[-. )]\s?\d{3}[-. ]\d{4}\b|[\w.+-]+@[\w-]+\.[a-z]{2,}/i', $corpus)) {
+                return 'says contact details are missing that the page shows';
+            }
             if (preg_match('/\bsearch volume\b|\b(searches|searched) (per|a|each) month\b/i', $text)) {
                 return 'states search demand that was not measured';
             }
@@ -190,18 +195,27 @@ class ProfileAssessmentAi
         if (in_array('posts', $definition['evidence'], true) && ! preg_grep('/^posts\./', array_keys($evidence))) {
             return [...$base, 'status' => 'not_run', 'reason' => 'No posts were available.'];
         }
+        if ($task === 'website' && ! preg_grep('/^website\./', array_keys($evidence))) {
+            return [...$base, 'status' => 'not_run', 'reason' => 'No website text was read.'];
+        }
+        // Report headlines are written by rules, so none is drafted and then left unused.
+        if ($task === 'headline') {
+            return [...$base, 'status' => 'not_run', 'reason' => 'The headline is written by rules.'];
+        }
         if ($task === 'products') {
             return [...$base, 'status' => 'not_run', 'reason' => 'No product entries were available.'];
         }
 
         $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->firstOrFail();
+        // A rule added to one task is part of its prompt version, so changing it makes a new draft.
+        $system = trim(self::SYSTEM.' '.($definition['guard'] ?? ''));
+        $latest = $feature->prompts()->where('key', $key)->latest('version')->first();
         $prompt = $this->prompts->activeFor($feature, $key)
-            ?? $feature->prompts()->where('key', $key)->latest('version')->first()
-            ?? $this->prompts->createDraft($feature, $key, [
-                'title' => 'Profile assessment: '.$definition['title'], 'system_template' => self::SYSTEM,
+            ?? ($latest && (! isset($definition['guard']) || $latest->system_template === $system) ? $latest : $this->prompts->createDraft($feature, $key, [
+                'title' => 'Profile assessment: '.$definition['title'], 'system_template' => $system,
                 'user_template' => "Task:\n{{task}}\n\nChecks (leave findings empty if none):\n{{checks}}\n\nEvidence:\n{{evidence}}",
                 'variables' => ['task', 'checks', 'evidence'], 'model_settings' => ['provider' => 'deepseek', 'model' => 'deepseek-flash'],
-            ]);
+            ]));
         $catalogue = (new ProfileAssessment)->catalogue();
         $checks = array_map(fn (string $id): array => ['check_id' => $id, 'PASS_means' => $catalogue[$id]['label']], $definition['checks']);
         $parts = $this->prompts->composeParts($prompt, ['task' => $definition['instruction'], 'checks' => $checks, 'evidence' => $evidence]);

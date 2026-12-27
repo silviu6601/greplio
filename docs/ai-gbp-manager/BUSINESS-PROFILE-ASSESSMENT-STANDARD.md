@@ -472,3 +472,20 @@ See `evidence/assessment-1.6/ai-tasks.md`.
 
 - 1.3: first 19-area draft. 1.4: atomic checks and AI tasks (02.2). 1.5: public and connected scopes, deduplication, integrity alerts, published-post states, website visits. 1.6 (02.3.1): contact, reply-quality, address and photo rules; evidence-based priorities and cross-section checks.
 - Scores are comparable month to month only within the same standard version and scope, with coverage shown beside each. A change of version is a method change, not a business change.
+
+## Business Growth Report: geographic intelligence (27 December 2026)
+
+- The map radius is decided from what the business is (`config/growth_geography.php`, `GeographicScope`), before any ranking is read. Primary category decides; an additional category wins only when the business name also says it. Catering searches use the catering radius.
+- Radius is the distance from the business to each edge of a square 10x10 grid (100 coordinates, spacing radius x 2/9, corners radius x 1.41). Desktop Google Maps, depth 20, English, identity by place id.
+- The report states the measured area in miles and matches the stored geometry.
+- A search keeps the radius it was first measured over. A new radius is a new baseline: old scans stay in use until every selected search is measured at the new one, then are kept under `baselines`.
+- The wider area is measured for the three main searches, stored apart, and never mixed into report figures.
+- Unavailable points are never zero, and nothing is extrapolated.
+- Not used: population or business density (no reliable evidence held), owner-confirmed coverage (not collected from prospects), AI interpretation (rules suffice). A hidden service-area address is not shown; the grid centers on the listing position.
+
+## Business Growth Report: commercial presentation
+
+- The opening states what customers search for, where the business can improve, and what Greplio will do, in at most three benefits, each with its true availability.
+- The free report is one point in time; ongoing management is described as planned where it is, and the $99 per month AI Manager as not yet purchasable.
+- Strong businesses are told their strengths; no weakness is manufactured. Optimization score and search visibility stay separate.
+- Early and final "create account" buttons keep the report attached; "Share by email" stays secondary.

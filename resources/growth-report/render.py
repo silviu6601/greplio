@@ -595,6 +595,50 @@ def eligible_now(t):
     return R[t]['operating']['eligible']
 
 
+def coverage(t, scans):
+    """The measured area in plain words. The grid is a square; its radius is the distance to each edge."""
+    place = {'hotel': 'hotel', 'restaurant': 'restaurant'}.get(R[t]['business']['vertical'], 'business')
+    if re.search(r'dent|veterinar|clinic', R[t]['business']['category'], re.I):
+        place = 'practice'
+    miles = lambda s: s['radius_meters'] * 0.000621371
+    main = max({miles(s) for s in scans.values()}, key=lambda m: sum(miles(s) == m for s in scans.values()))
+    text = (f'We checked how easily customers could find you from 100 locations around your {place}, in a square about {main * 2:.1f} miles across '
+            f'(about {main:.1f} miles north, south, east and west of it).')
+    for m in sorted({miles(s) for s in scans.values()} - {main}):
+        named = ', '.join(f'“{k}”' for k, s in scans.items() if miles(s) == m)
+        text += f' For {named} the square reaches about {m:.1f} miles each way.'
+    return text
+
+
+def grow_block(t):
+    """What Greplio would do about the opportunities above, in three lines, and the first way to start."""
+    if not R[t]['operating']['eligible'] or R[t]['growth']['strategy']['key'] == 'status':
+        return ''
+    rows = sorted((r for r in DEMAND[t] if r['volume'] and r['total'] and r['group'] == 'customer'), key=lambda r: -r['volume'])
+    weak = [r for r in rows if r['top3'] * 2 < r['total']]
+    if weak:
+        r = weak[0]
+        find = (f'People search “{r["keyword"]}” about {r["volume"]:,} times a month, and you are in the first three at {r["top3"]} of {r["total"]} places we checked. '
+                'Greplio looks for searches like this and works out what your profile should say about them.')
+    elif rows:
+        r = rows[0]
+        find = (f'You already show well for “{r["keyword"]}”: first three at {r["top3"]} of {r["total"]} places. '
+                'The next step is finding further searches for work you confirm, while keeping what you have.')
+    else:
+        find = 'Greplio looks for the local searches that fit what you do and checks where you appear.'
+    facts = for_you(t)
+    fact = next((facts[k] for k in ('eviews', 'more reasons', 'reach') if k in facts), '')
+    benefits = [
+        ('Help more customers discover your business', find, 'The first check is in this report. Repeat checks are planned.'),
+        ('Give customers more reasons to choose you', f'{fact} Greplio drafts review replies and posts for you to approve.'.strip(), 'Some drafts are in this report. Ongoing drafts work after you connect.'),
+        ('Keep finding and acting on new opportunities', 'Searches, competitors and listings change after today’s fixes are done. Ongoing management is meant to watch for that and put the most useful next step first.', 'Planned.'),
+    ]
+    items = ''.join(f'<li><h3>{e(title)}</h3><p>{e(body)}</p><p class="micro">{e(when)}</p></li>' for title, body, when in benefits)
+    return ('<div class="card grow" id="how-greplio-helps"><h2>How Greplio helps you grow</h2><ul>' + items + '</ul>'
+            '<p>This free report shows one point in time. The $99 a month AI Manager for ongoing work is not available to buy yet.</p>'
+            '<form class="cta-form" method="post" action="__REGISTER__">__CSRF__<button type="submit" class="btn btn-register">Create my free Greplio account</button></form></div>')
+
+
 def generic(t):
     info, rows = reports[t], {r['key']: r for r in R[t]['rows']}
     name, web, scans = info['name'], WEB.get(t, {}), GRID[t]
@@ -736,6 +780,7 @@ def generic(t):
         <p class="strategy"><strong>Your goal: {e(R[t]['growth']['strategy']['goal'])}.</strong> {e(lead(t))}</p>
       </div>
       {opportunities(t)}
+      {grow_block(t)}
       {nav(t)}
       {overall_card(t)}
       <div class="card ps-table-card">
@@ -756,7 +801,7 @@ def generic(t):
     <div class="section-head"><p class="kicker">3 · Search demand and visibility</p><h2 id="discover-title">What are people searching for, and can they find you?</h2></div>
     <p class="section-lede">{e(R[t]['growth']['summary'])}</p>
     <div class="card opening-panel"><h3 id="visibility-title">How easily can customers find you on Google?</h3>
-      <p class="section1-plain">Each search was checked from 100 places around your listing. The first three results are what people see first.</p>
+      <p class="section1-plain">{e(coverage(t, scans))} The first three results are what people see first.</p>
       <div class="visibility-stack">{cards}</div>
       {LEGEND}
       <p class="opening-method">10×10 sample of places, not customers or traffic · observed {ranked}.</p>
@@ -852,7 +897,7 @@ GUARD = """<style>.service-chips *,#prepared-description,.preview-panel p{overfl
 .strategy{font-size:1.05rem;max-width:60ch;margin-top:14px}
 .score-card{display:flex;gap:18px;align-items:center;margin:16px 0;padding:18px}.score-card .ps-ring{width:104px;height:104px;flex:0 0 104px;border-radius:50%;display:grid;place-items:center;margin:0}.score-card .ps-ring span{font-size:1.7rem;font-weight:800}.score-card p{margin:0;text-align:left}.score-name{font-weight:700}.score-card .ps-status{font-weight:700}.score-note{font-size:.88rem;color:#4B5563}
 .opp-head{display:flex;gap:8px 12px;justify-content:space-between;align-items:center;flex-wrap:wrap}.snapshot li .opp-head h3{margin:0;font-size:1.1rem}.snapshot li p{margin:6px 0 0}.opp-volume strong{font-size:1.5rem}.opp-bar{display:block;height:12px;border-radius:99px;background:#EDE9FE;overflow:hidden;margin-top:8px}.opp-bar i{display:block;height:100%;background:#15803D}.opp-next{font-size:.92rem;color:#374151}
-.cta-form{margin:18px 0 0}.btn-register{display:block;width:100%;min-height:60px;font-size:1.15rem;font-weight:800;cursor:pointer;border:0}.conversion .section-lede{color:var(--purple-100);margin-bottom:20px}.closing>p.share-link{max-width:none}.share-link{text-align:center;margin:12px 0 0;font-size:.85rem}.share-link a{color:#DDD6FE}.snapshot{padding:18px;margin:16px 0}.snapshot h2{margin:0 0 8px;font-size:1.2rem}.snapshot ul{list-style:none;margin:0;padding:0}.snapshot li{padding:14px 0;border-top:1px solid #E5E7EB;overflow-wrap:anywhere}
+.grow{margin:16px 0;padding:18px}.grow ul{list-style:none;margin:0;padding:0}.grow li{padding:12px 0;border-top:1px solid #E5E7EB}.grow h3{margin:0 0 4px;font-size:1.05rem}.grow li p{margin:4px 0 0}.grow .btn-register{background:#6D28D9;color:#fff}.cta-form{margin:18px 0 0}.btn-register{display:block;width:100%;min-height:60px;font-size:1.15rem;font-weight:800;cursor:pointer;border:0}.conversion .section-lede{color:var(--purple-100);margin-bottom:20px}.closing>p.share-link{max-width:none}.share-link{text-align:center;margin:12px 0 0;font-size:.85rem}.share-link a{color:#DDD6FE}.snapshot{padding:18px;margin:16px 0}.snapshot h2{margin:0 0 8px;font-size:1.2rem}.snapshot ul{list-style:none;margin:0;padding:0}.snapshot li{padding:14px 0;border-top:1px solid #E5E7EB;overflow-wrap:anywhere}
 .other-results,.factor-block{margin-top:16px;padding:14px 18px}.other-results summary,.factor-block summary{cursor:pointer;font-weight:600}
 #prepared-services-preview:empty{display:none}#product-picks label{min-height:40px;align-items:center}#product-picks .draft-text{margin:10px 0}.other-service-help.not-added{color:#B45309;font-weight:700}.for-you{border-left:3px solid #7C3AED;padding-left:10px}@media(max-width:420px){#coordinate-map{width:150%;max-width:none;margin-left:-25%;margin-top:34px}}
 .copy-draft{border:1px solid #7C3AED;background:#fff;color:#6D28D9;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;min-height:40px}.copy-draft:disabled{border-color:#D1D5DB;color:#6B7280;cursor:not-allowed}#measurement-details>summary{padding-left:14px}.confirm-first label{display:flex;gap:8px;align-items:flex-start;overflow-wrap:anywhere}</style>
@@ -1006,7 +1051,7 @@ def order_tail(t, tail):
     else:
         head, lede = f'Let Greplio help you {goal}.', f'{strategy["plan"]} Focus on running your business while the groundwork is prepared for your approval.'
     if strategy['key'] != 'status':
-        monthly = '<p class="section-lede">This report is one snapshot. Each month the work is to find new searches, check your services and products, watch competitors, support your reviews, improve your profile and show what changed. Each item below says what is available now and what is planned.</p>'
+        monthly = '<p class="section-lede">This report is one snapshot. Each month the work is to find new searches, check your services and products, watch competitors, support your reviews, improve your profile, watch for unexpected changes to it, put the most useful next step first and show what changed. Each item below says what is available now and what is planned.</p>'
         tail = tail.replace('<article class="benefit">', monthly + '<article class="benefit">', 1)
     for old, new in [('Let Greplio help you attract more customers.', head),
                      ('Focus on running your business. Greplio helps you improve how local customers find you, trust you and choose you.', lede)]:

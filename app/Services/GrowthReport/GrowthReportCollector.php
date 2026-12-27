@@ -167,23 +167,58 @@ class GrowthReportCollector
         if ($lat === 0.0 && $lng === 0.0) {
             throw new InvalidArgumentException('The listing has no map position.');
         }
-        $radius = config('growth_report.scan_radius_meters.'.$vertical) ?? config('growth_report.scan_radius_meters.default');
         $context = app(SearchIntelligenceService::class)->resolveContext($business['country_code'] ?? null, null, (string) $business['address'], (string) $business['address'], $lat, $lng);
-        $scans = (array) ($evidence['scans'] ?? []);
-        foreach ($keywords as $keyword) {
-            if (isset($scans[$keyword]) && self::measured($scans[$keyword]) && (! $resume || self::failedPoints($scans[$keyword]) === 0)) {
-                continue;
+        $scope = GeographicScope::for((string) $facts['category'], array_map(strval(...), (array) ($info['additional_categories'] ?? [])), (string) $report->business_name);
+        $save('scan_scope', $scope);
+        $radius = fn (string $keyword): int => GeographicScope::forSearch($scope, $keyword)['radius'];
+        $measure = function (string $keyword, int $meters, ?array $held) use ($report, $business, $context, $lat, $lng, $internal, $resume): ?array {
+            if ($held !== null && ($held['radius_meters'] ?? $meters) === $meters && self::measured($held) && (! $resume || self::failedPoints($held) === 0)) {
+                return $held;
             }
             try {
-                $scan = app(GeographicRankingScanService::class)->scan($keyword, (string) $business['address'], [$lat, $lng], $business, $context['language'], $radius,
-                    internalValidation: $internal, reference: "growth-scan:{$report->uuid}:".md5($keyword.$radius).(isset($scans[$keyword]) && $resume ? ':'.now()->format('YmdHi') : ''), country: $context['country'], gridColumns: 10, gridRows: 10);
-                // A failed measurement never replaces a better one.
-                if (! isset($scans[$keyword]) || self::failedPoints($scan) < self::failedPoints($scans[$keyword])) {
-                    $scans[$keyword] = $scan;
-                    $save('scans', $scans);
-                }
+                $scan = app(GeographicRankingScanService::class)->scan($keyword, (string) $business['address'], [$lat, $lng], $business, $context['language'], $meters,
+                    internalValidation: $internal, reference: "growth-scan:{$report->uuid}:".md5($keyword.$meters).($held !== null && $resume ? ':'.now()->format('YmdHi') : ''), country: $context['country'], gridColumns: 10, gridRows: 10);
             } catch (Throwable $exception) {
                 report($exception);
+
+                return $held;
+            }
+
+            // A failed measurement never replaces a better one of the same area.
+            return $held !== null && ($held['radius_meters'] ?? $meters) === $meters && self::failedPoints($scan) >= self::failedPoints($held) ? $held : $scan;
+        };
+
+        $scans = (array) ($evidence['scans'] ?? []);
+        $rebaseline = $resume && array_filter($scans, fn (array $scan, string $keyword): bool => isset($scan['radius_meters']) && $scan['radius_meters'] !== $radius($keyword), ARRAY_FILTER_USE_BOTH) !== [];
+        // A new area is a new baseline: the old measurements stay in use until the new set is whole.
+        $set = $rebaseline ? (array) ($evidence['scans_next'] ?? []) : $scans;
+        foreach ($keywords as $keyword) {
+            // Without a change of baseline, a search keeps the area it was first measured over.
+            $meters = $rebaseline ? $radius($keyword) : (int) ($set[$keyword]['radius_meters'] ?? $radius($keyword));
+            $scan = $measure($keyword, $meters, $set[$keyword] ?? null);
+            if ($scan !== null && $scan !== ($set[$keyword] ?? null)) {
+                $set[$keyword] = $scan;
+                $save($rebaseline ? 'scans_next' : 'scans', $set);
+            }
+        }
+        if ($rebaseline && array_filter($keywords, fn (string $k): bool => ! isset($set[$k]) || ! self::measured($set[$k])) === []) {
+            $save('baselines', [...(array) ($evidence['baselines'] ?? []), ['replaced_at' => now()->toIso8601String(), 'scans' => $scans]]);
+            $save('scans', $scans = $set);
+            $save('scans_next', []);
+        } elseif (! $rebaseline) {
+            $scans = $set;
+        }
+
+        // The wider area is measured beside the main one and never mixed into the report's figures.
+        $wider = (array) ($evidence['scans_wider'] ?? []);
+        foreach (array_slice($keywords, 0, (int) config('growth_geography.wider_searches')) as $keyword) {
+            if (! isset($scans[$keyword]) || ! self::measured($scans[$keyword])) {
+                continue;
+            }
+            $scan = $measure($keyword, GeographicScope::forSearch($scope, $keyword)['wider'], $wider[$keyword] ?? null);
+            if ($scan !== null && $scan !== ($wider[$keyword] ?? null)) {
+                $wider[$keyword] = $scan;
+                $save('scans_wider', $wider);
             }
         }
         if ($scans === []) {

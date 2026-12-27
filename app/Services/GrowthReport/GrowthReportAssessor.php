@@ -34,8 +34,9 @@ class GrowthReportAssessor
         $f = $scores->factsFromReport($r);
         $c = $evidence;
         $w = (array) ($evidence['web'] ?? []);
-        if (empty($f['website_pages'])) {
-            $f['website_pages'] = $w['pages'] ?? [];
+        // The pages read for this report are the ones every check and task sees.
+        if (! empty($w['pages'])) {
+            $f['website_pages'] = $w['pages'];
         }
         $info = data_get($c, 'info.items.0.items.0', []);
 
@@ -86,7 +87,7 @@ class GrowthReportAssessor
         $now = now()->toIso8601String();
         $base = $assessment->assess($business, $collector->collect($f, $previous, $collected), $now, 'public');
 
-        $e = ['listing.name' => (string) $f['name'], 'listing.category' => (string) $f['category'], 'listing.description' => (string) ($info['description'] ?? $f['description'] ?? ''), 'listing.phone' => 'ends '.substr(preg_replace('/\D/', '', (string) $f['phone']), -4), 'listing.hours' => json_encode($f['work_hours']), 'listing.address' => (string) $f['address'], 'search.keywords' => implode('; ', (array) $f['keywords'])];
+        $e = ['listing.name' => (string) $f['name'], 'listing.category' => (string) $f['category'], 'listing.description' => (string) ($info['description'] ?? $f['description'] ?? ''), 'listing.phone' => 'ends '.substr(preg_replace('/\D/', '', (string) $f['phone']), -4), 'listing.hours' => json_encode(data_get($info, 'work_time.work_hours.timetable') ?? $f['work_hours']), 'listing.address' => (string) $f['address'], 'search.keywords' => implode('; ', (array) $f['keywords'])];
         $e['search.rankings'] = implode(' | ', array_map(fn ($s) => "{$s['keyword']}: found at {$s['found']} of {$s['total']} sampled locations, in the first three at {$s['top3']}", $visibility));
         if (! empty($info['services'])) {
             $e['listing.services'] = mb_substr(json_encode($info['services']), 0, 1500);
