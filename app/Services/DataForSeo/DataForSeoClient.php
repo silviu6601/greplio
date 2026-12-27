@@ -208,6 +208,8 @@ class DataForSeoClient
      */
     public function googleMapsLiveAdvancedBatch(array $searches, int $concurrency = 6): array
     {
+        $this->assertSpendingAllowed();
+
         if (! $this->isConfigured()) {
             throw new ProfileOptimizationException('provider_not_configured', 'Public business observation is not configured.');
         }
@@ -570,8 +572,21 @@ class DataForSeoClient
      * @param  array<int, array<string, mixed>>  $payload
      * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
      */
+    /**
+     * The emergency stop for provider spending. Every request that can be charged
+     * passes through here; reading a finished task or a location list does not.
+     */
+    private function assertSpendingAllowed(): void
+    {
+        if (config('services.dataforseo.spending_paused')) {
+            throw new ProfileOptimizationException('provider_paused', 'Public business observation is paused.');
+        }
+    }
+
     private function post(string $path, array $payload): array
     {
+        $this->assertSpendingAllowed();
+
         if (! $this->isConfigured()) {
             throw new ProfileOptimizationException(
                 'provider_not_configured',
@@ -705,6 +720,10 @@ class DataForSeoClient
      */
     private function request(string $method, string $path, ?array $payload = null): array
     {
+        if (strtolower($method) === 'post') {
+            $this->assertSpendingAllowed();
+        }
+
         if (! $this->isConfigured()) {
             throw new ProfileOptimizationException('provider_not_configured', 'Public business observation is not configured.');
         }

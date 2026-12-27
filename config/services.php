@@ -210,6 +210,8 @@ return [
 
     'dataforseo' => [
         'base_url' => env('DATAFORSEO_BASE_URL', 'https://api.dataforseo.com'),
+        // Emergency stop: no chargeable request leaves this environment while true.
+        'spending_paused' => (bool) env('DATAFORSEO_SPENDING_PAUSED', false),
         'login' => env('DATAFORSEO_LOGIN'),
         'password' => env('DATAFORSEO_PASSWORD'),
         'timeout' => (int) env('DATAFORSEO_TIMEOUT', 30),
