@@ -923,3 +923,5 @@ and explicit owner approval remain required.** Do not deploy to production.
 - Checklist: `evidence/final-business-growth-report/README.md`
 - Completion pass (commit 691d3f61): 1,261 tests and 2,724 browser checks passed; three agent reviews clear of blockers (not independent acceptance); traceability in `evidence/final-business-growth-report/TRACEABILITY.md`.
 - Closure pass (27 December): 1,267 tests and 2,724 browser checks passed; reviews clear; measurements, prompt activation and link revocation still open.
+- Activation and commercial pass (27 December, commit ffcf7f2c; replaces the open items above on approvals): 105 exposed DEV report links revoked and verified; reviewed report prompts activated on DEV only; map radius by business type and the growth opening added. 1,272 tests and 2,752 browser checks passed. Agent reviews found blockers, since fixed; the last two wording and radius edits are covered by tests only. Not accepted.
+- Still open: data provider balance (veterinary report, 33 searches, hotel points, new and wider areas); owner decision on the 90-day retention proposal; product data missing; five-owner interviews not run.

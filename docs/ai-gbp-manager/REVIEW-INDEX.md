@@ -8,7 +8,7 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
 ## Business Growth Report — application implementation (2026-12-25)
 
-- Status: on DEV, not complete and not accepted (tenth report blocked by the empty data provider balance; owner approvals open).
+- Status (27 December, ffcf7f2c): on DEV, not complete and not accepted. Tenth report and new measurements blocked by the data provider balance; retention decision open. Exposed links revoked; reviewed prompts active on DEV only.
 - Checklist: `docs/ai-gbp-manager/evidence/final-business-growth-report/README.md`
 - Reports and evidence are in protected storage; access links are delivered to the owner directly and are not recorded here.
 
