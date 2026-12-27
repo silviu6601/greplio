@@ -23,7 +23,7 @@ class DataForSeoSpendingPauseTest extends TestCase
         foreach ([
             fn () => $client->googleMapsLiveAdvancedBatch([$search]),
             fn () => $client->businessInfoLive('x', 'y'),
-            fn () => $client->keywordSuggestionsLive('plumber', 'United States', 'en'),
+            fn () => $client->googleMapsLiveAdvanced('plumber', 'x', 'en', 20, [40.0, -74.0]),
             fn () => $client->googleReviewsLive('New York', 'place', null),
         ] as $call) {
             try {
