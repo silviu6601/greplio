@@ -214,10 +214,13 @@ return [
         'spending_paused' => (bool) env('DATAFORSEO_SPENDING_PAUSED', false),
         // "standard" queues map searches at under a third of the live price; validate before switching.
         'maps_mode' => env('DATAFORSEO_MAPS_MODE', 'live'),
-        'standard_wait_seconds' => (int) env('DATAFORSEO_STANDARD_WAIT_SECONDS', 600),
+        'standard_wait_seconds' => (int) env('DATAFORSEO_STANDARD_WAIT_SECONDS', 60),
         'standard_poll_seconds' => (int) env('DATAFORSEO_STANDARD_POLL_SECONDS', 15),
         // Attribution on a shared provider account; APP_ENV does not tell DEV from production here.
+        'project' => env('DATAFORSEO_PROJECT', 'greplio'),
         'environment' => env('DATAFORSEO_ENVIRONMENT'),
+        // Critical spending alerts are also mailed here when set; otherwise they only reach the log.
+        'alert_email' => env('DATAFORSEO_ALERT_EMAIL'),
         // Safeguards against runaway spending, in USD. 0 switches one off.
         'daily_cap_usd' => (float) env('DATAFORSEO_DAILY_CAP_USD', 10),
         'job_cap_usd' => (float) env('DATAFORSEO_JOB_CAP_USD', 4),

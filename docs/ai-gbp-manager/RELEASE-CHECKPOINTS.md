@@ -930,3 +930,9 @@ and explicit owner approval remain required.** Do not deploy to production.
 
 - DEV chargeable requests paused. Forensic report and duplicate-purchase protection committed; 1,288 tests passed. No paid request made.
 - Awaiting owner: DEV migration, a $0.052 Live/Standard comparison, then the closure run (at most $20.08 Live, $6.66 Standard). Not independently reviewed. No production deployment.
+
+## DataForSEO cost control and adaptive measurement (2026-12-27)
+
+- DEV only. Ledger migration applied after a backup (other table counts unchanged). Adaptive grids, queued mode, two-worker safety. Paid validation $0.0650. 1,302 tests passed; agent review found blockers, which were fixed.
+- Spending remains paused. Closure estimate (at most $1.65) awaits owner approval. Not accepted: independent owner/ChatGPT review outstanding. No production deployment.
+

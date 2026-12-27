@@ -109,3 +109,9 @@ Most of it is re-measuring at the new radius by business type. The $10 daily saf
 3. Choose the mode, then lift the pause and run the closure.
 
 No production deployment. No production Greplio service was found on this server, and none was touched elsewhere.
+
+## Addendum, later on 27 December 2026: status of the incident
+
+- **Closed for prevention on DEV:** the purchase ledger is applied, concurrent workers were tested, and a paid test of 50 requests matched the provider balance and task list exactly. "Migration not applied" above is out of date.
+- **Not closed for history:** $30.06 of deposits minus itemised spend still cannot be itemised (the provider keeps 30 days), and the $7.47 ledger gap stands. Past spend is not claimed as reconciled.
+- **Unnecessary against legitimate:** repeats on the same day or within an hour are duplicates with no business reason. Later repeats may have been intended new measurements and cannot be told apart from the record. From now on a deliberate re-measurement carries a period label.

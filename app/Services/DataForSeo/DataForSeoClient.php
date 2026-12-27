@@ -10,6 +10,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
@@ -234,7 +235,7 @@ class DataForSeoClient
             'error' => null,
         ]);
 
-        $standard = config('services.dataforseo.maps_mode') === 'standard';
+        $standard = (Context::get('maps_mode') ?? config('services.dataforseo.maps_mode')) === 'standard';
         $path = $standard ? 'v3/serp/google/maps/task_post' : 'v3/serp/google/maps/live/advanced';
         $waiting = [];
 
@@ -412,7 +413,7 @@ class DataForSeoClient
                     $this->ledger->completed($purchase, $items, null);
                     $results[$index] = ['items' => $items, 'cost_usd' => $cost, 'raw_status' => 200, 'error' => null];
                     unset($waiting[$index]);
-                } elseif ($status >= 40000 && ! in_array($status, [40601, 40602], true)) {
+                } elseif ($status >= 40000 && ! in_array($status, [40201, 40202, 40601, 40602], true)) {
                     $this->ledger->failed($purchase, (string) ($task['status_message'] ?? ''), $cost);
                     $results[$index]['error'] = 'provider_task_error';
                     unset($waiting[$index]);
@@ -577,7 +578,6 @@ class DataForSeoClient
             ->filter(fn ($keyword): bool => is_string($keyword) && trim($keyword) !== '')
             ->map(fn (string $keyword): string => mb_substr(trim($keyword), 0, 80))
             ->unique()
-            ->take(200)
             ->values()
             ->all();
 
@@ -595,19 +595,31 @@ class DataForSeoClient
         }
 
         $path = 'v3/keywords_data/google_ads/search_volume/live';
+        // The provider's own limits: one keyword it rejects would fail the whole batch.
+        $keywords = array_values(array_unique(array_filter(
+            array_map(fn (string $k): string => mb_strtolower(Str::squish($k)), $keywords),
+            fn (string $k): bool => $k !== '' && mb_strlen($k) <= 80 && count(explode(' ', $k)) <= 10,
+        )));
         $known = $this->ledger->volumes($path, $keywords, $locationCode, $languageCode);
 
         if ($known['missing'] === []) {
             return ['items' => $known['items'], 'cost_usd' => 0.0, 'raw_status' => 200, 'reused' => true];
         }
-        $bought = $this->post($path, [[
-            'keywords' => $known['missing'],
-            'location_code' => $locationCode,
-            'language_code' => $languageCode,
-            'sort_by' => 'search_volume',
-        ]]);
+        // One flat fee covers up to 1,000 keywords.
+        $items = $known['items'];
+        $cost = 0.0;
+        foreach (array_chunk($known['missing'], 1000) as $batch) {
+            $bought = $this->post($path, [[
+                'keywords' => $batch,
+                'location_code' => $locationCode,
+                'language_code' => $languageCode,
+                'sort_by' => 'search_volume',
+            ]]);
+            $items = [...$items, ...$bought['items']];
+            $cost += (float) ($bought['cost_usd'] ?? 0);
+        }
 
-        return [...$bought, 'items' => [...$known['items'], ...$bought['items']]];
+        return ['items' => $items, 'cost_usd' => $cost, 'raw_status' => 200];
     }
 
     public function resolveAdsLocationCode(string $cityName, string $countryName = 'United States', ?string $regionName = null): ?int
@@ -917,7 +929,12 @@ class DataForSeoClient
         $finished = false;
 
         for ($attempt = 0; $attempt < max(1, $maxAttempts); $attempt++) {
-            $getJson = $this->request('get', $getPath.'/'.$taskId);
+            try {
+                $getJson = $this->request('get', $getPath.'/'.$taskId);
+            } catch (ProfileOptimizationException) {
+                // The task is paid for: a failure to read it is waiting, not an answer.
+                break;
+            }
             $task = (array) data_get($getJson, 'tasks.0', []);
             $statusCode = (int) ($task['status_code'] ?? 0);
 
@@ -957,9 +974,11 @@ class DataForSeoClient
             }
         }
 
-        if ($finished) {
-            $this->ledger->completed($purchase, $items, $cost ?: null);
+        // Not ready is not empty: the paid task stays on record and is fetched next time.
+        if (! $finished) {
+            throw new ProfileOptimizationException('provider_pending', 'The provider has not finished this request yet.');
         }
+        $this->ledger->completed($purchase, $items, $cost ?: null);
 
         return [
             'items' => $items,
@@ -1002,7 +1021,12 @@ class DataForSeoClient
 
         $json = $response->json();
 
-        if (! is_array($json) || (int) ($json['status_code'] ?? 0) !== 20000) {
+        // A gateway page is no answer at all: what was sent may have been accepted.
+        if (! is_array($json) || ! isset($json['status_code'])) {
+            throw new ProfileOptimizationException('provider_unavailable', 'Public business observation is temporarily unavailable.', $response->status());
+        }
+
+        if ((int) $json['status_code'] !== 20000) {
             throw new ProfileOptimizationException(
                 'provider_error',
                 'Public business observation could not be completed: '.mb_substr((string) ($json['status_message'] ?? 'Unknown provider response'), 0, 300),

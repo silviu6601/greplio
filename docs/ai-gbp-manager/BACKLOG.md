@@ -231,3 +231,12 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
   dispatch and digest email preview are R5 scope.
 - P3 · Photo upload page and print-material visuals await a vision-capable
   independent reviewer; automated tests do not establish visual acceptance.
+
+## Provider cost control, open after review (27 December 2026)
+
+- Keyword demand can be bought twice when a volume request is unanswered and the keyword set then changes, or two reports for one city run at the same moment.
+- A resumed grid reserves the whole grid again in the prospect budget (overstates spending; the provider is not charged twice).
+- The per-job safeguard resets at midnight and applies only where a job reference is set; the daily safeguard always applies.
+- Competitor top-three totals pool points, so a 5×5 search weighs more than a 3×3 one.
+- Alert email is off (`DATAFORSEO_ALERT_EMAIL` unset); alerts reach the log only.
+- DataForSEO login is shared with DentalPostify. Recommended: a separate account per project, or at least per-API daily limits in the DataForSEO dashboard (they are account-wide, not per project). DentalPostify was not changed.

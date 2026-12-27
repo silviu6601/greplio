@@ -8,7 +8,17 @@ class ProviderPurchase extends Model
 {
     protected $guarded = [];
 
-    protected $casts = ['params' => 'array', 'fetched_at' => 'datetime'];
+    protected $casts = ['params' => 'array', 'history' => 'array', 'fetched_at' => 'datetime', 'valid_until' => 'datetime'];
+
+    protected static function booted(): void
+    {
+        // Every change of state stays on the row, so retries can be read back.
+        static::saving(function (self $row): void {
+            if ($row->isDirty('status')) {
+                $row->history = [...array_slice((array) $row->history, -19), ['at' => now()->toIso8601String(), 'status' => $row->status] + ($row->error ? ['error' => $row->error] : [])];
+            }
+        });
+    }
 
     /** @return array<int, mixed> */
     public function items(): array

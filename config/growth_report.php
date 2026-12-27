@@ -14,6 +14,15 @@ return [
     'browser_dir' => env('GROWTH_REPORT_BROWSER_DIR'),
 
     'max_scans' => (int) env('GROWTH_REPORT_MAX_SCANS', 8),
+
+    // Grid side length: every search is screened, and the ones whose places disagree are
+    // looked at more closely. Odd sizes nest and include the exact centre.
+    'grid' => [
+        'screen' => (int) env('GROWTH_REPORT_GRID_SCREEN', 3),
+        'detail' => (int) env('GROWTH_REPORT_GRID_DETAIL', 5),
+        'max_detail' => (int) env('GROWTH_REPORT_GRID_MAX_DETAIL', 4),
+        'mode' => env('GROWTH_REPORT_MAPS_MODE', 'standard'),
+    ],
     'service_checks_per_day' => 100,
     'service_checks_per_day_total' => 1500,
     'service_checks_per_day_per_address' => 200,

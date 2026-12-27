@@ -580,9 +580,10 @@ def related_block(t):
     lines = ''
     for x in sorted(items, key=lambda x: -max(x['top3'].values()))[:3]:
         why = 'your website' if x['shares'] == 'website' else 'your address and part of your name'
-        kw, cells = max(x['top3'].items(), key=lambda kv: kv[1])
+        kw, cells = max(x['top3'].items(), key=lambda kv: kv[1] / len(GRID[t][kv[0]]['points']))
+        checked = len(GRID[t][kw]['points'])
         rated = f' Rated {x["rating"]} with {x["reviews"]:,} review{"" if x["reviews"] == 1 else "s"}.' if x.get('rating') and x.get('reviews') else ''
-        lines += f'<li><strong>{e(x["name"])}</strong>, {e(x["address"] or "address not shown")}: shares {why}.{rated} Top three at {cells} of 100 places for “{e(kw)}”.</li>'
+        lines += f'<li><strong>{e(x["name"])}</strong>, {e(x["address"] or "address not shown")}: shares {why}.{rated} Top three at {cells} of {checked} places for “{e(kw)}”.</li>'
     return f'''<div class="card" id="related-listings" style="padding:18px;margin-top:16px"><h3>Related listings, kept separate from competitors</h3><ul>{lines}</ul><p class="micro">Greplio does not assume who owns them and does not combine their results with yours.</p></div>'''
 
 
@@ -597,6 +598,14 @@ def eligible_now(t):
     return R[t]['operating']['eligible']
 
 
+def spelled(n):
+    return {9: 'nine', 25: 'twenty-five', 49: 'forty-nine', 81: 'eighty-one'}.get(n, str(n))
+
+
+def side(points):
+    return round(len(points) ** 0.5)
+
+
 def coverage(t, scans):
     """The measured area in plain words. The grid is a square; its radius is the distance to each edge."""
     place = {'hotel': 'hotel', 'restaurant': 'restaurant'}.get(R[t]['business']['vertical'], 'business')
@@ -604,8 +613,10 @@ def coverage(t, scans):
         place = 'practice'
     miles = lambda s: s['radius_meters'] * 0.000621371
     main = max({miles(s) for s in scans.values()}, key=lambda m: sum(miles(s) == m for s in scans.values()))
-    text = (f'We checked how easily customers could find you from 100 locations around your {place}, in a square about {main * 2:.1f} miles across '
-            f'(about {main:.1f} miles north, south, east and west of it).')
+    sizes = sorted({len(s['points']) for s in scans.values()})
+    checked = f'We checked {spelled(sizes[0])} locations across your local area' + (f' for each search, and {spelled(sizes[-1])} for searches that needed a closer look' if len(sizes) > 1 else '')
+    text = (f'{checked}, in a square about {main * 2:.1f} miles across around your {place} '
+            f'(about {main:.1f} miles north, south, east and west of it). They are samples, not all of your customers.')
     for m in sorted({miles(s) for s in scans.values()} - {main}):
         named = ', '.join(f'“{k}”' for k, s in scans.items() if miles(s) == m)
         text += f' For {named} the square reaches about {m:.1f} miles each way.'
@@ -673,7 +684,7 @@ def generic(t):
         cards += f'''<article class="visibility-card"><div class="visibility-head"><h3>Someone searches “{e(kw)}”</h3><p><strong>Found in {found} of {n} locations.</strong> <span>{top}</span></p></div><div class="segmented-bar" role="img" aria-label="{e(kw)}: {c['top3']} positions 1 to 3, {c['top10']} positions 4 to 10, {c['top20']} positions 11 to 20, {c['none']} not found in the first 20, {c['unavailable']} unavailable">{segs}</div>{f'<p class="visibility-meaning">{meaning}</p>' if meaning else ''}</article>'''
         plain += f'<article class="ranking-plain-item"><h3>“{e(kw)}”</h3><p>Your listing appeared in the first 20 results in <strong>{found} of {n}</strong> sampled locations, and in the top three in <strong>{c["top3"]}</strong> of them.</p></article>'
         buttons += f'<button class="keyword-btn" type="button" data-keyword="{e(kw)}" aria-pressed="{str(i == 0).lower()}">{e(kw[:1].upper() + kw[1:]).replace("Tv ", "TV ").replace("Bbq ", "BBQ ")}</button>'
-        grids.append({'keyword': kw, 'cells': [{'r': p['row'], 'c': p['column'], 'p': p['position'], **({'status': 'unavailable'} if p['status'] == 'provider_failure' else {})} for p in scan['points']]})
+        grids.append({'keyword': kw, 'cells': [{'r': p['row'], 'c': p['column'], 'p': p['position'], 'lat': p['lat'], 'lng': p['lng'], **({'status': 'unavailable'} if p['status'] == 'provider_failure' else {})} for p in scan['points']]})
     first = counts(next(iter(scans.values())))
     stats = ''.join(f'<li><span class="shape shape-{k}" aria-hidden="true"></span><strong id="stat-{k}">{first[k]}</strong> {label}</li>' for k, label in
                     [('top3', 'positions 1–3'), ('top10', 'positions 4–10'), ('top20', 'positions 11–20'), ('none', 'not found in first 20'), ('unavailable', 'unavailable measurements')])
@@ -807,9 +818,9 @@ def generic(t):
       <p class="section1-plain">{e(coverage(t, scans))} The first three results are what people see first.</p>
       <div class="visibility-stack">{cards}</div>
       {LEGEND}
-      <p class="opening-method">10×10 sample of places, not customers or traffic · observed {ranked}.</p>
+      <p class="opening-method">{" and ".join(f"{n}×{n}" for n in sorted({side(s["points"]) for s in scans.values()}))} sample of places, not customers or traffic · observed {ranked}.</p>
     </div>
-    <details class="card discover-card grid-details" id="coordinate-details" open><summary>See the detailed 10×10 coordinate grid</summary>
+    <details class="card discover-card grid-details" id="coordinate-details" open><summary>See the detailed coordinate grid</summary>
       <div class="card-head"><div><span class="card-kicker">Sampled coordinate evidence</span><h3>Your position in the sampled coordinate grid</h3></div><span class="badge badge-fact">Coordinate grid · not a street map</span></div>
       <div class="keyword-controls" role="group" aria-label="Choose a search keyword">{buttons}</div>
       <div class="map-frame"><span class="map-north" aria-hidden="true">N ↑</span><span class="map-extent" aria-hidden="true">{extent}</span><svg id="coordinate-map" viewBox="0 0 600 440" role="img" aria-labelledby="map-title map-desc"><title id="map-title">Sampled coordinate grid around {e(center)}</title><desc id="map-desc"></desc><rect class="map-background" x="0" y="0" width="600" height="440"></rect><g id="map-grid" aria-hidden="true"></g><g id="map-center" aria-hidden="true"></g><g id="map-points"></g></svg></div>
@@ -851,10 +862,10 @@ def generic(t):
     tail = template[template.index('<section id="monthly-management"'):template.index('</main>')]
     tail = tail.replace('8 · What it could mean for you', '7 · What it could mean for you').replace('9 · ', '8 · ')
     found_first = next(iter(scans.items()))
-    best = min(((k, v) for k, v in scans.items() if k in (relevant(t) or list(scans))), key=lambda kv: counts(kv[1])['top3'])
+    best = min(((k, v) for k, v in scans.items() if k in (relevant(t) or list(scans))), key=lambda kv: counts(kv[1])['top3'] / len(kv[1]['points']))
     c1 = counts(best[1])
     for old, new in {
-        'Nearby customers can only choose you if you show up. Your listing was found in 95 of 100 sampled locations for “handyman plumber”, but in 12 for “handyman services”.': f'Nearby customers can only choose you if you show up. {(f'For “{e(best[0])}”, your listing was in the first three at {c1["top3"]} of 100 sampled locations.' if c1["top3"] < 50 else 'You already show well in the searches checked; the aim is to keep it that way.') if R[t]['operating']['eligible'] else 'Confirm you are open before working on visibility.'}',
+        'Nearby customers can only choose you if you show up. Your listing was found in 95 of 100 sampled locations for “handyman plumber”, but in 12 for “handyman services”.': f'Nearby customers can only choose you if you show up. {(f'For “{e(best[0])}”, your listing was in the first three at {c1["top3"]} of {len(best[1]["points"])} sampled locations.' if c1["top3"] * 2 < len(best[1]["points"]) else 'You already show well in the searches checked; the aim is to keep it that way.') if R[t]['operating']['eligible'] else 'Confirm you are open before working on visibility.'}',
         'People check reviews before they call, and your listing has 1.': f'People check reviews before they choose, and your listing has {review_count:,}.',
         'Your public profile did not show a services list.': 'A clear list of what you offer helps them decide.',
         'Your Google listing and website show different contact details.': 'Customers need one reliable way to reach you.' if records['phone.website_match']['evidence_status'] != 'conflict' else 'Your listing and website show different numbers for this location.',
@@ -874,17 +885,19 @@ def generic(t):
     page = template[template.index('</main>'):].replace('Observed 23 December 2026', f'Observed {observed}')
     head = re.sub(r'<title>.*?</title>', lambda m: f'<title>Business Growth Report — {e(name)}</title>', head, flags=re.S)
     head = re.sub(r'(<meta name="description" content=")[^"]*', lambda m: m.group(1) + e(f'Business Growth Report for {name}'), head)
-    page = once(page, r'<footer>.*?</footer>', f'''<footer><div class="container"><p><strong>Greplio</strong> · Business Growth Report</p><p>Public listing observed {observed}; Google Maps positions sampled {ranked} from the first 20 results at 100 places per search. Prepared {day(R[t]['assessed_at'])}. Greplio does not guarantee rankings, customers or revenue.</p><p class="technical-audit-note"><a href="__TECHNICAL__">Detailed technical report</a></p></div></footer>''')
+    page = once(page, r'<footer>.*?</footer>', f'''<footer><div class="container"><p><strong>Greplio</strong> · Business Growth Report</p><p>Public listing observed {observed}; Google Maps positions sampled {ranked} from the first 20 results at {" or ".join(str(n) for n in sorted({len(s["points"]) for s in scans.values()}))} places per search. Prepared {day(R[t]['assessed_at'])}. Greplio does not guarantee rankings, customers or revenue.</p><p class="technical-audit-note"><a href="__TECHNICAL__">Detailed technical report</a></p></div></footer>''')
 
     # Script: same behavior, this business's measurements.
-    lats = [next(p['lat'] for p in found_first[1]['points'] if p['row'] == i) for i in range(10)]
-    lngs = [next(p['lng'] for p in found_first[1]['points'] if p['column'] == i) for i in range(10)]
+    # The frame is the widest, finest grid; every marker carries its own position.
+    widest = max(scans.values(), key=lambda s: (s['radius_meters'], len(s['points'])))['points']
+    lats = [next(p['lat'] for p in widest if p['row'] == i) for i in range(side(widest))]
+    lngs = [next(p['lng'] for p in widest if p['column'] == i) for i in range(side(widest))]
     first_kw = json.dumps(found_first[0])
     page = once(page, r'const GRIDS = \[.*?\];\n', 'const GRIDS = ' + json.dumps(grids).replace('<', '\\u003c') + ';\n')
     page = once(page, r'const LATITUDES_BY_ROW = \[.*?\];', f'const LATITUDES_BY_ROW = {json.dumps(lats)};')
     page = once(page, r'const LONGITUDES_BY_COLUMN = \[.*?\];', f'const LONGITUDES_BY_COLUMN = {json.dumps(lngs)};')
     page = once(page, r'const CENTER = \[.*?\];', f'const CENTER = [{(lats[0] + lats[-1]) / 2}, {(lngs[0] + lngs[-1]) / 2}];')
-    page = once(page, r'const notes = \{.*?\n      \};', 'const sentence = (keyword, n) => `${keyword}: the listing appeared in ${n.top3 + n.top10 + n.top20} of 100 sampled locations, with ${n.top3} in positions 1–3, ${n.top10} in positions 4–10, ${n.top20} in positions 11–20 and ${n.unavailable} unavailable measurements.`;')
+    page = once(page, r'const notes = \{.*?\n      \};', 'const sentence = (keyword, n) => `${keyword}: the listing appeared in ${n.top3 + n.top10 + n.top20} of ${n.top3 + n.top10 + n.top20 + n.none + n.unavailable} sampled locations, with ${n.top3} in positions 1–3, ${n.top10} in positions 4–10, ${n.top20} in positions 11–20 and ${n.unavailable} unavailable measurements.`;')
     page = once(page, r"let currentKeyword = 'handyman plumber';", f'let currentKeyword = {first_kw};')
     page = once(page, r'mapSummary\.textContent = notes\[keyword\]\(counts\);', 'mapSummary.textContent = sentence(keyword, counts);')
     page = once(page, r"renderKeyword\('handyman plumber'\);", f'renderKeyword({first_kw});')
@@ -1186,7 +1199,7 @@ def details(t):
     named = {'customer': 'Shown: customer search', 'price': 'Shown: price research', 'confirm': 'Shown: needs your confirmation', 'research': 'Left out: research question', 'brand': 'Left out: brand name', 'excluded': 'Left out: not relevant'}
     body += '<h2 id="searches">All searches considered</h2>' + table(['Search', 'Monthly searches in ' + DEMAND_META[t]['city'], 'Use in your report', 'Map places found / top three'], [[
         e(x['keyword']), '—' if x['volume'] is None else f'{x["volume"]:,}', named[x['group']], '—' if x['total'] is None else f'{x["found"]} / {x["top3"]} of {x["total"]}'] for x in searched])
-    body += f'<p>Demand: {e(DEMAND_META[t].get("source") or "Google Ads city estimates")} for {e(", ".join(filter(None, [DEMAND_META[t]["city"], DEMAND_META[t].get("region"), DEMAND_META[t].get("country")])))} (location code {e(str(DEMAND_META[t].get("location_code") or "not recorded"))}), language {e(DEMAND_META[t].get("language") or "en")}, collected {day(DEMAND_META[t]["collected_at"])}. Name as listed on Google: {e(reports[t].get("listed_name") or reports[t]["name"])}. Map positions: Google Maps results at 100 places per search. The two are different measurements.</p>'
+    body += f'<p>Demand: {e(DEMAND_META[t].get("source") or "Google Ads city estimates")} for {e(", ".join(filter(None, [DEMAND_META[t]["city"], DEMAND_META[t].get("region"), DEMAND_META[t].get("country")])))} (location code {e(str(DEMAND_META[t].get("location_code") or "not recorded"))}), language {e(DEMAND_META[t].get("language") or "en")}, collected {day(DEMAND_META[t]["collected_at"])}. Name as listed on Google: {e(reports[t].get("listed_name") or reports[t]["name"])}. Map positions: Google Maps results at {" or ".join(str(n) for n in sorted({len(s["points"]) for s in GRID[t].values()}))} places per search. The two are different measurements.</p>'
     title = f'Detailed technical report: {R[t]["context"]["name"]}'
     return doc(title, body)
 

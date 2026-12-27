@@ -17,7 +17,8 @@ class GenerateGrowthReport extends Command
     {
         $report = ProspectReport::query()->findOrFail($this->argument('report'));
         if ($this->option('estimate')) {
-            $this->info(sprintf('At most %.2f USD.', app(GrowthReportCollector::class)->estimate($report)));
+            $estimate = app(GrowthReportCollector::class)->estimate($report);
+            $this->table(array_keys($estimate), [array_values($estimate)]);
 
             return self::SUCCESS;
         }

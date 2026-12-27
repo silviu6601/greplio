@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\ProspectReport;
 use App\Services\GrowthReport\GrowthReportBuilder;
 use App\Services\GrowthReport\GrowthReportStore;
+use App\Services\ProfileOptimization\ProfileOptimizationException;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -16,9 +17,12 @@ class GenerateGrowthReportJob implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 3;
+    // Waiting for queued provider work uses attempts; real failures are limited separately.
+    public int $tries = 15;
 
-    public int $uniqueFor = 3600;
+    public int $maxExceptions = 3;
+
+    public int $uniqueFor = 10800;
 
     public int $timeout = 1500;
 
@@ -94,6 +98,12 @@ class GenerateGrowthReportJob implements ShouldBeUnique, ShouldQueue
                     self::ensure($copy);
                 }
             }
+        } catch (ProfileOptimizationException $exception) {
+            if ($exception->category !== 'provider_pending') {
+                throw $exception;
+            }
+            // Already paid for: come back and collect it.
+            $this->release(300);
         } catch (InvalidArgumentException $exception) {
             // Trying again cannot change the answer.
             $this->fail($exception);

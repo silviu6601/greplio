@@ -42,31 +42,43 @@ class GrowthReportCollector
      * @return array<string, mixed>
      */
     /**
-     * What collecting this report would cost at most, from what is already held.
-     * Results retained by the purchase record only lower it.
+     * The most collecting this report could cost, from what is already held. Retained
+     * answers in the purchase record only lower it.
+     *
+     * @return array{reusable: int, missing: int, screen_points: int, detail_points: int, wider_points: int, demand: float, listing: float, total: float}
      */
-    public function estimate(ProspectReport $report): float
+    public function estimate(ProspectReport $report): array
     {
         $evidence = $this->store->json($report, 'evidence.json');
-        $point = config('services.dataforseo.maps_mode') === 'standard' ? 0.0006 : 0.002;
-        $grid = 100 * $point;
-        $searches = (int) config('growth_report.max_scans');
-        $wider = (int) config('growth_geography.wider_searches');
-
-        if (($evidence['scans'] ?? []) === []) {
-            $listing = (isset($evidence['info']) ? 0 : 0.0054) + (isset($evidence['reviews']) ? 0 : 0.003) + (isset($evidence['posts']) ? 0 : 0.003);
-
-            return round($listing + (isset($evidence['demand']) ? 0 : 0.09) + ($searches + $wider) * $grid, 4);
-        }
+        $price = config('growth_report.grid.mode') === 'standard' ? 0.0006 : 0.002;
+        $screen = (int) config('growth_report.grid.screen') ** 2;
+        $detail = (int) config('growth_report.grid.detail') ** 2 - $screen;
+        $max = (int) config('growth_report.max_scans');
         $scope = (array) ($evidence['scan_scope'] ?? []) ?: GeographicScope::for((string) data_get($report->business_snapshot, 'category'), [], (string) $report->business_name);
-        $points = 0;
-        foreach ($evidence['scans'] as $keyword => $scan) {
-            $radius = GeographicScope::forSearch($scope, (string) $keyword)['radius'];
-            $points += ($scan['radius_meters'] ?? null) === $radius ? self::failedPoints($scan) : 100;
-        }
-        $missingWider = max(0, min($wider, count($evidence['scans'])) - count((array) ($evidence['scans_wider'] ?? [])));
+        $held = (array) ($evidence['scans'] ?? []);
+        $reusable = count(array_filter($held, fn (array $scan, string $keyword): bool => ($scan['radius_meters'] ?? null) === GeographicScope::forSearch($scope, $keyword)['radius'] && self::measured($scan), ARRAY_FILTER_USE_BOTH));
+        $missing = max(0, ($held === [] ? $max : min($max, count($held))) - $reusable);
+        $wider = max(0, min((int) config('growth_geography.wider_searches'), $reusable + $missing) - count((array) ($evidence['scans_wider'] ?? [])));
+        $listing = (isset($evidence['info']) ? 0 : 0.0054) + (isset($evidence['reviews']) ? 0 : 0.003) + (isset($evidence['posts']) ? 0 : 0.003);
+        $demand = isset($evidence['demand']) && $missing === 0 ? 0.0 : 0.09;
+        // A held screen that disagrees with itself still gets its closer look.
+        $columns = fn (array $scan): int => (int) ($scan['grid']['columns'] ?? 10);
+        $detailed = count(array_filter($held, fn (array $scan): bool => $columns($scan) === (int) config('growth_report.grid.detail')));
+        $toLook = count(array_filter($held, fn (array $scan): bool => $columns($scan) === (int) config('growth_report.grid.screen') && self::mixed($scan)));
+        $points = ['screen_points' => $missing * $screen, 'detail_points' => min($missing + $toLook, max(0, (int) config('growth_report.grid.max_detail') - $detailed)) * $detail, 'wider_points' => $wider * $screen];
 
-        return round($points * $point + $missingWider * $grid + 0.09, 4);
+        return ['reusable' => $reusable, 'missing' => $missing] + $points + ['demand' => $demand, 'listing' => round($listing, 4),
+            'total' => round(array_sum($points) * $price + $demand + $listing, 4)];
+    }
+
+    /** A screen where the places disagree is worth a closer look; one that is all the same is not. */
+    public static function mixed(array $scan): bool
+    {
+        $seen = array_filter($scan['points'] ?? [], fn (array $p): bool => ($p['status'] ?? null) !== 'provider_failure');
+        $first = count(array_filter($seen, fn (array $p): bool => $p['position'] !== null && $p['position'] <= 3));
+        $found = count(array_filter($seen, fn (array $p): bool => $p['position'] !== null));
+
+        return $first > 0 ? $first < count($seen) : $found > 0;
     }
 
     public function collect(ProspectReport $report, bool $resume = false): array
@@ -83,17 +95,28 @@ class GrowthReportCollector
         $internal = data_get($report->source_metadata, 'authorization_mode') === 'internal_validation';
         $identity = [$city, $report->place_id, $report->cid];
         Context::add('provider_reference', 'report:'.$report->id);
-        Log::info('Growth report collection starting.', ['report' => $report->id, 'estimated_provider_usd' => $this->estimate($report)]);
+        Context::add('provider_business', (string) ($report->place_id ?: $report->cid));
+        // Nobody waits on a report being built, so its map searches are queued when so configured.
+        Context::add('maps_mode', (string) config('growth_report.grid.mode'));
+        Log::info('Growth report collection starting.', ['report' => $report->id, 'estimated_provider_usd' => $this->estimate($report)['total']]);
 
+        // Queued work the provider has not finished. The report waits for it rather than omit it.
+        $pending = false;
         foreach ([
             'info' => fn () => $this->client->businessInfoByIdentityLive(...$identity),
             'reviews' => fn () => $this->client->googleReviewsLive($city, $report->place_id, $report->cid, 'en', 20),
             'posts' => fn () => $this->client->googleMyBusinessUpdatesLive($city, $report->place_id, $report->cid, 'en'),
         ] as $key => $call) {
             if (! isset($evidence[$key])) {
+                // A step already waiting at the provider was charged to the budget when it was sent.
+                $waited = in_array($key, (array) ($evidence['queued'] ?? []), true);
                 try {
-                    $save($key, $this->buy($report, $key, 0.01, $internal, $call) + ['collected_at' => now()->toIso8601String()]);
+                    $save($key, $this->buy($report, $key, $waited ? 0.0 : 0.01, $internal, $call) + ['collected_at' => now()->toIso8601String()]);
                 } catch (Throwable $exception) {
+                    if ($exception instanceof ProfileOptimizationException && $exception->category === 'provider_pending') {
+                        $pending = true;
+                        $save('queued', array_values(array_unique([...(array) ($evidence['queued'] ?? []), $key])));
+                    }
                     report($exception);
                 }
             }
@@ -160,6 +183,19 @@ class GrowthReportCollector
         return self::measuredOnly($evidence);
     }
 
+    /** @return array<int, string>  keywords this report wants and has not yet been priced for */
+    public function missingDemand(ProspectReport $report, array $evidence): array
+    {
+        if (! isset($evidence['info'])) {
+            return [];
+        }
+        $facts = $this->facts->factsFromReport($report);
+        $vertical = app(ProfileAssessment::class)->vertical((string) $facts['category']);
+        $advertised = array_column(app(ServiceExtraction::class)->fromWebsite((array) ($evidence['web']['pages'] ?? []), $vertical), 'name');
+
+        return array_values(array_diff($this->wanted($report, $facts, $advertised, $evidence), (array) ($evidence['demand']['requested'] ?? [])));
+    }
+
     /** @return array<int, string>  the searches whose demand is worth knowing for this business */
     private function wanted(ProspectReport $report, array $facts, array $advertised, array $evidence): array
     {
@@ -205,21 +241,27 @@ class GrowthReportCollector
         $scope = GeographicScope::for((string) $facts['category'], array_map(strval(...), (array) ($info['additional_categories'] ?? [])), (string) $report->business_name);
         $save('scan_scope', $scope);
         $radius = fn (string $keyword): int => GeographicScope::forSearch($scope, $keyword)['radius'];
-        $measure = function (string $keyword, int $meters, ?array $held) use ($report, $business, $context, $lat, $lng, $internal, $resume): ?array {
-            if ($held !== null && ($held['radius_meters'] ?? $meters) === $meters && self::measured($held) && (! $resume || self::failedPoints($held) === 0)) {
+        $screen = (int) config('growth_report.grid.screen');
+        $measure = function (string $keyword, int $meters, ?array $held, ?int $size = null) use ($report, $business, $context, $lat, $lng, $internal, $resume, $screen, &$pending): ?array {
+            $same = $held !== null && ($held['radius_meters'] ?? $meters) === $meters;
+            // What is held is never traded for a coarser grid; a resume completes it at its own size.
+            $columns = $same ? (int) ($held['grid']['columns'] ?? (int) sqrt(count($held['points']))) : 0;
+            $size = max($size ?? $screen, $columns);
+            if ($same && self::measured($held) && $columns >= $size && (! $resume || self::failedPoints($held) === 0) && ! self::pending($held)) {
                 return $held;
             }
             try {
                 $scan = app(GeographicRankingScanService::class)->scan($keyword, (string) $business['address'], [$lat, $lng], $business, $context['language'], $meters,
-                    internalValidation: $internal, reference: "growth-scan:{$report->uuid}:".md5($keyword.$meters).($held !== null && $resume ? ':'.now()->format('YmdHi') : ''), country: $context['country'], gridColumns: 10, gridRows: 10);
+                    internalValidation: $internal, reference: "growth-scan:{$report->uuid}:".md5($keyword.$meters.'x'.$size).($held !== null && $resume ? ':'.now()->format('YmdHi') : ''), country: $context['country'], gridColumns: $size, gridRows: $size);
             } catch (Throwable $exception) {
                 report($exception);
 
                 return $held;
             }
+            $pending = $pending || self::pending($scan);
 
             // A failed measurement never replaces a better one of the same area.
-            return $held !== null && ($held['radius_meters'] ?? $meters) === $meters && self::failedPoints($scan) >= self::failedPoints($held) ? $held : $scan;
+            return $same && ($columns > $size || ($columns === $size && self::failedPoints($scan) >= self::failedPoints($held)) || ! self::measured($scan) && self::measured($held)) ? $held : $scan;
         };
 
         $scans = (array) ($evidence['scans'] ?? []);
@@ -246,6 +288,23 @@ class GrowthReportCollector
                 $save($rebaseline ? 'scans_next' : 'scans', $set);
             }
         }
+        // Closer look, in order of demand, only where the screen disagrees with itself. The
+        // coarse points are part of the finer grid, so they are not bought twice.
+        $detail = (int) config('growth_report.grid.detail');
+        // The limit is per report, so a retry does not add more.
+        $closer = count(array_filter(array_intersect_key($set, array_flip($keywords)), fn (array $scan): bool => (int) ($scan['grid']['columns'] ?? 10) === $detail));
+        foreach ($keywords as $keyword) {
+            $scan = $set[$keyword] ?? null;
+            if ($closer >= (int) config('growth_report.grid.max_detail') || $scan === null || (int) ($scan['grid']['columns'] ?? 10) !== $screen || ! self::measured($scan) || ! self::mixed($scan)) {
+                continue;
+            }
+            $closer++;
+            $finer = $measure($keyword, (int) $scan['radius_meters'], $scan, $detail);
+            if ($finer !== $scan) {
+                $set[$keyword] = $finer;
+                $save($rebaseline ? 'scans_next' : 'scans', $set);
+            }
+        }
         if ($rebaseline && array_filter($keywords, fn (string $k): bool => ! isset($set[$k]) || ! self::measured($set[$k])) === []) {
             $save('baselines', [...(array) ($evidence['baselines'] ?? []), ['replaced_at' => now()->toIso8601String(), 'scans' => $scans]]);
             $save('scans', $scans = $set);
@@ -265,6 +324,9 @@ class GrowthReportCollector
                 $wider[$keyword] = $scan;
                 $save('scans_wider', $wider);
             }
+        }
+        if ($pending) {
+            throw new ProfileOptimizationException('provider_pending', 'Some requests are still queued at the provider. Run again to collect them; nothing is bought twice.');
         }
         if ($scans === []) {
             throw new RuntimeException('No search could be measured on the map.');
@@ -389,6 +451,12 @@ class GrowthReportCollector
         return $evidence;
     }
 
+    /** @param  array{points?: array<int, array{error?: string}>}  $scan */
+    public static function pending(array $scan): bool
+    {
+        return in_array('pending_at_provider', array_column($scan['points'] ?? [], 'error'), true);
+    }
+
     /** @param  array{points?: array<int, array{status?: string}>}  $scan */
     public static function measured(array $scan): bool
     {
@@ -422,6 +490,9 @@ class GrowthReportCollector
     private function buy(ProspectReport $report, string $step, float $estimate, bool $internal, \Closure $call): array
     {
         $reference = "growth:{$report->uuid}:{$step}:".now()->format('YmdHis');
+        if ($estimate <= 0) {
+            return $call();
+        }
         $this->budgets->reserve($estimate, $reference, internalValidation: $internal);
         try {
             $response = $call();

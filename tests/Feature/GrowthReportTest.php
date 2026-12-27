@@ -21,6 +21,7 @@ use App\Services\GrowthReport\GrowthReportBuilder;
 use App\Services\GrowthReport\GrowthReportCollector;
 use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\GrowthReport\KeywordDiscovery;
+use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessmentAi;
 use App\Services\ProfileOptimization\Score\Assessment\WebsiteIdentity;
 use App\Services\Prospects\GeographicRankingScanService;
@@ -35,6 +36,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use ReflectionMethod;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -294,6 +296,65 @@ class GrowthReportTest extends TestCase
         $this->assertSame(5000, $evidence['scans_wider']['dental implants']['radius_meters']);
     }
 
+    public function test_a_smaller_grid_is_part_of_the_larger_one_and_includes_the_centre(): void
+    {
+        $grid = new ReflectionMethod(GeographicRankingScanService::class, 'rectangularGrid');
+        $points = fn (int $n): array => array_map(fn (array $p): string => $p['lat'].','.$p['lng'], $grid->invoke(app(GeographicRankingScanService::class), [41.881832, -87.623177], 3000, $n, $n));
+
+        $this->assertContains('41.881832,-87.623177', $points(3));
+        $this->assertCount(9, array_intersect($points(5), $points(3)));
+        $this->assertCount(16, array_diff($points(5), $points(3)));
+        $this->assertCount(25, array_intersect($points(9), $points(5)));
+    }
+
+    public function test_only_a_screen_that_disagrees_with_itself_is_looked_at_more_closely(): void
+    {
+        $scan = fn (array $positions): array => ['points' => array_map(fn (?int $p): array => ['position' => $p, 'status' => 'observed'], $positions)];
+
+        $this->assertFalse(GrowthReportCollector::mixed($scan(array_fill(0, 9, 1))));
+        $this->assertFalse(GrowthReportCollector::mixed($scan(array_fill(0, 9, null))));
+        $this->assertTrue(GrowthReportCollector::mixed($scan([1, 1, 1, 1, 9, 9, 9, 9, null])));
+        $this->assertTrue(GrowthReportCollector::mixed($scan([8, 12, null, null, null, null, null, null, null])));
+    }
+
+    public function test_a_report_measured_on_nine_points_says_so_and_draws_them(): void
+    {
+        [$report, $token] = $this->builtReport();
+        $store = app(GrowthReportStore::class);
+        $evidence = $store->json($report, 'evidence.json');
+        $points = [];
+        foreach (range(0, 8) as $i) {
+            $points[] = ['row' => intdiv($i, 3), 'column' => $i % 3, 'lat' => 41.87 + intdiv($i, 3) / 100, 'lng' => -87.63 + ($i % 3) / 100, 'position' => $i < 2 ? 2 : null, 'status' => 'observed'];
+        }
+        $evidence['scans']['dental implants']['points'] = $points;
+        $store->put($report, 'evidence.json', $evidence);
+
+        app(GrowthReportBuilder::class)->reassess($report);
+        $html = $this->get(route('prospect-reports.show', $token))->assertOk()->getContent();
+
+        $this->assertStringContainsString('We checked nine locations across your local area', $html);
+        $this->assertStringContainsString('3×3 sample of places', $html);
+        $this->assertDoesNotMatchRegularExpression('/(of 100 (places|sampled|locations)|100 places per search)/', $html);
+        $this->assertStringNotContainsString('10×10', $html);
+        foreach (['report.html', 'evidence.html'] as $file) {
+            $page = (string) $store->disk()->get($store->path($report, $file));
+            $this->assertDoesNotMatchRegularExpression('/(of 100 (places|sampled|locations)|100 places per search|across 100 sampled)/', $page, $file);
+        }
+    }
+
+    public function test_queued_provider_work_puts_the_job_back_instead_of_publishing_without_it(): void
+    {
+        [$report] = $this->builtReport();
+        $this->mock(GrowthReportBuilder::class, fn ($mock) => $mock->shouldReceive('build')->andThrow(new ProfileOptimizationException('provider_pending', 'Still queued.')));
+        config(['growth_report.enabled' => true]);
+
+        $job = (new GenerateGrowthReportJob($report->getKey()))->withFakeQueueInteractions();
+        $job->handle(app(GrowthReportBuilder::class), app(GrowthReportStore::class));
+
+        $job->assertReleased(300);
+        $this->assertTrue(GrowthReportCollector::pending(['points' => [['error' => 'pending_at_provider']]]));
+    }
+
     public function test_the_map_area_follows_what_the_business_is(): void
     {
         $this->assertSame(3000, GeographicScope::for('Dental clinic')['radius']);
@@ -414,7 +475,7 @@ class GrowthReportTest extends TestCase
 
     public function test_brand_names_keep_their_initials_and_generic_searches_stay_generic(): void
     {
-        $brand = new \ReflectionMethod(KeywordIntelligenceService::class, 'isOwnBrand');
+        $brand = new ReflectionMethod(KeywordIntelligenceService::class, 'isOwnBrand');
         $service = app(KeywordIntelligenceService::class);
 
         $this->assertFalse($brand->invoke($service, 'plumbing emergency', 'S & D Plumbing'));

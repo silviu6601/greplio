@@ -6,6 +6,13 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## DataForSEO cost control and adaptive measurement (2026-12-27)
+
+- Status: on DEV, spending paused, closure estimate awaiting owner approval. Not accepted.
+- `docs/ai-gbp-manager/evidence/adaptive-geography/` (paid validation, historical comparison, closure estimate, independent review)
+- `docs/ai-gbp-manager/GEOGRAPHIC-MEASUREMENT.md`
+- Signed links are delivered to the owner directly and are not recorded here.
+
 ## DataForSEO cost investigation (2026-12-27)
 
 - Status: DEV paid requests paused; correction on DEV branch, migration not applied; awaiting owner. Not accepted.

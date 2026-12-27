@@ -82,4 +82,8 @@ future work.
 6. Automated tests carry no provider credentials. A paid validation is named, costed and approved first.
 7. New measurement work defaults to the cheapest execution mode that has been validated to give the same measurement.
 
-Evidence: `evidence/dataforseo-cost/FORENSIC-REPORT.md`.
+8. A purchase belongs to a named project and environment (`DATAFORSEO_PROJECT`, `DATAFORSEO_ENVIRONMENT`); nothing is bought when the environment is unstated. `APP_ENV` is not used for this.
+9. Each attempt is its own ledger row, taken under a database lock. Unfinished queued work is pending, not empty.
+10. Geographic measurement follows `GEOGRAPHIC-MEASUREMENT.md`: 3×3 screening, selective 5×5, queued by default.
+
+Evidence: `evidence/dataforseo-cost/FORENSIC-REPORT.md`, `evidence/adaptive-geography/`.

@@ -156,6 +156,8 @@ Built into the public report workflow and switched by `GROWTH_REPORT_ENABLED` (D
 
 ### 10×10 full-grid standard (owner decision, 20 December 2026)
 
+**Superseded on 27 December 2026** by the owner's adaptive measurement decision: see [GEOGRAPHIC-MEASUREMENT.md](GEOGRAPHIC-MEASUREMENT.md) (3×3 screening, selective 5×5). Stored 10×10 measurements are kept and reused. The text below is history.
+
 New full Maps audits and full paid baselines use 10 rows × 10 columns (100 unique point-query pairs per keyword). Choose geographic extent from actual business/service area and persist it, along with exact coordinates, stable row/column identity, centre, spacing, query, device/language, depth and provider settings. With even dimensions the geographic centre lies between four points; never add a hidden 101st point. Reuse coordinates exactly on repeats. Prior 7×7 snapshots remain historical measurements; moving to 10×10 creates a new baseline, never a growth comparison. Smaller explicitly labelled lightweight checks may be used for cost-managed recurring monitoring, but compare only like-for-like. Full grid UI, export and reports must show actual 100-cell scope, failed/not-found distinctions and denominators. A complete grid improves spatial sampling, not causal certainty or guaranteed results. Estimate cost from actual billed operations, reserve via the existing shared $100/day development ceiling and preserve production controls. Implement the standard during R4 entry alongside R3-P1-02, with a genuine 100-point full scan and a comparable repeat. Retain all other R4 scope.
 
 ## Business Growth Report: approved geographic and commercial rules (27 December 2026)
@@ -164,4 +166,4 @@ Category-based map radius with a kept baseline, and an opening "How Greplio help
 
 ## Provider cost control (27 December 2026)
 
-Gate before any further bulk measurement: the rules in `TARGET-ARCHITECTURE.md` ("Provider cost control") are in force, the migration is applied, the remaining cost is presented and the owner approves. Open: Standard-versus-Live validation, email alerts, retention terms.
+Gate before any further bulk measurement: the rules in `TARGET-ARCHITECTURE.md` ("Provider cost control") are in force, the remaining cost is presented and the owner approves. Done on DEV: purchase ledger applied, adaptive 3×3/5×5 measurement, queued mode validated against live ($0.065 spent of $0.10). Open: owner approval of `evidence/adaptive-geography/CLOSURE-ESTIMATE.md` (at most $1.65 queued); spending stays paused until then. No production deployment.

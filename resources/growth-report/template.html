@@ -851,7 +851,7 @@
   (() => {
     const LATITUDES_BY_ROW = [40.822944,40.812962,40.802981,40.793,40.783019,40.773037,40.763056,40.753075,40.743094,40.733113];
     const LONGITUDES_BY_COLUMN = [-74.040286,-74.027105,-74.013924,-74.000743,-73.987562,-73.974381,-73.9612,-73.948019,-73.934838,-73.921657];
-    const BOUNDS = { north: LATITUDES_BY_ROW[0], south: LATITUDES_BY_ROW[9], west: LONGITUDES_BY_COLUMN[0], east: LONGITUDES_BY_COLUMN[9] };
+    const BOUNDS = { north: LATITUDES_BY_ROW[0], south: LATITUDES_BY_ROW[LATITUDES_BY_ROW.length - 1], west: LONGITUDES_BY_COLUMN[0], east: LONGITUDES_BY_COLUMN[LONGITUDES_BY_COLUMN.length - 1] };
     const CENTER = [40.778028, -73.980971];
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const VIEW_WIDTH = 600;
@@ -902,7 +902,7 @@
     };
 
     if (map && gridLayer && centerLayer && pointsLayer) {
-      for (let row = 0; row < 10; row++) {
+      for (let row = 0; row < LATITUDES_BY_ROW.length; row++) {
         const [lat] = coordinate(row, 0);
         const [startX, y] = project(lat, BOUNDS.west);
         const [endX] = project(lat, BOUNDS.east);
@@ -911,7 +911,7 @@
           class: 'map-grid-line',
         }));
       }
-      for (let column = 0; column < 10; column++) {
+      for (let column = 0; column < LONGITUDES_BY_COLUMN.length; column++) {
         const [, lng] = coordinate(0, column);
         const [x, startY] = project(BOUNDS.north, lng);
         const [, endY] = project(BOUNDS.south, lng);
@@ -946,7 +946,7 @@
         const labelFontSize = Math.min(20, Math.max(10, 10.5 / mapScale));
         const counts = { top3: 0, top10: 0, top20: 0, none: 0, unavailable: 0 };
         scan.cells.forEach((cell) => {
-          const [lat, lng] = coordinate(cell.r, cell.c);
+          const [lat, lng] = cell.lat === undefined ? coordinate(cell.r, cell.c) : [cell.lat, cell.lng];
           const [x, y] = project(lat, lng);
           const group = svgElement('g', { class: 'map-point-group' });
           let shape;
@@ -1007,7 +1007,7 @@
         stats.none.textContent = String(counts.none);
         stats.unavailable.textContent = String(counts.unavailable);
         mapSummary.textContent = notes[keyword](counts);
-        mapDescription.textContent = `Coordinate grid for ${keyword}: ${counts.top3} positions 1 to 3, ${counts.top10} positions 4 to 10, ${counts.top20} positions 11 to 20, ${counts.none} not found within the first 20 and ${counts.unavailable} unavailable measurements across 100 sampled locations.`;
+        mapDescription.textContent = `Coordinate grid for ${keyword}: ${counts.top3} positions 1 to 3, ${counts.top10} positions 4 to 10, ${counts.top20} positions 11 to 20, ${counts.none} not found within the first 20 and ${counts.unavailable} unavailable measurements across ${counts.top3 + counts.top10 + counts.top20 + counts.none + counts.unavailable} sampled locations.`;
         buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.keyword === keyword)));
       };
 

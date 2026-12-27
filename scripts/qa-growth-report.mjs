@@ -135,11 +135,11 @@ for (const [type, file] of Object.entries(REPORTS)) {
         t('no internal wording', !leak, leak?.[0]);
         // Interactions
         const buttons = await page.$$('[data-keyword]');
-        t('grid expanded with 100 points', await page.$eval('#coordinate-details', (d) => d.open) && (await page.$$('#map-points > g')).length === 100);
+        t('grid expanded with every sampled point', await page.$eval('#coordinate-details', (d) => d.open) && [9, 25, 49, 81, 100].includes((await page.$$('#map-points > g')).length));
         for (const button of buttons) {
             await button.click();
             const sum = await page.$$eval('[id^="stat-"]', (s) => s.reduce((n, x) => n + Number(x.textContent), 0));
-            t(`grid keyword ${await button.getAttribute('data-keyword')}`, sum === 100 && (await button.getAttribute('aria-pressed')) === 'true', sum);
+            t(`grid keyword ${await button.getAttribute('data-keyword')}`, sum === (await page.$$('#map-points > g')).length && (await button.getAttribute('aria-pressed')) === 'true', sum);
         }
         const services = new Set(['Test service', 'Office cleaning', 'Gutter cleaning', 'x'.repeat(80)]);
         await page.route('**/service-check', (route) => route.fulfill({ json: { type: services.has(route.request().postDataJSON().entry) ? 'service' : 'promotion' } }));
