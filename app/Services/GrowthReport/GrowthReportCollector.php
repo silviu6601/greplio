@@ -4,6 +4,8 @@ namespace App\Services\GrowthReport;
 
 use App\Models\ProspectReport;
 use App\Services\DataForSeo\DataForSeoClient;
+use App\Services\DataForSeo\PurchaseLedger;
+use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessment;
 use App\Services\ProfileOptimization\Score\Assessment\SearchDemand;
 use App\Services\ProfileOptimization\Score\Assessment\SearchRelevance;
@@ -13,6 +15,8 @@ use App\Services\Prospects\GeographicRankingScanService;
 use App\Services\Prospects\KeywordIntelligenceService;
 use App\Services\Prospects\ProspectBudgetService;
 use App\Services\Prospects\SearchIntelligenceService;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use InvalidArgumentException;
 use RuntimeException;
@@ -37,6 +41,34 @@ class GrowthReportCollector
      *
      * @return array<string, mixed>
      */
+    /**
+     * What collecting this report would cost at most, from what is already held.
+     * Results retained by the purchase record only lower it.
+     */
+    public function estimate(ProspectReport $report): float
+    {
+        $evidence = $this->store->json($report, 'evidence.json');
+        $point = config('services.dataforseo.maps_mode') === 'standard' ? 0.0006 : 0.002;
+        $grid = 100 * $point;
+        $searches = (int) config('growth_report.max_scans');
+        $wider = (int) config('growth_geography.wider_searches');
+
+        if (($evidence['scans'] ?? []) === []) {
+            $listing = (isset($evidence['info']) ? 0 : 0.0054) + (isset($evidence['reviews']) ? 0 : 0.003) + (isset($evidence['posts']) ? 0 : 0.003);
+
+            return round($listing + (isset($evidence['demand']) ? 0 : 0.09) + ($searches + $wider) * $grid, 4);
+        }
+        $scope = (array) ($evidence['scan_scope'] ?? []) ?: GeographicScope::for((string) data_get($report->business_snapshot, 'category'), [], (string) $report->business_name);
+        $points = 0;
+        foreach ($evidence['scans'] as $keyword => $scan) {
+            $radius = GeographicScope::forSearch($scope, (string) $keyword)['radius'];
+            $points += ($scan['radius_meters'] ?? null) === $radius ? self::failedPoints($scan) : 100;
+        }
+        $missingWider = max(0, min($wider, count($evidence['scans'])) - count((array) ($evidence['scans_wider'] ?? [])));
+
+        return round($points * $point + $missingWider * $grid + 0.09, 4);
+    }
+
     public function collect(ProspectReport $report, bool $resume = false): array
     {
         $evidence = $this->store->json($report, 'evidence.json');
@@ -50,6 +82,8 @@ class GrowthReportCollector
             ?? throw new InvalidArgumentException('The city could not be read from the address.');
         $internal = data_get($report->source_metadata, 'authorization_mode') === 'internal_validation';
         $identity = [$city, $report->place_id, $report->cid];
+        Context::add('provider_reference', 'report:'.$report->id);
+        Log::info('Growth report collection starting.', ['report' => $report->id, 'estimated_provider_usd' => $this->estimate($report)]);
 
         foreach ([
             'info' => fn () => $this->client->businessInfoByIdentityLive(...$identity),
@@ -393,7 +427,8 @@ class GrowthReportCollector
             $response = $call();
         } catch (Throwable $exception) {
             // A failed call is charged at its estimate rather than left reserved for good.
-            $this->budgets->settle($reference, $estimate);
+            $unsent = $exception instanceof ProfileOptimizationException && in_array($exception->category, PurchaseLedger::NOT_SENT, true);
+            $this->budgets->settle($reference, $unsent ? 0.0 : $estimate);
 
             throw $exception;
         }

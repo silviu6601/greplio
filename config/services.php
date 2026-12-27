@@ -212,6 +212,20 @@ return [
         'base_url' => env('DATAFORSEO_BASE_URL', 'https://api.dataforseo.com'),
         // Emergency stop: no chargeable request leaves this environment while true.
         'spending_paused' => (bool) env('DATAFORSEO_SPENDING_PAUSED', false),
+        // "standard" queues map searches at under a third of the live price; validate before switching.
+        'maps_mode' => env('DATAFORSEO_MAPS_MODE', 'live'),
+        'standard_wait_seconds' => (int) env('DATAFORSEO_STANDARD_WAIT_SECONDS', 600),
+        'standard_poll_seconds' => (int) env('DATAFORSEO_STANDARD_POLL_SECONDS', 15),
+        // Attribution on a shared provider account; APP_ENV does not tell DEV from production here.
+        'environment' => env('DATAFORSEO_ENVIRONMENT'),
+        // Safeguards against runaway spending, in USD. 0 switches one off.
+        'daily_cap_usd' => (float) env('DATAFORSEO_DAILY_CAP_USD', 10),
+        'job_cap_usd' => (float) env('DATAFORSEO_JOB_CAP_USD', 4),
+        'alert_balance_usd' => (float) env('DATAFORSEO_ALERT_BALANCE_USD', 10),
+        'alert_daily_usd' => (float) env('DATAFORSEO_ALERT_DAILY_USD', 5),
+        'max_attempts' => (int) env('DATAFORSEO_MAX_ATTEMPTS', 3),
+        // How long a bought answer is reused before the same question is bought again.
+        'reuse_days' => ['market' => (int) env('DATAFORSEO_REUSE_DAYS', 28), 'listing' => (int) env('DATAFORSEO_LISTING_REUSE_DAYS', 1)],
         'login' => env('DATAFORSEO_LOGIN'),
         'password' => env('DATAFORSEO_PASSWORD'),
         'timeout' => (int) env('DATAFORSEO_TIMEOUT', 30),

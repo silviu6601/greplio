@@ -2,15 +2,25 @@
 
 namespace Tests\Unit;
 
+use App\Models\ProviderPurchase;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\Prospects\GeographicRankingScanService;
 use App\Services\Prospects\MeasurementPreflight;
 use App\Services\Prospects\ProspectBudgetService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
 
 class GeographicRankingScanServiceTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        ProviderPurchase::query()->delete();
+    }
+
     public function test_scan_samples_a_bounded_grid_and_reports_observed_positions(): void
     {
         $client = Mockery::mock(DataForSeoClient::class);

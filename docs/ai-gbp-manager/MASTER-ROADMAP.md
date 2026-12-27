@@ -161,3 +161,7 @@ New full Maps audits and full paid baselines use 10 rows × 10 columns (100 uniq
 ## Business Growth Report: approved geographic and commercial rules (27 December 2026)
 
 Category-based map radius with a kept baseline, and an opening "How Greplio helps you grow" section. Rules: `BUSINESS-PROFILE-ASSESSMENT-STANDARD.md`. Wider-area comparison and re-baselining await the data provider balance.
+
+## Provider cost control (27 December 2026)
+
+Gate before any further bulk measurement: the rules in `TARGET-ARCHITECTURE.md` ("Provider cost control") are in force, the migration is applied, the remaining cost is presented and the owner approves. Open: Standard-versus-Live validation, email alerts, retention terms.

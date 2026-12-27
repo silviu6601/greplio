@@ -3,6 +3,8 @@
 namespace App\Services\Prospects;
 
 use App\Services\DataForSeo\DataForSeoClient;
+use App\Services\DataForSeo\PurchaseLedger;
+use App\Services\ProfileOptimization\ProfileOptimizationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Throwable;
@@ -246,9 +248,12 @@ class GeographicRankingScanService
                 }
             }
 
-            $this->budgets->settle($reservation, $actualCost > 0 ? $actualCost : null);
+            // A scan answered wholly from retained results cost nothing.
+            $reused = collect($responses)->where('reused', true);
+            $this->budgets->settle($reservation, $actualCost > 0 || $reused->count() === count($points) ? $actualCost : null);
         } catch (Throwable $exception) {
-            $this->budgets->settle($reservation, null);
+            $unsent = $exception instanceof ProfileOptimizationException && in_array($exception->category, PurchaseLedger::NOT_SENT, true);
+            $this->budgets->settle($reservation, $unsent ? 0.0 : null);
 
             throw $exception;
         }
@@ -256,7 +261,9 @@ class GeographicRankingScanService
         return [
             'keyword' => $keyword,
             'language_code' => $language,
-            'observed_at' => now()->toIso8601String(),
+            // Reused results keep the date they were measured.
+            'observed_at' => $reused->min('fetched_at') ?? now()->toIso8601String(),
+            'reused_points' => $reused->count(),
             'radius_meters' => $radiusMeters,
             'grid' => [
                 'columns' => $gridColumns > 0 ? $gridColumns : null,

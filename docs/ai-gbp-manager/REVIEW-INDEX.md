@@ -6,6 +6,12 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## DataForSEO cost investigation (2026-12-27)
+
+- Status: DEV paid requests paused; correction on DEV branch, migration not applied; awaiting owner. Not accepted.
+- Report: `docs/ai-gbp-manager/evidence/dataforseo-cost/FORENSIC-REPORT.md`
+- Task-level breakdown and signed links are in protected storage.
+
 ## Business Growth Report — application implementation (2026-12-25)
 
 - Status (27 December, ffcf7f2c): on DEV, not complete and not accepted. Tenth report and new measurements blocked by the data provider balance; retention decision open. Exposed links revoked; reviewed prompts active on DEV only.

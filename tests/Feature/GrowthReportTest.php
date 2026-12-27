@@ -9,6 +9,7 @@ use App\Models\AiBrainPrompt;
 use App\Models\AiExecution;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
+use App\Models\ProviderPurchase;
 use App\Models\User;
 use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
@@ -47,7 +48,22 @@ class GrowthReportTest extends TestCase
         parent::setUp();
         Storage::fake('growth_reports');
         Http::preventStrayRequests();
+        ProviderPurchase::query()->delete();
         config(['growth_report.enabled' => true]);
+    }
+
+    public function test_rendering_a_report_again_and_again_buys_nothing(): void
+    {
+        [$report, $token] = $this->builtReport();
+        Http::fake(['api.dataforseo.com/*' => Http::response([], 500)]);
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->artisan('growth-report:generate', ['report' => $report->id, '--render' => true])->assertSuccessful();
+            $this->get(route('prospect-reports.show', $token))->assertOk();
+        }
+
+        Http::assertNothingSent();
+        $this->assertSame(0, ProviderPurchase::query()->count());
     }
 
     public function test_a_report_is_built_from_evidence_and_served_from_its_protected_link(): void

@@ -1,0 +1,17 @@
+maps runs 820 sizes [(1, 418), (49, 189), (100, 70), (50, 63), (10, 35), (9, 11), (48, 4), (20, 3)]
+  Downtown Dental - Loop                             runs   83 tasks  2580 $5.16
+  La Umbreluțe                                       runs  105 tasks  2020 $4.04
+  Handyman Service & Apartment Repair & Property Mai runs   30 tasks  1799 $3.60
+  Chicago Music Exchange                             runs   55 tasks  1647 $3.29
+  The Godfrey Hotel Chicago                          runs   49 tasks  1558 $3.12
+  Deljo Heating, Cooling & Plumbing                  runs   56 tasks  1214 $2.43
+  Lou Malnati's Pizzeria                             runs   30 tasks  1189 $2.38
+  Roto-Rooter Plumbing & Water Cleanup               runs   54 tasks   905 $1.81
+  S & D Plumbing                                     runs   12 tasks   816 $1.63
+  Radiant Plumbing, Air Conditioning, & Electrical   runs   18 tasks   754 $1.51
+  Blue Bottle Coffee                                 runs   40 tasks   703 $1.41
+  Cramer-Krasselt                                    runs   44 tasks   641 $1.28
+  Terry Black's Barbecue                             runs   14 tasks   628 $1.26
+  Chicago Athletic Association - The Unbound Collect runs   15 tasks   599 $1.20
+  Village West Veterinary                            runs   33 tasks   592 $1.18
+identical grids bought more than once 127 extra purchases 280 $8.1740

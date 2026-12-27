@@ -7,6 +7,7 @@ use App\Models\ProspectBudgetReservation;
 use App\Models\ProspectRightsReview;
 use App\Models\ProspectUsageDay;
 use App\Models\ProviderCostEvent;
+use App\Models\ProviderPurchase;
 use App\Services\Prospects\ProspectSettingsService;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -148,6 +149,18 @@ class ProspectIntelligenceSettings extends Page
             'today' => (float) ProspectUsageDay::query()->where('usage_date', today()->toDateString())->sum('spent_usd'),
             'total' => (float) ProspectUsageDay::query()->sum('spent_usd'),
         ];
+    }
+
+    /**
+     * Chargeable requests of the last 30 days, estimated and as the provider charged them.
+     *
+     * @return Collection<int, object>
+     */
+    public function purchases(): Collection
+    {
+        return ProviderPurchase::query()->where('created_at', '>=', now()->subDays(30))
+            ->selectRaw('environment, endpoint, status, count(*) as requests, sum(estimated_usd) as estimated, sum(cost_usd) as actual')
+            ->groupBy('environment', 'endpoint', 'status')->orderByDesc('actual')->get();
     }
 
     /**

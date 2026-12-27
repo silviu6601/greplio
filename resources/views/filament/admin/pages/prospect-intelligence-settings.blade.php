@@ -79,6 +79,26 @@
     </x-filament::section>
 
     <x-filament::section>
+        <x-slot name="heading">{{ __('Provider requests, last 30 days') }}</x-slot>
+        @if (\Illuminate\Support\Facades\Schema::hasTable('provider_purchases'))
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead><tr><th class="py-2">{{ __('Environment') }}</th><th>{{ __('Request') }}</th><th>{{ __('State') }}</th><th>{{ __('Count') }}</th><th>{{ __('Estimated') }}</th><th>{{ __('Actual') }}</th></tr></thead>
+                    <tbody>
+                        @forelse ($this->purchases() as $purchase)
+                            <tr><td class="py-1">{{ $purchase->environment }}</td><td>{{ $purchase->endpoint }}</td><td>{{ $purchase->status }}</td><td>{{ $purchase->requests }}</td><td>${{ number_format((float) $purchase->estimated, 4) }}</td><td>${{ number_format((float) $purchase->actual, 4) }}</td></tr>
+                        @empty
+                            <tr><td class="py-1" colspan="6">{{ __('No requests recorded.') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <p class="greplio-supporting">{{ __('Available after the purchase record table is created.') }}</p>
+        @endif
+    </x-filament::section>
+
+    <x-filament::section>
         <x-slot name="heading">{{ __('Rights reviews and administration history') }}</x-slot>
         <div class="grid gap-5 lg:grid-cols-2">
             <div>

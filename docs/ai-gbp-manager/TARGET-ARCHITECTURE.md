@@ -71,3 +71,15 @@ future work.
 - No fake reviews, incentives, gating, or auto-posted AI replies.
 - Official Google rating/review count from latest profile data, not synced rows.
 - No provider/debug wording in customer UI.
+
+## Provider cost control (permanent, 27 December 2026)
+
+1. Every chargeable provider request goes through one client and is recorded durably before it is sent. No direct HTTP calls elsewhere.
+2. An identical request is answered from retained results within its reuse period, whatever business, report or worker asks.
+3. A request with no answer is held and reconciled against the provider history, never blindly retried. Task identifiers are stored as soon as they exist.
+4. Rendering, styling, wording, scoring and AI changes never buy provider data.
+5. Each job states its expected cost; per-job and daily safeguards, alerts and an emergency stop stay in force.
+6. Automated tests carry no provider credentials. A paid validation is named, costed and approved first.
+7. New measurement work defaults to the cheapest execution mode that has been validated to give the same measurement.
+
+Evidence: `evidence/dataforseo-cost/FORENSIC-REPORT.md`.

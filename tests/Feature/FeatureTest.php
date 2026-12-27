@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ProviderPurchase;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\TenantPermissionService;
@@ -30,6 +31,11 @@ class FeatureTest extends TestCase
 
         if (! str_contains($dbName, 'test')) {
             throw new \RuntimeException("Refusing to run tests on non-testing database: {$dbName}");
+        }
+
+        // Bought answers are reused across requests, so none may carry over between tests.
+        if (static::$setUpHasRunOnce) {
+            ProviderPurchase::query()->delete();
         }
 
         $this->withoutExceptionHandling();

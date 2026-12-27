@@ -34,6 +34,9 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="GROWTH_REPORT_ENABLED" value="false"/>
         <env name="DATAFORSEO_SPENDING_PAUSED" value="false" force="true"/>
+        <!-- No automated test can reach the paid provider: there are no credentials to reach it with. -->
+        <env name="DATAFORSEO_LOGIN" value="" force="true"/>
+        <env name="DATAFORSEO_PASSWORD" value="" force="true"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
     </php>
