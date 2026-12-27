@@ -106,7 +106,7 @@ class GrowthPriorities
         // The website points to another listing with far more reviews: which one is current comes first.
         $other = $context['main_listing_question'] ?? null;
         if ($other !== null) {
-            $add(101, 'which_listing', 'Needs confirmation', 'Confirm which Google listing is your main one', "Your website gives {$other['street']}, where another listing uses your website and has ".number_format($other['reviews']).' reviews. This one has '.number_format((int) $reviews).'.',
+            $add(101, 'which_listing', 'Needs confirmation', 'Confirm which Google listing is your main one', ($other['same_address'] ?? false ? 'Another listing at your address uses your website and has ' : "Your website gives {$other['street']}, where another listing uses your website and has ").number_format($other['reviews']).' reviews. This one has '.number_format((int) $reviews).'.',
                 'Reviews and updates added to the wrong listing may not reach your '.$terms['customers'].'.', 'Settling this first puts later work on the listing you actually use.',
                 'Puts both listings side by side. It does not assume who owns them.', 'Do you manage both listings, and which one is current?');
         }
@@ -241,7 +241,7 @@ class GrowthPriorities
         if ($thriving && ! $few && ! $low && ! $unanswered && $reviews !== null && $rating !== null && $rating >= 4.5) {
             $add(36, 'reputation_keep', 'Maintenance', 'Keep your reputation strong', number_format($reviews)." public reviews, {$rating} stars.",
                 ucfirst($terms['customers']).' compare ratings and recent reviews before they choose.', 'A steady reply routine shows new '.$terms['customers'].' that feedback is read.',
-                'Drafts replies for your approval as new reviews arrive, once you connect.', 'Who should approve replies?');
+                'Drafts replies for your approval once you connect. This is built but not yet proven on a live profile.', 'Who should approve replies?');
         }
         if ($sells && $weak === []) {
             $add(34, 'services', 'Needs confirmation', 'Confirm what you offer', $rows['services']['found'],

@@ -34,13 +34,11 @@ class RelatedListings
             if (($listing['place_id'] ?? null) !== null && ($listing['place_id'] ?? null) === ($target['place_id'] ?? null)) {
                 continue;
             }
-            $shares = match (true) {
-                $domain !== '' && $this->domain($listing['website'] ?? $listing['domain'] ?? null) === $domain => 'website',
-                $street !== '' && $this->street($listing['address'] ?? null) === $street
-                    && array_intersect($this->words($target['name'] ?? null), $this->words($listing['name'] ?? null)) !== [] => 'address',
-                default => null,
-            };
-            $shares === null ? $others[] = $listing : $related[] = [...$listing, 'shares' => $shares];
+            $website = $domain !== '' && $this->domain($listing['website'] ?? $listing['domain'] ?? null) === $domain;
+            $here = $street !== '' && $this->street($listing['address'] ?? null) === $street
+                && array_intersect($this->words($target['name'] ?? null), $this->words($listing['name'] ?? null)) !== [];
+            $shares = $here ? 'address' : ($website ? 'website' : null);
+            $shares === null ? $others[] = $listing : $related[] = [...$listing, 'shares' => $shares, ...($here && $website ? ['same_website' => true] : [])];
         }
 
         return compact('related', 'others');

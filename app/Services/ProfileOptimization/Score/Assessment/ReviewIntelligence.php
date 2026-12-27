@@ -32,7 +32,7 @@ class ReviewIntelligence
         'knowledge and expertise' => '/\b(knowledgeable|expert\w*|professional|explained)\b/i',
         'quality' => '/\b(delicious|best|excellent|amazing|quality|fantastic|great food|great work)\b/i',
         'location' => '/\b(location|walking distance|close to|convenient)\b/i',
-        'clean, comfortable space' => '/\b(clean|comfortable|cozy|spacious|beautiful)\b/i',
+        'clean, comfortable space' => '/\b(clean|comfortable|cozy|spacious)\b/i',
         'selection' => '/\b(selection|inventory|variety|options)\b/i',
     ];
 

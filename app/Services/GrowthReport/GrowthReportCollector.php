@@ -388,6 +388,10 @@ class GrowthReportCollector
             }
             $specialist = preg_match('/(endodont|periodont|orthodont|prosthodont|oral surg|pediatric dent)/i', $row['keyword'], $m) === 1
                 && $categories !== '' && ! str_contains($categories, mb_strtolower($m[1]));
+            // A handyman listing does not show a licensed trade.
+            foreach (['plumb', 'electric', 'hvac|heating|air condition'] as $licensed) {
+                $specialist = $specialist || (str_contains($categories, 'handyman') && preg_match("/{$licensed}/i", $row['keyword']) === 1 && preg_match("/{$licensed}/i", $categories) !== 1);
+            }
             $waits = $specialist || (! ($row['category_search'] ?? false) && in_array($row['keyword'], $unsure, true)
                 && ($row['group'] === 'customer' || ($row['group'] === 'excluded' && ($row['need'] ?? '') !== 'comparing prices')));
 
@@ -416,7 +420,7 @@ class GrowthReportCollector
                 && preg_match('/\b(pets?|dogs?|cats?|animals?|vets?|veterinar\w*|pupp\w*|kittens?)\b/i', $keyword) !== 1;
         }
         if (preg_match('/\bauto\b|automotive|\bcar\b|transmission|mechanic/i', $categories) === 1) {
-            return preg_match('/\ba ?c\b|air condition|\bheating\b|\binstallation\b/i', $keyword) === 1
+            return preg_match('/\ba ?c\b|air condition|\bheating\b/i', $keyword) === 1
                 && preg_match('/\b(cars?|auto|automotive|vehicles?|trucks?)\b/i', $keyword) !== 1;
         }
 

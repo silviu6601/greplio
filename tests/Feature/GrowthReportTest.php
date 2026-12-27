@@ -23,6 +23,7 @@ use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\GrowthReport\KeywordDiscovery;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessmentAi;
+use App\Services\ProfileOptimization\Score\Assessment\RelatedListings;
 use App\Services\ProfileOptimization\Score\Assessment\WebsiteIdentity;
 use App\Services\Prospects\GeographicRankingScanService;
 use App\Services\Prospects\KeywordIntelligenceService;
@@ -385,6 +386,21 @@ class GrowthReportTest extends TestCase
         $this->assertSame(['brake repair'], array_keys($used['scans']));
         $this->assertSame([['keyword' => 'brake repair']], $used['demand']['items']);
         $this->assertSame([], $used['intent']['acquisition_keywords']);
+    }
+
+    public function test_a_handyman_listing_does_not_claim_a_licensed_trade(): void
+    {
+        $rows = GrowthReportCollector::unconfirmed([['keyword' => 'plumber', 'group' => 'customer'], ['keyword' => 'tv mounting', 'group' => 'customer']],
+            ['info' => ['items' => [['items' => [['category' => 'Handyman']]]]], 'demand' => ['city' => 'New York']]);
+        $this->assertSame(['confirm', 'customer'], array_column($rows, 'group'));
+    }
+
+    public function test_a_listing_at_the_same_address_stays_an_address_match_when_it_shares_the_website(): void
+    {
+        $split = (new RelatedListings)->split(['name' => 'Island Veterinary Clinic: Allison DVM', 'address' => '416 Mercer Blvd, Savannah', 'website' => 'https://ivc.test'],
+            [['name' => 'Island Veterinary Clinic', 'address' => '416 Mercer Blvd, Savannah', 'website' => 'https://ivc.test']]);
+        $this->assertSame('address', $split['related'][0]['shares']);
+        $this->assertTrue($split['related'][0]['same_website']);
     }
 
     public function test_queued_provider_work_puts_the_job_back_instead_of_publishing_without_it(): void

@@ -226,7 +226,7 @@ FRICTION = {'phone', 'contact'}
 def draft_items(t, prefix):
     for item in AI[t].get('deliverables', {}).get('items') or []:
         if item['title'].lower().startswith(prefix):
-            text = clean(item['text']).replace('Next step: ', '')
+            text = re.sub(r'Next step: (\w)', lambda m: m.group(1).upper(), clean(item['text']))
             # A draft written from website and review text never carries a link or contact detail.
             return None if re.search(r'https?:|www\.|\S+@\S+|\d{3}\D{0,2}\d{3}\D?\d{4}', text) else text
     return None
@@ -287,7 +287,6 @@ def drafts_cards(t):
     # Licensed trades are not claimed until the owner confirms them.
     trade = R[t]['business']['vertical'] == 'home_services' and not listed_services(t)
     post = draft_items(t, 'post')
-    post = post and post.replace('Next step: stop', 'Stop')
     if trade:
         post = f'Need a repair or a job done around your home in {DEMAND_META[t]["city"]}? Tell us what needs doing and where you are. Call us' + (', or send a message through our website.' if reports[t]['website'] else '.')
     if post:
@@ -439,8 +438,9 @@ def plain(text):
 
 def mentions(text, words):
     """Every meaningful word of the search, by its first letters, in one piece of published text."""
-    have = {w[:4] for w in re.findall(r'[^\W_]+', plain(text))}
-    return bool(words) and all(w[:4] in have for w in words)
+    have = [w[:4] for w in re.findall(r'[^\W_]+', plain(text))]
+    want, span = {w[:4] for w in words}, len(words) + 3
+    return bool(words) and any(want <= set(have[i:i + span]) for i in range(len(have)))
 
 
 def next_action(t, r):
@@ -470,7 +470,7 @@ def next_action(t, r):
         step = f'Your profile mentions {wanted}. {unread}' if on_profile else f'The public profile data we received does not show {wanted}. If you offer it, check that your Google {place} says so.'
     elif on_profile and on_site:
         step = ('Your profile and website already say what you are. Keep your hours, photos and reviews current, then repeat this check.' if intent(t, r['keyword']) == '*'
-                else f'Your profile and website both mention {wanted}. Add a real photo that shows it, then repeat this check to see whether your position changes.')
+                else f'Your profile and website both mention {wanted}. Add a real photo that shows it, then ' + ('repeat this check to see whether your position changes.' if r['total'] is not None else 'check where you appear.'))
     elif on_site:
         step = f'Your website mentions {wanted}; the public profile data we received does not show it. Check your Google {place} and add it if it is missing.'
     elif on_profile:
@@ -579,7 +579,7 @@ def related_block(t):
         return ''
     lines = ''
     for x in sorted(items, key=lambda x: -max(x['top3'].values()))[:3]:
-        why = 'your website' if x['shares'] == 'website' else 'your address and part of your name'
+        why = 'your website' if x['shares'] == 'website' else 'your address, part of your name and your website' if x.get('same_website') else 'your address and part of your name'
         kw, cells = max(x['top3'].items(), key=lambda kv: kv[1] / len(GRID[t][kv[0]]['points']))
         checked = len(GRID[t][kw]['points'])
         rated = f' Rated {x["rating"]} with {x["reviews"]:,} review{"" if x["reviews"] == 1 else "s"}.' if x.get('rating') and x.get('reviews') else ''
@@ -644,7 +644,7 @@ def grow_block(t):
     fact = next((facts[k] for k in ('eviews', 'more reasons', 'reach') if k in facts), '')
     benefits = [
         ('Help more customers discover your business', find, 'The first check is in this report. Repeat checks are planned.'),
-        ('Give customers more reasons to choose you', f'{fact} Greplio drafts review replies and posts for you to approve.'.strip(), 'Some drafts are in this report. Ongoing drafts work after you connect.'),
+        ('Give customers more reasons to choose you', f'{fact} Greplio drafts review replies and posts for you to approve.'.strip(), 'Some drafts are in this report. Ongoing drafts after you connect are built but not yet proven on a live profile.'),
         ('Keep finding and acting on new opportunities', 'Searches, competitors and listings change after today’s fixes are done. Ongoing management is meant to watch for that and put the most useful next step first.', 'Planned.'),
     ]
     items = ''.join(f'<li><h3>{e(title)}</h3><p>{e(body)}</p><p class="micro">{e(when)}</p></li>' for title, body, when in benefits)
@@ -662,7 +662,7 @@ def generic(t):
     ranked = day(max(s['observed_at'] for s in scans.values()))
     center = R[t]['business'].get('address') or info['address']
     km = {s['radius_meters'] / 1000 for s in scans.values()}
-    extent = f'About {sorted(km)[0] * 0.621371:.1f} miles from center to each edge'
+    extent = f"About {next(iter(scans.values()))['radius_meters'] * 0.000621371:.1f} miles from center to each edge"
     pr = R[t]['growth']['priorities']
 
     cards, plain, buttons, grids = '', '', '', []
@@ -670,11 +670,12 @@ def generic(t):
     ordered = sorted(scans.items(), key=lambda kv: (kv[0] not in relevant(t), -demand_of.get(kv[0], 0)))
     scans = {k: v for k, v in ordered if k in relevant(t) or GROUP[t].get(k) in ('confirm', 'price')} or dict(ordered)
     for i, (kw, scan) in enumerate(scans.items()):
-        c, n = counts(scan), len(scan['points'])
+        c, total = counts(scan), len(scan['points'])
+        n = total - c['unavailable']
         found = c['top3'] + c['top10'] + c['top20']
         meaning = ''
         top = 'None in the top three.' if not c['top3'] else f'{c["top3"]} in the top three.'
-        segs = ''.join(f'<span class="seg seg-{k}" style="width:{c[k] * 100 / n:g}%"></span>' for k in ['top3', 'top10', 'top20', 'none', 'unavailable'] if c[k])
+        segs = ''.join(f'<span class="seg seg-{k}" style="width:{c[k] * 100 / total:g}%"></span>' for k in ['top3', 'top10', 'top20', 'none', 'unavailable'] if c[k])
         if not RELEVANCE[t][kw]['commercial']:
             meaning = 'Not counted as a weakness. ' + RELEVANCE[t][kw]['reason']
         related = next((x.get('related_top3') for x in R[t]['context']['visibility'] if x['keyword'] == kw), None)
@@ -682,10 +683,10 @@ def generic(t):
             meaning = f'Your related listing at the same address is in the first three at {related} of {n} places, so it is not one of your priorities.'
         if GROUP[t].get(kw) == 'confirm':
             meaning = 'You have not confirmed that you offer this, so it is not counted as a weakness.'
-        cards += f'''<article class="visibility-card"><div class="visibility-head"><h3>Someone searches “{e(kw)}”</h3><p><strong>Found in {found} of {n} locations.</strong> <span>{top}</span></p></div><div class="segmented-bar" role="img" aria-label="{e(kw)}: {c['top3']} positions 1 to 3, {c['top10']} positions 4 to 10, {c['top20']} positions 11 to 20, {c['none']} not found in the first 20, {c['unavailable']} unavailable">{segs}</div>{f'<p class="visibility-meaning">{meaning}</p>' if meaning else ''}</article>'''
+        cards += f'''<article class="visibility-card"><div class="visibility-head"><h3>Someone searches “{e(kw)}”</h3><p><strong>Found in {found} of {n} locations.</strong> <span>{top}</span>{f' <span>{c["unavailable"]} more could not be measured.</span>' if c['unavailable'] else ''}</p></div><div class="segmented-bar" role="img" aria-label="{e(kw)}: {c['top3']} positions 1 to 3, {c['top10']} positions 4 to 10, {c['top20']} positions 11 to 20, {c['none']} not found in the first 20, {c['unavailable']} unavailable">{segs}</div>{f'<p class="visibility-meaning">{meaning}</p>' if meaning else ''}</article>'''
         plain += f'<article class="ranking-plain-item"><h3>“{e(kw)}”</h3><p>Your listing appeared in the first 20 results in <strong>{found} of {n}</strong> sampled locations, and in the top three in <strong>{c["top3"]}</strong> of them.</p></article>'
         buttons += f'<button class="keyword-btn" type="button" data-keyword="{e(kw)}" aria-pressed="{str(i == 0).lower()}">{e(kw[:1].upper() + kw[1:]).replace("Tv ", "TV ").replace("Bbq ", "BBQ ")}</button>'
-        grids.append({'keyword': kw, 'cells': [{'r': p['row'], 'c': p['column'], 'p': p['position'], 'lat': p['lat'], 'lng': p['lng'], **({'status': 'unavailable'} if p['status'] == 'provider_failure' else {})} for p in scan['points']]})
+        grids.append({'keyword': kw, 'miles': f"{scan['radius_meters'] * 0.000621371:.1f}", 'cells': [{'r': p['row'], 'c': p['column'], 'p': p['position'], 'lat': p['lat'], 'lng': p['lng'], **({'status': 'unavailable'} if p['status'] == 'provider_failure' else {})} for p in scan['points']]})
     first = counts(next(iter(scans.values())))
     stats = ''.join(f'<li><span class="shape shape-{k}" aria-hidden="true"></span><strong id="stat-{k}">{first[k]}</strong> {label}</li>' for k, label in
                     [('top3', 'positions 1–3'), ('top10', 'positions 4–10'), ('top20', 'positions 11–20'), ('none', 'not found in first 20'), ('unavailable', 'unavailable measurements')])
@@ -735,6 +736,10 @@ def generic(t):
     other = R[t]['context']['website_numbers']['other_branch'] or {}
     dialable = sorted({fmt_phone(urllib.parse.unquote(x)) for x in web.get('tel_links', []) if phone_digits(urllib.parse.unquote(x)) not in other})
     text = ' '.join(p['text'] for p in web.get('pages', []))
+    # A matched number is shown even when the call links lead elsewhere.
+    listed_number = info.get('phone')
+    if dialable and listed_number and records.get('phone.website_match', {}).get('state') == 'PASS' and phone_digits(listed_number) not in {phone_digits(n) for n in dialable}:
+        dialable.append(f'{fmt_phone(listed_number)} (shown as text)')
     shown = sorted({fmt_phone(n) for n in re.findall(r'(?<!\d)\(?\d{3}\)?[ .-]?\d{3}[ .-]\d{4}(?!\d)', text) if phone_digits(n) not in other})
     street = re.sub(r'\W', '', info['address'].split(',')[0].lower())
     site_address = 'Same street address shown' if records.get('address.website_match', {}).get('state') == 'PASS' else R[t]['context'].get('website_street') or 'Not found on the pages opened'
@@ -759,7 +764,7 @@ def generic(t):
         asks.append(f'Is {fmt_phone(info["phone"])} the number customers should call?')
     if not site_matches:
         asks.append('Is the address on your listing current, and do customers visit it?')
-    if R[t]['related_listings'] and any(x['shares'] == 'website' for x in R[t]['related_listings']):
+    if R[t]['related_listings'] and any(x['shares'] == 'website' or x.get('same_website') for x in R[t]['related_listings']):
         asks.append('Are the other listings that use your website yours?')
     if not (C[t]['info'].get('items') or [{}])[0].get('items', [{}])[0].get('work_time'):
         asks.append('What are your opening hours, including holidays?')
@@ -894,11 +899,14 @@ def generic(t):
     lats = [next(p['lat'] for p in widest if p['row'] == i) for i in range(side(widest))]
     lngs = [next(p['lng'] for p in widest if p['column'] == i) for i in range(side(widest))]
     first_kw = json.dumps(found_first[0])
+    for plural, single in (('new reviews', 'new review'), ('services to confirm', 'service to confirm'), ('possible services', 'possible service'), ('suggestions are shown', 'suggestion is shown'), ('services\\b', 'service')):
+        page = re.sub(rf'(?<![\d,.])1 {plural}', f'1 {single}', page)
     page = once(page, r'const GRIDS = \[.*?\];\n', 'const GRIDS = ' + json.dumps(grids).replace('<', '\\u003c') + ';\n')
+    page = once(page, r'const scan = GRIDS\.find\(\(entry\) => entry\.keyword === keyword\) \?\? GRIDS\[0\];', "const scan = GRIDS.find((entry) => entry.keyword === keyword) ?? GRIDS[0]; document.querySelector('.map-extent').textContent = `About ${scan.miles} miles from center to each edge`;")
     page = once(page, r'const LATITUDES_BY_ROW = \[.*?\];', f'const LATITUDES_BY_ROW = {json.dumps(lats)};')
     page = once(page, r'const LONGITUDES_BY_COLUMN = \[.*?\];', f'const LONGITUDES_BY_COLUMN = {json.dumps(lngs)};')
     page = once(page, r'const CENTER = \[.*?\];', f'const CENTER = [{(lats[0] + lats[-1]) / 2}, {(lngs[0] + lngs[-1]) / 2}];')
-    page = once(page, r'const notes = \{.*?\n      \};', 'const sentence = (keyword, n) => `${keyword}: the listing appeared in ${n.top3 + n.top10 + n.top20} of ${n.top3 + n.top10 + n.top20 + n.none + n.unavailable} sampled locations, with ${n.top3} in positions 1–3, ${n.top10} in positions 4–10, ${n.top20} in positions 11–20 and ${n.unavailable} unavailable measurements.`;')
+    page = once(page, r'const notes = \{.*?\n      \};', 'const sentence = (keyword, n) => `${keyword}: the listing appeared in ${n.top3 + n.top10 + n.top20} of ${n.top3 + n.top10 + n.top20 + n.none} sampled locations, with ${n.top3} in positions 1–3, ${n.top10} in positions 4–10, ${n.top20} in positions 11–20 and ${n.unavailable} unavailable measurements.`;')
     page = once(page, r"let currentKeyword = 'handyman plumber';", f'let currentKeyword = {first_kw};')
     page = once(page, r'mapSummary\.textContent = notes\[keyword\]\(counts\);', 'mapSummary.textContent = sentence(keyword, counts);')
     page = once(page, r"renderKeyword\('handyman plumber'\);", f'renderKeyword({first_kw});')
@@ -985,8 +993,9 @@ def adapt_tail(t, tail):
         swaps['Message in this report. Routine is yours to run'] = 'On hold until you confirm you are open for business'
         if not WEB.get(t, {}).get('pages'):
             swaps['Compared once in this report. Repeat checks planned'] = 'Needs a second public source, such as a website. Repeat checks planned'
-    if not any(r['key'] == 'services' and r['status'] != 'not_applicable' for r in R[t]['rows']) or not eligible:
-        swaps['The service and description drafts are in this report. Category suggestions work after you connect. You confirm every fact before anything is published.'] = 'Prepared after you confirm your facts. Nothing is published without your approval.'
+    swaps['The service and description drafts are in this report. Category suggestions work after you connect. You confirm every fact before anything is published.'] = (
+        'The service and description drafts are in this report. Category suggestions after you connect are built but not yet proven on a live profile. You confirm every fact before anything is published.'
+        if eligible and any(r['key'] == 'services' and r['status'] != 'not_applicable' for r in R[t]['rows']) else 'Prepared after you confirm your facts. Nothing is published without your approval.')
     for old, new in swaps.items():
         if old in tail:
             tail = tail.replace(old, new)
@@ -1027,7 +1036,7 @@ def for_you(t):
     # The same listings the comparison table shows.
     shown = sorted(c['reviews'] for c in [c for c in competitors(t) if (c['category'] or '') in DIRECT[t]][:5] if c['reviews'] is not None)
     if len(shown) > 1 and ctx.get('reviews') is not None:
-        lines['competitive'] = f'The {len(shown)} comparable listings in the table have {shown[0]:,} to {shown[-1]:,} reviews; yours has {ctx["reviews"]:,}.'
+        lines['competitive'] = f'The {len(shown)} comparable listings with a shown review count have {shown[0]:,} to {shown[-1]:,} reviews; yours has {ctx["reviews"]:,}.'
     named = website_services(t)[:3]
     if named:
         lines['Show customers'] = f'Your public information suggests {", ".join(named)}. Confirm which you offer.'

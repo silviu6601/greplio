@@ -398,6 +398,8 @@ class DataForSeoClient
     {
         $deadline = now()->addSeconds((int) config('services.dataforseo.standard_wait_seconds', 600));
 
+        $unready = [];
+
         while ($waiting !== []) {
             foreach ($waiting as $index => [$purchase, $cost]) {
                 try {
@@ -417,6 +419,8 @@ class DataForSeoClient
                     $this->ledger->failed($purchase, (string) ($task['status_message'] ?? ''), $cost);
                     $results[$index]['error'] = 'provider_task_error';
                     unset($waiting[$index]);
+                } else {
+                    $unready[$index] = true;
                 }
             }
             if ($waiting === [] || now()->greaterThanOrEqualTo($deadline)) {
@@ -425,7 +429,7 @@ class DataForSeoClient
             Sleep::for((int) config('services.dataforseo.standard_poll_seconds', 15))->seconds();
         }
         foreach ($waiting as $index => [$purchase]) {
-            $results[$index]['error'] = $this->ledger->abandonIfStale($purchase) ? 'abandoned_at_provider' : 'pending_at_provider';
+            $results[$index]['error'] = isset($unready[$index]) && $this->ledger->abandonIfStale($purchase) ? 'abandoned_at_provider' : 'pending_at_provider';
         }
     }
 
@@ -976,7 +980,8 @@ class DataForSeoClient
 
         // Not ready is not empty: the paid task stays on record and is fetched next time.
         if (! $finished) {
-            if ($this->ledger->abandonIfStale($purchase)) {
+            // An outage is not an answer: only a task reported unfinished is given up.
+            if (isset($task['status_code']) && $this->ledger->abandonIfStale($purchase)) {
                 throw new ProfileOptimizationException('provider_abandoned', 'The provider did not finish this request.');
             }
             throw new ProfileOptimizationException('provider_pending', 'The provider has not finished this request yet.');

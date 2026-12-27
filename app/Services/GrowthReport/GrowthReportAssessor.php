@@ -70,7 +70,7 @@ class GrowthReportAssessor
         foreach ($visibility as &$v) {
             $split = (new RelatedListings)->split($target, $scans[$v['keyword']]['competitors'] ?? []);
             foreach ($split['related'] as $x) {
-                $related[$x['place_id'] ?? $x['name']] ??= ['name' => $x['name'], 'address' => $x['address'] ?? null, 'shares' => $x['shares'], 'rating' => $x['rating'] ?? null, 'reviews' => $x['review_count'] ?? null, 'top3' => []];
+                $related[$x['place_id'] ?? $x['name']] ??= ['name' => $x['name'], 'address' => $x['address'] ?? null, 'shares' => $x['shares'], 'same_website' => $x['same_website'] ?? false, 'rating' => $x['rating'] ?? null, 'reviews' => $x['review_count'] ?? null, 'top3' => []];
                 $related[$x['place_id'] ?? $x['name']]['top3'][$v['keyword']] = $x['top_three_cells'];
                 if ($x['shares'] === 'address') {
                     $v['related_top3'] = max($v['related_top3'] ?? 0, $x['top_three_cells']);
@@ -199,7 +199,11 @@ class GrowthReportAssessor
         $number = strtok((string) $context['website_street'], ' ');
         $main = $context['website_street'] === null ? [] : array_filter($result['related_listings'], fn (array $x): bool => $x['shares'] === 'website'
             && str_starts_with((string) ($x['address'] ?? ''), $number.' ') && (int) ($x['reviews'] ?? 0) > 5 * max(1, (int) $f['review_count']));
-        $context['main_listing_question'] = $main === [] ? null : ['street' => $context['website_street'], 'reviews' => (int) reset($main)['reviews'], 'top3' => reset($main)['top3']];
+        // Or a listing at this very address, on the same website, holds most of the reviews.
+        $twin = $main !== [] ? [] : array_filter($result['related_listings'], fn (array $x): bool => ($x['same_website'] ?? false)
+            && (int) ($x['reviews'] ?? 0) > 5 * max(1, (int) $f['review_count']));
+        $found = $main ?: $twin;
+        $context['main_listing_question'] = $found === [] ? null : ['street' => $context['website_street'], 'same_address' => $main === [], 'reviews' => (int) reset($found)['reviews'], 'top3' => reset($found)['top3']];
         $result['context'] = $context;
         $result['growth'] = app(GrowthPriorities::class)->build($result, $context);
 
