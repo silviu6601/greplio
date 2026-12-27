@@ -299,10 +299,13 @@ class GrowthPriorities
         }
         $rated = ($context['rating'] ?? null) === null ? null : "{$context['rating']} stars";
         $count = count($core);
+        // Only this listing's own results count as showing up.
+        $own = count(array_filter($core, fn (array $s): bool => $s['total'] <= $s['top3'] * 2));
         $well = match (true) {
+            $own === 0 => 'Another listing at your address already appears in the searches we measured.',
             $count === 1 => 'You show up well in the one relevant search we measured.',
-            $weak === [] => 'You show up well in '.($count === 2 ? 'both' : "all {$count}").' relevant searches we measured.',
-            default => 'You show up well in '.($count - count($weak))." of {$count} relevant searches we measured.",
+            $own === $count => 'You show up well in '.($count === 2 ? 'both' : "all {$count}").' relevant searches we measured.',
+            default => "You show up well in {$own} of {$count} relevant searches we measured.",
         };
         $seen = $count === 1 ? 'the search we measured' : 'many searches for what you offer';
 

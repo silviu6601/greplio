@@ -6,6 +6,12 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Business Growth Report execution (2026-12-27)
+
+- Status: ten reports generated on DEV, spending paused, awaiting owner acceptance. Not accepted.
+- Checklist and requirement matrix: `docs/ai-gbp-manager/evidence/final-business-growth-report/`
+- Reports, reconciliation and signed links are delivered to the owner directly and are not recorded here.
+
 ## DataForSEO cost control and adaptive measurement (2026-12-27)
 
 - Status: on DEV, spending paused, closure estimate awaiting owner approval. Not accepted.

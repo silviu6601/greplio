@@ -419,7 +419,7 @@ class DataForSeoClient
                     $this->ledger->failed($purchase, (string) ($task['status_message'] ?? ''), $cost);
                     $results[$index]['error'] = 'provider_task_error';
                     unset($waiting[$index]);
-                } else {
+                } elseif (in_array($status, [40601, 40602], true)) {
                     $unready[$index] = true;
                 }
             }

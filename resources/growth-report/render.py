@@ -463,13 +463,15 @@ def next_action(t, r):
     # Google gives a hotel no services list to edit.
     if R[t]['business']['vertical'] == 'hotel':
         place = 'hotel details or description'
-    on_profile = any(mentions(x, words) for x in listed)
-    on_site = any(mentions(x, words) for x in pages)
+    trade = {w[:4] for w in re.findall(r'[^\W_]+', plain(' '.join(CATEGORIES[t]['own'])))}
+    named = [w for w in words if w[:4] not in trade] or words
+    on_profile = any(mentions(x, named) for x in listed)
+    on_site = any(mentions(x, named) for x in pages)
     if not pages:
         unread = 'Your website could not be read, so check that it says the same.' if reports[t]['website'] else 'The public data lists no website; if you have one, check that it says the same.'
-        step = f'Your profile mentions {wanted}. {unread}' if on_profile else f'The public profile data we received does not show {wanted}. If you offer it, check that your Google {place} says so.'
+        step = f'Your profile mentions {wanted}. {unread}' if on_profile else f'The public profile data we received does not show {wanted}. If you offer it, check that it is listed in your Google {place}.'
     elif on_profile and on_site:
-        step = ('Your profile and website already say what you are. Keep your hours, photos and reviews current, then repeat this check.' if intent(t, r['keyword']) == '*'
+        step = ('Your profile and website already say what you are. Keep your hours, photos and reviews current, then ' + ('repeat this check.' if r['total'] is not None else 'check where you appear.') if intent(t, r['keyword']) == '*'
                 else f'Your profile and website both mention {wanted}. Add a real photo that shows it, then ' + ('repeat this check to see whether your position changes.' if r['total'] is not None else 'check where you appear.'))
     elif on_site:
         step = f'Your website mentions {wanted}; the public profile data we received does not show it. Check your Google {place} and add it if it is missing.'
@@ -679,7 +681,7 @@ def generic(t):
         if not RELEVANCE[t][kw]['commercial']:
             meaning = 'Not counted as a weakness. ' + RELEVANCE[t][kw]['reason']
         related = next((x.get('related_top3') for x in R[t]['context']['visibility'] if x['keyword'] == kw), None)
-        if related and related > c['top3']:
+        if related and related * 2 >= n and c['top3'] * 2 < n:
             meaning = f'Your related listing at the same address is in the first three at {related} of {n} places, so it is not one of your priorities.'
         if GROUP[t].get(kw) == 'confirm':
             meaning = 'You have not confirmed that you offer this, so it is not counted as a weakness.'
@@ -899,8 +901,6 @@ def generic(t):
     lats = [next(p['lat'] for p in widest if p['row'] == i) for i in range(side(widest))]
     lngs = [next(p['lng'] for p in widest if p['column'] == i) for i in range(side(widest))]
     first_kw = json.dumps(found_first[0])
-    for plural, single in (('new reviews', 'new review'), ('services to confirm', 'service to confirm'), ('possible services', 'possible service'), ('suggestions are shown', 'suggestion is shown'), ('services\\b', 'service')):
-        page = re.sub(rf'(?<![\d,.])1 {plural}', f'1 {single}', page)
     page = once(page, r'const GRIDS = \[.*?\];\n', 'const GRIDS = ' + json.dumps(grids).replace('<', '\\u003c') + ';\n')
     page = once(page, r'const scan = GRIDS\.find\(\(entry\) => entry\.keyword === keyword\) \?\? GRIDS\[0\];', "const scan = GRIDS.find((entry) => entry.keyword === keyword) ?? GRIDS[0]; document.querySelector('.map-extent').textContent = `About ${scan.miles} miles from center to each edge`;")
     page = once(page, r'const LATITUDES_BY_ROW = \[.*?\];', f'const LATITUDES_BY_ROW = {json.dumps(lats)};')
@@ -1232,4 +1232,13 @@ def claims(page):
 
 
 page = finish(generic(T)).replace('</head>', MOBILE, 1)
-json.dump({'html': page, 'evidence': details(T), 'claims': claims(page)}, sys.stdout)
+def singular(text):
+    """A count of one takes the singular, wherever the count was written."""
+    for plural, single in (('new reviews', 'new review'), ('services to confirm', 'service to confirm'), ('possible services', 'possible service'),
+                           ('suggestions are shown', 'suggestion is shown'), ('services\\b', 'service')):
+        text = re.sub(rf'(?<![\d,.])\b1 {plural}', f'1 {single}', text)
+    return text
+
+
+page = singular(page)
+json.dump({'html': page, 'evidence': singular(details(T)), 'claims': claims(page)}, sys.stdout)

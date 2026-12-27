@@ -1,6 +1,6 @@
 # Geographic measurement specification (27 December 2026)
 
-Supersedes the fixed 10×10 grid.
+Supersedes the fixed 10×10 grid. Approved by the owner on 27 December 2026, together with Standard asynchronous execution.
 
 ## Extent and density are separate
 
@@ -28,3 +28,11 @@ Compare only measurements with the same search, coordinates, zoom, depth, langua
 ## Wording
 
 Reports say how many locations were checked, for example "We checked nine locations across your local area". Sampled locations are not customers, traffic or all of the area.
+
+## Spending an approved run
+
+A bulk run is one command with one name and one combined ceiling (`growth-report:close`). The emergency pause stays set; only that process lifts it, so ending the process restores it. The ceiling counts every purchase carrying the run's name, across days and reruns. A task the provider still reports unfinished after 60 minutes is abandoned: its cost stays recorded and it is not bought again in the reuse period.
+
+## Which searches count
+
+A search must belong to the business's trade: a pet clinic's service needs a word for animals, a garage's air conditioning search needs a word for vehicles, and a handyman's licensed trades wait for the owner to confirm them. Excluded measurements stay on record and are not reported.

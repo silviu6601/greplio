@@ -72,7 +72,7 @@ class GrowthReportAssessor
             foreach ($split['related'] as $x) {
                 $related[$x['place_id'] ?? $x['name']] ??= ['name' => $x['name'], 'address' => $x['address'] ?? null, 'shares' => $x['shares'], 'same_website' => $x['same_website'] ?? false, 'rating' => $x['rating'] ?? null, 'reviews' => $x['review_count'] ?? null, 'top3' => []];
                 $related[$x['place_id'] ?? $x['name']]['top3'][$v['keyword']] = $x['top_three_cells'];
-                if ($x['shares'] === 'address') {
+                if ($x['shares'] === 'address' && ! ($x['same_website'] ?? false)) {
                     $v['related_top3'] = max($v['related_top3'] ?? 0, $x['top_three_cells']);
                 }
             }

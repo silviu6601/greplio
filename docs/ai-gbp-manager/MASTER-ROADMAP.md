@@ -167,3 +167,5 @@ Category-based map radius with a kept baseline, and an opening "How Greplio help
 ## Provider cost control (27 December 2026)
 
 Gate before any further bulk measurement: the rules in `TARGET-ARCHITECTURE.md` ("Provider cost control") are in force, the remaining cost is presented and the owner approves. Done on DEV: purchase ledger applied, adaptive 3×3/5×5 measurement, queued mode validated against live ($0.065 spent of $0.10). Open: owner approval of `evidence/adaptive-geography/CLOSURE-ESTIMATE.md` (about $1.65 queued, a cautious estimate); spending stays paused until then. No production deployment.
+
+27 December: the owner approved the adaptive architecture and one DEV run with a $2.00 ceiling. The ten reports were completed for $1.7977 (provider balance $49.9292 to $48.1322). Spending is paused again. Final owner acceptance is open.
