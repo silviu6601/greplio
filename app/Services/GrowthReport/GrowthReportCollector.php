@@ -31,8 +31,13 @@ class GrowthReportCollector
         private readonly ProfileScoreEvidence $facts,
     ) {}
 
-    /** @return array<string, mixed> */
-    public function collect(ProspectReport $report): array
+    /**
+     * With $resume, evidence already held is completed: new searches are proposed once, demand is bought
+     * only for searches never priced, and only missing or partly failed map measurements are run.
+     *
+     * @return array<string, mixed>
+     */
+    public function collect(ProspectReport $report, bool $resume = false): array
     {
         $evidence = $this->store->json($report, 'evidence.json');
         $save = function (string $key, mixed $value) use (&$evidence, $report): void {
@@ -76,8 +81,9 @@ class GrowthReportCollector
         $info = (array) data_get($evidence, 'info.items.0.items.0', []);
         $advertised = array_column(app(ServiceExtraction::class)->fromWebsite((array) ($evidence['web']['pages'] ?? []), $vertical), 'name');
 
-        if (! isset($evidence['discovery'])) {
-            $save('discovery', app(KeywordDiscovery::class)->propose([
+        $refresh = $resume && ! isset($evidence['discovery_refreshed']);
+        if (! isset($evidence['discovery']) || $refresh) {
+            $proposed = app(KeywordDiscovery::class)->propose([
                 'category' => $facts['category'], 'additional_categories' => array_values((array) ($info['additional_categories'] ?? [])),
                 'listed_services' => array_values(array_filter(array_column((array) ($info['services'] ?? []), 'title'))),
                 'website_services' => $advertised,
@@ -86,28 +92,51 @@ class GrowthReportCollector
                 'website_page_titles' => array_values(array_filter(array_column((array) ($evidence['web']['pages'] ?? []), 'title'))),
                 'listing_description' => (string) ($info['description'] ?? ''),
                 'listing_attributes' => array_values(array_merge([], ...array_values(array_filter((array) data_get($info, 'attributes.available_attributes', []), is_array(...))))),
-            ], $report->uuid));
+            ], $report->uuid);
+            $save('discovery', array_values(array_column([...$proposed, ...($evidence['discovery'] ?? [])], null, 'keyword')));
+            $save('discovery_refreshed', $resume);
         }
+        $region = self::state((string) ($facts['address'] ?? $report->address));
+        $price = fn (array $keywords): array => $this->buy($report, 'demand', 0.1, $internal, fn () => $this->client->keywordSearchVolumeLive($keywords, $city, 'United States', 'en', $region));
         if (! isset($evidence['demand'])) {
-            $category = mb_strtolower(trim((string) $facts['category']));
-            $keywords = app(KeywordDiscovery::class)->clean(array_map(fn (string $k): array => ['keyword' => $k], [
-                ...array_column(array_slice((array) data_get($report->search_demand, 'acquisition_keywords', []), 0, 12), 'keyword'),
-                "{$category} near me",
-                ...array_map(fn (string $s): string => mb_strtolower($s).' near me', array_slice($advertised, 0, 6)),
-                ...array_column($evidence['discovery'], 'keyword'),
-            ]));
-            $keywords = array_column($keywords, 'keyword');
-            $region = self::state((string) ($facts['address'] ?? $report->address));
-            $response = $this->buy($report, 'demand', 0.1, $internal, fn () => $this->client->keywordSearchVolumeLive($keywords, $city, 'United States', 'en', $region));
+            $keywords = $this->wanted($report, $facts, $advertised, $evidence);
+            $response = $price($keywords);
             $save('demand', ['source' => 'Google Ads keyword volume', 'collected_at' => now()->toIso8601String(), 'city' => $city, 'country' => 'United States', 'language' => 'en',
                 'location_code' => $this->client->resolveAdsLocationCode($city, 'United States', $region), 'region' => $region, 'requested' => $keywords, 'items' => $response['items']]);
+        } elseif ($resume) {
+            $new = array_values(array_diff($this->wanted($report, $facts, $advertised, $evidence), (array) ($evidence['demand']['requested'] ?? [])));
+            if ($new !== []) {
+                try {
+                    $items = $price($new)['items'];
+                    if (isset($evidence['intent'])) {
+                        $save('intent', array_merge_recursive($evidence['intent'], $this->classify($report, ['demand' => [...$evidence['demand'], 'items' => $items]])));
+                    }
+                    $save('demand', [...$evidence['demand'], 'requested' => [...$evidence['demand']['requested'], ...$new], 'items' => [...$evidence['demand']['items'], ...$items]]);
+                } catch (Throwable $exception) {
+                    // The searches already priced are still measured.
+                    report($exception);
+                }
+            }
         }
         if (! isset($evidence['intent'])) {
             $save('intent', $this->classify($report, $evidence));
         }
-        $this->scan($report, $evidence, $facts, $info, $advertised, $vertical, $internal, $save);
+        $this->scan($report, $evidence, $facts, $info, $advertised, $vertical, $internal, $save, $resume);
 
         return self::measuredOnly($evidence);
+    }
+
+    /** @return array<int, string>  the searches whose demand is worth knowing for this business */
+    private function wanted(ProspectReport $report, array $facts, array $advertised, array $evidence): array
+    {
+        $category = mb_strtolower(trim((string) $facts['category']));
+
+        return array_column(app(KeywordDiscovery::class)->clean(array_map(fn (string $k): array => ['keyword' => $k], [
+            ...array_column(array_slice((array) data_get($report->search_demand, 'acquisition_keywords', []), 0, 12), 'keyword'),
+            "{$category} near me",
+            ...array_map(fn (string $s): string => mb_strtolower($s).' near me', array_slice($advertised, 0, 6)),
+            ...array_column($evidence['discovery'], 'keyword'),
+        ])), 'keyword');
     }
 
     /** @return array<string, mixed> */
@@ -120,7 +149,7 @@ class GrowthReportCollector
     }
 
     /** Measures the searches with the most demand among those a customer of this business would use. */
-    private function scan(ProspectReport $report, array $evidence, array $facts, array $info, array $advertised, ?string $vertical, bool $internal, \Closure $save): void
+    private function scan(ProspectReport $report, array $evidence, array $facts, array $info, array $advertised, ?string $vertical, bool $internal, \Closure $save, bool $resume = false): void
     {
         $business = (array) $report->business_snapshot;
         $offerings = [(string) $facts['category'], ...array_map(strval(...), (array) ($info['additional_categories'] ?? [])), ...$advertised, (string) ($facts['address'] ?? '')];
@@ -142,14 +171,14 @@ class GrowthReportCollector
         $context = app(SearchIntelligenceService::class)->resolveContext($business['country_code'] ?? null, null, (string) $business['address'], (string) $business['address'], $lat, $lng);
         $scans = (array) ($evidence['scans'] ?? []);
         foreach ($keywords as $keyword) {
-            if (isset($scans[$keyword]) && self::measured($scans[$keyword])) {
+            if (isset($scans[$keyword]) && self::measured($scans[$keyword]) && (! $resume || self::failedPoints($scans[$keyword]) === 0)) {
                 continue;
             }
             try {
                 $scan = app(GeographicRankingScanService::class)->scan($keyword, (string) $business['address'], [$lat, $lng], $business, $context['language'], $radius,
                     internalValidation: $internal, reference: "growth-scan:{$report->uuid}:".md5($keyword.$radius), country: $context['country'], gridColumns: 10, gridRows: 10);
                 // A failed measurement never replaces a better one.
-                if (self::measured($scan) || ! isset($scans[$keyword])) {
+                if (! isset($scans[$keyword]) || self::failedPoints($scan) < self::failedPoints($scans[$keyword])) {
                     $scans[$keyword] = $scan;
                     $save('scans', $scans);
                 }
@@ -284,9 +313,14 @@ class GrowthReportCollector
     public static function measured(array $scan): bool
     {
         $points = $scan['points'] ?? [];
-        $failed = count(array_filter($points, fn (array $point): bool => ($point['status'] ?? null) === 'provider_failure'));
 
-        return $points !== [] && $failed * 20 <= count($points);
+        return $points !== [] && self::failedPoints($scan) * 20 <= count($points);
+    }
+
+    /** @param  array{points?: array<int, array{status?: string}>}  $scan */
+    public static function failedPoints(array $scan): int
+    {
+        return count(array_filter($scan['points'] ?? [], fn (array $point): bool => ($point['status'] ?? null) === 'provider_failure'));
     }
 
     public static function city(string $address): ?string

@@ -104,6 +104,8 @@ for (const [type, file] of Object.entries(REPORTS)) {
             const all = () => page.$$eval('.confirm-draft', (b) => b.map((x) => [x.checked, x.closest('article').querySelector('.copy-draft').disabled]));
             t('gated drafts start locked', (await all()).every(([c, d]) => !c && d));
             for (const box of await page.$$('#service-options input')) await box.check();
+            // A draft that also makes a claim is only ever unlocked by its own box.
+            for (const box of await page.$$('.confirm-draft[data-claims]')) await box.check();
             t('questionnaire unlocks the drafts', (await all()).every(([c, d]) => c && !d), await all());
             await page.check('.confirm-draft');
             const unrelated = await page.$$eval('#service-options input', (i) => { const named = [...document.querySelectorAll('.confirm-draft')].flatMap((b) => JSON.parse(b.dataset.services)); return i.map((x) => x.value).filter((v) => !named.includes(v)); });
@@ -115,6 +117,7 @@ for (const [type, file] of Object.entries(REPORTS)) {
                 await page.uncheck(`#service-options input[value="${unrelated[0]}"]`);
                 await page.uncheck('.confirm-draft');
             }
+            for (const box of await page.$$('.confirm-draft[data-claims]')) await box.uncheck();
             for (const box of await page.$$('#service-options input')) { await box.check(); await box.uncheck(); }
             t('unticking locks them again', (await all()).every(([c, d]) => !c && d));
         }

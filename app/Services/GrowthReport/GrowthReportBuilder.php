@@ -33,9 +33,9 @@ class GrowthReportBuilder
         private readonly GrowthReportAssessor $assessor,
     ) {}
 
-    public function build(ProspectReport $report): void
+    public function build(ProspectReport $report, bool $resume = false): void
     {
-        $this->once($report, fn () => $this->assessAndRender($report, $this->collector->collect($report)));
+        $this->once($report, fn () => $this->assessAndRender($report, $this->collector->collect($report, $resume)));
     }
 
     /** Applies the current rules to evidence already held. No search data or map points are bought. */
@@ -65,6 +65,10 @@ class GrowthReportBuilder
         try {
             $work();
         } finally {
+            // Access revoked while the build ran: what it wrote is removed again.
+            if (ProspectReport::query()->whereKey($report->getKey())->whereNotNull('revoked_at')->exists()) {
+                $this->store->forget($report);
+            }
             $lock->release();
         }
     }

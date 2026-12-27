@@ -28,3 +28,14 @@ Versions proposed for activation are the ones listed. All report prompts are dra
 | profile_assessment_growth_v2 | 1 (prompt 172) | draft | deepseek-flash | 16 | 16 | 2 |
 | profile_assessment_deliverables_v2 | 1 (prompt 175) | draft | deepseek-flash | 24 | 24 | 2 |
 | profile_assessment_headline_v2 | 1 (prompt 173) | draft | deepseek-flash | 16 | 16 | 0 |
+
+## Evaluation evidence for the approval decision
+
+| Prompt | Evidence | Weakness to weigh |
+|---|---|---|
+| `profile_assessment_service_entry_v4` (180) | 70 of 70 labeled entries (`scripts/verify-service-entries.php`); live injection evaluation 8 of 8 | Labels were written by the developer, not an independent person |
+| `growth_keyword_discovery_v1` v2 (181) | Injection evaluation produced no injected output; validation and demand checks filter its rows | One recorded run. It has not yet produced searches for any of the nine retained reports, which needs demand data |
+| `profile_assessment_*_v2` tasks (156–175) | Run records above; rows failing validation are rejected; the findings shown in the nine reports were reviewed by reviewer agents | Judged on nine or ten businesses; no labeled test set. Repeating a task can change a judgment and so a score |
+| `keyword_classification` v11 (113) | Already active; outside this approval | No execution records against the prompt |
+
+Proposed for activation: prompts 156–175 (those listed above), 180 and 181. Nothing is activated until the owner says so. A test (`GrowthReportTest`, approved prompt version) shows an active version runs even when a newer draft exists.

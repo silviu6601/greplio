@@ -43,7 +43,7 @@ class ProspectReportController extends Controller
     {
         $ids = $access->claimed($request->user());
         $report = ProspectReport::query()->whereIn('id', $ids)->when($uuid !== null, fn ($query) => $query->where('uuid', $uuid))->get()
-            ->filter->isPubliclyAvailable()->sortBy(fn (ProspectReport $report) => $ids->search($report->getKey()))->first();
+            ->filter->isAvailableToOwner()->sortBy(fn (ProspectReport $report) => $ids->search($report->getKey()))->first();
         abort_unless($report instanceof ProspectReport, 404, 'This report is unavailable or has expired.');
 
         return redirect()->route('prospect-reports.show', ['token' => $access->issueToken($report)]);
@@ -66,7 +66,9 @@ class ProspectReportController extends Controller
         $data = $request->validate(['entry' => ['required', 'string', 'max:200']]);
         abort_unless(config('growth_report.enabled') && $store->has($report), 404);
         // A limit for each report, and one across all of them: anonymous visitors cause paid calls here.
-        foreach ([$report->uuid => config('growth_report.service_checks_per_day'), 'all' => config('growth_report.service_checks_per_day_total')] as $scope => $limit) {
+        // The limit per visitor address keeps one person from using up everybody's.
+        $limits = [$report->uuid => config('growth_report.service_checks_per_day'), 'from:'.hash('sha256', (string) $request->ip()) => config('growth_report.service_checks_per_day_per_address'), 'all' => config('growth_report.service_checks_per_day_total')];
+        foreach ($limits as $scope => $limit) {
             $key = "growth-service-check:{$scope}:".now()->toDateString();
             Cache::add($key, 0, now()->addDay());
             abort_if(Cache::increment($key) > $limit, 429);

@@ -109,6 +109,6 @@ class GenerateGrowthReportJob implements ShouldBeUnique, ShouldQueue
     /** @return iterable<int, ProspectReport>  reports of the same business that wait for this build */
     private function waiting(ProspectReport $report): iterable
     {
-        return ProspectReport::query()->findMany((array) app(GrowthReportStore::class)->json($report, 'waiting.json'));
+        return ProspectReport::query()->whereNull('revoked_at')->findMany((array) app(GrowthReportStore::class)->json($report, 'waiting.json'));
     }
 }

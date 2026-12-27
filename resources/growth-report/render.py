@@ -257,10 +257,20 @@ def named_services(t, text):
     return [n for n in suggestions(t) if re.search(extra.get(n) or patterns.get(n) or r'\b' + re.escape(n.lower().split(' and ')[0]) + r'\b', text, re.I)]
 
 
-def confirm_gate(names):
-    if not names:
+# Statements about terms of service that only the owner can vouch for.
+CLAIMS = {'insurance': r'insurance', 'financing or payment plans': r'financing|payment plan', 'same-day, emergency or 24-hour availability': r'same[- ]day|emergenc|24[ /-]?(hour|7)',
+          'walk-ins or appointment times': r'walk[- ]?ins?|(online|evening|weekend|saturday) appointments?|appointments? available', 'new patients': r'(accepting|welcom\w+) new patients', 'free consultations or estimates': r'free (consultation|estimate|exam)'}
+
+
+def claims_in(text):
+    return [name for name, pattern in CLAIMS.items() if re.search(pattern, text or '', re.I)]
+
+
+def confirm_gate(names, claims=()):
+    if not names and not claims:
         return '', COPY
-    return (f'<p class="confirm-first"><label><input type="checkbox" class="confirm-draft" data-services="{e(json.dumps(names))}"> I confirm we currently offer: {e(", ".join(names))}</label></p>',
+    said = ([f'we currently offer: {", ".join(names)}'] if names else []) + ([f'what it says about {", ".join(claims)} is true today'] if claims else [])
+    return (f'<p class="confirm-first"><label><input type="checkbox" class="confirm-draft" data-services="{e(json.dumps(names))}"{" data-claims" if claims else ""}> I confirm {e(" and ".join(said))}</label></p>',
             '<p><button type="button" class="copy-draft" disabled>Copy text</button></p>')
 
 
@@ -282,8 +292,9 @@ def drafts_cards(t):
         post = f'Need a repair or a job done around your home in {DEMAND_META[t]["city"]}? Tell us what needs doing and where you are. Call us' + (', or send a message through our website.' if reports[t]['website'] else '.')
     if post:
         check = [] if trade else named_services(t, post)
-        gate, button = confirm_gate(check)
-        cards.append(card('Google post draft', 'Names no specific service · check it, then copy' if trade else 'Confirm before using' if check else 'Check it, then copy', f'<p class="draft-text">{e(post)}</p>{gate}{button}<p class="micro">Not published.</p>'))
+        claims = claims_in(post)
+        gate, button = confirm_gate(check, claims)
+        cards.append(card('Google post draft', 'Confirm before using' if claims else 'Names no specific service · check it, then copy' if trade else 'Confirm before using' if check else 'Check it, then copy', f'<p class="draft-text">{e(post)}</p>{gate}{button}<p class="micro">Not published.</p>'))
     reply, target = draft_items(t, 'reply'), ctx.get('reply_target')
     # A happy review is thanked, never met with an apology or a request to get in touch about a problem.
     if reply and target and target['stars'] >= 4 and re.search(r'sorry|apolog|contact us|look into|reach out', reply, re.I):
@@ -309,9 +320,10 @@ def drafts_cards(t):
             later = [] if trade else [n for n in website_services(t) if n in website_only(t, ' '.join(website_services(t)))]
             check = [] if trade else named_services(t, kept)
             later = [n for n in later if n not in check]
-            gate, button = confirm_gate(check)
+            claims = claims_in(kept)
+            gate, button = confirm_gate(check, claims)
             add = f'<p class="micro">Not in this draft: {e(", ".join(later[:6]))}. Tick the ones you offer and they appear in “Description from your selected services” below.</p>' if later else ''
-            cards.append(card('Description draft', 'Names no specific service · check it, then copy' if trade else 'Confirm before using' if check else 'From your listing and website · check each fact' if WEB[t].get('pages') else 'From your listing · check each fact', f'<p class="draft-text">{e(kept.strip())}</p>{gate}{button}{add}'))
+            cards.append(card('Description draft', 'Confirm before using' if claims else 'Names no specific service · check it, then copy' if trade else 'Confirm before using' if check else 'From your listing and website · check each fact' if WEB[t].get('pages') else 'From your listing · check each fact', f'<p class="draft-text">{e(kept.strip())}</p>{gate}{button}{add}'))
     # A recommendation that promises wording shows it here.
     wanted = {p['key']: p for p in R[t]['growth']['priorities']}
     vertical = R[t]['business']['vertical']
@@ -441,19 +453,25 @@ def next_action(t, r):
     info = (((C[t]['info'].get('items') or [{}])[0]).get('items') or [{}])[0]
     listed = [x.get('title') or '' for x in (info.get('services') or [])] + [info.get('category') or '', info.get('description') or ''] + list(info.get('additional_categories') or [])
     pages = [f"{p.get('title') or ''} {p.get('text') or ''}" for p in WEB.get(t, {}).get('pages', [])]
-    place = 'products or description' if R[t]['business']['vertical'] == 'retail' else 'services'
+    # Only name a Google field this kind of listing has.
+    fields = {x['key']: x['status'] for x in R[t]['rows']}
+    place = ('services' if fields.get('services') != 'not_applicable' else 'hotel details' if R[t]['business']['vertical'] == 'hotel'
+             else 'products or description' if fields.get('products') != 'not_applicable' else 'description')
     on_profile = any(mentions(x, words) for x in listed)
     on_site = any(mentions(x, words) for x in pages)
     if not pages:
-        step = f'Your profile mentions {wanted}. Your website could not be read, so check that it says the same.' if on_profile else f'Your profile, as returned publicly, does not mention {wanted}. If you offer it, add it to your Google {place}.'
+        unread = 'Your website could not be read, so check that it says the same.' if reports[t]['website'] else 'The public data lists no website; if you have one, check that it says the same.'
+        step = f'Your profile mentions {wanted}. {unread}' if on_profile else f'The public profile data we received does not show {wanted}. If you offer it, check that your Google {place} says so.'
     elif on_profile and on_site:
         step = f'Your profile and website both mention {wanted}. Add your own photos of this and measure the same places again.'
     elif on_site:
-        step = f'Your website mentions {wanted}; your public categories, services and description do not. Add it to your Google {place}.'
+        step = f'Your website mentions {wanted}; the public profile data we received does not show it. Check your Google {place} and add it if it is missing.'
     elif on_profile:
         step = f'Your Google profile mentions {wanted}; the website pages opened do not. Give it a short section of its own.'
     else:
-        step = f'Neither your public profile nor the website pages opened mention {wanted}. If you offer it, describe it in both places.'
+        step = f'We saw no mention of {wanted} in the public profile data or the website pages opened. If you offer it, describe it in both places.'
+    if R[t]['business']['vertical'] == 'dental_health' and not re.search(r'\bdentists?\b|dental (clinic|office)', r['keyword'], re.I):
+        step += f' Say on a page about {wanted} who provides it and how to ask for an appointment; confirm any insurance or availability claim first.'
     if re.search(r'emergency|urgent|24 ?hour|same day', r['keyword'], re.I):
         step += ' State when you take urgent requests.'
     elif re.search(r'\b(book|booking|reserv\w*|order)\b', r['keyword'], re.I):
@@ -622,7 +640,8 @@ def generic(t):
 
     counted = relevant(t) or list(scans)
     comp = competitors(t)
-    total = len(counted) * 100
+    # Only places that were actually checked can be counted, for this business and for the others alike.
+    total = sum(len(scans[k]['points']) - counts(scans[k])['unavailable'] for k in counted)
     mine = sum(counts(scans[k])['top3'] for k in counted)
     line = lambda n, rating, reviews, top3, you=False: f'''<tr{' class="you-row"' if you else ''}><td data-label="Business"><span class="business-cell"><strong>{e(n)}</strong>{'<small>Your business</small>' if you else ''}</span></td><td data-label="Google rating">{e(rating if rating is not None else 'Not shown')}</td><td data-label="Reviews">{f'{reviews:,}' if reviews is not None else 'Not shown'}</td><td data-label="Top-three appearances"><span class="share-cell"><span class="share-value"><strong>{top3} of {total}</strong><span>{share(top3, total)}</span></span><span class="share-bar" role="img" aria-label="{e(n)}: {top3} of {total} top-three appearances"><span style="width:{min(100, top3 * 100 / total):.2f}%;background:{'#15803D' if top3 * 2 >= total else '#CA8A04' if top3 * 5 >= total else '#EA580C'}"></span></span></span></td></tr>'''
     others = [c for c in comp if (c['category'] or '') not in DIRECT[t] and c['top3']][:4]
@@ -654,7 +673,7 @@ def generic(t):
     shown = sorted({fmt_phone(n) for n in re.findall(r'(?<!\d)\(?\d{3}\)?[ .-]?\d{3}[ .-]\d{4}(?!\d)', text) if phone_digits(n) not in other})
     street = re.sub(r'\W', '', info['address'].split(',')[0].lower())
     site_address = 'Same street address shown' if records.get('address.website_match', {}).get('state') == 'PASS' else R[t]['context'].get('website_street') or 'Not found on the pages opened'
-    site_card = f'''<article class="card contact-card"><span class="status-chip status-fact">Observed on your website</span><h3 style="margin-top:12px;">Your website</h3><dl class="detail-list">{detail(site_address, ', '.join(dialable) or (f'{", ".join(shown)} shown as text; no tap-to-call link found on the pages opened' if shown else 'No phone number found on the pages opened'), domain(info['website']))}</dl></article>''' if web.get('pages') else '''<article class="card contact-card"><span class="status-chip status-neutral">Not observed</span><h3 style="margin-top:12px;">Your website</h3><p>No website is listed in the public data, so nothing could be compared.</p></article>''' if not info['website'] else '''<article class="card contact-card"><span class="status-chip status-neutral">Not checked</span><h3 style="margin-top:12px;">Your website</h3><p>Your website did not let our automated check read it, so nothing was compared. That does not mean customers cannot open it.</p></article>'''
+    site_card = f'''<article class="card contact-card"><span class="status-chip status-fact">Observed on your website</span><h3 style="margin-top:12px;">Your website</h3><dl class="detail-list">{detail(site_address, ', '.join(dialable) or (f'{", ".join(shown)} shown as text; no tap-to-call link found on the pages opened' if shown else 'No phone number found on the pages opened'), domain(info['website']))}</dl></article>''' if web.get('pages') else '''<article class="card contact-card"><span class="status-chip status-neutral">Not observed</span><h3 style="margin-top:12px;">Your website</h3><p>The public data we received lists no website, so nothing could be compared. If you have one, add it to your profile.</p></article>''' if not info['website'] else '''<article class="card contact-card"><span class="status-chip status-neutral">Not checked</span><h3 style="margin-top:12px;">Your website</h3><p>Your website did not let our automated check read it, so nothing was compared. That does not mean customers cannot open it.</p></article>'''
     match = 'CONFLICT' if records['phone.website_match']['evidence_status'] == 'conflict' else records['phone.website_match']['state']
     contact_title = 'Make sure customers call the right number.' if match == 'CONFLICT' else 'Make sure customers can reach you.'
     contact_lede = {'PASS': 'Your Google listing number also appears on your website.', 'PARTIAL': 'Your listing number appears on your website along with other numbers. Check that customers can tell which to call.',
@@ -750,7 +769,7 @@ def generic(t):
     <div class="section-head"><p class="kicker">4 · Competitors and customer trust</p><h2 id="chosen-title">Why might customers choose another business?</h2></div>
     <p class="section-lede">Your listing beside businesses doing the same kind of work that appeared most often in the first three.</p>
     <div class="card table-shell"><table class="data-table comparison-table"><caption class="sr-only">{e(name)} compared with five listings by rating, reviews and sampled top-three appearances</caption><thead><tr><th scope="col">Business</th><th scope="col">Google rating</th><th scope="col">Reviews</th><th scope="col">Top-three appearances</th></tr></thead><tbody>{comparison}</tbody></table></div>{other_block}{related_block(t)}
-    <p class="table-note">Your rating and review count were observed {observed}; the other listings {'the same day' if ranked == observed else ranked}. Counted over {len(counted)} relevant {'search' if len(counted) == 1 else 'searches'} × 100 places.</p>{same_note}
+    <p class="table-note">Your rating and review count were observed {observed}; the other listings {'the same day' if ranked == observed else ranked}. Counted over {total} checked places across {len(counted)} relevant {'search' if len(counted) == 1 else 'searches'}.</p>{same_note}
     {review_summary(t)}<details class="factor-block"><summary>What customers weigh when choosing a local business</summary><div class="card table-shell"><table class="data-table factor-table"><caption class="sr-only">Six customer decision factors compared with the evidence in this report.</caption><thead><tr><th scope="col">What customers weigh</th><th scope="col">What we saw for you</th><th scope="col">Status</th></tr></thead><tbody>{factor_rows}</tbody></table></div>{source_note}</details>
   </div></section>
   <section id="be-contacted" aria-labelledby="contact-title"><div class="container">
@@ -851,7 +870,7 @@ document.addEventListener('click',function(event){var b=event.target.closest('.c
 (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(function(){b.textContent='Copied';},function(){var r=document.createRange();r.selectNodeContents(b.closest('article').querySelector('.draft-text'));var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Text selected: copy it';});});
 document.addEventListener('change',function(event){if(event.target.matches('.confirm-draft')){var c=event.target.closest('article').querySelector('.copy-draft');c.disabled=!event.target.checked;c.textContent='Copy text';}});
 document.addEventListener('change',function(event){if(!event.target.closest('#service-options'))return;var ticked=[].map.call(document.querySelectorAll('#service-options input:checked'),function(i){return i.value;});
-var changed=event.target.value;document.querySelectorAll('.confirm-draft[data-services]').forEach(function(box){if(JSON.parse(box.dataset.services).indexOf(changed)<0)return;box.checked=JSON.parse(box.dataset.services).every(function(n){return ticked.indexOf(n)>-1;});var c=box.closest('article').querySelector('.copy-draft');c.disabled=!box.checked;c.textContent='Copy text';});});
+var changed=event.target.value;document.querySelectorAll('.confirm-draft[data-services]').forEach(function(box){if(JSON.parse(box.dataset.services).indexOf(changed)<0)return;box.checked=!box.hasAttribute('data-claims')&&JSON.parse(box.dataset.services).every(function(n){return ticked.indexOf(n)>-1;});var c=box.closest('article').querySelector('.copy-draft');c.disabled=!box.checked;c.textContent='Copy text';});});
 document.addEventListener('change',function(event){if(!event.target.matches('.product-pick'))return;var box=event.target.closest('#product-picks');var list=[].map.call(box.querySelectorAll('.product-pick:checked'),function(i){return i.value;});
 box.querySelector('.draft-text').textContent=list.length?'In our store you can find '+(list.length>1?list.slice(0,-1).join(', ')+' and '+list[list.length-1]:list[0])+'. Come and see us.':'Tick what you keep in stock.';var b=box.querySelector('.copy-draft');b.disabled=!list.length;b.textContent='Copy text';});
 document.addEventListener('click',function(event){if(event.target.closest('a[href="#score-method"]'))document.getElementById('score-method').open=true;});

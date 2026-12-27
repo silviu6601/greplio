@@ -67,9 +67,16 @@ class ProspectReportAccessService
             ->with('search')
             ->first();
 
-        abort_unless($report instanceof ProspectReport && $report->isPubliclyAvailable(), 404, 'This report is unavailable or has expired.');
+        abort_unless($report instanceof ProspectReport && ($report->isPubliclyAvailable() || $this->savedBySignedInUser($report)), 404, 'This report is unavailable or has expired.');
 
         return $report;
+    }
+
+    private function savedBySignedInUser(ProspectReport $report): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $report->isAvailableToOwner() && $this->claimed($user)->contains($report->getKey());
     }
 
     public function recordView(ProspectReport $report, Request $request, string $event = 'report_viewed'): void
@@ -140,9 +147,12 @@ class ProspectReportAccessService
                     'status' => 'expired',
                     'updated_at' => now(),
                 ]);
+            // A report saved to an account outlives its public link, up to the data retention date.
+            $saved = ProspectEvent::query()->where('event', 'report_claimed')->pluck('prospect_report_id');
             $reportQuery = ProspectReport::query()
-                ->where(function ($query): void {
-                    $query->where('expires_at', '<=', now())
+                ->where(function ($query) use ($saved): void {
+                    $query->where(fn ($public) => $public->where('expires_at', '<=', now())
+                        ->whereNot(fn ($kept) => $kept->whereIn('id', $saved)->whereNotNull('retention_expires_at')->where('retention_expires_at', '>', now())))
                         ->orWhereNotNull('revoked_at')
                         ->orWhere(function ($retention): void {
                             $retention->whereNotNull('retention_expires_at')

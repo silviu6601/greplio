@@ -3,17 +3,26 @@
 namespace Tests\Feature;
 
 use App\Jobs\GenerateGrowthReportJob;
+use App\Models\AiBrainFeature;
+use App\Models\AiExecution;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
 use App\Models\User;
+use App\Services\AiBrain\AiProviderResult;
+use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\PromptRegistryService;
 use App\Services\DataForSeo\DataForSeoClient;
+use App\Services\GrowthReport\GrowthReportAssessor;
 use App\Services\GrowthReport\GrowthReportBuilder;
 use App\Services\GrowthReport\GrowthReportCollector;
 use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\GrowthReport\KeywordDiscovery;
 use App\Services\ProfileOptimization\Score\Assessment\WebsiteIdentity;
+use App\Services\Prospects\GeographicRankingScanService;
 use App\Services\Prospects\KeywordIntelligenceService;
+use App\Services\Prospects\ProspectBudgetService;
 use App\Services\Prospects\ProspectReportAccessService;
+use Database\Seeders\AiBrainSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -203,6 +212,84 @@ class GrowthReportTest extends TestCase
             ->post(route('login'), ['email' => $user->email, 'password' => 'secret-pass-123'])
             ->assertRedirect(route('prospect-connect.show'));
         $this->get(route('plan.start'))->assertRedirect(route('prospect-connect.show'));
+    }
+
+    public function test_resuming_buys_only_what_is_missing(): void
+    {
+        [$report] = $this->builtReport();
+        $this->mock(ProspectBudgetService::class, fn ($mock) => $mock->shouldIgnoreMissing());
+        $this->mock(KeywordDiscovery::class, function ($mock): void {
+            $mock->shouldReceive('propose')->once()->andReturn([['keyword' => 'teeth whitening', 'confirmed' => true]]);
+            $mock->shouldReceive('clean')->andReturnUsing(fn (array $rows): array => $rows);
+        });
+        $this->mock(DataForSeoClient::class, function ($mock): void {
+            $mock->shouldReceive('keywordSearchVolumeLive')->once()->withArgs(fn (array $keywords): bool => in_array('teeth whitening', $keywords, true))
+                ->andThrow(new RuntimeException('Payment Required'));
+        });
+        $this->mock(GeographicRankingScanService::class, fn ($mock) => $mock->shouldNotReceive('scan'));
+        $store = app(GrowthReportStore::class);
+        $store->put($report, 'evidence.json', [...$store->json($report, 'evidence.json'), 'web' => ['pages' => []]]);
+
+        app(GrowthReportBuilder::class)->build($report, resume: true);
+
+        $evidence = $store->json($report, 'evidence.json');
+        $this->assertSame(['teeth whitening'], array_column($evidence['discovery'], 'keyword'));
+        $this->assertSame(['dental implants'], array_column($evidence['demand']['items'], 'keyword'));
+    }
+
+    public function test_a_saved_report_outlives_its_public_link_for_its_owner_only(): void
+    {
+        [$report, $token] = $this->builtReport();
+        $report->forceFill(['retention_expires_at' => now()->addDays(30)])->save();
+        $owner = User::factory()->create();
+        app(ProspectReportAccessService::class)->claim($owner, $report->uuid);
+        $this->travel(10)->days();
+
+        app(ProspectReportAccessService::class)->purgeExpired();
+
+        $this->assertTrue(app(GrowthReportStore::class)->has($report));
+        $this->get(route('prospect-reports.show', $token))->assertNotFound();
+        $this->actingAs(User::factory()->create())->get(route('prospect-reports.show', $token))->assertNotFound();
+        $this->actingAs($owner)->get(route('prospect-reports.show', $token))->assertOk();
+
+        $this->travel(25)->days();
+        app(ProspectReportAccessService::class)->purgeExpired();
+
+        $this->assertFalse(app(GrowthReportStore::class)->has($report));
+    }
+
+    public function test_a_report_revoked_while_being_built_keeps_no_files(): void
+    {
+        [$report] = $this->builtReport();
+        $report->forceFill(['revoked_at' => now()])->save();
+
+        app(GrowthReportBuilder::class)->reassess($report);
+
+        $this->assertFalse(app(GrowthReportStore::class)->has($report));
+        $this->assertFalse(app(GrowthReportStore::class)->has($report, 'evidence.json'));
+    }
+
+    public function test_a_category_the_name_adds_and_the_listing_has_is_not_marked_down(): void
+    {
+        $this->assertTrue(GrowthReportAssessor::namedCategoryListed('City Bakery', 'Cafe', ['Bakery', 'Coffee shop']));
+        $this->assertFalse(GrowthReportAssessor::namedCategoryListed('Downtown Dental', 'Dental clinic', ['Dentist']));
+        $this->assertFalse(GrowthReportAssessor::namedCategoryListed('City Bakery', 'Cafe', ['Coffee shop']));
+    }
+
+    public function test_an_approved_prompt_version_is_the_one_that_runs(): void
+    {
+        $this->seed(AiBrainSeeder::class);
+        $this->mock(AiProviderRouter::class, fn ($mock) => $mock->shouldReceive('run')->andReturn(new AiProviderResult(provider: 'deepseek', model: 'deepseek-flash', protocol: 'responses',
+            content: '{}', structured: ['searches' => []], inputTokens: 10, outputTokens: 10, durationMs: 1, estimatedCost: 0.000001)));
+        $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->firstOrFail();
+        app(KeywordDiscovery::class)->propose(['category' => 'Dentist'], 'first');
+        $approved = $feature->prompts()->where('key', KeywordDiscovery::KEY)->sole();
+        $approved->forceFill(['status' => 'active', 'is_active' => true])->save();
+        app(PromptRegistryService::class)->createDraft($feature, KeywordDiscovery::KEY, ['title' => 'later draft', 'system_template' => 'other', 'user_template' => '{{evidence}}', 'variables' => ['evidence']]);
+
+        app(KeywordDiscovery::class)->propose(['category' => 'Dentist'], 'second');
+
+        $this->assertSame($approved->getKey(), AiExecution::query()->where('operation', KeywordDiscovery::KEY)->latest('id')->value('ai_brain_prompt_id'));
     }
 
     public function test_brand_names_keep_their_initials_and_generic_searches_stay_generic(): void

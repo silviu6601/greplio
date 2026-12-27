@@ -153,6 +153,14 @@ class GrowthReportAssessor
             }
         }
         unset($task);
+        $listed = array_values(array_map(strval(...), (array) ($info['additional_categories'] ?? [])));
+        if (self::namedCategoryListed((string) $r->business_name, (string) $f['category'], $listed)) {
+            foreach ($ai['categories']['findings'] ?? [] as $id => $finding) {
+                if (($finding['state'] ?? null) === 'PARTIAL') {
+                    $ai['categories']['findings'][$id] = [...$finding, 'state' => 'UNKNOWN', 'explanation' => ''];
+                }
+            }
+        }
         $obs = $collector->collect($f, $previous, $collected, $ai);
         $result = $assessment->assess($business, $obs, $now, 'public');
         $result['operating'] = $operating;
@@ -193,5 +201,18 @@ class GrowthReportAssessor
         $result['growth'] = app(GrowthPriorities::class)->build($result, $context);
 
         return ['result' => $result, 'ai' => $ai];
+    }
+
+    /**
+     * The part of the business its name adds to the main category is already listed as a category, so
+     * a valid main category is not marked down for leaving it out.
+     *
+     * @param  array<int, string>  $additional
+     */
+    public static function namedCategoryListed(string $name, string $primary, array $additional): bool
+    {
+        $named = array_diff(GrowthReportCollector::stems($name), GrowthReportCollector::stems($primary));
+
+        return array_filter($additional, fn (string $category): bool => array_intersect($named, GrowthReportCollector::stems($category)) !== []) !== [];
     }
 }

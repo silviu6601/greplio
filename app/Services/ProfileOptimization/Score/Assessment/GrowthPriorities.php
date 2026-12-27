@@ -172,7 +172,8 @@ class GrowthPriorities
                 $vertical === 'hotel' => 'book a stay', $vertical === 'restaurant' => 'order or book', $vertical === 'dental_health' => 'ask for an appointment',
                 default => 'contact you',
             };
-            $add(65, 'journey', 'Measured gap',
+            // One timed page load is a weaker signal than a broken call link or work the business is missing.
+            $add($slow && ! $call ? 40 : 65, 'journey', 'Measured gap',
                 match (true) {
                     $call => 'Fix the call link on your website so people can '.$action, $slow => 'Make your website load faster on phones', default => 'Make it clearer on your website how to '.$action
                 },
@@ -221,7 +222,7 @@ class GrowthPriorities
                 default => '',
             };
             // Where the business already shows, the gain is in the request itself, not in being found.
-            $add(45, 'opportunity', 'Opportunity to explore', match (true) {
+            $add($events !== [] && ! $leads && $volume >= 100 ? 60 : 45, 'opportunity', 'Opportunity to explore', match (true) {
                 $vertical === 'hotel' => $leads ? 'Make meeting and event inquiries easy to send' : 'Explore meeting and event inquiries',
                 default => $leads ? 'Make catering and group requests easy to send' : 'Explore catering and group inquiries',
             },

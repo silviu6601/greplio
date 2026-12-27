@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 
 class GenerateGrowthReport extends Command
 {
-    protected $signature = 'growth-report:generate {report : Prospect report id} {--render : Render the stored snapshot only} {--reassess : Apply current rules to held evidence without buying search data}';
+    protected $signature = 'growth-report:generate {report : Prospect report id} {--render : Render the stored snapshot only} {--reassess : Apply current rules to held evidence without buying search data} {--resume : Complete held evidence, buying only what is missing}';
 
     protected $description = 'Build the Business Growth Report of one completed prospect report.';
 
@@ -18,7 +18,7 @@ class GenerateGrowthReport extends Command
         match (true) {
             (bool) $this->option('render') => $builder->render($report),
             (bool) $this->option('reassess') => $builder->reassess($report),
-            default => $builder->build($report),
+            default => $builder->build($report, (bool) $this->option('resume')),
         };
         $this->info("Built the growth report of prospect report {$report->id}.");
 

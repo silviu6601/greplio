@@ -152,4 +152,12 @@ class ProspectReport extends Model
             && $this->revoked_at === null
             && $this->expires_at->isFuture();
     }
+
+    /** The account that saved a report keeps it until the collected data is due to be deleted. */
+    public function isAvailableToOwner(): bool
+    {
+        return in_array($this->status, ['completed', 'completed_partial'], true)
+            && $this->revoked_at === null
+            && ($this->retention_expires_at ?? $this->expires_at)->isFuture();
+    }
 }
