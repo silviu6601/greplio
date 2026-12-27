@@ -221,6 +221,7 @@ return [
         'environment' => env('DATAFORSEO_ENVIRONMENT'),
         // Critical spending alerts are also mailed here when set; otherwise they only reach the log.
         'alert_email' => env('DATAFORSEO_ALERT_EMAIL'),
+        'abandon_after_minutes' => (int) env('DATAFORSEO_ABANDON_AFTER_MINUTES', 60),
         // Safeguards against runaway spending, in USD. 0 switches one off.
         'daily_cap_usd' => (float) env('DATAFORSEO_DAILY_CAP_USD', 10),
         'job_cap_usd' => (float) env('DATAFORSEO_JOB_CAP_USD', 4),

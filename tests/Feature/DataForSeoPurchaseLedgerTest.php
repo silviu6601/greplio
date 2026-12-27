@@ -361,6 +361,45 @@ class DataForSeoPurchaseLedgerTest extends TestCase
         $this->assertSame('submitted', ProviderPurchase::query()->sole()->status);
     }
 
+    public function test_an_approved_run_cannot_pass_its_combined_ceiling_even_across_days(): void
+    {
+        config(['services.dataforseo.execution' => 'run-1', 'services.dataforseo.execution_cap_usd' => 0.004]);
+        $ledger = app(PurchaseLedger::class);
+        Context::add('provider_reference', 'report:1');
+        $ledger->claim('v3/serp/google/maps/task_post', ['keyword' => 'a'], 0.002);
+        $this->travel(2)->days();
+        Context::add('provider_reference', 'report:2');
+        $ledger->claim('v3/serp/google/maps/task_post', ['keyword' => 'b'], 0.002);
+
+        $this->assertSame(['run-1:report:1', 'run-1:report:2'], ProviderPurchase::query()->orderBy('id')->pluck('reference')->all());
+        $this->expectExceptionMessage('execution spending safeguard');
+        $ledger->claim('v3/serp/google/maps/task_post', ['keyword' => 'c'], 0.002);
+    }
+
+    public function test_a_task_the_provider_never_finishes_stops_being_waited_for_and_is_not_rebought(): void
+    {
+        $ledger = app(PurchaseLedger::class);
+        $row = $ledger->claim('v3/serp/google/maps/task_post', ['keyword' => 'a'], 0.0006);
+        $ledger->submitted($row, 'task-1', 0.0006);
+        $this->assertFalse($ledger->abandonIfStale($row));
+        $this->travel(2)->hours();
+        $this->assertTrue($ledger->abandonIfStale($row));
+        $this->assertEqualsWithDelta(0.0006, (float) $row->refresh()->cost_usd, 0.0000001);
+
+        $this->expectExceptionMessage('held');
+        $ledger->claim('v3/serp/google/maps/task_post', ['keyword' => 'a'], 0.0006);
+    }
+
+    public function test_the_paid_closing_run_needs_the_approved_ceiling_and_leaves_the_pause_alone(): void
+    {
+        config(['services.dataforseo.spending_paused' => true]);
+        $this->artisan('growth-report:close', ['reports' => [1]])->assertFailed();
+        $this->artisan('growth-report:close', ['reports' => [1], '--authorized-usd' => 2.5])->assertFailed();
+
+        Http::assertNothingSent();
+        $this->assertTrue(config('services.dataforseo.spending_paused'));
+    }
+
     public function test_a_recent_unanswered_request_is_not_freed_by_an_empty_provider_list(): void
     {
         $ledger = app(PurchaseLedger::class);

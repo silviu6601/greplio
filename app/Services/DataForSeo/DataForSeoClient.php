@@ -424,8 +424,8 @@ class DataForSeoClient
             }
             Sleep::for((int) config('services.dataforseo.standard_poll_seconds', 15))->seconds();
         }
-        foreach (array_keys($waiting) as $index) {
-            $results[$index]['error'] = 'pending_at_provider';
+        foreach ($waiting as $index => [$purchase]) {
+            $results[$index]['error'] = $this->ledger->abandonIfStale($purchase) ? 'abandoned_at_provider' : 'pending_at_provider';
         }
     }
 
@@ -976,6 +976,9 @@ class DataForSeoClient
 
         // Not ready is not empty: the paid task stays on record and is fetched next time.
         if (! $finished) {
+            if ($this->ledger->abandonIfStale($purchase)) {
+                throw new ProfileOptimizationException('provider_abandoned', 'The provider did not finish this request.');
+            }
             throw new ProfileOptimizationException('provider_pending', 'The provider has not finished this request yet.');
         }
         $this->ledger->completed($purchase, $items, $cost ?: null);

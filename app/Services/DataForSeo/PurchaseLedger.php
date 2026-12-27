@@ -38,6 +38,10 @@ class PurchaseLedger
             ProviderPurchase::query()->whereKey($row->id)->update(['active_key' => null]);
             $row = null;
         }
+        if ($row !== null && $row->status === 'abandoned' && $row->updated_at->lt(now()->subDays($this->reuseDays($row->endpoint)))) {
+            ProviderPurchase::query()->whereKey($row->id)->update(['active_key' => null]);
+            $row = null;
+        }
         if ($row !== null && ($row->status === 'completed' || ($row->status === 'submitted' && $row->task_id !== null))) {
             ProviderPurchase::query()->whereKey($row->id)->increment('reuses');
 
@@ -113,6 +117,21 @@ class PurchaseLedger
         $row->update(['status' => 'failed', 'cost_usd' => max((float) $row->cost_usd, (float) $cost), 'error' => mb_substr($reason, 0, 300)]);
     }
 
+    /**
+     * A paid task the provider never finishes. Its charge stays on record and it is not bought
+     * again in this period; whatever waited for it goes on without it.
+     */
+    public function abandonIfStale(ProviderPurchase $row): bool
+    {
+        if ($row->created_at->gt(now()->subMinutes((int) config('services.dataforseo.abandon_after_minutes', 60)))) {
+            return false;
+        }
+        $row->update(['status' => 'abandoned', 'error' => 'The provider did not finish this task.']);
+        Log::critical('DataForSEO task abandoned after waiting too long.', ['purchase' => $row->id]);
+
+        return true;
+    }
+
     /** No usable answer: the provider may or may not have charged. */
     public function ambiguous(ProviderPurchase $row, string $reason): void
     {
@@ -161,9 +180,13 @@ class PurchaseLedger
         return (string) config('services.dataforseo.environment');
     }
 
+    /** Purchases of an approved run carry its name, so its combined ceiling can be counted. */
     public function reference(): ?string
     {
-        return Context::get('provider_reference');
+        $reference = Context::get('provider_reference');
+        $execution = (string) config('services.dataforseo.execution');
+
+        return $execution === '' ? $reference : $execution.':'.($reference ?? '-');
     }
 
     /** Sent to the provider with the request, so a shared account can be attributed. */
@@ -179,6 +202,10 @@ class PurchaseLedger
 
         if (($reference = $this->reference()) !== null) {
             $limits['job'] = [(float) config('services.dataforseo.job_cap_usd', 4), fn () => ProviderPurchase::query()->where('reference', $reference)->where('created_at', '>=', now()->startOfDay())];
+        }
+        if (($execution = (string) config('services.dataforseo.execution')) !== '') {
+            // No date window: the approval is for the whole run, however long or often it is run.
+            $limits['execution'] = [(float) config('services.dataforseo.execution_cap_usd'), fn () => ProviderPurchase::query()->where('reference', 'like', $execution.':%')];
         }
         foreach ($limits as $name => [$cap, $query]) {
             if ($cap > 0 && $spent($query()) + $estimate > $cap + 0.000001) {

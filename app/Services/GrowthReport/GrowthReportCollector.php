@@ -110,12 +110,17 @@ class GrowthReportCollector
             if (! isset($evidence[$key])) {
                 // A step already waiting at the provider was charged to the budget when it was sent.
                 $waited = in_array($key, (array) ($evidence['queued'] ?? []), true);
+                $unqueue = fn () => $waited ? $save('queued', array_values(array_diff((array) $evidence['queued'], [$key]))) : null;
                 try {
                     $save($key, $this->buy($report, $key, $waited ? 0.0 : 0.01, $internal, $call) + ['collected_at' => now()->toIso8601String()]);
+                    $unqueue();
                 } catch (Throwable $exception) {
                     if ($exception instanceof ProfileOptimizationException && $exception->category === 'provider_pending') {
                         $pending = true;
                         $save('queued', array_values(array_unique([...(array) ($evidence['queued'] ?? []), $key])));
+                    } else {
+                        // No longer waiting: a later purchase reserves budget again.
+                        $unqueue();
                     }
                     report($exception);
                 }
@@ -247,7 +252,7 @@ class GrowthReportCollector
             // What is held is never traded for a coarser grid; a resume completes it at its own size.
             $columns = $same ? (int) ($held['grid']['columns'] ?? (int) sqrt(count($held['points']))) : 0;
             $size = max($size ?? $screen, $columns);
-            if ($same && self::measured($held) && $columns >= $size && (! $resume || self::failedPoints($held) === 0) && ! self::pending($held)) {
+            if ($same && self::measured($held) && $columns >= $size && (! $resume || self::failedPoints($held) === 0 || $columns > (int) config('growth_report.grid.detail')) && ! self::pending($held)) {
                 return $held;
             }
             try {
