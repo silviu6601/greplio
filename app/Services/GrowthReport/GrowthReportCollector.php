@@ -250,7 +250,8 @@ class GrowthReportCollector
         $measure = function (string $keyword, int $meters, ?array $held, ?int $size = null) use ($report, $business, $context, $lat, $lng, $internal, $resume, $screen, &$pending): ?array {
             $same = $held !== null && ($held['radius_meters'] ?? $meters) === $meters;
             // What is held is never traded for a coarser grid; a resume completes it at its own size.
-            $columns = $same ? (int) ($held['grid']['columns'] ?? (int) sqrt(count($held['points']))) : 0;
+            // A grid that never measured holds nothing, so it does not set the size.
+            $columns = $same && self::measured($held) ? (int) ($held['grid']['columns'] ?? (int) sqrt(count($held['points']))) : 0;
             $size = max($size ?? $screen, $columns);
             if ($same && self::measured($held) && $columns >= $size && (! $resume || self::failedPoints($held) === 0 || $columns > (int) config('growth_report.grid.detail')) && ! self::pending($held)) {
                 return $held;

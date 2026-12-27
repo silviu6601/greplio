@@ -342,6 +342,32 @@ class GrowthReportTest extends TestCase
         }
     }
 
+    public function test_a_wholly_failed_dense_grid_is_screened_again_not_bought_again_at_full_size(): void
+    {
+        [$report] = $this->builtReport();
+        $this->mock(ProspectBudgetService::class, fn ($mock) => $mock->shouldIgnoreMissing());
+        $this->mock(KeywordDiscovery::class, function ($mock): void {
+            $mock->shouldReceive('propose')->andReturn([]);
+            $mock->shouldReceive('clean')->andReturnUsing(fn (array $rows): array => $rows);
+        });
+        $this->mock(DataForSeoClient::class, fn ($mock) => $mock->shouldIgnoreMissing()->shouldReceive('keywordSearchVolumeLive')->andThrow(new RuntimeException('Payment Required')));
+        $store = app(GrowthReportStore::class);
+        $held = $store->json($report, 'evidence.json');
+        $good = $held['scans']['dental implants'];
+        $held['scans']['dental implants'] = ['radius_meters' => 3000, 'points' => array_map(fn (array $p): array => ['status' => 'provider_failure'] + $p, $good['points'])] + $good;
+        $sizes = [];
+        $this->mock(GeographicRankingScanService::class)->shouldReceive('scan')->andReturnUsing(function (...$given) use (&$sizes, $good): array {
+            $sizes[] = $given[11];
+
+            return ['radius_meters' => $given[5]] + $good;
+        });
+        $store->put($report, 'evidence.json', [...$held, 'web' => ['pages' => []]]);
+
+        app(GrowthReportBuilder::class)->build($report, resume: true);
+
+        $this->assertSame(3, $sizes[0]);
+    }
+
     public function test_queued_provider_work_puts_the_job_back_instead_of_publishing_without_it(): void
     {
         [$report] = $this->builtReport();
