@@ -32,23 +32,12 @@ DEV only. No production deployment, billing change, Google write or message. Not
 
 ## Validation set
 
-Built: handyman, plumber, dental, restaurant, music retail, hotel, auto repair, bakery, florist (nine).
-**Blocked:** the tenth (veterinary clinic). The queued job retried and is marked failed because the data provider account balance is below zero. 33 selected searches in the nine reports are unmeasured for the same reason.
+All ten built on DEV. See [EXECUTION.md](EXECUTION.md) for spending and [independent-review.md](independent-review.md) for findings.
 
-## Results on the final code (27 December 2026, evening)
+## Results on the final code (27 December 2026, commit 5f6bc044)
 
-- Browser checks: 2,752 run, 0 failed (nine reports; 1440, 768, 390, 320). Application tests: 1,272 passed.
-- 105 exposed DEV report links revoked and verified (404); the handyman report has a replacement link.
-- Reviewed report prompt versions activated on DEV (`ai-prompts.md`); production unchanged.
-- Map radius by business type with kept baselines, and the "How Greplio helps you grow" opening (`../../BUSINESS-PROFILE-ASSESSMENT-STANDARD.md`).
-
-## Documents
-
-`TRACEABILITY.md`, `reviews.md`, `ai-prompts.md`, `geography.md`, `retention-proposal.md`, `owner-interview-script.md`
-
-## Open
-
-1. Data provider balance (-0.0058 USD): the veterinary report, 33 searches, hotel points, every new-radius and wider-area measurement. Then `php artisan growth-report:generate {id} --resume`.
-2. Owner decision: the 90-day retention proposal.
-3. Product catalogue assessment is incomplete: public data returned no product entries.
-4. Five-owner interviews not run.
+- Browser and accessibility checks: 3,184 run, 0 failed (ten reports; 1440, 768, 390, 320).
+- Registration and saved-report journey: 7 of 7. Test accounts were created on DEV.
+- Application tests: 1,309 passed.
+- Not done: real owner interviews, product assessment (no product data), social login (not enabled).
+- Not accepted: awaiting the owner's final review.

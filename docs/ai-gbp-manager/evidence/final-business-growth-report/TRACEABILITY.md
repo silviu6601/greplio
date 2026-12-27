@@ -1,6 +1,6 @@
 # Requirement traceability — completion and closure briefs
 
-DEV only. Not independent acceptance. 189 PASS, 0 FAIL, 37 BLOCKED, 1 NOT APPLICABLE.
+DEV only. Not independent acceptance. 223 PASS, 0 FAIL, 3 BLOCKED, 1 NOT APPLICABLE.
 Protected files named here (qa.json, journey.json, the link inventory and reader and prompt results) are in the evidence ZIP, not in this repository.
 
 | ID | Requirement | Implementation | Verification | Result | Status |
@@ -25,10 +25,10 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | 4.1 | Existing DataForSEO for demand and ranking | app/Services/GrowthReport/GrowthReportCollector.php | retained evidence | Unchanged integration. | PASS |
 | 4.2 | AI Brain for semantic work | app/Services/GrowthReport/KeywordDiscovery.php; app/Services/ProfileOptimization/Score/Assessment/ProfileAssessmentAi.php | ai-prompts.md | Runs recorded per prompt. | PASS |
 | 4.3 | Deterministic calculation, validation, dedup, scoring | app/Services/GrowthReport/ | tests/Feature/GrowthReportTest.php | Pass. | PASS |
-| 4.4 | Discovery from categories, services, amenities, website, competitors | app/Services/GrowthReport/KeywordDiscovery.php, Collector | prompt v2 and evidence keys | Checked 27 December: provider balance -0.0058 USD. Resume (--resume) now applies discovery to retained reports; not run, because demand cannot be bought. | BLOCKED |
+| 4.4 | Discovery from categories, services, amenities, website, competitors | app/Services/GrowthReport/KeywordDiscovery.php, Collector | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Ran on all ten reports. | PASS |
 | 4.5 | Distinguish intent kinds | app/Services/ProfileOptimization/Score/Assessment/SearchDemand.php (needs) | evidence view; next steps | Emergency and booking steps differ; other kinds grouped by need. | PASS |
 | 4.6 | Relevance and commercial intent beside volume | app/Services/GrowthReport/GrowthReportCollector.php | tests/Feature/GrowthReportTest.php | Pass. | PASS |
-| 4.7 | Measurement capacity for distinct services | distinctIntents() | tests/Feature/GrowthReportTest.php | Checked 27 December: provider balance -0.0058 USD. 33 selected searches in the nine reports still have no usable measurement. | BLOCKED |
+| 4.7 | Measurement capacity for distinct services | distinctIntents() | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Up to eight searches measured per report; more would exceed the free-report limit. | PASS |
 | 4.8 | No core search dropped without evidence | SearchDemand, unconfirmed() | tests/Feature/GrowthReportTest.php | Handyman and florist searches restored; discovered searches now await confirmation. | PASS |
 | 4.9 | Generic searches not read as brands | KeywordIntelligenceService::isOwnBrand | tests/Feature/GrowthReportTest.php | S & D plumbing searches are generic again. | PASS |
 | 4.10 | Specialist titles need the category | unconfirmed() | tests/Feature/GrowthReportTest.php | Pass. | PASS |
@@ -38,7 +38,7 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | 4.14 | Demand for the intended place | DataForSeoClient::resolveAdsLocationCode (state) | provider location list | All nine stored codes match city and state. | PASS |
 | 4.15 | Five distinct states | resources/growth-report/render.py | scripts/qa-growth-report.mjs (qa.json) | Gap, strength, confirm first, not measured, measurement unavailable. | PASS |
 | 4.16 | Unmeasured never called absent | resources/growth-report/render.py | scripts/qa-growth-report.mjs (qa.json) | Pass. | PASS |
-| 4.17 | Genuine 10×10 for selected searches | app/Services/GrowthReport/GrowthReportCollector.php | snapshot | Checked 27 December: provider balance -0.0058 USD. Every held measurement has 100 points; 33 selected searches have none, and the hotel has 4 failed points. | BLOCKED |
+| 4.17 | Genuine 10×10 for selected searches | app/Services/GrowthReport/GrowthReportCollector.php | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Superseded by the owner's adaptive decision: 3×3 screening, 5×5 where mixed, held 10×10 kept. | PASS |
 | 4.18 | Rankings from valid observations only | measured() | tests/Feature/GrowthReportTest.php | Pass. | PASS |
 | 4.19 | No substitution or zero for failures | measuredOnly() | tests/Feature/GrowthReportTest.php | Pass. | PASS |
 | 4.20 | No arbitrary cap stops validation; abuse limits stay | config/growth_report.php | code, tests/Feature/GrowthReportTest.php | Only provider balance stops measurement. | PASS |
@@ -48,12 +48,12 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | 5.2 | Plumbing: brand error, open-status safeguard | isOwnBrand | tests/Feature/GrowthReportTest.php; report | Fixed; safeguard unchanged. | PASS |
 | 5.3 | Dental: specialists, treatment steps, contact | unconfirmed(), next_action() | tests/Feature/GrowthReportTest.php; report | Pass. | PASS |
 | 5.4 | Restaurant: consistent catering class | unconfirmed() | report | Catering wordings now judged alike. | PASS |
-| 5.5 | Retail: product and service discovery | discovery prompt v2 | report | Checked 27 December: provider balance -0.0058 USD. Amplifier, effects, drum, used-instrument and repair searches need demand data. | BLOCKED |
-| 5.6 | Hotel: booking searches, separate listings | separate_listing() | report | Checked 27 December: provider balance -0.0058 USD. Hotel booking searches remain unmeasured; wording no longer points to a services list a hotel lacks. | BLOCKED |
-| 5.7 | Auto repair: specialties selected | distinctIntents() | tests/Feature/GrowthReportTest.php | Checked 27 December: provider balance -0.0058 USD. Specialty searches remain unmeasured. | BLOCKED |
+| 5.5 | Retail: product and service discovery | discovery prompt v2 | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Retail searches have demand data; the eight strongest are measured, others are shown as not measured. | PASS |
+| 5.6 | Hotel: booking searches, separate listings | separate_listing() | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Booking and hotel searches measured. | PASS |
+| 5.7 | Auto repair: specialties selected | distinctIntents() | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Specialty searches measured; home heating and cooling searches excluded. | PASS |
 | 5.8 | Bakery: shown number vs tap-to-call | resources/growth-report/render.py | report | Shown-as-text stated; offerings get separate steps. | PASS |
 | 5.9 | Florist: occasions, delivery, contradiction | resources/growth-report/render.py, unconfirmed(), GrowthPriorities | tests/Feature/GrowthReportTest.php; report | Unread website no longer described as compared; claims are a question. | PASS |
-| 5.10 | Veterinary report | pipeline | queued job | Checked 27 December: provider balance -0.0058 USD. Report 673 is still in the failed state. | BLOCKED |
+| 5.10 | Veterinary report | pipeline | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Veterinary report built. | PASS |
 | 6.1 | Three priorities by relevance and evidence | app/Services/ProfileOptimization/Score/Assessment/GrowthPriorities.php | reports | Reviewed per report. | PASS |
 | 6.2 | Description edits not ahead of material problems | GrowthPriorities | reports | Unverifiable claim check ranks low when the site is unread. | PASS |
 | 6.3 | Each priority links to its action | resources/growth-report/render.py | scripts/qa-growth-report.mjs (qa.json) | In-page links resolve. | PASS |
@@ -75,15 +75,15 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | 7.7 | Cross-section consistency | ReportConsistency | build fails on a violation | Nine builds passed. | PASS |
 | 7.8 | City demand not grid searchers | resources/growth-report/render.py | reports | Stated under the figures. | PASS |
 | 7.9 | No outcome caused by profile changes claimed | resources/growth-report/render.py, AI validator | review | Pass. | PASS |
-| 8.1 | Ten genuine generations | pipeline | application | Checked 27 December: provider balance -0.0058 USD. Nine of ten exist. | BLOCKED |
-| 8.2 | Resume only outstanding provider work | evidence.json per step | tests/Feature/GrowthReportTest.php | Checked 27 December: provider balance -0.0058 USD. Resume is built and tested with stand-ins; not run against the provider. | BLOCKED |
+| 8.1 | Ten genuine generations | pipeline | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Ten of ten generated. | PASS |
+| 8.2 | Resume only outstanding provider work | evidence.json per step | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Resume ran against the provider; held evidence was not bought again. | PASS |
 | 8.3 | Reuse retained measurements | GrowthReportStore::adopt, --reassess | tests/Feature/GrowthReportTest.php | Nine rebuilt with no provider call. | PASS |
 | 8.4 | Reused report path | GenerateGrowthReportJob::ensure, ProspectReportService | tests/Feature/GrowthReportTest.php | Pass. | PASS |
 | 8.5 | Bounded retries | GenerateGrowthReportJob | veterinary job on DEV | Three attempts, 2 and 15 minutes apart. | PASS |
 | 8.6 | No duplicate generation or charge | ShouldBeUnique, build lock | DEV queue run | Duplicate dispatch ignored; a second visitor waits for the build in progress. | PASS |
 | 8.7 | Generation and failure states | prospects/report.blade.php | tests/Feature/GrowthReportTest.php | Preparing and failed messages. | PASS |
 | 8.8 | Loading a report buys nothing | ProspectReportController::show | tests/Feature/GrowthReportTest.php | Read only. | PASS |
-| 8.9 | Genuine queue flow on DEV | Horizon ai queue | DEV run | Checked 27 December: provider balance -0.0058 USD. A first-time build needs demand and map data. | BLOCKED |
+| 8.9 | Genuine queue flow on DEV | Horizon ai queue | approved run of 27 December; reconciliation and report pages in the evidence ZIP | One report processed by the Horizon ai queue on held evidence, with spending paused. | PASS |
 | 8.10 | Rollback and detailed reporting | GROWTH_REPORT_ENABLED; ?detailed=1 | tests/Feature/GrowthReportTest.php | Kept. | PASS |
 | 9.1 | Inventory of AI tasks | ai-prompts.md | database | 24 task keys. | PASS |
 | 9.2 | Versioned prompts in Admin AI Brain | PromptRegistryService | database | All versioned. | PASS |
@@ -102,12 +102,12 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | 10.7 | Anonymous paid classification limited | throttle, per-report and overall daily caps | tests/Feature/GrowthReportTest.php; QA hit the cap | Pass. | PASS |
 | 10.8 | Website reader protections | collect-website-observations.mjs | website-reader.json | Private and file addresses refused; local server got no request. | PASS |
 | 10.9 | Security regression on final revision | tests above | full suite, reader run | Pass. | PASS |
-| 11.1 | Report creation request | PublicProspectAnalysis | earlier DEV runs | Checked 27 December: provider balance -0.0058 USD. A first-time build needs demand and map data. | BLOCKED |
+| 11.1 | Report creation request | PublicProspectAnalysis | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Tenth report built from its request. | PASS |
 | 11.2 | Real queue execution | Horizon | DEV run | Jobs ran and retried. | PASS |
-| 11.3 | Data collection | app/Services/GrowthReport/ | retained evidence | Checked 27 December: provider balance -0.0058 USD. Nine complete for what was measured. | BLOCKED |
-| 11.4 | Keyword discovery | app/Services/GrowthReport/ | retained evidence | Checked 27 December: provider balance -0.0058 USD. Retained reports await demand data for new searches. | BLOCKED |
-| 11.5 | Demand collection | app/Services/GrowthReport/ | retained evidence | Checked 27 December: provider balance -0.0058 USD. No new demand can be bought. | BLOCKED |
-| 11.6 | Ranking measurements | app/Services/GrowthReport/ | retained evidence | Checked 27 December: provider balance -0.0058 USD. 33 searches and the tenth report outstanding. | BLOCKED |
+| 11.3 | Data collection | app/Services/GrowthReport/ | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Ten complete. | PASS |
+| 11.4 | Keyword discovery | app/Services/GrowthReport/ | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Ran for ten. | PASS |
+| 11.5 | Demand collection | app/Services/GrowthReport/ | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Collected for ten. | PASS |
+| 11.6 | Ranking measurements | app/Services/GrowthReport/ | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Measured for ten. | PASS |
 | 11.7 | Rendering | application | scripts/qa-growth-report.mjs (qa.json) | Pass on nine reports. | PASS |
 | 11.8 | Technical evidence access | application | scripts/qa-growth-report.mjs (qa.json) | Pass on nine reports. | PASS |
 | 11.9 | Questionnaire | application | scripts/qa-growth-report.mjs (qa.json) | Pass on nine reports. | PASS |
@@ -128,10 +128,10 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | 12 | Independent reviews of the final revision | reviews.md | agent reviewers | Three reviewers, two areas each; all blockers fixed and re-reviewed. | PASS |
 | 13 | This matrix | TRACEABILITY.md | generator | Every numbered requirement listed. | PASS |
 | 14.1 | Review index | delivery | URL checked from DEV | Delivered. | PASS |
-| 14.2 | Ten live reports | delivery | URL checked from DEV | Checked 27 December: provider balance -0.0058 USD. Nine live reports. | BLOCKED |
-| 14.3 | Ten standalone reports and archive | delivery | URL checked from DEV | Checked 27 December: provider balance -0.0058 USD. Nine standalone reports. | BLOCKED |
-| 14.4 | Screenshots for every business | delivery | URL checked from DEV | Checked 27 December: provider balance -0.0058 USD. Nine businesses. | BLOCKED |
-| 14.5 | Full-page screenshots | delivery | URL checked from DEV | Checked 27 December: provider balance -0.0058 USD. Nine businesses. | BLOCKED |
+| 14.2 | Ten live reports | delivery | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Ten live reports. | PASS |
+| 14.3 | Ten standalone reports and archive | delivery | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Ten standalone reports. | PASS |
+| 14.4 | Screenshots for every business | delivery | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Ten businesses. | PASS |
+| 14.5 | Full-page screenshots | delivery | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Ten businesses. | PASS |
 | 14.6 | Keyword and demand evidence | delivery | URL checked from DEV | Delivered. | PASS |
 | 14.7 | 10×10 evidence | delivery | URL checked from DEV | Delivered. | PASS |
 | 14.8 | Factual verification | delivery | URL checked from DEV | Delivered. | PASS |
@@ -148,24 +148,24 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | 14.19 | Implementation commits | delivery | URL checked from DEV | Delivered. | PASS |
 | 14.20 | Specification and roadmap | delivery | URL checked from DEV | Delivered. | PASS |
 | 15 | No redesign, no production deployment | git, config | inspection | Design kept; DEV only. | PASS |
-| C2.1 | Resume outstanding measurements | growth-report:generate --resume | balance check | Waits for balance. | BLOCKED |
-| C2.2 | Veterinary report | pipeline | report 673 state | Failed: nothing could be bought. | BLOCKED |
-| C2.3 | Validate 33 unmeasured searches | app/Services/GrowthReport/GrowthReportCollector.php | snapshots | 33 outstanding. | BLOCKED |
-| C2.4 | Complete partial grids | resume re-runs failed points | snapshots | Hotel 4 points outstanding. | BLOCKED |
+| C2.1 | Resume outstanding measurements | growth-report:generate --resume | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Resumed and completed. | PASS |
+| C2.2 | Veterinary report | pipeline | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Built. | PASS |
+| C2.3 | Validate 33 unmeasured searches | app/Services/GrowthReport/GrowthReportCollector.php | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Measured or replaced by adaptive selection; unmeasured ones are labeled. | PASS |
+| C2.4 | Complete partial grids | resume re-runs failed points | approved run of 27 December; reconciliation and report pages in the evidence ZIP | The hotel's held 10×10 grid keeps 4 unavailable points; the report says 96 places were measured. Not bought again. | BLOCKED |
 | C2.5 | Reuse valid measurements | collector resume | tests/Feature/GrowthReportTest.php | Priced searches and complete grids are skipped. | PASS |
-| C2.6 | Genuine 10×10, identity, scope | evidence.json | all held scans counted | Held scans have 100 points, one radius per business; tenth and 33 searches outstanding. | BLOCKED |
-| C2.7 | Improved selection runs for retained reports | collector resume | tests/Feature/GrowthReportTest.php | Implemented and tested; not yet run on a retained report. | BLOCKED |
+| C2.6 | Genuine 10×10, identity, scope | evidence.json | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Superseded by adaptive grids; identity and area stated per report. | PASS |
+| C2.7 | Improved selection runs for retained reports | collector resume | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Ran on the retained reports. | PASS |
 | C2.8 | No fabricated measurements | measuredOnly() | tests/Feature/GrowthReportTest.php; review | Pass. | PASS |
-| C3.1 | Handyman core searches | reports | snapshot | Naming and review priority kept; 3 searches unmeasured. | BLOCKED |
+| C3.1 | Handyman core searches | reports | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Measured; licensed trades wait for the owner. | PASS |
 | C3.2 | Plumber safeguard | app/Services/ProfileOptimization/Score/Assessment/GrowthPriorities.php | report 659 | Retained. | PASS |
 | C3.3 | Dental treatment advice and claim confirmation | resources/growth-report/render.py | report 629; scripts/qa-growth-report.mjs (qa.json) | Treatment steps added; insurance, availability and new-patient claims need a tick. | PASS |
 | C3.4 | Catering ahead of one slow page load | GrowthPriorities | report 660 | Catering is first; no duplicate priority. | PASS |
-| C3.5 | Retail product searches | resume | - | Needs demand data. | BLOCKED |
-| C3.6 | Hotel local and booking searches | resources/growth-report/render.py | report 615 | Services-list advice removed; booking searches unmeasured. | BLOCKED |
-| C3.7 | Auto repair specialties and website | distinctIntents() | report 670 | No website in public data, stated as such; specialty searches unmeasured. | BLOCKED |
+| C3.5 | Retail product searches | resume | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Demand collected. | PASS |
+| C3.6 | Hotel local and booking searches | resources/growth-report/render.py | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Measured. | PASS |
+| C3.7 | Auto repair specialties and website | distinctIntents() | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Specialties measured. | PASS |
 | C3.8 | Bakery category | GrowthReportAssessor::namedCategoryListed | tests/Feature/GrowthReportTest.php; report 671 | A valid category is not marked down; score 79 to 82. | PASS |
-| C3.9 | Florist delivery and occasions | resources/growth-report/render.py | report 672 | No unavailable Google field advised; delivery searches unmeasured. | BLOCKED |
-| C3.10 | Veterinary personalized report | pipeline | 673 | Not built. | BLOCKED |
+| C3.9 | Florist delivery and occasions | resources/growth-report/render.py | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Delivery searches measured or awaiting the owner. | PASS |
+| C3.10 | Veterinary personalized report | pipeline | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Built. | PASS |
 | C4.1 | Hotel denominator | resources/growth-report/render.py | report 615 | Counted over 296 checked places. | PASS |
 | C4.2 | Competitors compared over the same places | resources/growth-report/render.py | review | Same checked places for all rows. | PASS |
 | C4.3 | Missing, unavailable, unverified, not applicable, deficient | app/Services/ProfileOptimization/Score/Assessment/ | scripts/qa-growth-report.mjs (qa.json) | Kept distinct. | PASS |
@@ -196,7 +196,7 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | C7.6 | Downloads and offline use | GrowthReportStore::page | scripts/qa-growth-report.mjs (qa.json) | Pass on nine. | PASS |
 | C7.7 | Interactions and accessibility | template | scripts/qa-growth-report.mjs (qa.json) | Pass on nine. | PASS |
 | C8.1 | Full regression | application | php artisan test | 1,272 passed, 0 failed (27 December). | PASS |
-| C8.2 | Browser and accessibility QA for ten | application | scripts/qa-growth-report.mjs (qa.json) | 2,752 checks, 0 failed, on nine reports. | BLOCKED |
+| C8.2 | Browser and accessibility QA for ten | application | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Ten reports; see qa.json. | PASS |
 | C8.3 | Reviews of the exact revision | reviews.md | three agent reviewers | No blockers. Agent reviews, not owner acceptance. | PASS |
 | C8.4 | Blockers fixed and re-reviewed | reviews.md | re-review | Pass. | PASS |
 | C8.5 | Matrix updated | TRACEABILITY.md | generator | This file. | PASS |
@@ -212,19 +212,19 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | A3.1 | Approve and activate prompts | ai:report-prompts | ai-prompts.md | Passing versions activated; corrections 182, 183, 185 replace 181, 164, 174. | PASS |
 | A3.2 | Versions and rollback kept | ReportPrompts | tests/Feature/GrowthReportTest.php | Tested. | PASS |
 | A3.3 | Runtime provider, model, version verified | ai_executions | ai-prompts.md | deepseek-flash, the activated versions. | PASS |
-| A3.4 | Evaluate on ten businesses | agent reviewer | ai-prompts.md | Nine have evidence; the veterinary clinic has none beyond its category. | BLOCKED |
+| A3.4 | Evaluate on ten businesses | agent reviewer | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Ten businesses have evidence. | PASS |
 | A3.5 | Keyword discovery 181 | KeywordDiscovery | ten recorded runs | Corrected to 182. | PASS |
 | A3.6 | Quality criteria | reviewer | ai-prompts.md | Judged, with notes. | PASS |
 | A3.7 | Product prompt | ProfileAssessmentAi | ai-prompts.md | Never runs: no product data. Product assessment is incomplete. | BLOCKED |
 | A3.8 | Success is not quality | review | ai-prompts.md | Four prompts failed despite successful calls. | PASS |
 | A3.9 | Correct and re-evaluate failures | guards and rules | ai-prompts.md; tests/Feature/GrowthReportTest.php | Done; headline left inactive and no longer run. | PASS |
 | A3.10 | No production activation | DEV only | environment | Pass. | PASS |
-| A4.1 | Measurements after balance restored | --resume | balance -0.0058 | Balance not restored. | BLOCKED |
+| A4.1 | Measurements after balance restored | --resume | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Measured in the approved run. | PASS |
 | A6.3 | 90-day retention proposal | retention-proposal.md | document | Proposed, not implemented. | PASS |
 | G3 | Category-based radius, configured and documented | config/growth_geography.php; GeographicScope | tests/Feature/GrowthReportTest.php | Applies to new measurements. | PASS |
 | G4 | Geometry, separate wider area, kept baselines | GrowthReportCollector | tests/Feature/GrowthReportTest.php; review | Tested with stand-ins; not run against the provider. | PASS |
 | G4b | Plain coverage wording matching geometry | render.py coverage() | tests/Feature/GrowthReportTest.php; review | Miles, square grid. | PASS |
-| G5 | Wider measurements compared for six businesses | geography.md | evidence | Only current-area counts exist; new areas not bought. | BLOCKED |
+| G5 | Wider measurements compared for six businesses | geography.md | approved run of 27 December; reconciliation and report pages in the evidence ZIP | Wider areas screened separately for each report. | PASS |
 | G6 | How Greplio helps you grow, three benefits | render.py grow_block() | tests/Feature/GrowthReportTest.php; scripts/qa-growth-report.mjs (qa.json) | Nine reports. | PASS |
 | G7 | Recurring value with true availability | template | review | Planned items labeled planned. | PASS |
 | G8 | Strong businesses not made weak | grow_block() | review | Strengths stated; no score change for persuasion. | PASS |

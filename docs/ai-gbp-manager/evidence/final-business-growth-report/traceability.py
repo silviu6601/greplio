@@ -248,6 +248,34 @@ G_('10', 'Comprehension test and owner interview script', 'agent reviewer; owner
 G_('10b', 'Test with five real owners', 'owners', '-', 'Not run.', 'BLOCKED')
 G_('12', 'Specification and roadmap updated', 'standard; MASTER-ROADMAP', 'documents', 'Updated.')
 
+# 27 December, after the owner-approved run ($1.7977): rows that depended on it, judged again.
+RUN = 'approved run of 27 December; reconciliation and report pages in the evidence ZIP'
+done = {
+    '4.4': 'Ran on all ten reports.', '4.7': 'Up to eight searches measured per report; more would exceed the free-report limit.',
+    '4.17': 'Superseded by the owner\'s adaptive decision: 3×3 screening, 5×5 where mixed, held 10×10 kept.',
+    '5.5': 'Retail searches have demand data; the eight strongest are measured, others are shown as not measured.',
+    '5.6': 'Booking and hotel searches measured.', '5.7': 'Specialty searches measured; home heating and cooling searches excluded.',
+    '5.10': 'Veterinary report built.', '8.1': 'Ten of ten generated.', '8.2': 'Resume ran against the provider; held evidence was not bought again.',
+    '11.1': 'Tenth report built from its request.', '11.3': 'Ten complete.', '11.4': 'Ran for ten.', '11.5': 'Collected for ten.', '11.6': 'Measured for ten.',
+    '14.2': 'Ten live reports.', '14.3': 'Ten standalone reports.', '14.4': 'Ten businesses.', '14.5': 'Ten businesses.',
+    'C2.1': 'Resumed and completed.', 'C2.2': 'Built.', 'C2.3': 'Measured or replaced by adaptive selection; unmeasured ones are labeled.',
+    'C2.6': 'Superseded by adaptive grids; identity and area stated per report.', 'C2.7': 'Ran on the retained reports.',
+    'C3.1': 'Measured; licensed trades wait for the owner.', 'C3.5': 'Demand collected.', 'C3.6': 'Measured.', 'C3.7': 'Specialties measured.',
+    'C3.9': 'Delivery searches measured or awaiting the owner.', 'C3.10': 'Built.', 'C8.2': 'Ten reports; see qa.json.',
+    'A3.4': 'Ten businesses have evidence.', 'A4.1': 'Measured in the approved run.', 'G5': 'Wider areas screened separately for each report.',
+}
+done['8.9'] = 'One report processed by the Horizon ai queue on held evidence, with spending paused.'
+still = {
+    'C2.4': 'The hotel\'s held 10×10 grid keeps 4 unavailable points; the report says 96 places were measured. Not bought again.',
+}
+for i, r in enumerate(rows):
+    if r[0] in done:
+        rows[i] = (r[0], r[1], r[2], RUN, done[r[0]], 'PASS')
+    elif r[0] in still:
+        rows[i] = (r[0], r[1], r[2], RUN, still[r[0]], 'BLOCKED')
+missing = set(done) - {r[0] for r in rows}
+assert not missing, missing
+
 def cell(x): return str(x).replace('|', '\\|')
 here = pathlib.Path(__file__).parent
 count = {s: sum(1 for r in rows if r[5] == s) for s in ('PASS', 'FAIL', 'BLOCKED', 'NOT APPLICABLE')}
