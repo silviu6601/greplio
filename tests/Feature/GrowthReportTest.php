@@ -368,6 +368,25 @@ class GrowthReportTest extends TestCase
         $this->assertSame(3, $sizes[0]);
     }
 
+    public function test_a_search_of_another_trade_is_neither_chosen_nor_reported(): void
+    {
+        $this->assertTrue(GrowthReportCollector::offTrade('gum disease treatment near me', 'Veterinarian'));
+        $this->assertFalse(GrowthReportCollector::offTrade('pet dental care', 'Veterinarian'));
+        $this->assertTrue(GrowthReportCollector::offTrade('ac installation', 'Auto repair shop'));
+        $this->assertTrue(GrowthReportCollector::offTrade('air conditioning repair', 'Auto repair shop'));
+        $this->assertFalse(GrowthReportCollector::offTrade('car ac repair near me', 'Auto repair shop'));
+        $this->assertFalse(GrowthReportCollector::offTrade('ac installation', 'HVAC contractor'));
+        $this->assertFalse(GrowthReportCollector::offTrade('gum disease treatment near me', 'Dentist'));
+        $this->assertTrue(GrowthReportCollector::offTrade('online ordering near me', 'Barbecue restaurant'));
+
+        $used = GrowthReportCollector::inTrade(['info' => ['items' => [['items' => [['category' => 'Auto repair shop']]]]],
+            'scans' => ['ac installation' => [], 'brake repair' => []], 'demand' => ['items' => [['keyword' => 'ac installation'], ['keyword' => 'brake repair']]],
+            'intent' => ['acquisition_keywords' => [['keyword' => 'ac installation']]]]);
+        $this->assertSame(['brake repair'], array_keys($used['scans']));
+        $this->assertSame([['keyword' => 'brake repair']], $used['demand']['items']);
+        $this->assertSame([], $used['intent']['acquisition_keywords']);
+    }
+
     public function test_queued_provider_work_puts_the_job_back_instead_of_publishing_without_it(): void
     {
         [$report] = $this->builtReport();

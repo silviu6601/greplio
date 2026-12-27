@@ -75,10 +75,12 @@ class GrowthReportBuilder
 
     private function assessAndRender(ProspectReport $report, array $evidence): void
     {
-        ['result' => $result, 'ai' => $ai] = $this->assessor->assess($report, $evidence, function (array $tasks) use (&$evidence, $report): void {
+        $held = $evidence;
+        $evidence = GrowthReportCollector::inTrade($evidence);
+        ['result' => $result, 'ai' => $ai] = $this->assessor->assess($report, $evidence, function (array $tasks) use (&$evidence, $held, $report): void {
             // Failed measurements stay on record so a later build knows they were tried.
             $evidence['ai'] = $tasks;
-            $this->store->put($report, 'evidence.json', [...$evidence, 'scans' => [...(array) data_get($this->store->json($report, 'evidence.json'), 'scans', []), ...$evidence['scans']]]);
+            $this->store->put($report, 'evidence.json', [...$held, 'ai' => $tasks, 'scans' => [...(array) data_get($this->store->json($report, 'evidence.json'), 'scans', []), ...$held['scans']]]);
         });
         $this->store->put($report, 'snapshot.json', $this->snapshot($report, $evidence, $result, $ai));
         $this->render($report);
@@ -115,6 +117,7 @@ class GrowthReportBuilder
         $info = (array) data_get($evidence, 'info.items.0.items.0', []);
         $own = array_values(array_filter([$info['category'] ?? $facts['category'], ...(array) ($info['additional_categories'] ?? [])]));
         $vertical = $assessment->vertical($own[0] ?? null);
+        $categories = implode(' ', $own);
         $seen = collect($evidence['scans'])->flatMap(fn (array $scan): array => array_column($scan['competitors'], 'category'))->map(strval(...))->unique()->values();
         $related = app(RelatedListings::class);
         $rows = array_values(array_filter($result['context']['demand'], fn (array $row): bool => in_array($row['group'], ['customer', 'price', 'confirm'], true) && ($row['volume'] !== null || $row['total'] !== null)));
@@ -131,7 +134,8 @@ class GrowthReportBuilder
             'web' => (object) ($evidence['web'] ?? []),
             'scans' => $evidence['scans'],
             // Searches that were tried and could not be measured, never shown as absent.
-            'unavailable' => array_values(array_diff(array_keys((array) data_get($this->store->json($report, 'evidence.json'), 'scans', [])), array_keys($evidence['scans']))),
+            'unavailable' => array_values(array_filter(array_diff(array_keys((array) data_get($this->store->json($report, 'evidence.json'), 'scans', [])), array_keys($evidence['scans'])),
+                fn (string $keyword): bool => ! GrowthReportCollector::offTrade($keyword, $categories))),
             'report' => ['name' => app(WebsiteIdentity::class)->friendlyName((string) $report->business_name, (array) ($evidence['web']['pages'] ?? [])), 'listed_name' => $report->business_name, 'address' => $facts['address'], 'phone' => $facts['phone'] ?? null, 'website' => $facts['website'] ?? null,
                 'place_id' => $report->place_id, 'rating' => data_get($report->business_snapshot, 'rating'), 'reviews' => data_get($report->business_snapshot, 'review_count')],
             'own_categories' => $own,

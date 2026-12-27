@@ -376,7 +376,7 @@ class GrowthReportCollector
         }, $rows);
 
         // Job seekers, and people looking for a shipping counter, are not this business's customers.
-        $rows = array_filter($rows, fn (array $row): bool => ! self::notCustomer($row['keyword']));
+        $rows = array_filter($rows, fn (array $row): bool => ! self::notCustomer($row['keyword']) && ! self::offTrade($row['keyword'], $categories));
 
         $discovered = array_column((array) ($evidence['discovery'] ?? []), 'keyword');
 
@@ -399,6 +399,60 @@ class GrowthReportCollector
     public static function notCustomer(string $keyword): bool
     {
         return preg_match('/^shipping\b|\b(hygienist|jobs?|hiring|careers?)\b/i', $keyword) === 1;
+    }
+
+    /**
+     * A search that reads as another trade: a pet clinic's service searched without any word for
+     * animals finds human dentists, and a garage's "ac installation" finds home heating firms.
+     */
+    public static function offTrade(string $keyword, string $categories): bool
+    {
+        // Names no product or service at all.
+        if (preg_match('/^online ordering( near me)?$/i', $keyword) === 1) {
+            return true;
+        }
+        if (preg_match('/veterinar|animal hospital/i', $categories) === 1) {
+            return preg_match('/\b(gum|dental|dentist|teeth|tooth|doctor|surgery|urgent care|vaccinations?)\b/i', $keyword) === 1
+                && preg_match('/\b(pets?|dogs?|cats?|animals?|vets?|veterinar\w*|pupp\w*|kittens?)\b/i', $keyword) !== 1;
+        }
+        if (preg_match('/\bauto\b|automotive|\bcar\b|transmission|mechanic/i', $categories) === 1) {
+            return preg_match('/\ba ?c\b|air condition|\bheating\b|\binstallation\b/i', $keyword) === 1
+                && preg_match('/\b(cars?|auto|automotive|vehicles?|trucks?)\b/i', $keyword) !== 1;
+        }
+
+        return false;
+    }
+
+    /**
+     * Held evidence as it is assessed: searches of another trade stay on record and are not used.
+     *
+     * @param  array<string, mixed>  $evidence
+     * @return array<string, mixed>
+     */
+    public static function inTrade(array $evidence): array
+    {
+        $info = (array) data_get($evidence, 'info.items.0.items.0', []);
+        $categories = implode(' ', array_map(strval(...), [(string) ($info['category'] ?? ''), ...(array) ($info['additional_categories'] ?? [])]));
+        $keep = fn (mixed $keyword): bool => ! self::offTrade((string) $keyword, $categories);
+        $rows = fn (array $list): array => array_values(array_filter($list, fn (mixed $row): bool => $keep(data_get($row, 'keyword'))));
+        foreach (['scans', 'scans_wider'] as $key) {
+            if (isset($evidence[$key])) {
+                $evidence[$key] = array_filter($evidence[$key], fn (string $keyword): bool => $keep($keyword), ARRAY_FILTER_USE_KEY);
+            }
+        }
+        if (isset($evidence['demand']['items'])) {
+            $evidence['demand']['items'] = $rows($evidence['demand']['items']);
+        }
+        if (isset($evidence['discovery'])) {
+            $evidence['discovery'] = $rows($evidence['discovery']);
+        }
+        foreach ((array) ($evidence['intent'] ?? []) as $group => $list) {
+            if (is_array($list) && array_is_list($list)) {
+                $evidence['intent'][$group] = array_values(array_filter($list, fn (mixed $row): bool => ! is_array($row) || $keep($row['keyword'] ?? '')));
+            }
+        }
+
+        return $evidence;
     }
 
     /**

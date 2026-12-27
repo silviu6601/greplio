@@ -445,7 +445,7 @@ def mentions(text, words):
 
 def next_action(t, r):
     """What this business's own listing and website already say about one search, and the step that follows."""
-    city = {w.lower() for w in re.findall(r'[^\W_]+', DEMAND_META[t]['city'] or '')} | set(US_STATES)
+    city = {w.lower() for w in re.findall(r'[^\W_]+', f"{DEMAND_META[t]['city'] or ''} {DEMAND_META[t].get('region') or ''}")} | set(US_STATES)
     words = [w for w in re.findall(r'[^\W_]+', plain(r['keyword'])) if w not in SEARCH_FILLER and w not in city]
     if R[t]['business']['vertical'] in ('auto', 'automotive') or re.search(r'\bauto\b|\bcar\b', ' '.join(CATEGORIES[t]['own']), re.I):
         words = [w for w in words if w not in ('car', 'auto')] or words
@@ -614,7 +614,8 @@ def coverage(t, scans):
     miles = lambda s: s['radius_meters'] * 0.000621371
     main = max({miles(s) for s in scans.values()}, key=lambda m: sum(miles(s) == m for s in scans.values()))
     sizes = sorted({len(s['points']) for s in scans.values()})
-    checked = f'We checked {spelled(sizes[0])} locations across your local area' + (f' for each search, and {spelled(sizes[-1])} for searches that needed a closer look' if len(sizes) > 1 else '')
+    checked = (f'We checked {spelled(sizes[0])} locations across your local area' if len(sizes) == 1 else
+               f'We checked at least {spelled(sizes[0])} locations across your local area for each search, and up to {spelled(sizes[-1])} for searches that needed a closer look')
     text = (f'{checked}, in a square about {main * 2:.1f} miles across around your {place} '
             f'(about {main:.1f} miles north, south, east and west of it). They are samples, not all of your customers.')
     for m in sorted({miles(s) for s in scans.values()} - {main}):
