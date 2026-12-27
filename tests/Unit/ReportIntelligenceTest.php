@@ -323,7 +323,8 @@ class ReportIntelligenceTest extends TestCase
         $result['rows'] = $present->rows($result);
         $rows = array_column($result['rows'], null, 'key');
         $this->assertStringContainsString('Plumber Painter | Acme', $rows['identity']['found']);
-        $this->assertStringContainsString('Check this in your description:', $rows['description']['found']);
+        $this->assertStringContainsString('a claim you should be able to back up', $rows['description']['found']);
+        $this->assertSame('Check that you can back up “We accept ALL PPO plans” in your description.', $present->backUp('No issue is observed. However, "We accept ALL PPO plans" is not supported, so this is not reported.'));
 
         $growth = (new GrowthPriorities)->build($result, ['name' => 'Acme', 'listing_name' => 'Plumber Painter | Acme', 'category' => 'Dentist', 'rating' => 4.8, 'reviews' => 200, 'visibility' => []]);
         $this->assertSame(['statement', 'listing_name'], array_slice(array_column($growth['priorities'], 'key'), 0, 2));

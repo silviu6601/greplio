@@ -89,11 +89,11 @@ class GrowthPriorities
         // Without the website there is nothing to call a claim wrong by: it is a question, not a fault.
         if (($records['description.compliant_content']['state'] ?? null) === 'FAIL' && ($context['website_read'] ?? true) === false) {
             $add(50, 'statement', 'Needs confirmation', 'Check the claims in your description',
-                preg_replace('/,? which (are|is) misleading[^.]*/i', '', (new ProfileAssessmentPresentation)->claim($records['description.compliant_content']['explanation'])),
+                (new ProfileAssessmentPresentation)->backUp($records['description.compliant_content']['explanation']),
                 ucfirst($terms['customers']).' may rely on them when they decide.', 'Claims you can show are easier to trust.',
                 'Prepares wording without the claims you cannot support.', 'Is each claim true today, and can you show where it comes from?');
         } elseif (($records['description.compliant_content']['state'] ?? null) === 'FAIL') {
-            $add(93, 'statement', 'Measured gap', 'Correct a statement in your description', (new ProfileAssessmentPresentation)->claim($records['description.compliant_content']['explanation']),
+            $add(93, 'statement', 'Measured gap', 'Correct a statement in your description', (new ProfileAssessmentPresentation)->backUp($records['description.compliant_content']['explanation']),
                 ucfirst($terms['customers']).' may rely on it when they decide.', 'A description that matches your website avoids a misunderstanding.',
                 'Prepares corrected wording for you to approve.', 'Which statement is correct?');
         }

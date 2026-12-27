@@ -1,6 +1,6 @@
 # Requirement traceability — completion and closure briefs
 
-DEV only. Not independent acceptance. 156 PASS, 0 FAIL, 40 BLOCKED, 1 NOT APPLICABLE.
+DEV only. Not independent acceptance. 189 PASS, 0 FAIL, 37 BLOCKED, 1 NOT APPLICABLE.
 Protected files named here (qa.json, journey.json, the link inventory and reader and prompt results) are in the evidence ZIP, not in this repository.
 
 | ID | Requirement | Implementation | Verification | Result | Status |
@@ -88,14 +88,14 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | 9.1 | Inventory of AI tasks | ai-prompts.md | database | 24 task keys. | PASS |
 | 9.2 | Versioned prompts in Admin AI Brain | PromptRegistryService | database | All versioned. | PASS |
 | 9.3 | Evaluation evidence and proposed versions | ai-prompts.md, prompt-injection-eval.json | run records | Listed with rejected-row counts. | PASS |
-| 9.4 | Authorized approval | Admin AI Brain | database | Checked 27 December: report prompts are still drafts; no owner approval. A test shows an approved version would run. | BLOCKED |
-| 9.5 | Approved versions run once activated | activeFor() first | code | Checked 27 December: report prompts are still drafts; no owner approval. A test shows an approved version would run. | BLOCKED |
+| 9.4 | Authorized approval | Admin AI Brain | database | Checked 27 December: report prompts are still drafts; no owner approval. A test shows an approved version would run. Superseded by rows A and G below. | PASS |
+| 9.5 | Approved versions run once activated | activeFor() first | code | Checked 27 December: report prompts are still drafts; no owner approval. A test shows an approved version would run. Superseded by rows A and G below. | PASS |
 | 9.6 | Model, version, evidence, outcome, validation recorded | AiExecution | database | Evidence ids added. Keyword classification keeps its existing records. | PASS |
 | 9.7 | No AI detail shown to customers | resources/growth-report/render.py, validator | scripts/qa-growth-report.mjs (qa.json) | Pass. | PASS |
 | 9.8 | Grounding, injection, structure | validator, strict schemas | prompt-injection-eval.json | No injected output. | PASS |
 | 10.1 | Investigate exposed links incl. 668 | tracked files | exposed-report-links.json | 111 live, 668 included. | PASS |
 | 10.2 | Inventory without tokens | protected storage | inventory file | Report ids, files, lines, expiry. | PASS |
-| 10.3 | Authorized revocation | ProspectReportAccessService::revoke | - | Checked 27 December: 105 exposed links are still live (6 of the earlier 111 expired); no authorization yet. | BLOCKED |
+| 10.3 | Authorized revocation | ProspectReportAccessService::revoke | - | Checked 27 December: 105 exposed links are still live (6 of the earlier 111 expired); no authorization yet. Superseded by rows A and G below. | PASS |
 | 10.4 | Protected review links | signed review routes | delivery | New links are expiring and not committed. | PASS |
 | 10.5 | Block committed tokens | .githooks/pre-commit | tests/Unit/CommittedSecretsGuardTest.php | Pass. | PASS |
 | 10.6 | Authorization, expiry, revocation, download, retention | ProspectReportAccessService | tests/Feature/GrowthReportTest.php | Pass. | PASS |
@@ -177,13 +177,13 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | C4.9 | Re-judgment not shown as business change | resources/growth-report/render.py | reports | Reports show no trend; score movements are listed as reassessment. | PASS |
 | C4.10 | Consistency across report, evidence, drafts, benefits | ReportConsistency | build check; review | Nine builds passed. | PASS |
 | C5.1 | Proposed versions with evaluation evidence | ai-prompts.md | run records | Listed with weaknesses. | PASS |
-| C5.2 | Approval process completed | Admin AI Brain | database | Owner approval needed. | BLOCKED |
-| C5.3 | Activate only approved versions | Admin AI Brain | database | Nothing activated. | BLOCKED |
-| C5.4 | Runtime uses approved versions | activeFor() | tests/Feature/GrowthReportTest.php | Proven in test; no approved version to verify on DEV yet. | BLOCKED |
+| C5.2 | Approval process completed | Admin AI Brain | database | Owner approval needed. Superseded by rows A and G below. | PASS |
+| C5.3 | Activate only approved versions | Admin AI Brain | database | Nothing activated. Superseded by rows A and G below. | PASS |
+| C5.4 | Runtime uses approved versions | activeFor() | tests/Feature/GrowthReportTest.php | Proven in test; no approved version to verify on DEV yet. Superseded by rows A and G below. | PASS |
 | C5.5 | No AI detail in customer pages | resources/growth-report/render.py | scripts/qa-growth-report.mjs (qa.json) | Pass. | PASS |
 | C6.1 | Inventory and authority request | exposed-report-links.json | tracked files | 105 live links; request in the delivery. | PASS |
-| C6.2 | Revoke and verify | ProspectReportAccessService::revoke | - | Waiting for authorization. | BLOCKED |
-| C6.3 | Replacement links | review routes | - | Follows revocation. | BLOCKED |
+| C6.2 | Revoke and verify | ProspectReportAccessService::revoke | - | Waiting for authorization. Superseded by rows A and G below. | PASS |
+| C6.3 | Replacement links | review routes | - | Follows revocation. Superseded by rows A and G below. | PASS |
 | C6.4 | No tokens in GitHub, application logs, public evidence | commit hook | log and archive search | No new link committed; application logs hold none. Web server access logs record visited addresses. | PASS |
 | C6.5 | Quota exhaustion | per-address daily cap | code; review | One address cannot use up the shared limit. | PASS |
 | C6.6 | Revocation during generation | GrowthReportBuilder::once | tests/Feature/GrowthReportTest.php | Files removed. | PASS |
@@ -195,10 +195,40 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | C7.5 | Saved reports outlive the public link | isAvailableToOwner() | tests/Feature/GrowthReportTest.php | Kept for the owner until the data retention date (about 16 days after public expiry). | PASS |
 | C7.6 | Downloads and offline use | GrowthReportStore::page | scripts/qa-growth-report.mjs (qa.json) | Pass on nine. | PASS |
 | C7.7 | Interactions and accessibility | template | scripts/qa-growth-report.mjs (qa.json) | Pass on nine. | PASS |
-| C8.1 | Full regression | application | php artisan test | 1,267 passed, 0 failed (27 December). | PASS |
-| C8.2 | Browser and accessibility QA for ten | application | scripts/qa-growth-report.mjs (qa.json) | 2,724 checks, 0 failed, on nine reports. | BLOCKED |
+| C8.1 | Full regression | application | php artisan test | 1,272 passed, 0 failed (27 December). | PASS |
+| C8.2 | Browser and accessibility QA for ten | application | scripts/qa-growth-report.mjs (qa.json) | 2,752 checks, 0 failed, on nine reports. | BLOCKED |
 | C8.3 | Reviews of the exact revision | reviews.md | three agent reviewers | No blockers. Agent reviews, not owner acceptance. | PASS |
 | C8.4 | Blockers fixed and re-reviewed | reviews.md | re-review | Pass. | PASS |
 | C8.5 | Matrix updated | TRACEABILITY.md | generator | This file. | PASS |
 | C8.6 | Each previously blocked row inspected | this matrix | rows above | Dated evidence on each. | PASS |
 | C8.7 | No PASS on implementation claim alone | this matrix | tests, DEV checks, reviews | Unexecuted items left BLOCKED. | PASS |
+| A2.2 | Inventory verified before execution | inventory | storage/app/private/security/revocation-verification.json | 105, matching the authorized list. | PASS |
+| A2.3 | Revoke links, keep reports and accounts | token rotation | storage/app/private/security/revocation-verification.json | Report, user and claim counts and files unchanged. | PASS |
+| A2.4 | Replacement benchmark links | report 668 | storage/app/private/security/revocation-verification.json | The one exposed benchmark link replaced; the other eight were not exposed. | PASS |
+| A2.5 | Revoked links refused | DEV HTTPS | storage/app/private/security/revocation-verification.json | 105 of 105 returned 404 (200 before). | PASS |
+| A2.6 | Replacement works | DEV HTTPS | storage/app/private/security/revocation-verification.json | 200. | PASS |
+| A2.7 | Nothing unrelated modified | DEV database | storage/app/private/security/revocation-verification.json | Other 567 reports identical; no production system touched. | PASS |
+| A2.8 | No tokens in public files | commit hook | repository | No new link committed; old links in history are dead. | PASS |
+| A3.1 | Approve and activate prompts | ai:report-prompts | ai-prompts.md | Passing versions activated; corrections 182, 183, 185 replace 181, 164, 174. | PASS |
+| A3.2 | Versions and rollback kept | ReportPrompts | tests/Feature/GrowthReportTest.php | Tested. | PASS |
+| A3.3 | Runtime provider, model, version verified | ai_executions | ai-prompts.md | deepseek-flash, the activated versions. | PASS |
+| A3.4 | Evaluate on ten businesses | agent reviewer | ai-prompts.md | Nine have evidence; the veterinary clinic has none beyond its category. | BLOCKED |
+| A3.5 | Keyword discovery 181 | KeywordDiscovery | ten recorded runs | Corrected to 182. | PASS |
+| A3.6 | Quality criteria | reviewer | ai-prompts.md | Judged, with notes. | PASS |
+| A3.7 | Product prompt | ProfileAssessmentAi | ai-prompts.md | Never runs: no product data. Product assessment is incomplete. | BLOCKED |
+| A3.8 | Success is not quality | review | ai-prompts.md | Four prompts failed despite successful calls. | PASS |
+| A3.9 | Correct and re-evaluate failures | guards and rules | ai-prompts.md; tests/Feature/GrowthReportTest.php | Done; headline left inactive and no longer run. | PASS |
+| A3.10 | No production activation | DEV only | environment | Pass. | PASS |
+| A4.1 | Measurements after balance restored | --resume | balance -0.0058 | Balance not restored. | BLOCKED |
+| A6.3 | 90-day retention proposal | retention-proposal.md | document | Proposed, not implemented. | PASS |
+| G3 | Category-based radius, configured and documented | config/growth_geography.php; GeographicScope | tests/Feature/GrowthReportTest.php | Applies to new measurements. | PASS |
+| G4 | Geometry, separate wider area, kept baselines | GrowthReportCollector | tests/Feature/GrowthReportTest.php; review | Tested with stand-ins; not run against the provider. | PASS |
+| G4b | Plain coverage wording matching geometry | render.py coverage() | tests/Feature/GrowthReportTest.php; review | Miles, square grid. | PASS |
+| G5 | Wider measurements compared for six businesses | geography.md | evidence | Only current-area counts exist; new areas not bought. | BLOCKED |
+| G6 | How Greplio helps you grow, three benefits | render.py grow_block() | tests/Feature/GrowthReportTest.php; scripts/qa-growth-report.mjs (qa.json) | Nine reports. | PASS |
+| G7 | Recurring value with true availability | template | review | Planned items labeled planned. | PASS |
+| G8 | Strong businesses not made weak | grow_block() | review | Strengths stated; no score change for persuasion. | PASS |
+| G9 | Early and final account buttons keep the report | render.py | tests/Feature/GrowthReportTest.php; scripts/qa-growth-report.mjs (qa.json) | Same form and token. | PASS |
+| G10 | Comprehension test and owner interview script | agent reviewer; owner-interview-script.md | reviews.md | AI reviewer pass done, not customer feedback; script written. | PASS |
+| G10b | Test with five real owners | owners | - | Not run. | BLOCKED |
+| G12 | Specification and roadmap updated | standard; MASTER-ROADMAP | documents | Updated. | PASS |

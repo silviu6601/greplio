@@ -89,6 +89,20 @@ class ProfileAssessmentPresentation
     ];
 
     /** An assessment note about a description claim, without references to what was supplied for checking. */
+    public function backUp(string $note): string
+    {
+        // Only the wording quoted from the description is shown, never the reasoning around it.
+        preg_match_all('/(?<!\p{L})["“\']([^"“”]{3,90}?)["”\'](?!\p{L})/u', $note, $quoted);
+        $claims = array_slice(array_unique($quoted[1]), 0, 2);
+
+        if ($claims === [] && preg_match('/superlative|ranking claim/i', $note) === 1) {
+            return 'Your description calls the business the best or highly ranked. Keep that only if you can show where it comes from.';
+        }
+
+        return $claims === [] ? 'Your description includes a claim you should be able to back up.'
+            : 'Check that you can back up “'.implode('” and “', $claims).'” in your description.';
+    }
+
     public function claim(string $note): string
     {
         return ucfirst((string) preg_replace(
@@ -121,7 +135,13 @@ class ProfileAssessmentPresentation
                     : (self::SAY[$record['check']][$record['state'] === 'PASS' ? 1 : 0] ?? null);
                 // A problem the owner cannot identify cannot be fixed: quote the name or the claim.
                 if ($record['state'] !== 'PASS' && $record['check'] === 'description.compliant_content') {
-                    $said = 'Check this in your description: '.$this->claim($record['explanation']);
+                    $said = $this->backUp($record['explanation']);
+                }
+                // What is wrong with the replies differs, so it is not told as one fixed fault.
+                if ($record['state'] !== 'PASS' && $record['check'] === 'reviews.reply_quality') {
+                    $said = preg_match('/confrontational|argu|defensive|private|payment|disclos/i', $record['explanation']) === 1
+                        ? 'At least one reply we read argues with the customer or shares private details. Check your replies.'
+                        : 'Some replies we read could answer what the customer said more directly.';
                 }
                 if ($record['state'] !== 'PASS' && $record['check'] === 'identity.no_keywords' && filled($result['listing_name'] ?? null)) {
                     $said = "Your listing name on Google reads “{$result['listing_name']}”, which includes a list of services. Check it against your real business name.";

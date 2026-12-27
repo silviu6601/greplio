@@ -469,7 +469,8 @@ def next_action(t, r):
         unread = 'Your website could not be read, so check that it says the same.' if reports[t]['website'] else 'The public data lists no website; if you have one, check that it says the same.'
         step = f'Your profile mentions {wanted}. {unread}' if on_profile else f'The public profile data we received does not show {wanted}. If you offer it, check that your Google {place} says so.'
     elif on_profile and on_site:
-        step = f'Your profile and website both mention {wanted}. Add your own photos of this and measure the same places again.'
+        step = ('Your profile and website already say what you are. Keep your hours, photos and reviews current, then repeat this check.' if intent(t, r['keyword']) == '*'
+                else f'Your profile and website both mention {wanted}. Add a real photo that shows it, then repeat this check to see whether your position changes.')
     elif on_site:
         step = f'Your website mentions {wanted}; the public profile data we received does not show it. Check your Google {place} and add it if it is missing.'
     elif on_profile:
@@ -516,7 +517,8 @@ def opportunities(t):
     for test in (lambda r: r['volume'] >= 50, lambda r: ' ' in r['keyword']):
         if sum(1 for r in gaps + general + fresh if test(r)) >= 2:
             gaps, general, fresh = ([r for r in items if test(r)] for items in (gaps, general, fresh))
-    chosen = (sorted(gaps[:3] + general[:1], key=value) + fresh)[:4] + strong[:1]
+    # With no measured gap, what was measured leads, so the headline's claim is visible under it.
+    chosen = (sorted(gaps[:3] + general[:1], key=value) + fresh)[:4] + strong[:1] if gaps or general else strong[:3] + fresh[:2]
     if not chosen:
         return ''
     cards = ''
@@ -635,6 +637,7 @@ def grow_block(t):
     ]
     items = ''.join(f'<li><h3>{e(title)}</h3><p>{e(body)}</p><p class="micro">{e(when)}</p></li>' for title, body, when in benefits)
     return ('<div class="card grow" id="how-greplio-helps"><h2>How Greplio helps you grow</h2><ul>' + items + '</ul>'
+            '<p><strong>Free today:</strong> an account that keeps this report, with its drafts and checklists, while its data is kept (about 30 days).</p>'
             '<p>This free report shows one point in time. The $99 a month AI Manager for ongoing work is not available to buy yet.</p>'
             '<form class="cta-form" method="post" action="__REGISTER__">__CSRF__<button type="submit" class="btn btn-register">Create my free Greplio account</button></form></div>')
 

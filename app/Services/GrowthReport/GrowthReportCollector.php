@@ -191,10 +191,21 @@ class GrowthReportCollector
         $scans = (array) ($evidence['scans'] ?? []);
         $rebaseline = $resume && array_filter($scans, fn (array $scan, string $keyword): bool => isset($scan['radius_meters']) && $scan['radius_meters'] !== $radius($keyword), ARRAY_FILTER_USE_BOTH) !== [];
         // A new area is a new baseline: the old measurements stay in use until the new set is whole.
-        $set = $rebaseline ? (array) ($evidence['scans_next'] ?? []) : $scans;
+        $set = $rebaseline ? (array) ($evidence['scans_next'] ?? []) + array_filter($scans, fn (array $scan, string $keyword): bool => ($scan['radius_meters'] ?? null) === $radius($keyword), ARRAY_FILTER_USE_BOTH) : $scans;
+        // A search added without a re-baseline is measured over the area the report already uses.
+        $area = function (string $keyword) use ($rebaseline, $scans, $radius, $scope): int {
+            // Catering and the dining room are different areas, so each follows its own kind.
+            foreach ($rebaseline ? [] : $scans as $held => $scan) {
+                if (GeographicScope::forSearch($scope, (string) $held)['type'] === GeographicScope::forSearch($scope, $keyword)['type']) {
+                    return (int) ($scan['radius_meters'] ?? $radius($keyword));
+                }
+            }
+
+            return $radius($keyword);
+        };
         foreach ($keywords as $keyword) {
             // Without a change of baseline, a search keeps the area it was first measured over.
-            $meters = $rebaseline ? $radius($keyword) : (int) ($set[$keyword]['radius_meters'] ?? $radius($keyword));
+            $meters = $rebaseline ? $radius($keyword) : (int) ($set[$keyword]['radius_meters'] ?? $area($keyword));
             $scan = $measure($keyword, $meters, $set[$keyword] ?? null);
             if ($scan !== null && $scan !== ($set[$keyword] ?? null)) {
                 $set[$keyword] = $scan;

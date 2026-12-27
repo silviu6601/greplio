@@ -28,3 +28,22 @@ Same three reviewer agents, on commit 4d80ed03 and the fixes on top of it.
 | Visual and functional | No blockers; 1 note (hotel told to add a Google service), fixed | No blockers |
 
 Saved reports past the public link: now kept for the owner until the data retention date, and the per-address cap closes the shared-limit item listed above. The last wording fixes (hotel field, checkbox sentence, catering rank) were covered by the final test and browser runs, not by another review round.
+
+## Activation and commercial review (27 December 2026, second pass)
+
+Agent reviewers, not owner or ChatGPT acceptance, and not customer feedback.
+
+| Area | Found | After fixes |
+|---|---|---|
+| Prompt output quality | 4 failures (hours, website, headline, posts) and 1 in discovery | See `ai-prompts.md` |
+| Facts and geography (2f0cdaa0) | 2 blockers: auto repair replies misdescribed; model reasoning in the dentist report. Plus two radius purchase gaps | No blockers |
+| Owner comprehension (rendered pages) | 8 clarity problems | 3 fixed: florist headline above unavailable cards, meaningless photo step, no "free today" line |
+
+Still open from the comprehension pass and the facts review (not blockers):
+
+- What is available today versus planned is repeated and hard to take in at the offer section.
+- "Needs verification · 0% of this area verified" reads like a failure.
+- Some assessment notes are stiff; the detailed report shows internal labels (r2, p4) and one reasoning sentence on the dentist.
+- The barbecue hours disagree with its website; the collection fell in Christmas week, so the caveat should be checked.
+- Scores moved a few points when tasks were judged again; that is not a change in any business.
+- A rolled-back prompt with no earlier version still runs as the latest draft on DEV.
