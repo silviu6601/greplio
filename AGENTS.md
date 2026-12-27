@@ -30,6 +30,14 @@ active release decision. Never infer approval from a completion report.
 
 Keep token usage low.
 
+## Business Growth Report is closed
+
+Frozen by owner decision (27 December 2026):
+`docs/ai-gbp-manager/BUSINESS-GROWTH-REPORT-SPECIFICATION.md`. Fix only
+reproducible defects. Do not redesign it or buy new measurements for existing
+reports without owner approval. Current priority is the recurring AI Google
+Business Profile Manager.
+
 ## Canonical roadmap
 
 Remaining work for the Growth Audit vNext workstream is organized into ten

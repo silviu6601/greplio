@@ -244,6 +244,4 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 
 ## Business Growth Report, minor findings (27 December 2026)
 
-- The page script writes "1 possible services" and "1 suggestions are shown".
-- Veterinary service suggestions list only "Gum disease treatment".
-- "Hotel with spa" is called unmentioned although the description mentions a spa.
+- Closed 27 December: singular wording in the page script, veterinary service suggestions, the hotel spa statements.

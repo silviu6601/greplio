@@ -941,3 +941,9 @@ and explicit owner approval remain required.** Do not deploy to production.
 - DEV only. Owner-approved run: ten reports, $1.7977 of a $2.00 ceiling, estimate $1.65. Ledger, provider history and balance agree. Spending paused.
 - Agent review found seven blockers in the generated reports; corrected from held evidence with no further purchases.
 - Verdict: **Awaiting evidence** until the owner's final acceptance. No production deployment.
+
+## Business Growth Report permanent closure (2026-12-27)
+
+- Factual and commercial corrections applied from held evidence; no provider search data bought. DEV only.
+- Development phase closed by owner direction (`BUSINESS-GROWTH-REPORT-SPECIFICATION.md`). Final owner acceptance of this delivery is **pending**; no independent review was run on this revision.
+- Connected-profile verification stays open as an operational test.
