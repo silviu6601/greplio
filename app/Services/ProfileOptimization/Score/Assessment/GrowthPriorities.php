@@ -8,7 +8,7 @@ namespace App\Services\ProfileOptimization\Score\Assessment;
  */
 class GrowthPriorities
 {
-    private const KINDS = ['handyman' => 'handymen', 'plumber' => 'plumbers', 'dent' => 'dental practices', 'restaurant' => 'restaurants', 'hotel' => 'hotels', 'store' => 'stores'];
+    private const KINDS = ['handyman' => 'handymen', 'plumber' => 'plumbers', 'veterinar' => 'veterinary practices', 'dent' => 'dental practices', 'restaurant' => 'restaurants', 'hotel' => 'hotels', 'store' => 'stores'];
 
     /** How each kind of business names its customers and one extra piece of business. */
     private const TERMS = [
@@ -16,6 +16,7 @@ class GrowthPriorities
         'hotel' => ['customers' => 'guests', 'unit' => 'reservation', 'units' => 'reservations'],
         'retail' => ['customers' => 'shoppers', 'unit' => 'sale', 'units' => 'sales'],
         'dental_health' => ['customers' => 'patients', 'unit' => 'patient visit', 'units' => 'patient visits'],
+        'veterinary' => ['customers' => 'pet owners', 'unit' => 'pet visit', 'units' => 'pet visits'],
         'default' => ['customers' => 'customers', 'unit' => 'job', 'units' => 'jobs'],
     ];
 
@@ -25,6 +26,7 @@ class GrowthPriorities
         'restaurant' => ['Bring more guests through the door', 'Be found by more people choosing where to eat'],
         'retail' => ['Bring more shoppers to your store', 'Be found by more shoppers'],
         'dental_health' => ['Attract the right patients', 'Be found by patients looking for your treatments'],
+        'veterinary' => ['Reach more pet owners', 'Be found by pet owners looking for care for their animals'],
         'default' => ['Find new customers', 'Be found by people who need the work you do'],
     ];
 
@@ -107,7 +109,7 @@ class GrowthPriorities
         $other = $context['main_listing_question'] ?? null;
         if ($other !== null) {
             $add(101, 'which_listing', 'Needs confirmation', 'Confirm which Google listing is your main one', ($other['same_address'] ?? false ? 'Another listing at your address uses your website and has ' : "Your website gives {$other['street']}, where another listing uses your website and has ").number_format($other['reviews']).' reviews. This one has '.number_format((int) $reviews).'.',
-                'Reviews and updates added to the wrong listing may not reach your '.$terms['customers'].'.', 'Settling this first puts later work on the listing you actually use.',
+                'Reviews and updates added to the wrong listing may not reach '.($vertical === 'veterinary' ? '' : 'your ').$terms['customers'].'.', 'Settling this first puts later work on the listing you actually use.',
                 'Puts both listings side by side. It does not assume who owns them.', 'Do you manage both listings, and which one is current?');
         }
 
@@ -165,7 +167,7 @@ class GrowthPriorities
         }
         $journey = array_values(array_filter(['website', 'booking'], fn (string $k): bool => ($rows[$k]['status'] ?? null) === 'scored' && ($rows[$k]['gaps'] ?? []) !== []));
         $notes = $context['journey_notes'] ?? [];
-        $books = in_array($vertical, ['hotel', 'restaurant', 'dental_health', 'beauty'], true);
+        $books = in_array($vertical, ['hotel', 'restaurant', 'dental_health', 'veterinary', 'beauty'], true);
         // Elsewhere only a concrete observed obstacle earns a place.
         if (($books && $journey !== []) || $notes !== []) {
             // An observed obstacle is named; unverified checks are not presented as one.
@@ -173,7 +175,7 @@ class GrowthPriorities
             $gaps = $notes !== [] ? $notes : array_merge(...array_map(fn (string $k): array => $rows[$k]['gaps'], $journey));
             $slow = preg_grep('/seconds to load|slow to load/', $gaps) !== [];
             $action = match (true) {
-                $vertical === 'hotel' => 'book a stay', $vertical === 'restaurant' => 'order or book', $vertical === 'dental_health' => 'ask for an appointment',
+                $vertical === 'hotel' => 'book a stay', $vertical === 'restaurant' => 'order or book', in_array($vertical, ['dental_health', 'veterinary'], true) => 'ask for an appointment',
                 default => 'contact you',
             };
             // One timed page load is a weaker signal than a broken call link or work the business is missing.

@@ -22,8 +22,11 @@ use App\Services\GrowthReport\GrowthReportCollector;
 use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\GrowthReport\KeywordDiscovery;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
+use App\Services\ProfileOptimization\Score\Assessment\GrowthPriorities;
+use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessment;
 use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessmentAi;
 use App\Services\ProfileOptimization\Score\Assessment\RelatedListings;
+use App\Services\ProfileOptimization\Score\Assessment\ServiceExtraction;
 use App\Services\ProfileOptimization\Score\Assessment\WebsiteIdentity;
 use App\Services\Prospects\GeographicRankingScanService;
 use App\Services\Prospects\KeywordIntelligenceService;
@@ -682,6 +685,67 @@ class GrowthReportTest extends TestCase
         Http::assertNothingSent();
         $this->assertSame($before['demand'], $store->json($report, 'evidence.json')['demand']);
         $this->assertTrue($store->has($report));
+    }
+
+    public function test_an_animal_practice_is_not_read_as_a_dental_one(): void
+    {
+        $pages = [['url' => 'https://vet.test', 'text' => 'Wellness exams, vaccinations and dental care for dogs and cats. We treat gum disease.']];
+        $vertical = app(ProfileAssessment::class)->vertical('Veterinarian');
+
+        $this->assertSame('veterinary', $vertical);
+        $this->assertSame('veterinary', app(ProfileAssessment::class)->vertical('Animal hospital'));
+        $this->assertSame('dental_health', app(ProfileAssessment::class)->vertical('Dental clinic'));
+        $this->assertSame(['Wellness exams', 'Vaccinations', 'Pet dental care'], array_column(app(ServiceExtraction::class)->fromWebsite($pages, $vertical), 'name'));
+        $this->assertSame('pet owners', (new GrowthPriorities)->terms($vertical)['customers']);
+    }
+
+    public function test_the_business_core_search_opens_the_report_and_neighbouring_sentences_name_it(): void
+    {
+        $page = $this->rebuiltAs('Handyman', 'A local handyman.', ['handyman' => 9900, 'property maintenance' => 480, 'tv mounting' => 320]);
+        $opening = Str::between($page, 'id="opportunity-snapshot"', '</ul>');
+
+        $this->assertStringContainsString('<h3>Handyman</h3>', $opening);
+        $this->assertLessThan(strpos($opening, 'Property maintenance'), strpos($opening, '<h3>Handyman</h3>'));
+        $this->assertStringContainsString('People search “handyman” about 9,900 times a month', $page);
+        $this->assertStringContainsString('For “handyman”, your listing was in the first three at 0 of 100', $page);
+    }
+
+    public function test_a_hotel_spa_named_by_the_profile_is_not_called_unmentioned(): void
+    {
+        $page = $this->rebuiltAs('Hotel', 'A refined hotel featuring a spa.', ['hotel with spa' => 390, 'hotel rooms' => 320]);
+
+        $this->assertStringContainsString('Your profile mentions “spa”', $page);
+        $this->assertStringNotContainsString('no mention of “hotel with spa”', $page);
+        $this->assertStringContainsString('value="Spa"', $page);
+    }
+
+    public function test_a_missing_google_product_list_is_never_reported_as_no_products(): void
+    {
+        $page = $this->rebuiltAs('Florist', 'A local florist.', ['flower delivery' => 900]);
+
+        $this->assertStringContainsString('Google’s product list is not available from public data', $page);
+        $this->assertStringContainsString('Your business category suggests bouquets, flower arrangements', $page);
+        $this->assertStringNotContainsString('0 distinct products', $page);
+    }
+
+    /**
+     * @param  array<string, int>  $demand  monthly searches by keyword, each measured and not found
+     */
+    private function rebuiltAs(string $category, string $description, array $demand): string
+    {
+        [$report] = $this->builtReport('Example Business');
+        $store = app(GrowthReportStore::class);
+        $evidence = $store->json($report, 'evidence.json');
+        $scan = $evidence['scans']['dental implants'];
+        $evidence['info']['items'][0]['items'][0] = ['category' => $category, 'description' => $description] + $evidence['info']['items'][0]['items'][0];
+        $evidence['scans'] = array_map(fn (): array => $scan, $demand);
+        $evidence['demand']['items'] = array_map(fn (string $keyword, int $volume): array => ['keyword' => $keyword, 'search_volume' => $volume, 'monthly_searches' => []], array_keys($demand), $demand);
+        $evidence['intent'] = ['acquisition_keywords' => array_map(fn (string $keyword): array => ['keyword' => $keyword], array_keys($demand))];
+        $store->put($report, 'evidence.json', $evidence);
+        $report->update(['category' => $category, 'business_snapshot' => ['category' => $category] + $report->business_snapshot]);
+        app(GrowthReportBuilder::class)->reassess($report);
+
+        return html_entity_decode((string) $store->get($report, 'report.html'), ENT_QUOTES);
     }
 
     /** @return array{0: ProspectReport, 1: string} */

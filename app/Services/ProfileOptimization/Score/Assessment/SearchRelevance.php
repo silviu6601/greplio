@@ -34,7 +34,8 @@ class SearchRelevance
         }
         $words = preg_split('/\W+/', $keyword);
         $matched = array_filter($words, fn (string $word): bool => $stem($word) !== null && isset($vocabulary[$stem($word)]));
-        $offered = $matched !== [];
+        // An animal hospital is what a veterinary business is.
+        $offered = $matched !== [] || (isset($vocabulary['vete']) && str_contains($keyword, 'animal hospital'));
         // A place name from the address makes a search local even without "near me".
         $geographic = $geographic || count($matched) >= 2;
 

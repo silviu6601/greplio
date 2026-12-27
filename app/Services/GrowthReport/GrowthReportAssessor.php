@@ -170,7 +170,7 @@ class GrowthReportAssessor
         $result['review_intelligence'] = $intelligence;
         $result['listing_name'] = (string) ($info['title'] ?? '');
         $result['additional_categories'] = array_values(array_map(strval(...), (array) ($info['additional_categories'] ?? [])));
-        $result['rows'] = $present->rows($result);
+        $result['rows'] = $this->products($present->rows($result), [(string) $f['category'], ...$result['additional_categories']], (array) ($w['pages'] ?? []));
         $sample = (array) data_get($rv, 'items', []);
         $due = array_filter($sample, fn ($x) => filled($x['owner_answer'] ?? null) || strtotime((string) ($x['timestamp'] ?? '')) <= strtotime((string) data_get($c, 'reviews.collected_at')) - config('profile_assessment.reply_grace_days') * 86400);
         $replies = ['seen' => count(array_filter($sample, fn ($x) => filled($x['owner_answer'] ?? null))), 'due' => count($due), 'inspected' => count($sample)];
@@ -208,6 +208,35 @@ class GrowthReportAssessor
         $result['growth'] = app(GrowthPriorities::class)->build($result, $context);
 
         return ['result' => $result, 'ai' => $ai];
+    }
+
+    /**
+     * Public data never returns Google's product list, so its absence is not "no products". The row
+     * says what the website or the category suggests, for the owner to confirm.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @param  array<int, string>  $categories
+     * @param  array<int, array{text?: string}>  $pages
+     * @return array<int, array<string, mixed>>
+     */
+    private function products(array $rows, array $categories, array $pages): array
+    {
+        $text = implode(' ', array_column($pages, 'text'));
+        foreach (config('profile_assessment.product_terms') as $trade => $terms) {
+            if (preg_match("/{$trade}/i", implode(' ', $categories)) !== 1) {
+                continue;
+            }
+            $named = array_slice(array_keys(array_filter($terms, fn (string $pattern): bool => preg_match("/{$pattern}/i", $text) === 1)), 0, 4);
+            $said = $named !== []
+                ? 'Your website mentions '.mb_strtolower(implode(', ', $named)).'. These are suggested product categories until you confirm them.'
+                : 'Your business category suggests '.mb_strtolower(implode(', ', array_slice(array_keys($terms), 0, 2))).'. These are suggestions only; we found no product names on your website pages we opened.';
+
+            return array_map(fn (array $row): array => $row['key'] !== 'products' || in_array($row['status'], ['scored', 'not_applicable'], true) ? $row
+                : [...$row, 'found' => 'Google’s product list is not available from public data, so we cannot say what it holds. '.$said,
+                    'action' => 'Confirm which of these you sell, so a product list can be prepared. Checking the list on Google needs your connected profile.'], $rows);
+        }
+
+        return $rows;
     }
 
     /**

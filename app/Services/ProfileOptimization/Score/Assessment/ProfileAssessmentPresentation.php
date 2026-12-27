@@ -71,7 +71,7 @@ class ProfileAssessmentPresentation
 
     /** What a customer of each kind of business wants to see. */
     private const PHOTOS = [
-        'home_services' => 'your completed work, tools, projects and team', 'dental_health' => 'your reception, practice, clinicians and facilities',
+        'home_services' => 'your completed work, tools, projects and team', 'veterinary' => 'your reception, exam rooms and team', 'dental_health' => 'your reception, practice, clinicians and facilities',
         'restaurant' => 'your food, dining area, exterior and atmosphere', 'retail' => 'your products, showroom and storefront',
         'hotel' => 'your rooms, facilities, entrance and amenities',
     ];

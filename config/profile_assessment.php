@@ -68,7 +68,7 @@ return [
     'implied' => ['reviews.new_90' => 'reviews.latest', 'posts.activity_90' => 'posts.latest', 'posts.consistency' => 'posts.latest'],
 
     // Greplio target: Google suggests three photos of each relevant kind.
-    'photo_targets' => ['home_services' => 6, 'restaurant' => 12, 'hotel' => 13, 'retail' => 12, 'dental_health' => 9, 'beauty' => 9, 'automotive' => 9, 'professional' => 6, 'default' => 9],
+    'photo_targets' => ['home_services' => 6, 'restaurant' => 12, 'hotel' => 13, 'retail' => 12, 'dental_health' => 9, 'veterinary' => 9, 'beauty' => 9, 'automotive' => 9, 'professional' => 6, 'default' => 9],
 
     // Permanent customer-facing order.
     'order' => ['identity', 'categories', 'keywords', 'services', 'description', 'reviews', 'phone', 'address', 'service_areas', 'hours', 'website', 'photos', 'posts', 'products', 'booking', 'attributes', 'social', 'category_features', 'integrity'],
@@ -446,11 +446,25 @@ return [
             'Gear advice by phone' => 'advice by phone',
         ],
         'restaurant' => ['Catering' => 'catering', 'Private events and group dining' => 'private (dining|events?)|large part(y|ies)', 'Online ordering' => 'order online|online ordering|orders? (are |is )?(taken )?online( only)?', 'Reservations' => 'reservations?'],
-        'hotel' => ['Meetings and events' => 'meetings?|event space', 'Weddings' => 'wedding', 'Rooftop lounge' => 'rooftop', 'Restaurant and dining' => 'dining', 'Accessible rooms' => 'accessible'],
+        'hotel' => ['Meetings and events' => 'meetings?|event space', 'Weddings' => 'wedding', 'Rooftop lounge' => 'rooftop', 'Restaurant and dining' => 'dining', 'Accessible rooms' => 'accessible', 'Spa' => '\\bspa\\b', 'Fitness center' => 'fitness (center|centre|room)|\\bgym\\b', 'Parking' => 'valet|parking', 'Pet-friendly stays' => 'pet[- ]friendly'],
+        'veterinary' => [
+            'Wellness exams' => 'wellness (care|exam|visit)|check[- ]?ups?', 'Vaccinations' => 'vaccin', 'Pet dental care' => 'dental|teeth', 'Surgery' => 'surger|spay|neuter',
+            'Diagnostics' => 'diagnostic|x[- ]?ray|radiograph|laboratory|ultrasound', 'Parasite prevention' => 'parasite|heartworm|flea', 'Microchipping' => 'microchip',
+            'Senior pet care' => 'senior (pet|dog|cat|care)', 'Nutrition counseling' => 'nutrition', 'Urgent care' => 'urgent care', 'Boarding' => '\\bboarding\\b', 'Grooming' => '\\bgrooming\\b',
+        ],
+    ],
+
+    // Product categories recognized on a business's own website, chosen by its listed category. Suggestions only.
+    'product_terms' => [
+        'music|instrument|guitar' => ['Guitars' => '\\bguitars?\\b', 'Basses' => '\\bbasses\\b|bass guitar', 'Amplifiers' => '\\bamp(lifier)?s?\\b', 'Effects pedals' => '\\bpedals?\\b', 'Drums' => '\\bdrums?\\b', 'Keyboards' => '\\bkeyboards?\\b'],
+        'florist|flower' => ['Bouquets' => 'bouquet', 'Flower arrangements' => 'arrangement', 'Plants' => '\\bplants?\\b', 'Sympathy flowers' => 'sympathy|funeral', 'Wedding flowers' => 'wedding', 'Gift baskets' => 'gift basket'],
+        'veterinar|animal hospital' => ['Pet medications' => 'pharmacy|medications?', 'Pet food and diets' => 'pet food|prescription diet', 'Parasite preventives' => 'parasite prevent|heartworm|flea (and|&) tick'],
     ],
 
     'verticals' => [
-        'dental_health' => ['words' => ['dentist', 'dental', 'clinic', 'doctor', 'hospital', 'medical', 'therapist', 'veterinar'], 'features' => ['Confirmed treatments', 'Appointment pathway', 'Accessibility', 'Verified credentials', 'Patient confidentiality', 'Regulated-content limits']],
+        // Before dental_health, whose "clinic" and "hospital" would otherwise claim an animal practice.
+        'veterinary' => ['words' => ['veterinar', 'animal hospital', 'vet clinic'], 'features' => ['Confirmed services', 'Appointment pathway', 'Animals seen', 'Urgent-care availability', 'Accessibility', 'Verified credentials']],
+        'dental_health' => ['words' => ['dentist', 'dental', 'clinic', 'doctor', 'hospital', 'medical', 'therapist'], 'features' => ['Confirmed treatments', 'Appointment pathway', 'Accessibility', 'Verified credentials', 'Patient confidentiality', 'Regulated-content limits']],
         'hotel' => ['words' => ['hotel', 'motel', 'resort', 'inn'], 'features' => ['Amenities', 'Room and common-area photos', 'Booking destinations', 'Check-in and check-out', 'Offer posts are restricted for hotels']],
         'restaurant' => ['words' => ['restaurant', 'cafe', 'cafeteria', 'coffee', 'pizza', 'bakery', 'bar', 'diner'], 'features' => ['Menu', 'Dine-in, pickup and delivery', 'Ordering and reservations', 'Food photos', 'Dietary attributes', 'Service hours']],
         'automotive' => ['words' => ['auto', 'car ', 'tire', 'mechanic'], 'features' => ['Repair services', 'Appointments', 'Facilities', 'Work photos']],
@@ -461,6 +475,6 @@ return [
     ],
     // Areas that do not apply to a business type. Everything else stays applicable or unknown.
     'not_applicable' => [
-        'service_areas' => ['hotel', 'retail', 'dental_health', 'beauty', 'restaurant'],
+        'service_areas' => ['hotel', 'retail', 'dental_health', 'veterinary', 'beauty', 'restaurant'],
     ],
 ];

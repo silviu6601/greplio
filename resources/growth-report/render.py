@@ -191,6 +191,10 @@ def website_services(t):
 
 def suggestions(t):
     names = listed_services(t) + [n for n in website_services(t) if n.lower() not in [x.lower() for x in listed_services(t)]]
+    # A hotel's or animal practice's own description names amenities and services its website may not.
+    if R[t]['business']['vertical'] in ('hotel', 'veterinary'):
+        said = (((C[t]['info'].get('items') or [{}])[0]).get('items') or [{}])[0].get('description') or ''
+        names += [n for n, pattern in SERVICE_TERMS.get(R[t]['business']['vertical'], {}).items() if n not in names and re.search(pattern, said, re.I)]
     if names:
         return names
     for item in AI[t].get('service_opportunities', {}).get('items') or []:
@@ -215,6 +219,7 @@ def domain(url):
 
 PHOTO_LIST = {
     'home_services': ['A finished job, before and after, with no customer details visible', 'You or your team at work', 'Your tools and vehicle'],
+    'veterinary': ['Your reception as a pet owner first sees it', 'An exam room', 'Your team caring for an animal, with the owner’s consent'],
     'dental_health': ['Your reception as a new patient first sees it', 'A treatment room', 'Your clinicians, with their consent'],
     'restaurant': ['The dish people order most', 'The dining area at a busy and a quiet time', 'The entrance and where to queue or park'],
     'retail': ['The showroom as a visitor enters', 'The repair bench or trade-in desk, if you offer these', 'Popular items on display now'],
@@ -423,12 +428,12 @@ def intent(t, keyword):
     """Wordings of one intent share a key; the general "find one near me" search has the key "*"."""
     same = {'auto': 'car', 'automotive': 'car', 'bbq': 'barbecue', 'barbeque': 'barbecue', 'lodging': 'hotel', 'accommodation': 'hotel', 'accommodations': 'hotel'}
     stems = lambda text: {same.get(w, w)[:4] for w in re.findall(r'[^\W_]+', text.lower()) if w not in ('near', 'me', 'nearest', 'to', 'in', 'a', 'the', 'my', 'best', 'local', 'find', 'pro', 'professional', 'service', 'services', 'work', 'company')}
-    place = stems(f"{DEMAND_META[t]['city'] or ''}") | {s.lower()[:4] for s in US_STATES}
+    place = stems(f"{DEMAND_META[t]['city'] or ''} {DEMAND_META[t].get('region') or ''}") | {s.lower()[:4] for s in US_STATES}
     words = stems(keyword) - place
     return ' '.join(sorted(words)) if words - stems((CATEGORIES[t]['own'] or [''])[0]) else '*'
 
 
-SEARCH_FILLER = {'book', 'booking', 'order', 'near', 'me', 'nearest', 'to', 'in', 'a', 'the', 'my', 'best', 'local', 'find', 'shop', 'store', 'service', 'services', 'company'}
+SEARCH_FILLER = {'with', 'and', 'for', 'book', 'booking', 'order', 'near', 'me', 'nearest', 'to', 'in', 'a', 'the', 'my', 'best', 'local', 'find', 'shop', 'store', 'service', 'services', 'company'}
 
 
 def plain(text):
@@ -449,7 +454,10 @@ def next_action(t, r):
     words = [w for w in re.findall(r'[^\W_]+', plain(r['keyword'])) if w not in SEARCH_FILLER and w not in city]
     if R[t]['business']['vertical'] in ('auto', 'automotive') or re.search(r'\bauto\b|\bcar\b', ' '.join(CATEGORIES[t]['own']), re.I):
         words = [w for w in words if w not in ('car', 'auto')] or words
-    wanted = f'“{" ".join(words) or r["keyword"]}”'
+    trade = {w[:4] for w in re.findall(r'[^\W_]+', plain(' '.join(CATEGORIES[t]['own'])))}
+    named = [w for w in words if w[:4] not in trade] or words
+    # "hotel with spa" asks about the spa, not about being a hotel.
+    wanted = f'“{" ".join(named if re.search(r"\bwith\b", r["keyword"]) else words) or r["keyword"]}”'
     info = (((C[t]['info'].get('items') or [{}])[0]).get('items') or [{}])[0]
     listed = [x.get('title') or '' for x in (info.get('services') or [])] + [info.get('category') or '', info.get('description') or ''] + list(info.get('additional_categories') or [])
     pages = [f"{p.get('title') or ''} {p.get('text') or ''}" for p in WEB.get(t, {}).get('pages', [])]
@@ -463,8 +471,6 @@ def next_action(t, r):
     # Google gives a hotel no services list to edit.
     if R[t]['business']['vertical'] == 'hotel':
         place = 'hotel details or description'
-    trade = {w[:4] for w in re.findall(r'[^\W_]+', plain(' '.join(CATEGORIES[t]['own'])))}
-    named = [w for w in words if w[:4] not in trade] or words
     on_profile = any(mentions(x, named) for x in listed)
     on_site = any(mentions(x, named) for x in pages)
     if not pages:
@@ -485,6 +491,13 @@ def next_action(t, r):
         step += ' State when you take urgent requests.'
     elif re.search(r'\b(book|booking|reserv\w*|order)\b', r['keyword'], re.I):
         step += ' Make the direct way to book or order easy to find.'
+    vertical = R[t]['business']['vertical']
+    if vertical == 'veterinary' and intent(t, r['keyword']) != '*':
+        step += ' Say which animals you see and how a pet owner books a visit.'
+    if vertical == 'hotel' and re.search(r'last[- ]minute|tonight|same[- ]day', r['keyword'], re.I):
+        return 'This is about when a guest books. If you accept same-day reservations, confirm it, then say so beside your booking button and in your description.'
+    if vertical == 'hotel' and re.search(r'\brooms?\b|suites?', r['keyword'], re.I):
+        step += ' Name each room type and show a current photo of it.'
     return step
 
 
@@ -498,11 +511,8 @@ def separate_listing(t, keyword):
     return None
 
 
-def opportunities(t):
-    """Searches worth winning, most valuable first. Unmeasured ones are never called missing."""
-    if R[t]['growth']['strategy']['key'] == 'status':
-        return ''
-    city = DEMAND_META[t]['city']
+def leading(t):
+    """The searches that open the report, most valuable first."""
     rows = [r for r in DEMAND[t] if r['volume'] and r['group'] in ('customer', 'confirm') and (not r['total'] or (r.get('related_top3') or 0) * 2 < r['total'])]
     unique = {}
     for r in sorted(rows, key=lambda r: (r['total'] is None, -r['volume'])):
@@ -515,12 +525,26 @@ def opportunities(t):
     fresh = [r for k, r in ranked if (r['group'] == 'confirm' and (weak(r) or not r['total'])) or (r['group'] == 'customer' and not r['total'])]
     strong = [r for k, r in ranked if r['total'] and not weak(r)]
     # A handful of searches a month does not lead while there is real demand to show.
-    # Nor does a one-word term ("hotel", "bouquet") while fuller searches say what the person wants.
-    for test in (lambda r: r['volume'] >= 50, lambda r: ' ' in r['keyword']):
+    # Nor does a one-word product term ("bouquet") while fuller searches say what the person wants.
+    # The business's own kind ("handyman", "hotel") is its core search, however it is worded.
+    for test in (lambda r: r['volume'] >= 50, lambda r: ' ' in r['keyword'] or r in general):
         if sum(1 for r in gaps + general + fresh if test(r)) >= 2:
             gaps, general, fresh = ([r for r in items if test(r)] for items in (gaps, general, fresh))
     # With no measured gap, what was measured leads, so the headline's claim is visible under it.
-    chosen = (sorted(gaps[:3] + general[:1], key=value) + fresh)[:4] + strong[:1] if gaps or general else strong[:3] + fresh[:2]
+    return (sorted(gaps[:3] + general[:1], key=value) + fresh)[:4] + strong[:1] if gaps or general else strong[:3] + fresh[:2]
+
+
+def lead_gap(t):
+    return next((r for r in leading(t) if r['group'] == 'customer' and r['total'] and r['top3'] * 2 < r['total']), None)
+
+
+def opportunities(t):
+    """Unmeasured searches are never called missing."""
+    if R[t]['growth']['strategy']['key'] == 'status':
+        return ''
+    city = DEMAND_META[t]['city']
+    weak = lambda r: r['total'] is not None and r['top3'] * 2 < r['total']
+    chosen = leading(t)
     if not chosen:
         return ''
     cards = ''
@@ -631,9 +655,8 @@ def grow_block(t):
     if not R[t]['operating']['eligible'] or R[t]['growth']['strategy']['key'] == 'status':
         return ''
     rows = sorted((r for r in DEMAND[t] if r['volume'] and r['total'] and r['group'] == 'customer'), key=lambda r: -r['volume'])
-    weak = [r for r in rows if r['top3'] * 2 < r['total']]
-    if weak:
-        r = weak[0]
+    r = lead_gap(t)
+    if r:
         find = (f'People search “{r["keyword"]}” about {r["volume"]:,} times a month, and you are in the first three at {r["top3"]} of {r["total"]} places we checked. '
                 'Greplio looks for searches like this and works out what your profile should say about them.')
     elif rows:
@@ -697,7 +720,7 @@ def generic(t):
     options = ''.join(f'<label class="service-option"><input type="checkbox" value="{e(s)}"><span>{e(s)}</span></label>' for s in offered)
     services_block = ''
     if rows['services']['status'] != 'not_applicable' and R[t]['operating']['eligible']:
-        services_block = f'''<div class="subsection-head"><p class="kicker">Your services</p><h2>{f'Your listing shows {len(offered)} services. Are they current?' if listed_services(t) else f'Your website or listing suggests {len(offered)} services to confirm.' if offered else 'Tell us which services you offer.'}</h2><p>Confirm which services you currently offer, so Greplio can prepare a more detailed Google profile for you.</p></div>
+        services_block = f'''<div class="subsection-head"><p class="kicker">{'Your services and amenities' if R[t]['business']['vertical'] == 'hotel' else 'Your services'}</p><h2>{f'Your listing shows {len(offered)} services. Are they current?' if listed_services(t) else f'Your website or listing suggests {len(offered)} services to confirm.' if offered else 'Tell us which services you offer.'}</h2><p>Confirm which services you currently offer, so Greplio can prepare a more detailed Google profile for you.</p></div>
 <div class="card service-builder" id="service-questionnaire"><div class="question-banner"><div><span class="card-kicker">One question for you</span><h3>Which services do you currently offer?</h3><p>Select only services you currently offer. Suggestions remain unconfirmed until you choose them.</p></div><span class="status-chip status-attention">None preselected</span></div>
 <div class="service-columns"><fieldset><legend>Services you currently offer</legend><div class="service-group"><p class="service-group-label" id="suggestion-list-label">Suggestions from your public information <span>Unconfirmed until selected</span></p><div class="service-options" id="service-options" aria-labelledby="suggestion-list-label">{options}</div></div>
 <div class="owner-provided-group"><p class="service-group-label">Owner-provided information</p><label class="service-option"><input id="other-service-toggle" type="checkbox" value="Other service"><span>I offer another service</span></label><div class="other-service-field"><label for="other-service-name">Name of the additional service</label><input id="other-service-name" type="text" maxlength="80" placeholder="Name of the service" disabled><p class="other-service-help">Service names only, with no offers, phone numbers or links. Included only when you enter a name. Prototype only; not saved or published.</p></div></div></fieldset>
@@ -872,8 +895,10 @@ def generic(t):
     found_first = next(iter(scans.items()))
     best = min(((k, v) for k, v in scans.items() if k in (relevant(t) or list(scans))), key=lambda kv: counts(kv[1])['top3'] / len(kv[1]['points']))
     c1 = counts(best[1])
+    gap = lead_gap(t)
+    missed = (gap['keyword'], gap['top3'], gap['total']) if gap else (best[0], c1['top3'], len(best[1]['points'])) if c1['top3'] * 2 < len(best[1]['points']) else None
     for old, new in {
-        'Nearby customers can only choose you if you show up. Your listing was found in 95 of 100 sampled locations for “handyman plumber”, but in 12 for “handyman services”.': f'Nearby customers can only choose you if you show up. {(f'For “{e(best[0])}”, your listing was in the first three at {c1["top3"]} of {len(best[1]["points"])} sampled locations.' if c1["top3"] * 2 < len(best[1]["points"]) else 'You already show well in the searches checked; the aim is to keep it that way.') if R[t]['operating']['eligible'] else 'Confirm you are open before working on visibility.'}',
+        'Nearby customers can only choose you if you show up. Your listing was found in 95 of 100 sampled locations for “handyman plumber”, but in 12 for “handyman services”.': f'Nearby customers can only choose you if you show up. {(f'For “{e(missed[0])}”, your listing was in the first three at {missed[1]} of {missed[2]} sampled locations.' if missed else 'You already show well in the searches checked; the aim is to keep it that way.') if R[t]['operating']['eligible'] else 'Confirm you are open before working on visibility.'}',
         'People check reviews before they call, and your listing has 1.': f'People check reviews before they choose, and your listing has {review_count:,}.',
         'Your public profile did not show a services list.': 'A clear list of what you offer helps them decide.',
         'Your Google listing and website show different contact details.': 'Customers need one reliable way to reach you.' if records['phone.website_match']['evidence_status'] != 'conflict' else 'Your listing and website show different numbers for this location.',
@@ -1021,7 +1046,7 @@ def for_you(t):
     lines = {}
     rows = sorted((r for r in DEMAND[t] if r['volume'] and r['total'] and r['group'] == 'customer'), key=lambda r: (r['top3'] * 2 >= r['total'], -r['volume']))
     if rows:
-        r = rows[0]
+        r = lead_gap(t) or rows[0]
         lines['find'] = f'For “{r["keyword"]}” you are in the first three at {r["top3"]} of {r["total"]} places.'
     if ri['overdue']:
         lines['eviews'] = f'{ri["overdue"]} inspected review{"s" if ri["overdue"] > 1 else ""} older than a week {"have" if ri["overdue"] > 1 else "has"} no reply.'

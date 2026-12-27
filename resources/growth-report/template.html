@@ -1142,14 +1142,14 @@
           : `${selected.length} confirmed service${selected.length === 1 ? '' : 's'} — ${websiteSelections.length} website suggestion${websiteSelections.length === 1 ? '' : 's'}${otherSelected ? ' and 1 owner-provided service' : ''}.`;
       }
       if (previewIntro) {
-        previewIntro.textContent = `Greplio found ${websiteSuggestions.length} possible services on your website. They are suggestions until you confirm them.`;
+        previewIntro.textContent = `Greplio found ${websiteSuggestions.length} possible service${websiteSuggestions.length === 1 ? '' : 's'} in your public information. ${websiteSuggestions.length === 1 ? 'It is a suggestion' : 'They are suggestions'} until you confirm.`;
       }
       if (previewSummary) {
         previewSummary.textContent = selected.length === 0
           ? needsOtherName
             ? 'Add a name for the owner-provided service to include it.'
-            : `${websiteSuggestions.length} suggestions are shown as unconfirmed. Select only the services you currently offer.`
-          : `${selected.length} of ${websiteSuggestions.length} website suggestions confirmed${otherSelected ? ', plus your owner-provided service' : ''}: ${listText(selected.map((service) => service.name))}. Nothing has been saved or published.`;
+            : `${websiteSuggestions.length} suggestion${websiteSuggestions.length === 1 ? ' is' : 's are'} shown as unconfirmed. Select only the services you currently offer.`
+          : `${selected.length} of ${websiteSuggestions.length} website suggestion${websiteSuggestions.length === 1 ? '' : 's'} confirmed${otherSelected ? ', plus your owner-provided service' : ''}: ${listText(selected.map((service) => service.name))}. Nothing has been saved or published.`;
       }
 
       if (preparedDescription && preparedDescriptionStatus && preparedDescriptionNote) {

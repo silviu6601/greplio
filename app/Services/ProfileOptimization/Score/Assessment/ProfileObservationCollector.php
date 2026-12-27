@@ -188,10 +188,10 @@ class ProfileObservationCollector
         $address = (string) ($f['address'] ?? '');
         if ($address !== '') {
             // Only a business customers visit is expected to show one; a hidden address is never a deficiency.
-            if (in_array($vertical, ['restaurant', 'hotel', 'retail', 'dental_health', 'beauty', 'automotive'], true)) {
+            if (in_array($vertical, ['restaurant', 'hotel', 'retail', 'dental_health', 'veterinary', 'beauty', 'automotive'], true)) {
                 $see('address.address_available', true, 'listing.address', $listingScope);
             }
-            $storefront = in_array($vertical, ['restaurant', 'hotel', 'retail', 'dental_health', 'beauty', 'automotive'], true);
+            $storefront = in_array($vertical, ['restaurant', 'hotel', 'retail', 'dental_health', 'veterinary', 'beauty', 'automotive'], true);
             if (! $storefront && preg_match('/^\s*\d/', $address) !== 1) {
                 // A business that travels to customers may rightly show no street address.
                 $mark('address.complete', 'not_applicable', 'No street address is shown, which is right for a business that travels to customers.');
@@ -369,7 +369,7 @@ class ProfileObservationCollector
             // A booking or ordering link is itself a way to enquire.
             $site('website.enquiry_path', 'PASS');
             $site('website.booking_link', true);
-        } elseif (in_array($vertical, ['restaurant', 'hotel', 'dental_health', 'beauty'], true)) {
+        } elseif (in_array($vertical, ['restaurant', 'hotel', 'dental_health', 'veterinary', 'beauty'], true)) {
             $site('website.booking_link', 'partial', 'No booking or ordering link was found on the pages opened.');
         }
 

@@ -63,7 +63,7 @@ class RelatedListings
         }
 
         return in_array(mb_strtolower($category), array_map(mb_strtolower(...), $categories), true)
-            || (in_array($ownFamily, ['dental_health', 'hotel'], true) && $family === $ownFamily);
+            || (in_array($ownFamily, ['dental_health', 'veterinary', 'hotel'], true) && $family === $ownFamily);
     }
 
     /** @return array<int, string> */
