@@ -35,12 +35,14 @@ DEV only. No production deployment, billing change, Google write or message. Not
 Built: handyman, plumber, dental, restaurant, music retail, hotel, auto repair, bakery, florist (nine).
 **Blocked:** the tenth (veterinary clinic). The queued job retried and is marked failed because the data provider account balance is below zero. 33 selected searches in the nine reports are unmeasured for the same reason.
 
-## Results on the final code (commit 691d3f61)
+## Results on the final code (27 December 2026)
 
 - Browser checks: 2,724 run, 0 failed (nine reports; 1440, 768, 390, 320).
-- Application tests: 1,261 passed.
-- Scores recomputed from stored checks: all nine match. Re-asking the AI about searches changed some scores from the previous delivery (the music shop 83 to 81, the handyman 78 to 76); no weight changed.
-- Registration, sign-in, saved report and cross-account refusal: passed on DEV with labeled test addresses at example.com. The application sent its verification emails to those unreachable addresses.
+- Application tests: 1,267 passed.
+- Three reviewer agents: no blockers after fixes (not owner or ChatGPT acceptance).
+- Registration, sign-in, email verification (through the DEV mail catcher), saved report and cross-account refusal: passed on DEV.
+- Saved reports stay with their account until the data retention date, after the public link expires.
+- `php artisan growth-report:generate {id} --resume` completes outstanding measurements without buying held ones again.
 
 ## Documents
 
@@ -48,6 +50,6 @@ Built: handyman, plumber, dental, restaurant, music retail, hotel, auto repair, 
 
 ## Open for the owner
 
-1. Top up the data provider account.
-2. Approve the report prompts in the Admin AI Brain (all are versioned drafts today).
-3. Approve revocation of DEV report links exposed in tracked documents (111 still working on 25 December 2026).
+1. Top up the data provider account (balance -0.0058 USD). Then: `--resume` for the nine reports and a build for report 673.
+2. Approve or refuse activation of prompts 156–175, 180 and 181 in the DEV Admin AI Brain.
+3. Authorize or refuse revocation of the exposed DEV report links (105 live on 27 December).

@@ -129,9 +129,13 @@ class GrowthPriorities
                 'priorities' => $sort(), 'searches' => $searches];
         }
 
-        if ($weak !== []) {
+        // A gap told as its own priority (group or event requests) is not told again as general visibility.
+        $told = preg_grep('/cater|party|private.?(event|dining)|group|meeting|wedding|event/i', $context['booking_links'] ?? []) === [] ? []
+            : array_column(array_filter($weak, fn (array $s): bool => preg_match('/cater|wedding|meeting|event/i', $s['keyword']) === 1), 'keyword');
+        $elsewhere = array_values(array_filter($weak, fn (array $s): bool => ! in_array($s['keyword'], $told, true)));
+        if ($elsewhere !== []) {
             $add($mostlyWeak ? 100 : 55, 'discovery', 'Measured gap', (self::DISCOVERY[$vertical ?? 'default'] ?? self::DISCOVERY['default'])[1],
-                $measured($weak).'.'.$this->elsewhere($weak, $context['main_listing_question']['top3'] ?? []), ucfirst($terms['customers']).' usually compare the businesses shown first.', 'Accurate services and clear wording help them see that you offer what they need. Position is not guaranteed.',
+                $measured($elsewhere).'.'.$this->elsewhere($elsewhere, $context['main_listing_question']['top3'] ?? []), ucfirst($terms['customers']).' usually compare the businesses shown first.', 'Accurate services and clear wording help them see that you offer what they need. Position is not guaranteed.',
                 'Prepares wording for the searches that match your business and measures the same places again.', 'Which of these searches describe business you actually want?');
         }
         if ($conflict) {
@@ -222,7 +226,8 @@ class GrowthPriorities
                 default => '',
             };
             // Where the business already shows, the gain is in the request itself, not in being found.
-            $add($events !== [] && ! $leads && $volume >= 100 ? 60 : 45, 'opportunity', 'Opportunity to explore', match (true) {
+            // Searches taken out of general visibility bring its rank with them, so the gap is not lost.
+            $add(max($events !== [] && ! $leads && $volume >= 100 ? 60 : 45, $told === [] ? 0 : ($mostlyWeak ? 100 : 55)), 'opportunity', 'Opportunity to explore', match (true) {
                 $vertical === 'hotel' => $leads ? 'Make meeting and event inquiries easy to send' : 'Explore meeting and event inquiries',
                 default => $leads ? 'Make catering and group requests easy to send' : 'Explore catering and group inquiries',
             },

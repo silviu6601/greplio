@@ -176,7 +176,7 @@ class GrowthReportCollector
             }
             try {
                 $scan = app(GeographicRankingScanService::class)->scan($keyword, (string) $business['address'], [$lat, $lng], $business, $context['language'], $radius,
-                    internalValidation: $internal, reference: "growth-scan:{$report->uuid}:".md5($keyword.$radius), country: $context['country'], gridColumns: 10, gridRows: 10);
+                    internalValidation: $internal, reference: "growth-scan:{$report->uuid}:".md5($keyword.$radius).(isset($scans[$keyword]) && $resume ? ':'.now()->format('YmdHi') : ''), country: $context['country'], gridColumns: 10, gridRows: 10);
                 // A failed measurement never replaces a better one.
                 if (! isset($scans[$keyword]) || self::failedPoints($scan) < self::failedPoints($scans[$keyword])) {
                     $scans[$keyword] = $scan;

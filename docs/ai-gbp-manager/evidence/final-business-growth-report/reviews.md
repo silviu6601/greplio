@@ -12,12 +12,19 @@ The waiting-visitor success path was checked by reading the code in review; a te
 
 ## Minor findings left open
 
-- The hotel report's competitor table says "of 300" although one search has 96 measured places.
 - The bakery technical report has one sentence with a missing subject ("shows Friday, Saturday, and Sunday…").
 - The auto repair card "Your profile mentions 'repair'" for "auto repair near me" says little.
-- The restaurant report ranks a single slow page load above the catering gap.
-- A claimed report still expires after the public lifetime (14 days by default), and the connect page does not say so.
 - A new social-login registrant lands on the thank-you page; the report is in the account menu.
-- The shared daily cap on typed-entry checks can be used up by someone holding about 15 report links.
-- A report revoked while it is being built can have files written again until the hourly purge; access stays blocked.
 - The "How this calculation works" tap target is small on mobile.
+
+## Closure review (27 December 2026)
+
+Same three reviewer agents, on commit 4d80ed03 and the fixes on top of it.
+
+| Area | Found | After fixes |
+|---|---|---|
+| Facts and commercial relevance | 2 blockers: a music shop told to list guitar picks as a Google service; the same catering gap in two priorities | No blockers |
+| Security and journey | No blockers; 2 side notes (re-run grids missing from the budget ledger; a waiting copy stranded by revocation), both fixed | No blockers |
+| Visual and functional | No blockers; 1 note (hotel told to add a Google service), fixed | No blockers |
+
+Saved reports past the public link: now kept for the owner until the data retention date, and the per-address cap closes the shared-limit item listed above. The last wording fixes (hotel field, checkbox sentence, catering rank) were covered by the final test and browser runs, not by another review round.

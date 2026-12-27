@@ -259,7 +259,7 @@ def named_services(t, text):
 
 # Statements about terms of service that only the owner can vouch for.
 CLAIMS = {'insurance': r'insurance', 'financing or payment plans': r'financing|payment plan', 'same-day, emergency or 24-hour availability': r'same[- ]day|emergenc|24[ /-]?(hour|7)',
-          'walk-ins or appointment times': r'walk[- ]?ins?|(online|evening|weekend|saturday) appointments?|appointments? available', 'new patients': r'(accepting|welcom\w+) new patients', 'free consultations or estimates': r'free (consultation|estimate|exam)'}
+          'walk-ins or appointment times': r'walk[- ]?ins?|(online|evening|weekend|saturday) appointments?|appointments? available', 'new patients': r'new patients', 'free consultations or estimates': r'free (consultation|estimate|exam)'}
 
 
 def claims_in(text):
@@ -269,8 +269,8 @@ def claims_in(text):
 def confirm_gate(names, claims=()):
     if not names and not claims:
         return '', COPY
-    said = ([f'we currently offer: {", ".join(names)}'] if names else []) + ([f'what it says about {", ".join(claims)} is true today'] if claims else [])
-    return (f'<p class="confirm-first"><label><input type="checkbox" class="confirm-draft" data-services="{e(json.dumps(names))}"{" data-claims" if claims else ""}> I confirm {e(" and ".join(said))}</label></p>',
+    said = ([f'we currently offer: {", ".join(names)}'] if names else []) + ([f'what it says is true today about: {", ".join(claims)}'] if claims else [])
+    return (f'<p class="confirm-first"><label><input type="checkbox" class="confirm-draft" data-services="{e(json.dumps(names))}"{" data-claims" if claims else ""}> I confirm {e("; and ".join(said))}</label></p>',
             '<p><button type="button" class="copy-draft" disabled>Copy text</button></p>')
 
 
@@ -457,6 +457,12 @@ def next_action(t, r):
     fields = {x['key']: x['status'] for x in R[t]['rows']}
     place = ('services' if fields.get('services') != 'not_applicable' else 'hotel details' if R[t]['business']['vertical'] == 'hotel'
              else 'products or description' if fields.get('products') != 'not_applicable' else 'description')
+    # A shop may list both: goods are products, only work it does is a service.
+    if R[t]['business']['vertical'] == 'retail' and not re.search(r'repair|lesson|rental|service|install|setup|trade', r['keyword'], re.I):
+        place = 'products or description'
+    # Google gives a hotel no services list to edit.
+    if R[t]['business']['vertical'] == 'hotel':
+        place = 'hotel details or description'
     on_profile = any(mentions(x, words) for x in listed)
     on_site = any(mentions(x, words) for x in pages)
     if not pages:

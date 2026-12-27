@@ -1410,3 +1410,7 @@ Full-width headline, numbered sections and assessment rows.
 - Commits 9541c628 and 691d3f61. The review index and ZIP are delivered as expiring signed links, not committed.
 - Checklist: `evidence/final-business-growth-report/README.md`; matrix: `TRACEABILITY.md` in the same folder.
 - Blocked: tenth report (provider balance). Owner approvals: prompt activation, exposed-link revocation.
+
+## Business Growth Report, closure pass (27 December 2026) — not complete, awaiting owner
+
+- Matrix, reviews and open decisions: `evidence/final-business-growth-report/`. Review links are delivered as expiring signed links.

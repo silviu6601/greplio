@@ -130,10 +130,88 @@ for i, (what, status) in enumerate([('Review index', 'PASS'), ('Ten live reports
     add(f'14.{i}', what, 'delivery', 'URL checked from DEV', 'Nine of ten.' if status == 'BLOCKED' else 'Delivered.', status)
 add('15', 'No redesign, no production deployment', 'git, config', 'inspection', 'Design kept; DEV only.')
 
+# Every row that was BLOCKED on 25 December, inspected again on 27 December.
+BAL = 'Checked 27 December: provider balance -0.0058 USD. '
+again = {rid: BAL + text for rid, text in {
+    '4.4': 'Resume (--resume) now applies discovery to retained reports; not run, because demand cannot be bought.',
+    '4.7': '33 selected searches in the nine reports still have no usable measurement.',
+    '4.17': 'Every held measurement has 100 points; 33 selected searches have none, and the hotel has 4 failed points.',
+    '5.5': 'Amplifier, effects, drum, used-instrument and repair searches need demand data.',
+    '5.6': 'Hotel booking searches remain unmeasured; wording no longer points to a services list a hotel lacks.',
+    '5.7': 'Specialty searches remain unmeasured.',
+    '5.10': 'Report 673 is still in the failed state.',
+    '8.1': 'Nine of ten exist.', '8.2': 'Resume is built and tested with stand-ins; not run against the provider.',
+    '8.9': 'A first-time build needs demand and map data.', '11.1': 'A first-time build needs demand and map data.',
+    '11.3': 'Nine complete for what was measured.', '11.4': 'Retained reports await demand data for new searches.',
+    '11.5': 'No new demand can be bought.', '11.6': '33 searches and the tenth report outstanding.',
+    '14.2': 'Nine live reports.', '14.3': 'Nine standalone reports.', '14.4': 'Nine businesses.', '14.5': 'Nine businesses.'}.items()}
+again['9.4'] = again['9.5'] = 'Checked 27 December: report prompts are still drafts; no owner approval. A test shows an approved version would run.'
+again['10.3'] = 'Checked 27 December: 105 exposed links are still live (6 of the earlier 111 expired); no authorization yet.'
+rows = [(r[0], r[1], r[2], r[3], again.get(r[0], r[4]), r[5]) for r in rows]
+
+# The closure brief of 27 December.
+T = 'tests/Feature/GrowthReportTest.php'
+def c(rid, what, where, how, result, status='PASS'):
+    add('C' + rid, what, where, how, result, status)
+c('2.1', 'Resume outstanding measurements', 'growth-report:generate --resume', 'balance check', 'Waits for balance.', 'BLOCKED')
+c('2.2', 'Veterinary report', 'pipeline', 'report 673 state', 'Failed: nothing could be bought.', 'BLOCKED')
+c('2.3', 'Validate 33 unmeasured searches', B + 'GrowthReportCollector.php', 'snapshots', '33 outstanding.', 'BLOCKED')
+c('2.4', 'Complete partial grids', 'resume re-runs failed points', 'snapshots', 'Hotel 4 points outstanding.', 'BLOCKED')
+c('2.5', 'Reuse valid measurements', 'collector resume', T, 'Priced searches and complete grids are skipped.')
+c('2.6', 'Genuine 10×10, identity, scope', 'evidence.json', 'all held scans counted', 'Held scans have 100 points, one radius per business; tenth and 33 searches outstanding.', 'BLOCKED')
+c('2.7', 'Improved selection runs for retained reports', 'collector resume', T, 'Implemented and tested; not yet run on a retained report.', 'BLOCKED')
+c('2.8', 'No fabricated measurements', 'measuredOnly()', T + '; review', 'Pass.')
+c('3.1', 'Handyman core searches', 'reports', 'snapshot', 'Naming and review priority kept; 3 searches unmeasured.', 'BLOCKED')
+c('3.2', 'Plumber safeguard', A + 'GrowthPriorities.php', 'report 659', 'Retained.')
+c('3.3', 'Dental treatment advice and claim confirmation', PY, 'report 629; ' + Q, 'Treatment steps added; insurance, availability and new-patient claims need a tick.')
+c('3.4', 'Catering ahead of one slow page load', 'GrowthPriorities', 'report 660', 'Catering is first; no duplicate priority.')
+c('3.5', 'Retail product searches', 'resume', '-', 'Needs demand data.', 'BLOCKED')
+c('3.6', 'Hotel local and booking searches', PY, 'report 615', 'Services-list advice removed; booking searches unmeasured.', 'BLOCKED')
+c('3.7', 'Auto repair specialties and website', 'distinctIntents()', 'report 670', 'No website in public data, stated as such; specialty searches unmeasured.', 'BLOCKED')
+c('3.8', 'Bakery category', 'GrowthReportAssessor::namedCategoryListed', T + '; report 671', 'A valid category is not marked down; score 79 to 82.')
+c('3.9', 'Florist delivery and occasions', PY, 'report 672', 'No unavailable Google field advised; delivery searches unmeasured.', 'BLOCKED')
+c('3.10', 'Veterinary personalized report', 'pipeline', '673', 'Not built.', 'BLOCKED')
+c('4.1', 'Hotel denominator', PY, 'report 615', 'Counted over 296 checked places.')
+c('4.2', 'Competitors compared over the same places', PY, 'review', 'Same checked places for all rows.')
+c('4.3', 'Missing, unavailable, unverified, not applicable, deficient', A, Q, 'Kept distinct.')
+c('4.4', 'Unverifiable lists are to be checked, not called absent', PY + ' next_action()', 'reports; review', 'Wording changed.')
+c('4.5', 'Strengths and completed work recognized', PY, 'review', 'Pass.')
+c('4.6', 'Specific recommendations', PY, 'review', 'Field and treatment specific.')
+c('4.7', 'Scoring methodology unchanged', 'config/profile_score.php', 'git diff; scoring-verification.json', 'No weight changed.')
+c('4.8', 'Snapshot and assessment identifiers', 'snapshot.json records', 'snapshots', 'assessment_id and standard 1.7 on every record.')
+c('4.9', 'Re-judgment not shown as business change', PY, 'reports', 'Reports show no trend; score movements are listed as reassessment.')
+c('4.10', 'Consistency across report, evidence, drafts, benefits', 'ReportConsistency', 'build check; review', 'Nine builds passed.')
+c('5.1', 'Proposed versions with evaluation evidence', 'ai-prompts.md', 'run records', 'Listed with weaknesses.')
+c('5.2', 'Approval process completed', 'Admin AI Brain', 'database', 'Owner approval needed.', 'BLOCKED')
+c('5.3', 'Activate only approved versions', 'Admin AI Brain', 'database', 'Nothing activated.', 'BLOCKED')
+c('5.4', 'Runtime uses approved versions', 'activeFor()', T, 'Proven in test; no approved version to verify on DEV yet.', 'BLOCKED')
+c('5.5', 'No AI detail in customer pages', PY, Q, 'Pass.')
+c('6.1', 'Inventory and authority request', 'exposed-report-links.json', 'tracked files', '105 live links; request in the delivery.')
+c('6.2', 'Revoke and verify', 'ProspectReportAccessService::revoke', '-', 'Waiting for authorization.', 'BLOCKED')
+c('6.3', 'Replacement links', 'review routes', '-', 'Follows revocation.', 'BLOCKED')
+c('6.4', 'No tokens in GitHub, application logs, public evidence', 'commit hook', 'log and archive search', 'No new link committed; application logs hold none. Web server access logs record visited addresses.')
+c('6.5', 'Quota exhaustion', 'per-address daily cap', 'code; review', 'One address cannot use up the shared limit.')
+c('6.6', 'Revocation during generation', 'GrowthReportBuilder::once', T, 'Files removed.')
+c('6.7', 'Authorization, limits, isolation', 'access service', T + '; review', 'Pass.')
+c('7.1', 'Registration and association', 'ClaimProspectReport', 'journey.json', 'Pass.')
+c('7.2', 'Email verification', 'QueuedVerifyEmail', 'journey.json (DEV mail catcher)', 'Link verified the account.')
+c('7.3', 'Existing and new accounts', 'redirect logic', 'journey.json', 'Pass.')
+c('7.4', 'Social login', 'OauthLoginProvider', 'database', 'No provider is enabled on DEV.', 'NOT APPLICABLE')
+c('7.5', 'Saved reports outlive the public link', 'isAvailableToOwner()', T, 'Kept for the owner until the data retention date (about 16 days after public expiry).')
+c('7.6', 'Downloads and offline use', 'GrowthReportStore::page', Q, 'Pass on nine.')
+c('7.7', 'Interactions and accessibility', 'template', Q, 'Pass on nine.')
+c('8.1', 'Full regression', 'application', 'php artisan test', '1,267 passed, 0 failed (27 December).')
+c('8.2', 'Browser and accessibility QA for ten', 'application', Q, '2,724 checks, 0 failed, on nine reports.', 'BLOCKED')
+c('8.3', 'Reviews of the exact revision', 'reviews.md', 'three agent reviewers', 'No blockers. Agent reviews, not owner acceptance.')
+c('8.4', 'Blockers fixed and re-reviewed', 'reviews.md', 're-review', 'Pass.')
+c('8.5', 'Matrix updated', 'TRACEABILITY.md', 'generator', 'This file.')
+c('8.6', 'Each previously blocked row inspected', 'this matrix', 'rows above', 'Dated evidence on each.')
+c('8.7', 'No PASS on implementation claim alone', 'this matrix', 'tests, DEV checks, reviews', 'Unexecuted items left BLOCKED.')
+
 def cell(x): return str(x).replace('|', '\\|')
 here = pathlib.Path(__file__).parent
 count = {s: sum(1 for r in rows if r[5] == s) for s in ('PASS', 'FAIL', 'BLOCKED', 'NOT APPLICABLE')}
-(here / 'TRACEABILITY.md').write_text('# Requirement traceability — completion brief\n\nDEV only. Not independent acceptance. ' + ', '.join(f'{v} {k}' for k, v in count.items() if v or k == 'FAIL') +
+(here / 'TRACEABILITY.md').write_text('# Requirement traceability — completion and closure briefs\n\nDEV only. Not independent acceptance. ' + ', '.join(f'{v} {k}' for k, v in count.items() if v or k == 'FAIL') +
     '.\nProtected files named here (qa.json, journey.json, the link inventory and reader and prompt results) are in the evidence ZIP, not in this repository.\n\n| ID | Requirement | Implementation | Verification | Result | Status |\n|---|---|---|---|---|---|\n' +
     ''.join('| ' + ' | '.join(map(cell, r)) + ' |\n' for r in rows))
 print(len(rows), count)

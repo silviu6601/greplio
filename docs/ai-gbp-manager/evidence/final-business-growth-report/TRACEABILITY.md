@@ -1,6 +1,6 @@
-# Requirement traceability — completion brief
+# Requirement traceability — completion and closure briefs
 
-DEV only. Not independent acceptance. 121 PASS, 0 FAIL, 22 BLOCKED.
+DEV only. Not independent acceptance. 156 PASS, 0 FAIL, 40 BLOCKED, 1 NOT APPLICABLE.
 Protected files named here (qa.json, journey.json, the link inventory and reader and prompt results) are in the evidence ZIP, not in this repository.
 
 | ID | Requirement | Implementation | Verification | Result | Status |
@@ -25,10 +25,10 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | 4.1 | Existing DataForSEO for demand and ranking | app/Services/GrowthReport/GrowthReportCollector.php | retained evidence | Unchanged integration. | PASS |
 | 4.2 | AI Brain for semantic work | app/Services/GrowthReport/KeywordDiscovery.php; app/Services/ProfileOptimization/Score/Assessment/ProfileAssessmentAi.php | ai-prompts.md | Runs recorded per prompt. | PASS |
 | 4.3 | Deterministic calculation, validation, dedup, scoring | app/Services/GrowthReport/ | tests/Feature/GrowthReportTest.php | Pass. | PASS |
-| 4.4 | Discovery from categories, services, amenities, website, competitors | app/Services/GrowthReport/KeywordDiscovery.php, Collector | prompt v2 and evidence keys | Implemented; new reports only. Demand for new wordings cannot be bought now. | BLOCKED |
+| 4.4 | Discovery from categories, services, amenities, website, competitors | app/Services/GrowthReport/KeywordDiscovery.php, Collector | prompt v2 and evidence keys | Checked 27 December: provider balance -0.0058 USD. Resume (--resume) now applies discovery to retained reports; not run, because demand cannot be bought. | BLOCKED |
 | 4.5 | Distinguish intent kinds | app/Services/ProfileOptimization/Score/Assessment/SearchDemand.php (needs) | evidence view; next steps | Emergency and booking steps differ; other kinds grouped by need. | PASS |
 | 4.6 | Relevance and commercial intent beside volume | app/Services/GrowthReport/GrowthReportCollector.php | tests/Feature/GrowthReportTest.php | Pass. | PASS |
-| 4.7 | Measurement capacity for distinct services | distinctIntents() | tests/Feature/GrowthReportTest.php | Selection passes; the newly selected searches are not yet measured. | BLOCKED |
+| 4.7 | Measurement capacity for distinct services | distinctIntents() | tests/Feature/GrowthReportTest.php | Checked 27 December: provider balance -0.0058 USD. 33 selected searches in the nine reports still have no usable measurement. | BLOCKED |
 | 4.8 | No core search dropped without evidence | SearchDemand, unconfirmed() | tests/Feature/GrowthReportTest.php | Handyman and florist searches restored; discovered searches now await confirmation. | PASS |
 | 4.9 | Generic searches not read as brands | KeywordIntelligenceService::isOwnBrand | tests/Feature/GrowthReportTest.php | S & D plumbing searches are generic again. | PASS |
 | 4.10 | Specialist titles need the category | unconfirmed() | tests/Feature/GrowthReportTest.php | Pass. | PASS |
@@ -38,7 +38,7 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | 4.14 | Demand for the intended place | DataForSeoClient::resolveAdsLocationCode (state) | provider location list | All nine stored codes match city and state. | PASS |
 | 4.15 | Five distinct states | resources/growth-report/render.py | scripts/qa-growth-report.mjs (qa.json) | Gap, strength, confirm first, not measured, measurement unavailable. | PASS |
 | 4.16 | Unmeasured never called absent | resources/growth-report/render.py | scripts/qa-growth-report.mjs (qa.json) | Pass. | PASS |
-| 4.17 | Genuine 10×10 for selected searches | app/Services/GrowthReport/GrowthReportCollector.php | snapshot | 33 selected searches across nine reports have no usable measurement. | BLOCKED |
+| 4.17 | Genuine 10×10 for selected searches | app/Services/GrowthReport/GrowthReportCollector.php | snapshot | Checked 27 December: provider balance -0.0058 USD. Every held measurement has 100 points; 33 selected searches have none, and the hotel has 4 failed points. | BLOCKED |
 | 4.18 | Rankings from valid observations only | measured() | tests/Feature/GrowthReportTest.php | Pass. | PASS |
 | 4.19 | No substitution or zero for failures | measuredOnly() | tests/Feature/GrowthReportTest.php | Pass. | PASS |
 | 4.20 | No arbitrary cap stops validation; abuse limits stay | config/growth_report.php | code, tests/Feature/GrowthReportTest.php | Only provider balance stops measurement. | PASS |
@@ -48,12 +48,12 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | 5.2 | Plumbing: brand error, open-status safeguard | isOwnBrand | tests/Feature/GrowthReportTest.php; report | Fixed; safeguard unchanged. | PASS |
 | 5.3 | Dental: specialists, treatment steps, contact | unconfirmed(), next_action() | tests/Feature/GrowthReportTest.php; report | Pass. | PASS |
 | 5.4 | Restaurant: consistent catering class | unconfirmed() | report | Catering wordings now judged alike. | PASS |
-| 5.5 | Retail: product and service discovery | discovery prompt v2 | report | Call-link finding kept; new product wordings need demand and map data. | BLOCKED |
-| 5.6 | Hotel: booking searches, separate listings | separate_listing() | report | Rules in place; five selected searches still unmeasured. | BLOCKED |
-| 5.7 | Auto repair: specialties selected | distinctIntents() | tests/Feature/GrowthReportTest.php | Selection passes; specialty searches still unmeasured. | BLOCKED |
+| 5.5 | Retail: product and service discovery | discovery prompt v2 | report | Checked 27 December: provider balance -0.0058 USD. Amplifier, effects, drum, used-instrument and repair searches need demand data. | BLOCKED |
+| 5.6 | Hotel: booking searches, separate listings | separate_listing() | report | Checked 27 December: provider balance -0.0058 USD. Hotel booking searches remain unmeasured; wording no longer points to a services list a hotel lacks. | BLOCKED |
+| 5.7 | Auto repair: specialties selected | distinctIntents() | tests/Feature/GrowthReportTest.php | Checked 27 December: provider balance -0.0058 USD. Specialty searches remain unmeasured. | BLOCKED |
 | 5.8 | Bakery: shown number vs tap-to-call | resources/growth-report/render.py | report | Shown-as-text stated; offerings get separate steps. | PASS |
 | 5.9 | Florist: occasions, delivery, contradiction | resources/growth-report/render.py, unconfirmed(), GrowthPriorities | tests/Feature/GrowthReportTest.php; report | Unread website no longer described as compared; claims are a question. | PASS |
-| 5.10 | Veterinary report | pipeline | queued job | Retried three times and marked failed: listing could not be bought. | BLOCKED |
+| 5.10 | Veterinary report | pipeline | queued job | Checked 27 December: provider balance -0.0058 USD. Report 673 is still in the failed state. | BLOCKED |
 | 6.1 | Three priorities by relevance and evidence | app/Services/ProfileOptimization/Score/Assessment/GrowthPriorities.php | reports | Reviewed per report. | PASS |
 | 6.2 | Description edits not ahead of material problems | GrowthPriorities | reports | Unverifiable claim check ranks low when the site is unread. | PASS |
 | 6.3 | Each priority links to its action | resources/growth-report/render.py | scripts/qa-growth-report.mjs (qa.json) | In-page links resolve. | PASS |
@@ -75,39 +75,39 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | 7.7 | Cross-section consistency | ReportConsistency | build fails on a violation | Nine builds passed. | PASS |
 | 7.8 | City demand not grid searchers | resources/growth-report/render.py | reports | Stated under the figures. | PASS |
 | 7.9 | No outcome caused by profile changes claimed | resources/growth-report/render.py, AI validator | review | Pass. | PASS |
-| 8.1 | Ten genuine generations | pipeline | application | Nine reports; the tenth is blocked (provider balance below zero). | BLOCKED |
-| 8.2 | Resume only outstanding provider work | evidence.json per step | tests/Feature/GrowthReportTest.php | Built; waits for balance. | BLOCKED |
+| 8.1 | Ten genuine generations | pipeline | application | Checked 27 December: provider balance -0.0058 USD. Nine of ten exist. | BLOCKED |
+| 8.2 | Resume only outstanding provider work | evidence.json per step | tests/Feature/GrowthReportTest.php | Checked 27 December: provider balance -0.0058 USD. Resume is built and tested with stand-ins; not run against the provider. | BLOCKED |
 | 8.3 | Reuse retained measurements | GrowthReportStore::adopt, --reassess | tests/Feature/GrowthReportTest.php | Nine rebuilt with no provider call. | PASS |
 | 8.4 | Reused report path | GenerateGrowthReportJob::ensure, ProspectReportService | tests/Feature/GrowthReportTest.php | Pass. | PASS |
 | 8.5 | Bounded retries | GenerateGrowthReportJob | veterinary job on DEV | Three attempts, 2 and 15 minutes apart. | PASS |
 | 8.6 | No duplicate generation or charge | ShouldBeUnique, build lock | DEV queue run | Duplicate dispatch ignored; a second visitor waits for the build in progress. | PASS |
 | 8.7 | Generation and failure states | prospects/report.blade.php | tests/Feature/GrowthReportTest.php | Preparing and failed messages. | PASS |
 | 8.8 | Loading a report buys nothing | ProspectReportController::show | tests/Feature/GrowthReportTest.php | Read only. | PASS |
-| 8.9 | Genuine queue flow on DEV | Horizon ai queue | DEV run | Two reports rebuilt in 10 s; a first-time build needs provider balance. | BLOCKED |
+| 8.9 | Genuine queue flow on DEV | Horizon ai queue | DEV run | Checked 27 December: provider balance -0.0058 USD. A first-time build needs demand and map data. | BLOCKED |
 | 8.10 | Rollback and detailed reporting | GROWTH_REPORT_ENABLED; ?detailed=1 | tests/Feature/GrowthReportTest.php | Kept. | PASS |
 | 9.1 | Inventory of AI tasks | ai-prompts.md | database | 24 task keys. | PASS |
 | 9.2 | Versioned prompts in Admin AI Brain | PromptRegistryService | database | All versioned. | PASS |
 | 9.3 | Evaluation evidence and proposed versions | ai-prompts.md, prompt-injection-eval.json | run records | Listed with rejected-row counts. | PASS |
-| 9.4 | Authorized approval | Admin AI Brain | database | Report prompts are drafts; owner approval needed. | BLOCKED |
-| 9.5 | Approved versions run once activated | activeFor() first | code | In place; nothing activated yet. | BLOCKED |
+| 9.4 | Authorized approval | Admin AI Brain | database | Checked 27 December: report prompts are still drafts; no owner approval. A test shows an approved version would run. | BLOCKED |
+| 9.5 | Approved versions run once activated | activeFor() first | code | Checked 27 December: report prompts are still drafts; no owner approval. A test shows an approved version would run. | BLOCKED |
 | 9.6 | Model, version, evidence, outcome, validation recorded | AiExecution | database | Evidence ids added. Keyword classification keeps its existing records. | PASS |
 | 9.7 | No AI detail shown to customers | resources/growth-report/render.py, validator | scripts/qa-growth-report.mjs (qa.json) | Pass. | PASS |
 | 9.8 | Grounding, injection, structure | validator, strict schemas | prompt-injection-eval.json | No injected output. | PASS |
 | 10.1 | Investigate exposed links incl. 668 | tracked files | exposed-report-links.json | 111 live, 668 included. | PASS |
 | 10.2 | Inventory without tokens | protected storage | inventory file | Report ids, files, lines, expiry. | PASS |
-| 10.3 | Authorized revocation | ProspectReportAccessService::revoke | - | Waiting for owner authorization. | BLOCKED |
+| 10.3 | Authorized revocation | ProspectReportAccessService::revoke | - | Checked 27 December: 105 exposed links are still live (6 of the earlier 111 expired); no authorization yet. | BLOCKED |
 | 10.4 | Protected review links | signed review routes | delivery | New links are expiring and not committed. | PASS |
 | 10.5 | Block committed tokens | .githooks/pre-commit | tests/Unit/CommittedSecretsGuardTest.php | Pass. | PASS |
 | 10.6 | Authorization, expiry, revocation, download, retention | ProspectReportAccessService | tests/Feature/GrowthReportTest.php | Pass. | PASS |
 | 10.7 | Anonymous paid classification limited | throttle, per-report and overall daily caps | tests/Feature/GrowthReportTest.php; QA hit the cap | Pass. | PASS |
 | 10.8 | Website reader protections | collect-website-observations.mjs | website-reader.json | Private and file addresses refused; local server got no request. | PASS |
 | 10.9 | Security regression on final revision | tests above | full suite, reader run | Pass. | PASS |
-| 11.1 | Report creation request | PublicProspectAnalysis | earlier DEV runs | A first-time build of a new report needs provider balance. | BLOCKED |
+| 11.1 | Report creation request | PublicProspectAnalysis | earlier DEV runs | Checked 27 December: provider balance -0.0058 USD. A first-time build needs demand and map data. | BLOCKED |
 | 11.2 | Real queue execution | Horizon | DEV run | Jobs ran and retried. | PASS |
-| 11.3 | Data collection | app/Services/GrowthReport/ | retained evidence | Nine complete for what was measured; tenth and unmeasured searches outstanding. | BLOCKED |
-| 11.4 | Keyword discovery | app/Services/GrowthReport/ | retained evidence | Nine complete for what was measured; tenth and unmeasured searches outstanding. | BLOCKED |
-| 11.5 | Demand collection | app/Services/GrowthReport/ | retained evidence | Nine complete for what was measured; tenth and unmeasured searches outstanding. | BLOCKED |
-| 11.6 | Ranking measurements | app/Services/GrowthReport/ | retained evidence | Nine complete for what was measured; tenth and unmeasured searches outstanding. | BLOCKED |
+| 11.3 | Data collection | app/Services/GrowthReport/ | retained evidence | Checked 27 December: provider balance -0.0058 USD. Nine complete for what was measured. | BLOCKED |
+| 11.4 | Keyword discovery | app/Services/GrowthReport/ | retained evidence | Checked 27 December: provider balance -0.0058 USD. Retained reports await demand data for new searches. | BLOCKED |
+| 11.5 | Demand collection | app/Services/GrowthReport/ | retained evidence | Checked 27 December: provider balance -0.0058 USD. No new demand can be bought. | BLOCKED |
+| 11.6 | Ranking measurements | app/Services/GrowthReport/ | retained evidence | Checked 27 December: provider balance -0.0058 USD. 33 searches and the tenth report outstanding. | BLOCKED |
 | 11.7 | Rendering | application | scripts/qa-growth-report.mjs (qa.json) | Pass on nine reports. | PASS |
 | 11.8 | Technical evidence access | application | scripts/qa-growth-report.mjs (qa.json) | Pass on nine reports. | PASS |
 | 11.9 | Questionnaire | application | scripts/qa-growth-report.mjs (qa.json) | Pass on nine reports. | PASS |
@@ -128,10 +128,10 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | 12 | Independent reviews of the final revision | reviews.md | agent reviewers | Three reviewers, two areas each; all blockers fixed and re-reviewed. | PASS |
 | 13 | This matrix | TRACEABILITY.md | generator | Every numbered requirement listed. | PASS |
 | 14.1 | Review index | delivery | URL checked from DEV | Delivered. | PASS |
-| 14.2 | Ten live reports | delivery | URL checked from DEV | Nine of ten. | BLOCKED |
-| 14.3 | Ten standalone reports and archive | delivery | URL checked from DEV | Nine of ten. | BLOCKED |
-| 14.4 | Screenshots for every business | delivery | URL checked from DEV | Nine of ten. | BLOCKED |
-| 14.5 | Full-page screenshots | delivery | URL checked from DEV | Nine of ten. | BLOCKED |
+| 14.2 | Ten live reports | delivery | URL checked from DEV | Checked 27 December: provider balance -0.0058 USD. Nine live reports. | BLOCKED |
+| 14.3 | Ten standalone reports and archive | delivery | URL checked from DEV | Checked 27 December: provider balance -0.0058 USD. Nine standalone reports. | BLOCKED |
+| 14.4 | Screenshots for every business | delivery | URL checked from DEV | Checked 27 December: provider balance -0.0058 USD. Nine businesses. | BLOCKED |
+| 14.5 | Full-page screenshots | delivery | URL checked from DEV | Checked 27 December: provider balance -0.0058 USD. Nine businesses. | BLOCKED |
 | 14.6 | Keyword and demand evidence | delivery | URL checked from DEV | Delivered. | PASS |
 | 14.7 | 10×10 evidence | delivery | URL checked from DEV | Delivered. | PASS |
 | 14.8 | Factual verification | delivery | URL checked from DEV | Delivered. | PASS |
@@ -148,3 +148,57 @@ Protected files named here (qa.json, journey.json, the link inventory and reader
 | 14.19 | Implementation commits | delivery | URL checked from DEV | Delivered. | PASS |
 | 14.20 | Specification and roadmap | delivery | URL checked from DEV | Delivered. | PASS |
 | 15 | No redesign, no production deployment | git, config | inspection | Design kept; DEV only. | PASS |
+| C2.1 | Resume outstanding measurements | growth-report:generate --resume | balance check | Waits for balance. | BLOCKED |
+| C2.2 | Veterinary report | pipeline | report 673 state | Failed: nothing could be bought. | BLOCKED |
+| C2.3 | Validate 33 unmeasured searches | app/Services/GrowthReport/GrowthReportCollector.php | snapshots | 33 outstanding. | BLOCKED |
+| C2.4 | Complete partial grids | resume re-runs failed points | snapshots | Hotel 4 points outstanding. | BLOCKED |
+| C2.5 | Reuse valid measurements | collector resume | tests/Feature/GrowthReportTest.php | Priced searches and complete grids are skipped. | PASS |
+| C2.6 | Genuine 10×10, identity, scope | evidence.json | all held scans counted | Held scans have 100 points, one radius per business; tenth and 33 searches outstanding. | BLOCKED |
+| C2.7 | Improved selection runs for retained reports | collector resume | tests/Feature/GrowthReportTest.php | Implemented and tested; not yet run on a retained report. | BLOCKED |
+| C2.8 | No fabricated measurements | measuredOnly() | tests/Feature/GrowthReportTest.php; review | Pass. | PASS |
+| C3.1 | Handyman core searches | reports | snapshot | Naming and review priority kept; 3 searches unmeasured. | BLOCKED |
+| C3.2 | Plumber safeguard | app/Services/ProfileOptimization/Score/Assessment/GrowthPriorities.php | report 659 | Retained. | PASS |
+| C3.3 | Dental treatment advice and claim confirmation | resources/growth-report/render.py | report 629; scripts/qa-growth-report.mjs (qa.json) | Treatment steps added; insurance, availability and new-patient claims need a tick. | PASS |
+| C3.4 | Catering ahead of one slow page load | GrowthPriorities | report 660 | Catering is first; no duplicate priority. | PASS |
+| C3.5 | Retail product searches | resume | - | Needs demand data. | BLOCKED |
+| C3.6 | Hotel local and booking searches | resources/growth-report/render.py | report 615 | Services-list advice removed; booking searches unmeasured. | BLOCKED |
+| C3.7 | Auto repair specialties and website | distinctIntents() | report 670 | No website in public data, stated as such; specialty searches unmeasured. | BLOCKED |
+| C3.8 | Bakery category | GrowthReportAssessor::namedCategoryListed | tests/Feature/GrowthReportTest.php; report 671 | A valid category is not marked down; score 79 to 82. | PASS |
+| C3.9 | Florist delivery and occasions | resources/growth-report/render.py | report 672 | No unavailable Google field advised; delivery searches unmeasured. | BLOCKED |
+| C3.10 | Veterinary personalized report | pipeline | 673 | Not built. | BLOCKED |
+| C4.1 | Hotel denominator | resources/growth-report/render.py | report 615 | Counted over 296 checked places. | PASS |
+| C4.2 | Competitors compared over the same places | resources/growth-report/render.py | review | Same checked places for all rows. | PASS |
+| C4.3 | Missing, unavailable, unverified, not applicable, deficient | app/Services/ProfileOptimization/Score/Assessment/ | scripts/qa-growth-report.mjs (qa.json) | Kept distinct. | PASS |
+| C4.4 | Unverifiable lists are to be checked, not called absent | resources/growth-report/render.py next_action() | reports; review | Wording changed. | PASS |
+| C4.5 | Strengths and completed work recognized | resources/growth-report/render.py | review | Pass. | PASS |
+| C4.6 | Specific recommendations | resources/growth-report/render.py | review | Field and treatment specific. | PASS |
+| C4.7 | Scoring methodology unchanged | config/profile_score.php | git diff; scoring-verification.json | No weight changed. | PASS |
+| C4.8 | Snapshot and assessment identifiers | snapshot.json records | snapshots | assessment_id and standard 1.7 on every record. | PASS |
+| C4.9 | Re-judgment not shown as business change | resources/growth-report/render.py | reports | Reports show no trend; score movements are listed as reassessment. | PASS |
+| C4.10 | Consistency across report, evidence, drafts, benefits | ReportConsistency | build check; review | Nine builds passed. | PASS |
+| C5.1 | Proposed versions with evaluation evidence | ai-prompts.md | run records | Listed with weaknesses. | PASS |
+| C5.2 | Approval process completed | Admin AI Brain | database | Owner approval needed. | BLOCKED |
+| C5.3 | Activate only approved versions | Admin AI Brain | database | Nothing activated. | BLOCKED |
+| C5.4 | Runtime uses approved versions | activeFor() | tests/Feature/GrowthReportTest.php | Proven in test; no approved version to verify on DEV yet. | BLOCKED |
+| C5.5 | No AI detail in customer pages | resources/growth-report/render.py | scripts/qa-growth-report.mjs (qa.json) | Pass. | PASS |
+| C6.1 | Inventory and authority request | exposed-report-links.json | tracked files | 105 live links; request in the delivery. | PASS |
+| C6.2 | Revoke and verify | ProspectReportAccessService::revoke | - | Waiting for authorization. | BLOCKED |
+| C6.3 | Replacement links | review routes | - | Follows revocation. | BLOCKED |
+| C6.4 | No tokens in GitHub, application logs, public evidence | commit hook | log and archive search | No new link committed; application logs hold none. Web server access logs record visited addresses. | PASS |
+| C6.5 | Quota exhaustion | per-address daily cap | code; review | One address cannot use up the shared limit. | PASS |
+| C6.6 | Revocation during generation | GrowthReportBuilder::once | tests/Feature/GrowthReportTest.php | Files removed. | PASS |
+| C6.7 | Authorization, limits, isolation | access service | tests/Feature/GrowthReportTest.php; review | Pass. | PASS |
+| C7.1 | Registration and association | ClaimProspectReport | journey.json | Pass. | PASS |
+| C7.2 | Email verification | QueuedVerifyEmail | journey.json (DEV mail catcher) | Link verified the account. | PASS |
+| C7.3 | Existing and new accounts | redirect logic | journey.json | Pass. | PASS |
+| C7.4 | Social login | OauthLoginProvider | database | No provider is enabled on DEV. | NOT APPLICABLE |
+| C7.5 | Saved reports outlive the public link | isAvailableToOwner() | tests/Feature/GrowthReportTest.php | Kept for the owner until the data retention date (about 16 days after public expiry). | PASS |
+| C7.6 | Downloads and offline use | GrowthReportStore::page | scripts/qa-growth-report.mjs (qa.json) | Pass on nine. | PASS |
+| C7.7 | Interactions and accessibility | template | scripts/qa-growth-report.mjs (qa.json) | Pass on nine. | PASS |
+| C8.1 | Full regression | application | php artisan test | 1,267 passed, 0 failed (27 December). | PASS |
+| C8.2 | Browser and accessibility QA for ten | application | scripts/qa-growth-report.mjs (qa.json) | 2,724 checks, 0 failed, on nine reports. | BLOCKED |
+| C8.3 | Reviews of the exact revision | reviews.md | three agent reviewers | No blockers. Agent reviews, not owner acceptance. | PASS |
+| C8.4 | Blockers fixed and re-reviewed | reviews.md | re-review | Pass. | PASS |
+| C8.5 | Matrix updated | TRACEABILITY.md | generator | This file. | PASS |
+| C8.6 | Each previously blocked row inspected | this matrix | rows above | Dated evidence on each. | PASS |
+| C8.7 | No PASS on implementation claim alone | this matrix | tests, DEV checks, reviews | Unexecuted items left BLOCKED. | PASS |

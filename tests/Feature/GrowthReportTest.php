@@ -400,6 +400,22 @@ class GrowthReportTest extends TestCase
         $this->assertNull($store->state($copy));
     }
 
+    public function test_a_waiting_visitor_gets_their_own_build_when_the_first_is_revoked(): void
+    {
+        [$report] = $this->builtReport();
+        Queue::fake();
+        $store = app(GrowthReportStore::class);
+        $copy = $report->replicate()->forceFill(['uuid' => (string) Str::uuid(), 'listing_key' => 'copy', 'public_token_hash' => hash('sha256', Str::random(64))]);
+        $copy->save();
+        $store->put($report, 'waiting.json', [$copy->getKey()]);
+        $store->forget($report);
+
+        (new GenerateGrowthReportJob($report->getKey()))->handle($this->mock(GrowthReportBuilder::class, fn ($mock) => $mock->shouldReceive('build')->once()), $store);
+
+        Queue::assertPushed(GenerateGrowthReportJob::class, 1);
+        $this->assertSame('preparing', $store->state($copy));
+    }
+
     public function test_a_failed_build_is_explained_and_the_earlier_findings_stay_available(): void
     {
         [$report, $token] = $this->builtReport();

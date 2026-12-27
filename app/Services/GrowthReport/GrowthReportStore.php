@@ -93,6 +93,11 @@ class GrowthReportStore
     /** Collected reviews and website text do not outlive the report's access. */
     public function forget(ProspectReport $report): void
     {
+        // Who is waiting for this build is only a list of ids, and they still need an answer.
+        $waiting = $this->json($report, 'waiting.json');
         $this->disk()->deleteDirectory($report->uuid);
+        if ($waiting) {
+            $this->put($report, 'waiting.json', $waiting);
+        }
     }
 }

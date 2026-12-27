@@ -156,7 +156,9 @@ class GrowthReportAssessor
         $listed = array_values(array_map(strval(...), (array) ($info['additional_categories'] ?? [])));
         if (self::namedCategoryListed((string) $r->business_name, (string) $f['category'], $listed)) {
             foreach ($ai['categories']['findings'] ?? [] as $id => $finding) {
-                if (($finding['state'] ?? null) === 'PARTIAL') {
+                // Only a shortfall that is about the part the name adds.
+                $named = array_diff(GrowthReportCollector::stems((string) $r->business_name), GrowthReportCollector::stems((string) $f['category']));
+                if (($finding['state'] ?? null) === 'PARTIAL' && array_intersect($named, GrowthReportCollector::stems((string) ($finding['explanation'] ?? ''))) !== []) {
                     $ai['categories']['findings'][$id] = [...$finding, 'state' => 'UNKNOWN', 'explanation' => ''];
                 }
             }

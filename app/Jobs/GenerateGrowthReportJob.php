@@ -86,8 +86,13 @@ class GenerateGrowthReportJob implements ShouldBeUnique, ShouldQueue
             $builder->build($report);
             $store->mark($report, null);
             foreach ($this->waiting($report) as $copy) {
-                $store->adopt($report, $copy);
-                $store->mark($copy, null);
+                if ($store->has($report)) {
+                    $store->adopt($report, $copy);
+                    $store->mark($copy, null);
+                } else {
+                    // Revoked while it was built: the waiting visitor gets a build of their own.
+                    self::ensure($copy);
+                }
             }
         } catch (InvalidArgumentException $exception) {
             // Trying again cannot change the answer.
