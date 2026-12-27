@@ -240,3 +240,4 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - Competitor top-three totals pool points, so a 5×5 search weighs more than a 3×3 one.
 - Alert email is off (`DATAFORSEO_ALERT_EMAIL` unset); alerts reach the log only.
 - DataForSEO login is shared with DentalPostify. Recommended: a separate account per project, or at least per-API daily limits in the DataForSEO dashboard (they are account-wide, not per project). DentalPostify was not changed.
+- The `queued` marker on a listing step is not cleared after a permanent failure; a permanently unreadable task keeps the report pending.

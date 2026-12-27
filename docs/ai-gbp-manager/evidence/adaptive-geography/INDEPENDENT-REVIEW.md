@@ -23,3 +23,10 @@ Also fixed after review: reconciliation no longer frees a recent or truncated-hi
 - The 5×5 limit can be exceeded by one where an unfinished grid was discarded.
 - The estimate can undercount closer looks after a map radius change.
 - See also `BACKLOG.md`, "Provider cost control".
+
+## Final pass on commit 0aa0c303
+
+- All eight blockers closed (the remaining network-error path was read and confirmed).
+- **One evidence blocker:** the historical grid comparison counted unavailable points as data, including 27 wholly unavailable grids shown as "absent". Recomputed on the 45 grids that pass the product's 5% rule and corrected in `HISTORICAL-VALIDATION.md`. This correction was made after the reviewer's last pass.
+- Claim wording tightened in the closure estimate and paid validation.
+- Deferred: the queued-step marker is not cleared after a permanent failure, so a later repurchase of that step has no prospect-budget reservation (ledger caps and the pause still apply); a task the provider permanently refuses to return keeps a report pending.

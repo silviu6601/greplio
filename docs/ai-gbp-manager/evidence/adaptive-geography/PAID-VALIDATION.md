@@ -23,7 +23,7 @@ All 9 coordinates of the 3×3 are among the 25 of the 5×5 and carried the same 
 
 ## Ledger and reconciliation
 
-50 purchases, 50 completed, 50 task identifiers, 1 attempt each, $0.0650. The provider's own task list, filtered to the `greplio:dev:` tag, showed 37 tasks ($0.039) right after the run and all 50 ($0.065) a few minutes later: **the list lags behind the charge**. Reconciliation therefore no longer treats a missing task as uncharged until six hours have passed.
+50 purchases, 50 completed, 50 task identifiers, 1 attempt each, $0.0650. The provider's own task list, filtered to the `greplio:dev:` tag, showed 37 tasks ($0.039) right after the run and all 50 ($0.065) a few minutes later (the first reading was seen on screen and not saved; the final one is in the evidence): **the list lags behind the charge**. Reconciliation therefore no longer treats a missing task as uncharged until six hours have passed.
 
 ## Decision
 

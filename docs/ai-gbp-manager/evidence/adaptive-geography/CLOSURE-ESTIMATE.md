@@ -1,6 +1,6 @@
 # Updated closure estimate (not executed; needs owner approval)
 
-Computed 27 December 2026 from what each report already holds. **These are upper bounds**: retained purchases, keyword batching and searches that need no closer look only lower them. It replaces the earlier $20.08 live / $6.66 queued plan.
+Computed 27 December 2026 from what each report already holds. **These are cautious estimates, not guaranteed limits**: retained purchases, keyword batching and searches that need no closer look lower them, while a changed map area or a different keyword selection on resume can add closer looks. The $4 per-report and $10 per-day safeguards are the hard limits. It replaces the earlier $20.08 live / $6.66 queued plan.
 
 | Report | Business | Reusable searches | Missing | 3×3 points | Extra 5×5 points | Wider-area points | Keyword demand | Listing data | Total queued | Total live |
 |---|---|---|---|---|---|---|---|---|---|---|

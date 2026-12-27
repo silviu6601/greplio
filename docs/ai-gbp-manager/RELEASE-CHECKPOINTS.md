@@ -934,5 +934,5 @@ and explicit owner approval remain required.** Do not deploy to production.
 ## DataForSEO cost control and adaptive measurement (2026-12-27)
 
 - DEV only. Ledger migration applied after a backup (other table counts unchanged). Adaptive grids, queued mode, two-worker safety. Paid validation $0.0650. 1,302 tests passed; agent review found blockers, which were fixed.
-- Spending remains paused. Closure estimate (at most $1.65) awaits owner approval. Not accepted: independent owner/ChatGPT review outstanding. No production deployment.
+- Spending remains paused. Closure estimate (about $1.65 or less) awaits owner approval. Not accepted: independent owner/ChatGPT review outstanding. No production deployment.
 
