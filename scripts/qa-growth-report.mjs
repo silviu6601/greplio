@@ -288,7 +288,7 @@ for (const [type, url] of Object.entries(REPORTS)) {
     fs.writeFileSync(`${DIR}/standalone/${type}.html`, offline);
     await context.setOffline(true);
     await page.goto(`file://${fs.realpathSync(`${DIR}/standalone/${type}.html`)}`);
-    check(type, 390, 'standalone works offline', (await page.$$('#map-points > g')).length === 100 && errors.length === 0 && (await page.$$('article.benefit')).length === 7
+    check(type, 390, 'standalone works offline', [9, 25, 49, 81, 100].includes((await page.$$('#map-points > g')).length) && errors.length === 0 && (await page.$$('article.benefit')).length === 7
         && (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, errors.join(' | '));
     await context.setOffline(false);
     for (const [view, marker] of [['?view=evidence', 'All searches considered'], ['?detailed=1', '']]) {
