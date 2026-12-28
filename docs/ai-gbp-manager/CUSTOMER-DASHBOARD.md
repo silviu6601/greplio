@@ -1,0 +1,48 @@
+# Customer dashboard
+
+Owner direction, 28 December 2026. This is the permanent structure and acceptance list for the
+customer dashboard. The Business Growth Report stays frozen.
+
+## Sidebar
+
+| Group | Screens |
+| --- | --- |
+| (top) | Overview |
+| Growth | Growth Opportunities, Keyword Research, Google Maps Rankings, Competitors |
+| Google Profile | Business Profile, Categories, Services, Products |
+| Reputation | Reviews, Get More Reviews |
+| Content | Posts & Calendar, Photos & Media |
+| Monitoring | Profile Protection, Performance, Reports |
+| Management | Businesses & Locations, Settings, team screens, Subscription |
+
+Groups are never collapsed and no feature sits behind a dropdown. The business selector is above the
+sidebar: name, address, connection status, search (more than five businesses), switch, Add business.
+
+## Rules
+
+- Every business screen lives at `/dashboard/{workspace}/locations/{id}/…` and checks access to that
+  business. The selector links to the same screen for the other business, so no state is carried over.
+- The last chosen business is remembered for the session.
+- A figure that was not measured is shown as not measured or not reported, never as zero.
+- Nothing changes on Google without the owner's approval of the exact text.
+- Screens read what existing services stored; opening one calls no paid provider.
+
+## Acceptance
+
+| ID | Outcome | Code | Test |
+| --- | --- | --- | --- |
+| D01 | Every sidebar screen opens for the selected business | `CustomerNavigation`, `Pages/Location/*` | `CustomerDashboardTest::test_every_sidebar_feature_opens_for_the_selected_business` |
+| D02 | The chosen business survives navigation and reload | `LocationContext`, `RememberSelectedLocation` | `…test_the_chosen_business_is_kept_between_screens` |
+| D03 | Another workspace's business is refused and never listed | `LocationPage`, `LocationAccessService` | `…test_another_workspaces_business_is_refused_and_never_listed` |
+| D04 | A member sees only assigned businesses | `LocationAccessService::visibleLocations` | `…test_a_member_only_sees_businesses_assigned_to_them` |
+| D05 | 320/390/768/1440: no sideways scroll, one heading, named controls, no console errors | shared views | DEV browser walkthrough |
+| D06 | Calls, clicks and directions appear only when Google reports them | `GoogleProfileReadService::performanceSummary`, `Performance` | `…test_performance_shows_only_figures_google_reported` |
+
+No database migration. Rollback is reverting the commits.
+
+## Depends on something outside the code
+
+- Performance figures need bundle.social to keep raw Google Business analytics for the organization
+  (their team switches it on) on a plan that includes analytics.
+- Anything written to Google needs a connected, authorized profile and publishing switched on.
+- New keyword, map and competitor measurements need paid DataForSEO collection; DEV keeps it paused.

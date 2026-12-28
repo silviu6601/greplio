@@ -48,6 +48,13 @@ earlier six-delivery roadmap in that file is retained as the accepted baseline
 for already-delivered work. This file (`AGENTS.md`) is the canonical
 instruction source; `CLAUDE.md` and `CLAUDE.MD` are symlinks to it.
 
+## Customer dashboard
+
+The permanent sidebar, business selector and acceptance list are in
+`docs/ai-gbp-manager/CUSTOMER-DASHBOARD.md` (owner direction, 28 December 2026).
+Add a customer feature to that sidebar, scoped to the selected business, and
+keep it out of nested dropdowns.
+
 ## Product rules
 - Greplio is a personal, proactive, done-for-you AI growth manager for Google
   Business Profile, built for multi-location businesses.

@@ -7,7 +7,7 @@
     <div class="greplio-focused-flow">
         <header class="space-y-2">
             <p class="greplio-supporting">{{ $location->name }}</p>
-            <h1 class="greplio-page-title">{{ __('Review growth') }}</h1>
+            <h1 class="greplio-page-title">{{ __('Get More Reviews') }}</h1>
             <p class="greplio-body">{{ __("Genuine reviews come from a good experience and an easy way to leave one. I'll prepare neutral invitations and track scans separately from Google reviews.") }}</p>
         </header>
 

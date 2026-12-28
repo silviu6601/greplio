@@ -174,6 +174,7 @@ class GoogleProfileReadService
         }
 
         $normalized = $captured['normalized'];
+        $normalized['performance'] = $this->performanceSummary($performance);
         $normalized['business_name'] = filled($channel['name'] ?? null)
             ? (string) $channel['name']
             : data_get($normalized, 'business_name');
@@ -284,6 +285,13 @@ class GoogleProfileReadService
         $placeActions = $this->read(
             'place_actions',
             fn (): array => $this->client->getGoogleBusinessPlaceActionLinks($teamId),
+            $capabilities,
+            $errors,
+        );
+
+        $performance = $this->read(
+            'performance',
+            fn (): array => $this->client->getGoogleBusinessPerformance($teamId),
             $capabilities,
             $errors,
         );
@@ -581,6 +589,24 @@ class GoogleProfileReadService
      * @param  array<string, mixed>|null  $placeActions
      * @return array<string, mixed>
      */
+    /**
+     * Only the figures Google reported for the period; a figure that is absent is left out, never zero.
+     *
+     * @param  ?array<string, mixed>  $response
+     * @return array<string, mixed>
+     */
+    private function performanceSummary(?array $response): array
+    {
+        $latest = collect((array) data_get($response, 'items', []))->sortByDesc('createdAt')->first();
+        $payload = data_get($latest, 'data', data_get($latest, 'raw', $latest));
+        $figures = array_filter(array_map(
+            fn (string $key): mixed => data_get($payload, 'summary.'.$key),
+            ['views' => 'impressionsTotal', 'calls' => 'callClicks', 'website_clicks' => 'websiteClicks', 'directions' => 'directionRequests'],
+        ), 'is_numeric');
+
+        return $figures === [] ? [] : [...$figures, 'start' => data_get($payload, 'range.start'), 'end' => data_get($payload, 'range.end')];
+    }
+
     private function normalize(
         array $locationData,
         ?array $attributes,

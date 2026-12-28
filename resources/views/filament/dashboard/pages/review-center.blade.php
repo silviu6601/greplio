@@ -10,7 +10,7 @@
     <div class="greplio-focused-flow">
         <header class="space-y-2">
             <p class="greplio-supporting">{{ $location->name }}</p>
-            <h1 class="greplio-page-title">{{ __('Review center') }}</h1>
+            <h1 class="greplio-page-title">{{ __('Reviews') }}</h1>
             <p class="greplio-body">
                 {{ __("I read your reviews, prepare replies only when they help, and flag anything that needs a human decision. Nothing is published automatically.") }}
             </p>

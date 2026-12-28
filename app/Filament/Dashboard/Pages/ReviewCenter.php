@@ -40,7 +40,13 @@ class ReviewCenter extends Page
 
     public function getTitle(): string
     {
-        return __('Review center');
+        return __('Reviews');
+    }
+
+    /** The page's own header is the single visible heading. */
+    public function getHeading(): ?string
+    {
+        return null;
     }
 
     public function getSubheading(): ?string

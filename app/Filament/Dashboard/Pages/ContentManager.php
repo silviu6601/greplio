@@ -50,7 +50,13 @@ class ContentManager extends Page
 
     public function getTitle(): string
     {
-        return __('Content manager');
+        return __('Posts & Calendar');
+    }
+
+    /** The page's own header is the single visible heading. */
+    public function getHeading(): ?string
+    {
+        return null;
     }
 
     public function getSubheading(): ?string

@@ -187,6 +187,19 @@ class BundleSocialClient
     }
 
     /**
+     * The provider's stored Google performance payload; empty until it keeps raw analytics for the account.
+     *
+     * @return array<string, mixed>
+     */
+    public function getGoogleBusinessPerformance(string $teamId): array
+    {
+        return $this->request('get', 'analytics/social-account/raw', [
+            'teamId' => $teamId,
+            'platformType' => 'GOOGLE_BUSINESS',
+        ], true);
+    }
+
+    /**
      * @param  array<string, mixed>  $fields
      * @return array<string, mixed>
      */

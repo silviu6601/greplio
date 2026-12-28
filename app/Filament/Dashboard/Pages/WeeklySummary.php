@@ -71,7 +71,7 @@ class WeeklySummary extends Page
     /** @return ?array<string, mixed> the newest check's result */
     public function intelligence(): ?array
     {
-        return $this->location()->weeklyManagerCycles()->whereNotNull('summary->intelligence')->latest('updated_at')->latest('id')->first()?->summary['intelligence'];
+        return app(ContinuousIntelligenceService::class)->latest($this->location());
     }
 
     /** @return Collection<int, array{model: GrowthOpportunity, prepared: ?array, status: array}> */

@@ -57,7 +57,7 @@ class ReviewCenterPageTest extends FeatureTest
         ]);
 
         Livewire::test(ReviewCenter::class, ['location' => $location->id])
-            ->assertSee('Review center')
+            ->assertSee('Reviews')
             ->assertSee('The appointment started much later than promised.')
             ->assertSee('Prepare reply')
             ->assertSee('Nothing is published automatically.');

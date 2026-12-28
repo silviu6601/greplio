@@ -253,12 +253,10 @@
                                             </x-filament::button>
                                         @endif
 
-                                        @if (app(\App\Services\ContinuousIntelligence\ContinuousIntelligenceService::class)->sourceReport($location) !== null)
-                                            <x-filament::button tag="a" icon="heroicon-o-sparkles" class="min-h-11 w-full sm:w-auto"
-                                                :href="\App\Filament\Dashboard\Pages\WeeklySummary::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())">
-                                                {{ __('AI Manager') }}
-                                            </x-filament::button>
-                                        @endif
+                                        <x-filament::button tag="a" icon="heroicon-o-arrow-right" class="min-h-11 w-full sm:w-auto"
+                                            :href="\App\Filament\Dashboard\Pages\Location\Overview::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())">
+                                            {{ __('Open') }}
+                                        </x-filament::button>
 
                                         @if ($this->canManageAssignments() || $this->canRemoveLocation($location) || ($this->canManageLocation($location) && $location->isGoogleConnected()))
                                             <x-filament::dropdown placement="bottom-end" shift teleport>
@@ -277,51 +275,6 @@
                                                 </x-slot>
 
                                                 <x-filament::dropdown.list>
-                                                    @if ($location->isGoogleConnected())
-                                                        <x-filament::dropdown.list.item
-                                                            tag="a"
-                                                            icon="heroicon-o-sparkles"
-                                                            :href="\App\Filament\Dashboard\Pages\ProfileOptimization::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
-                                                        >
-                                                            {{ __('Profile growth plan') }}
-                                                        </x-filament::dropdown.list.item>
-                                                        <x-filament::dropdown.list.item
-                                                            tag="a"
-                                                            icon="heroicon-o-shield-check"
-                                                            :href="\App\Filament\Dashboard\Pages\ProfileGuard::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
-                                                        >
-                                                            {{ __('Profile Guard') }}
-                                                        </x-filament::dropdown.list.item>
-                                                        <x-filament::dropdown.list.item
-                                                            tag="a"
-                                                            icon="heroicon-o-document-text"
-                                                            :href="\App\Filament\Dashboard\Pages\ContentManager::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
-                                                        >
-                                                            {{ __('Content manager') }}
-                                                        </x-filament::dropdown.list.item>
-                                                        <x-filament::dropdown.list.item
-                                                            tag="a"
-                                                            icon="heroicon-o-star"
-                                                            :href="\App\Filament\Dashboard\Pages\ReviewCenter::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
-                                                        >
-                                                            {{ __('Review center') }}
-                                                        </x-filament::dropdown.list.item>
-                                                        <x-filament::dropdown.list.item
-                                                            tag="a"
-                                                            icon="heroicon-o-qr-code"
-                                                            :href="\App\Filament\Dashboard\Pages\ReviewGrowth::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
-                                                        >
-                                                            {{ __('Review growth') }}
-                                                        </x-filament::dropdown.list.item>
-                                                        <x-filament::dropdown.list.item
-                                                            tag="a"
-                                                            icon="heroicon-o-calendar-days"
-                                                            :href="\App\Filament\Dashboard\Pages\WeeklySummary::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())"
-                                                        >
-                                                            {{ __('Weekly summary') }}
-                                                        </x-filament::dropdown.list.item>
-                                                    @endif
-
                                                     @if ($this->canManageAssignments())
                                                         <x-filament::dropdown.list.item
                                                             tag="a"

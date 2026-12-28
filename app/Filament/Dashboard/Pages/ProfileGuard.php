@@ -31,7 +31,13 @@ class ProfileGuard extends Page
 
     public function getTitle(): string
     {
-        return __('Profile Guard');
+        return __('Profile Protection');
+    }
+
+    /** The page's own header is the single visible heading. */
+    public function getHeading(): ?string
+    {
+        return null;
     }
 
     public function getSubheading(): ?string

@@ -200,6 +200,12 @@ class ContinuousIntelligenceService
         }
     }
 
+    /** @return ?array<string, mixed> the section kept by the newest check */
+    public function latest(Location $location): ?array
+    {
+        return $location->weeklyManagerCycles()->whereNotNull('summary->intelligence')->latest('updated_at')->latest('id')->first()?->summary['intelligence'];
+    }
+
     /** @return Collection<int, GrowthOpportunity> active, most valuable first */
     public function opportunities(Location $location): Collection
     {

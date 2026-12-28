@@ -80,7 +80,7 @@ class ContentManagerPageTest extends FeatureTest
         ]);
 
         Livewire::test(ContentManager::class, ['location' => $location->id])
-            ->assertSee('Content manager')
+            ->assertSee('Posts &amp; Calendar', false)
             ->assertSee('A useful local post for customers.')
             ->assertSee('Approve')
             ->assertSee('External publishing is not available yet, so nothing can leave Greplio.');

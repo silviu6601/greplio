@@ -4,10 +4,12 @@ namespace App\Providers\Filament;
 
 use App\Constants\AnnouncementPlacement;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Navigation\CustomerNavigation;
 use App\Filament\Dashboard\Pages\CreateWorkspace;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\TenantSettings;
 use App\Filament\Dashboard\Pages\TwoFactorAuth\TwoFactorAuth;
+use App\Http\Middleware\RememberSelectedLocation;
 use App\Http\Middleware\UpdateUserLastSeenAt;
 use App\Livewire\AddressForm;
 use App\Models\Tenant;
@@ -18,7 +20,7 @@ use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationBuilder;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Enums\Width;
@@ -125,23 +127,17 @@ class DashboardPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
                 UpdateUserLastSeenAt::class,
             ])
+            ->tenantMiddleware([
+                RememberSelectedLocation::class,
+            ])
             ->renderHook('panels::head.start', function () {
                 return view('components.layouts.partials.analytics');
             })
-            ->navigationGroups([
-                NavigationGroup::make()
-                    ->label(__('Team Management'))
-                    ->collapsed(),
-                NavigationGroup::make()
-                    ->label(__('Settings'))
-                    ->collapsed(),
-                NavigationGroup::make()
-                    ->label(__('Billing'))
-                    ->collapsed(),
-                NavigationGroup::make()
-                    ->label(__('Documentation'))
-                    ->collapsed(),
-            ])
+            ->navigation(fn (NavigationBuilder $builder): NavigationBuilder => CustomerNavigation::build($builder))
+            ->renderHook(
+                PanelsRenderHook::SIDEBAR_NAV_START,
+                fn (): string => Filament::getTenant() ? view('filament.dashboard.location.partials.selector')->render() : ''
+            )
             ->renderHook(
                 PanelsRenderHook::BODY_START,
                 fn (): string => Blade::render("@livewire('announcement.view', ['placement' => '".AnnouncementPlacement::USER_DASHBOARD->value."'])")

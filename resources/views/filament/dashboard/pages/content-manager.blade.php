@@ -8,7 +8,7 @@
     <div class="greplio-focused-flow">
         <header class="space-y-2">
             <p class="greplio-supporting">{{ $location->name }}</p>
-            <h1 class="greplio-page-title">{{ __('Content manager') }}</h1>
+            <h1 class="greplio-page-title">{{ __('Posts & Calendar') }}</h1>
             <p class="greplio-body">
                 {{ __("I choose useful things to communicate from what I've learned about this business. Every draft stays private until you review it.") }}
             </p>

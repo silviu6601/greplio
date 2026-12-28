@@ -6,6 +6,10 @@
 
 Start with US plumbing and HVAC. Keep other industries and Romanian cases in regression coverage. Keep the existing Laravel, SaaSykit, Filament, Livewire, AI Brain and provider infrastructure. No restart.
 
+## Customer dashboard (owner direction, 28 December 2026)
+
+Current work: the simplified, mobile-first dashboard in `CUSTOMER-DASHBOARD.md`. It awaits independent review.
+
 ## 1. What the owner should experience
 
 | Moment | What the owner sees | What Greplio must prove |
