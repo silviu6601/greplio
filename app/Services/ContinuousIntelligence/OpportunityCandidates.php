@@ -70,23 +70,8 @@ class OpportunityCandidates
      */
     private function unclaimed(array $observation, array $candidates): array
     {
-        $listed = array_map(fn (string $s): string => ServiceIdentity::canonical($s), [...$observation['listed_services'], ...$observation['business']['categories']]);
-        $answered = array_map(fn (string $s): string => ServiceIdentity::canonical($s), [...($observation['confirmed'] ?? []), ...($observation['declined'] ?? [])]);
         $asked = array_column(array_filter($candidates, fn (array $c): bool => $c['type'] === Engine::TYPE_UNCONFIRMED_SERVICE && ! in_array($c['evidence']['source'] ?? null, ['category', 'competitors'], true)), 'offering');
-        $pending = array_filter(array_unique([...$asked, ...array_column($observation['website_services'], 'name')]),
-            fn (string $s): bool => ! in_array(ServiceIdentity::canonical($s), [...$listed, ...$answered], true));
-        $common = $this->stems(implode(' ', [...$observation['business']['categories'], 'repair service installation replacement sample']));
-        // A search must name the whole service; wording is held back on a looser match.
-        $names = function (string $text, string $service, bool $loose) use ($common, $observation): bool {
-            // Repairing, installing and replacing are different work.
-            if (! $loose && ! $this->sameWork($service, $text, [...$common, ...$this->stems((string) $observation['city'])])) {
-                return false;
-            }
-            $wanted = array_values(array_diff($this->stems($service), $common)) ?: $this->stems($service);
-            $found = count(array_intersect($wanted, $this->stems($text)));
-
-            return $wanted !== [] && $found >= ($loose ? (int) ceil(count($wanted) / 2) : count($wanted));
-        };
+        [$pending, $names] = $this->claims($observation, $asked);
         $kept = [];
 
         foreach ($candidates as $candidate) {
@@ -120,6 +105,38 @@ class OpportunityCandidates
         }
 
         return $kept;
+    }
+
+    /** @return array<int, string> Unanswered services this search names. */
+    public function waitingOn(string $keyword, array $observation): array
+    {
+        $observation += ['listed_services' => [], 'website_services' => [], 'city' => ''];
+        [$pending, $names] = $this->claims($observation, array_column($this->confirmations($observation), 'offering'));
+
+        return array_slice(array_values(array_filter($pending, fn (string $s): bool => $names($keyword, $s, false))), 0, 3);
+    }
+
+    /** @return array{0: array<int, string>, 1: \Closure} Services still unanswered, and the test of whether wording names one. */
+    private function claims(array $observation, array $asked): array
+    {
+        $listed = array_map(fn (string $s): string => ServiceIdentity::canonical($s), [...$observation['listed_services'], ...$observation['business']['categories']]);
+        $answered = array_map(fn (string $s): string => ServiceIdentity::canonical($s), [...($observation['confirmed'] ?? []), ...($observation['declined'] ?? [])]);
+        $pending = array_filter(array_unique([...$asked, ...array_column($observation['website_services'], 'name')]),
+            fn (string $s): bool => ! in_array(ServiceIdentity::canonical($s), [...$listed, ...$answered], true));
+        $common = $this->stems(implode(' ', [...$observation['business']['categories'], 'repair service installation replacement sample']));
+        // A search must name the whole service; wording is held back on a looser match.
+        $names = function (string $text, string $service, bool $loose) use ($common, $observation): bool {
+            // Repairing, installing and replacing are different work.
+            if (! $loose && ! $this->sameWork($service, $text, [...$common, ...$this->stems((string) $observation['city'])])) {
+                return false;
+            }
+            $wanted = array_values(array_diff($this->stems($service), $common)) ?: $this->stems($service);
+            $found = count(array_intersect($wanted, $this->stems($text)));
+
+            return $wanted !== [] && $found >= ($loose ? (int) ceil(count($wanted) / 2) : count($wanted));
+        };
+
+        return [array_values($pending), $names];
     }
 
     private function sameWork(string $service, string $search, array $common = []): bool
@@ -314,8 +331,8 @@ class OpportunityCandidates
                 'summary' => 'I found this search for work you already show. Your map position for it has not been measured.',
                 'why_it_matters' => $row['volume'] === null ? 'Its search volume has not been measured either.' : number_format($row['volume'])." monthly searches in {$observation['city']}.",
                 'recommended_improvement' => $row['volume'] === null
-                    ? 'I check its search demand at the next measurement.'
-                    : 'I check your map position for it when demand is high enough.',
+                    ? 'Its search demand has not been checked yet.'
+                    : 'Your map position for it has not been measured yet.',
                 'evidence' => ['keyword' => $row['keyword'], 'source' => $row['source'], 'first_seen' => $row['first_seen']],
                 'factors' => ['business_relevance' => 80, 'local_demand' => $this->demandScore($row['volume']), 'commercial_intent' => $this->intentScore($row['keyword']), 'feasibility' => 40],
             ]);

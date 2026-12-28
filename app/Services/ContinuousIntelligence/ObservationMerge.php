@@ -42,7 +42,9 @@ class ObservationMerge
 
         $demand = collect((array) ($base['demand'] ?? []))->keyBy('keyword');
         foreach ((array) ($other['demand'] ?? []) as $row) {
-            if ($demandIsNewer || ! $demand->has($row['keyword'])) {
+            $held = $demand->get($row['keyword']);
+            $checkedLater = $newer($row['demand_checked_at'] ?? null, $held['demand_checked_at'] ?? null);
+            if ($held === null || $checkedLater || ($demandIsNewer && ! $newer($held['demand_checked_at'] ?? null, $row['demand_checked_at'] ?? null))) {
                 $demand[$row['keyword']] = $row;
             }
         }
@@ -83,7 +85,8 @@ class ObservationMerge
         $discovered = collect((array) ($base['discovered'] ?? []))->keyBy('keyword');
         foreach ((array) ($other['discovered'] ?? []) as $row) {
             $held = $discovered->get($row['keyword']);
-            if ($held === null || $newer($row['measured_at'] ?? null, $held['measured_at'] ?? null)) {
+            if ($held === null || $newer($row['measured_at'] ?? null, $held['measured_at'] ?? null)
+                || $newer($row['demand_checked_at'] ?? null, $held['demand_checked_at'] ?? null)) {
                 $discovered[$row['keyword']] = $row;
             }
         }

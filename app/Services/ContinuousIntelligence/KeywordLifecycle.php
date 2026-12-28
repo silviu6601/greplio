@@ -40,7 +40,7 @@ class KeywordLifecycle
 
         foreach ((array) ($observation['demand'] ?? []) as $demand) {
             if (($demand['group'] ?? null) === 'confirm' && ! $rows->has($demand['keyword']) && $this->answered($observation, 'confirmed', $demand['keyword'])) {
-                $rows[$demand['keyword']] = ['keyword' => $demand['keyword'], 'volume' => $demand['volume'], 'confirmed' => true];
+                $rows[$demand['keyword']] = ['keyword' => $demand['keyword'], 'volume' => $demand['volume'], 'confirmed' => true, 'demand_checked_at' => $demand['demand_checked_at'] ?? null];
             }
         }
 
@@ -83,6 +83,13 @@ class KeywordLifecycle
                 $top / count($points) >= config('continuous_intelligence.rules.strength_top3_share') => $make(self::MONITORING),
                 default => $make(self::ACTIONABLE),
             };
+        }
+        if (($observation['business']['operating']['eligible'] ?? true) === false) {
+            return $make(self::NEEDS_CONFIRMATION, 'Waiting until you confirm the business is open.');
+        }
+        // While a question about the work it names is open, the search is neither checked nor bought.
+        if (($waiting = app(OpportunityCandidates::class)->waitingOn($keyword, $observation)) !== []) {
+            return $make(self::NEEDS_CONFIRMATION, 'Tell me whether you offer '.implode(', ', $waiting).'.');
         }
         if (! ($row['confirmed'] ?? false) && ! $this->answered($observation, 'confirmed', $keyword)) {
             return $make(self::NEEDS_CONFIRMATION);

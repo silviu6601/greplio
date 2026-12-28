@@ -8,6 +8,7 @@ use App\Services\ContinuousIntelligence\CollectionAuthorization;
 use App\Services\ContinuousIntelligence\CompetitorProfiles;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use App\Services\ContinuousIntelligence\ObservationBuilder;
+use App\Services\ContinuousIntelligence\ObservationMerge;
 use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\WeeklyManager\WeeklyManagerService;
 use Illuminate\Console\Command;
@@ -39,10 +40,12 @@ class AuthorizedIntelligenceCollection extends Command
             return self::FAILURE;
         }
 
-        $held = $location->weeklyManagerCycles()->whereNotNull('summary->intelligence')->latest('id')->first()?->summary['intelligence']['observation']
+        $held = app(ObservationMerge::class)->of($location->weeklyManagerCycles()->whereNotNull('summary->intelligence')->latest('id')->limit(6)->get()
+            ->map(fn ($cycle): ?array => $cycle->summary['intelligence']['observation'] ?? null)->all())
             ?? $observations->fromReport($store->json($report, 'snapshot.json'), $store->json($report, 'evidence.json'));
+        $since = ProviderPurchase::query()->where('reference', 'like', $name.':%')->orderBy('id')->first()?->created_at?->toIso8601String();
         $held['competitors'] = $competitors->refresh($held);
-        $authorization->grant($held['business']['place_id'], (array) $this->option('keyword'), (int) $this->option('competitors'));
+        $authorization->grant($held['business']['place_id'], (array) $this->option('keyword'), (int) $this->option('competitors'), $since);
         $items = $authorization->items($held);
         $estimated = round(array_sum(array_column($items, 'estimated_usd')), 5);
 

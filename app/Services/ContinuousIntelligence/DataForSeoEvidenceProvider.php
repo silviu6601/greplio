@@ -31,9 +31,15 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
         if ($item['kind'] === 'new_demand') {
             $keywords = app(KeywordLifecycle::class)->awaitingDemand($observation);
             $found = collect($this->client->keywordSearchVolumeLive($keywords, $observation['city'])['items'])->keyBy('keyword');
-            foreach ((array) $observation['discovered'] as $i => $row) {
+            foreach ((array) ($observation['discovered'] ?? []) as $i => $row) {
                 if (in_array($row['keyword'], $keywords, true)) {
                     $observation['discovered'][$i] = [...$row, 'volume' => data_get($found->get($row['keyword']), 'search_volume'), 'demand_checked_at' => $now];
+                }
+            }
+            // A report search the owner has since confirmed is held with the demand rows.
+            foreach ($observation['demand'] as $i => $row) {
+                if (in_array($row['keyword'], $keywords, true)) {
+                    $observation['demand'][$i] = [...$row, 'volume' => data_get($found->get($row['keyword']), 'search_volume'), 'demand_checked_at' => $now];
                 }
             }
             $observation['discovered_demand_at'] = $now;
@@ -69,6 +75,7 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
 
             foreach ($observation['demand'] as $i => $row) {
                 $fresh = $items->get($row['keyword']);
+                $observation['demand'][$i]['demand_checked_at'] = $now;
                 if ($fresh !== null) {
                     $observation['demand'][$i]['volume'] = $fresh['search_volume'];
                     $observation['history'][$row['keyword']] = $fresh['monthly_searches'] ?? [];

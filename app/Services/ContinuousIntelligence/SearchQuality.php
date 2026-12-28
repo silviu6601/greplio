@@ -29,13 +29,16 @@ class SearchQuality
         $vehicleSearch = preg_match('/\b(auto|automotive|car|cars|truck|vehicle|motorcycle|rv|van|suv)\b/u', $keyword) === 1;
         $climate = preg_match('/\b(a ?c|air condition\w*|heating|heater|hvac|furnace)\b/u', $keyword) === 1;
 
-        if ($climate && $vehicleBusiness && ! $vehicleSearch) {
+        // A heater core is a part of the vehicle.
+        if ($climate && $vehicleBusiness && ! $vehicleSearch && preg_match('/\bheater cores?\b/u', $keyword) !== 1) {
             return 'It usually means home heating and cooling, so its demand is not counted for vehicle work.';
         }
         if ($climate && ! $vehicleBusiness && $vehicleSearch) {
             return 'This reads as vehicle work.';
         }
-        if (preg_match('/\b(tuner|metronome|calculator|converter)s?\b/u', $keyword) === 1
+        // Parts such as a catalytic converter, and anything repaired or fitted, are not online tools.
+        if (! $vehicleBusiness && preg_match('/\b(tuner|metronome|calculator|converter)s?\b/u', $keyword) === 1
+            && ! in_array($this->intent($keyword, $observation), ['repair', 'installation', 'replacement', 'emergency'], true)
             && preg_match('/\b(buy|shop|store|near me|for sale|price|pedal|clip)\b/u', $keyword) !== 1) {
             return 'People often mean a free online tool, not something to buy.';
         }

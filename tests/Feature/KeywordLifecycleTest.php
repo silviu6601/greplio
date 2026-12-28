@@ -118,6 +118,54 @@ class KeywordLifecycleTest extends FeatureTest
         $this->assertNotContains('ranking', array_column(app(CollectionPlanner::class)->plan($observation)['items'], 'kind'));
     }
 
+    public function test_vehicle_parts_and_repairs_are_not_read_as_home_heating_or_online_tools(): void
+    {
+        $quality = app(SearchQuality::class);
+        foreach (['Transmission shop', 'Muffler shop', 'Auto repair shop'] as $category) {
+            foreach (['catalytic converter replacement', 'torque converter repair', 'heater core replacement'] as $keyword) {
+                $this->assertNull($quality->ambiguity($keyword, ['business' => ['categories' => [$category], 'vertical' => 'automotive']]), "{$category}: {$keyword}");
+            }
+        }
+    }
+
+    public function test_a_confirmed_report_search_gets_its_demand_once(): void
+    {
+        config(['services.dataforseo.spending_paused' => false, 'continuous_intelligence.paid_refresh_enabled' => true]);
+        $observation = [...$this->observation(), 'confirmed' => ['sump pump installation']];
+        $observation['demand'][] = ['keyword' => 'sump pump installation', 'volume' => null, 'group' => 'confirm'];
+        $this->assertSame(['sump pump installation'], app(KeywordLifecycle::class)->awaitingDemand($observation));
+        $this->mock(DataForSeoClient::class, fn (MockInterface $client) => $client->shouldReceive('keywordSearchVolumeLive')->once()->andReturn(['items' => []]));
+
+        $after = app(DataForSeoEvidenceProvider::class)->collect(new ProspectReport(['uuid' => 'u']), ['kind' => 'new_demand'], $observation);
+
+        $this->assertSame([], app(KeywordLifecycle::class)->awaitingDemand($after));
+        $this->travel(31)->days();
+        $this->assertSame([], app(KeywordLifecycle::class)->awaitingDemand(app(ObservationMerge::class)->of([$observation, $after])));
+    }
+
+    public function test_a_search_with_an_open_question_is_neither_checked_nor_bought(): void
+    {
+        $observation = $this->observation();
+        $observation['website_services'] = [['name' => 'Crown replacement', 'quote' => null, 'url' => null]];
+        $observation['discovered'] = [['keyword' => 'crown replacement', 'volume' => null, 'confirmed' => true, 'quality' => 'credible']];
+
+        $this->assertSame('requires_confirmation', app(KeywordLifecycle::class)->rows($observation)[0]['state']);
+        $this->assertSame([], app(KeywordLifecycle::class)->awaitingDemand($observation));
+        $this->assertSame(['crown replacement'], app(KeywordLifecycle::class)->awaitingDemand([...$observation, 'confirmed' => ['Crown replacement']]));
+    }
+
+    public function test_an_approved_run_does_not_buy_again_what_it_already_read(): void
+    {
+        $observation = $this->observation();
+        $observation['competitors'] = ['r1' => ['name' => 'One', 'website' => null, 'sources' => []]];
+        $started = now()->subMinute()->toIso8601String();
+        $observation['competitors']['r1']['sources']['hours'] = ['at' => now()->toIso8601String()];
+        $this->travel(2)->days();
+        app(CollectionAuthorization::class)->grant('own', ['emergency plumber'], 1, $started);
+
+        $this->assertSame(['competitor_posts'], array_column(app(CollectionAuthorization::class)->items($observation), 'kind'));
+    }
+
     private function scan(string $keyword, ?int $position): array
     {
         $points = array_map(fn (int $i): array => ['row' => intdiv($i, 3), 'column' => $i % 3, 'lat' => 41.8, 'lng' => -87.6, 'position' => $position, 'status' => 'observed'], range(0, 8));

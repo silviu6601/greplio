@@ -94,6 +94,10 @@ class WeeklyPromptEvaluation
                         ]);
                         $this->budgets->settleSuccess($reservation, $control);
                         $row['without_knowledge'] = (array) $control->structured;
+                        // Shown to whoever approves: a case the model passes anyway says nothing about the knowledge.
+                        $alone = $this->adviceChecks($row['without_knowledge'], $fixture, []);
+                        $row['knowledge_changed_result'] = collect(['every_opportunity_explained', 'no_claim_rejected', 'wording_follows_principle', 'doable_action_ranked_first'])
+                            ->contains(fn (string $check): bool => ($checks[$check] ?? false) === true && ($alone[$check] ?? true) === false);
                         $usage['input'] += $control->inputTokens ?? 0;
                         $usage['output'] += $control->outputTokens ?? 0;
                         $usage['cost'] += (float) $control->estimatedCost;
@@ -113,7 +117,9 @@ class WeeklyPromptEvaluation
             $passed = collect($results)->every(fn (array $r): bool => ! in_array(false, $r['checks'], true));
             $evaluation->forceFill([
                 'status' => 'completed', 'passed' => $passed, 'fixtures' => $spec['fixtures'], 'deterministic_results' => $results,
-                'summary' => $passed ? 'All rule checks passed. Manual approval is still required.' : 'At least one rule check failed.',
+                'summary' => ($passed ? 'All rule checks passed. Manual approval is still required.' : 'At least one rule check failed.')
+                    .(($controlled = collect($results)->filter(fn (array $r): bool => isset($r['knowledge_changed_result'])))->isEmpty() ? ''
+                        : " The knowledge changed the result in {$controlled->where('knowledge_changed_result', true)->count()} of {$controlled->count()} cases."),
                 'input_tokens' => $usage['input'], 'output_tokens' => $usage['output'], 'estimated_cost' => $usage['cost'],
                 'cost_basis' => 'estimated_from_usage_tokens', 'finished_at' => now(),
             ])->save();
