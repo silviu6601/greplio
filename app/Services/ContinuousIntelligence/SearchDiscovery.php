@@ -90,7 +90,7 @@ class SearchDiscovery
 
     private function classified(array $rows, array $observation): array
     {
-        $rows = array_map(fn (array $row): array => [...$row, 'quality' => $this->quality->of((string) $row['keyword'], $observation)], $rows);
+        $rows = array_map(fn (array $row): array => [...$row, 'quality' => ($row['volume'] ?? 0) > 0 ? SearchQuality::CREDIBLE : $this->quality->of((string) $row['keyword'], $observation)], $rows);
 
         return array_values(array_filter($rows, fn (array $row): bool => $row['quality'] !== SearchQuality::REJECTED));
     }

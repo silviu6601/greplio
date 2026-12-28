@@ -84,6 +84,10 @@ class IntelligenceLifecycleService
 
             $feature = $locked->feature()->lockForUpdate()->firstOrFail();
             $previousKnowledge = $feature->activeKnowledgeVersion();
+            $copyOf = data_get($locked->knowledgeVersion->content, 'copy_of');
+            if ($copyOf !== null && (int) $copyOf !== (int) $previousKnowledge?->getKey()) {
+                throw new LogicException('The active knowledge changed after this proposal was drafted. Create the proposal again.');
+            }
             $previousPrompt = $locked->prompt === null
                 ? null
                 : $feature->prompts()->where('key', $locked->prompt->key)->where('status', 'active')->latest('version')->lockForUpdate()->first();

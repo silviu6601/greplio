@@ -75,7 +75,7 @@ class DraftWeeklyIntelligence extends Command
 
             return;
         }
-        $drafts->draft($feature, (array) $knowledge->content, $prompt, 'Recommended first version of the weekly keyword discovery prompt; knowledge unchanged.');
+        $drafts->draft($feature, [...(array) $knowledge->content, 'copy_of' => $knowledge->getKey()], $prompt, 'Recommended first version of the weekly keyword discovery prompt; knowledge unchanged.');
         $this->info('keyword discovery: proposed');
     }
 }

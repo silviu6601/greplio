@@ -90,7 +90,7 @@ class ObservationChanges
 
         $seen = array_column((array) ($before['discovered'] ?? []), 'keyword');
         foreach ((array) ($observation['discovered'] ?? []) as $row) {
-            if (! in_array($row['keyword'], $seen, true)) {
+            if (! in_array($row['keyword'], $seen, true) && ($row['quality'] ?? null) !== SearchQuality::UNCERTAIN) {
                 $add('new_search', "I started watching \u{201C}{$row['keyword']}\u{201D}.");
             }
         }

@@ -181,7 +181,7 @@ Nothing was published to Google.
 
 ## Verification
 
-- Application tests: 1,344 passed (7,938 assertions).
+- Application tests: 1,347 passed (7,960 assertions).
 - Browser: 787 customer checks and 54 admin checks (isolated local copy), 0 failed.
 - Ten clean pages (locations 78 to 87) use retained real evidence only. Two test answers given by
   the QA account earlier were retired first and are kept in history.
@@ -192,7 +192,9 @@ Nothing was published to Google.
 
 First revision: six blockers, all corrected. Revision `52f996e8`: five blockers, corrected in
 `7debc9de`. Re-review: two blockers, corrected in `f1af773f`. The review of the final acceptance
-revision is recorded in the review index.
+revision (`ae572930`) found two blockers: different jobs on the same thing treated as one service, and
+ordinary professional searches rejected. Both, a stale model-change copy and unchecked ideas
+reported as news were then corrected. The re-check result is in the review index.
 
 ## Known limitations
 

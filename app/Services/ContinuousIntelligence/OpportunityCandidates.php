@@ -73,9 +73,9 @@ class OpportunityCandidates
             fn (string $s): bool => ! in_array(ServiceIdentity::canonical($s), [...$listed, ...$answered], true));
         $common = $this->stems(implode(' ', [...$observation['business']['categories'], 'repair service installation replacement sample']));
         // A search must name the whole service; wording is held back on a looser match.
-        $names = function (string $text, string $service, bool $loose) use ($common): bool {
+        $names = function (string $text, string $service, bool $loose) use ($common, $observation): bool {
             // Repairing, installing and replacing are different work.
-            if (! $loose && ! $this->sameWork($service, $text)) {
+            if (! $loose && ! $this->sameWork($service, $text, [...$common, ...$this->stems((string) $observation['city'])])) {
                 return false;
             }
             $wanted = array_values(array_diff($this->stems($service), $common)) ?: $this->stems($service);
@@ -115,13 +115,33 @@ class OpportunityCandidates
         return $kept;
     }
 
-    private function sameWork(string $service, string $search): bool
+    private function sameWork(string $service, string $search, array $common = []): bool
     {
-        $replaces = fn (string $text): bool => preg_match('/\breplac/i', $text) === 1;
-        $installs = fn (string $text): bool => preg_match('/\binstall/i', $text) === 1;
+        $offered = $this->work($service);
+        $sought = $this->work($search);
 
-        return $this->taxonomy->actionsCompatible($service, $search)
-            && ! ($replaces($service) && $installs($search)) && ! ($installs($service) && $replaces($search));
+        if ($offered !== [] && $sought !== [] && array_intersect($offered, $sought) === []) {
+            return false;
+        }
+
+        // "Transmission repair" is not a rebuild or a flush: an unnamed job plus other words is other work.
+        $job = array_intersect($offered, ['repair', 'installation', 'replacement']);
+
+        return $job === [] || array_intersect($job, $sought) !== []
+            || array_diff($this->stems($search), $this->stems($service), $common, ['shop', 'servi', 'compa', 'local', 'place', 'cheap', 'affor']) === [];
+    }
+
+    /** @return array<int, string> Every kind of work the phrase names, installing and replacing kept apart. */
+    private function work(string $text): array
+    {
+        $work = array_values(array_diff(array_filter([$this->taxonomy->action($text)]), ['installation', 'repair']));
+        foreach (['repair' => '/\b(repair|fix)/i', 'installation' => '/\b(install|new (system|unit))/i', 'replacement' => '/\breplac/i'] as $name => $pattern) {
+            if (preg_match($pattern, $text) === 1) {
+                $work[] = $name;
+            }
+        }
+
+        return $work;
     }
 
     /** Nothing asks for approval unless the thing to approve exists. */

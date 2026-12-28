@@ -257,3 +257,6 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - Resolved 2026-12-28: approval wording is offered only when wording is prepared.
 - Holiday-hours guard covers Thanksgiving and December 18 to January 3 only.
 - Some discovered searches are near-duplicates or weak.
+
+- A Business Growth Report build runs the latest draft keyword discovery prompt when none is active (pre-existing; the report is frozen). The weekly check does not.
+- A search naming other work on the same thing ("transmission rebuild") is not tied to the listed service; rules cannot tell every job apart.

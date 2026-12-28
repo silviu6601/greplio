@@ -266,7 +266,7 @@ class AiBrainModule extends Page
             ...$current->only(['title', 'purpose', 'system_template', 'user_template', 'variables', 'output_schema']),
             'model_settings' => [...(array) $current->model_settings, 'provider' => $provider, 'model' => $model],
         ]);
-        app(ProposalDraftService::class)->draft($feature, (array) $knowledge->content, $draft, "Run {$current->key} on {$choice}; knowledge unchanged.", auth()->user());
+        app(ProposalDraftService::class)->draft($feature, [...(array) $knowledge->content, 'copy_of' => $knowledge->getKey()], $draft, "Run {$current->key} on {$choice}; knowledge unchanged.", auth()->user());
         Notification::make()->title(__('Proposal created'))->success()->send();
     }
 

@@ -10,6 +10,7 @@ use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\EvaluationService;
 use App\Services\AiBrain\IntelligenceLifecycleService;
+use App\Services\AiBrain\ProposalDraftService;
 use App\Services\ContinuousIntelligence\ContextualAdvisor;
 use Database\Seeders\AiBrainSeeder;
 use Livewire\Livewire;
@@ -78,6 +79,8 @@ class WeeklyIntelligenceApprovalTest extends FeatureTest
         $change = $this->feature()->proposals()->latest('id')->firstOrFail();
         $evaluations->execute($evaluations->request($change, $this->admin, dispatch: false));
         $lifecycle->approve($change->refresh(), $this->admin);
+        // A copy of knowledge that has since been replaced must not bring the old text back.
+        $this->assertSame($this->feature()->activeKnowledgeVersion()->id, $change->knowledgeVersion->content['copy_of']);
         $lifecycle->activate($change->refresh(), $this->admin);
         $this->assertSame('deepseek-v4-pro', $this->activeModel());
 
@@ -104,6 +107,25 @@ class WeeklyIntelligenceApprovalTest extends FeatureTest
             [$feature->name, $feature->description, $feature->research_schedule, (bool) $feature->research_enabled, $feature->research_objectives]);
         $this->assertEqualsWithDelta(0.05, (float) $feature->research_cost_limit, 0.0001);
         $this->assertSame('superseded', $research->refresh()->status);
+    }
+
+    public function test_a_copy_of_replaced_knowledge_cannot_be_activated(): void
+    {
+        $this->artisan('app:draft-weekly-intelligence')->assertSuccessful();
+        $first = $this->feature()->proposals()->firstOrFail();
+        $stale = app(ProposalDraftService::class)->draft($this->feature(), [...$first->knowledgeVersion->content, 'copy_of' => 0], null, 'Stale copy.');
+        $evaluations = app(EvaluationService::class);
+        $lifecycle = app(IntelligenceLifecycleService::class);
+        foreach ([$first, $stale] as $proposal) {
+            $evaluations->execute($evaluations->request($proposal, $this->admin, dispatch: false));
+        }
+        foreach ([$first, $stale] as $proposal) {
+            $lifecycle->approve($proposal->refresh(), $this->admin);
+        }
+        $lifecycle->activate($first->refresh(), $this->admin);
+
+        $this->expectException(\LogicException::class);
+        $lifecycle->activate($stale->refresh(), $this->admin);
     }
 
     private function feature(): AiBrainFeature

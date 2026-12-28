@@ -641,4 +641,34 @@ class ContinuousIntelligenceTest extends FeatureTest
         ], $override));
         app(GrowthReportStore::class)->put($report, 'evidence.json', $evidence);
     }
+
+    public function test_a_search_for_other_work_on_the_same_thing_is_not_the_service(): void
+    {
+        $same = fn (string $service, string $search): bool => (new \ReflectionMethod(OpportunityCandidates::class, 'sameWork'))
+            ->invoke(app(OpportunityCandidates::class), $service, $search);
+
+        foreach ([['Transmission replacement', 'transmission rebuild near me'], ['Transmission repair', 'transmission flush near me'],
+            ['Water heater repair', 'water heater flush'], ['Windshield replacement', 'windshield tinting near me'],
+            ['Gutter installation', 'gutter guards near me'], ['Window installation', 'window replacement']] as [$service, $search]) {
+            $this->assertFalse($same($service, $search), "{$service} / {$search}");
+        }
+        foreach ([['Transmission repair', 'transmission repair near me'], ['Window repair', 'window repair and replacement'],
+            ['Catering', 'bbq catering near me'], ['Brake repair', 'affordable brake repair shop']] as [$service, $search]) {
+            $this->assertTrue($same($service, $search), "{$service} / {$search}");
+        }
+    }
+
+    public function test_ordinary_professional_searches_are_not_rejected(): void
+    {
+        $observation = ['city' => 'Tucson', 'demand' => [], 'listed_services' => [], 'business' => ['categories' => ['Heating contractor', 'Air conditioning contractor']]];
+        $quality = fn (string $keyword): string => app(SearchQuality::class)->of($keyword, $observation);
+
+        foreach (['retirement advice near me', 'free legal advice near me', 'life insurance policy near me', 'information technology support near me', 'tax refund help near me'] as $keyword) {
+            $this->assertNotSame(SearchQuality::REJECTED, $quality($keyword), $keyword);
+        }
+        $this->assertSame(SearchQuality::CREDIBLE, $quality('heating and air conditioning repair near me'));
+        foreach (['gear advice by phone near me', 'refund policy', 'how to fix a furnace'] as $keyword) {
+            $this->assertSame(SearchQuality::REJECTED, $quality($keyword), $keyword);
+        }
+    }
 }

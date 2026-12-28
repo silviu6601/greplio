@@ -24,13 +24,14 @@ class SearchQuality
 
         // How a business is contacted, information requests and "online near me" are not searches for a business.
         if (count($words) > 8
-            || preg_match('/\b(by|over the) (phone|email|text|mail)\b|\b(advice|information|questions?|policy|how to|what is|cancel|reschedule|refund)\b/u', $keyword) === 1
+            || preg_match('/\b(by|over the) (phone|email|text|mail)\b|\b(how (to|do)|what is|questions to ask)\b/u', $keyword) === 1
+            || preg_match('/\b(cancel(lation)?|reschedul\w*|refund|return|privacy) (policy|my|an? appointment|booking)\b|^(cancel|reschedule)\b/u', $keyword) === 1
             || preg_match('/\bonline\b.*\bnear me\b/u', $keyword) === 1) {
             return self::REJECTED;
         }
-        // Two offerings in one phrase, a feature on its own or a channel: someone may search it, unproven.
-        if (count($words) > 6
-            || preg_match('/\b(and|accessible|accessibility|parking|wifi|online (ordering|booking))\b|&/u', $keyword) === 1) {
+        // A feature on its own or a channel: someone may search it, unproven.
+        if (count(array_diff($words, ['near', 'me'])) > 6
+            || preg_match('/\b(accessible|accessibility|parking|wifi|online (ordering|booking))\b/u', $keyword) === 1) {
             return self::UNCERTAIN;
         }
         $city = mb_strtolower((string) ($observation['city'] ?? ''));
@@ -40,7 +41,14 @@ class SearchQuality
             ...(array) ($observation['listed_services'] ?? []),
         ]), $city);
 
-        return array_intersect($this->stems($keyword, $city), $known) === [] ? self::UNCERTAIN : self::CREDIBLE;
+        // Two offerings in one phrase are believed only when the business shows both ("heating and air conditioning").
+        foreach (preg_split('/\s+and\s+|\s*&\s*/u', $keyword, -1, PREG_SPLIT_NO_EMPTY) as $part) {
+            if (array_intersect($this->stems($part, $city), $known) === []) {
+                return self::UNCERTAIN;
+            }
+        }
+
+        return self::CREDIBLE;
     }
 
     /** @return array<int, string> */
