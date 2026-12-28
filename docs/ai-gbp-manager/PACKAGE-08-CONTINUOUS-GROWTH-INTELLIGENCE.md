@@ -191,10 +191,7 @@ Nothing was published to Google.
 ## Independent reviews
 
 First revision: six blockers, all corrected. Revision `52f996e8`: five blockers, corrected in
-`7debc9de`. Re-review: two blockers, corrected in `f1af773f`. The review of the final acceptance
-revision (`ae572930`) found two blockers: different jobs on the same thing treated as one service, and
-ordinary professional searches rejected. Both, a stale model-change copy and unchecked ideas
-reported as news were then corrected. The re-check result is in the review index.
+`7debc9de`. Re-review: two blockers, corrected in `f1af773f`.
 
 Final acceptance: four review rounds. `ae572930` had two blockers (other jobs on the same thing treated as
 one service; ordinary professional searches rejected) and `d49a5551` one ("fixture" read as repair), all
