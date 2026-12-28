@@ -139,11 +139,6 @@ class ProfileOptimization extends Page
         return null;
     }
 
-    public function getSubheading(): ?string
-    {
-        return __('What I found on Google, what needs approval and what is safe to improve.');
-    }
-
     /**
      * Lifecycle-aware summary derived from the authoritative action and
      * opportunity state. The stored audit summary is AI interpretation from

@@ -5,7 +5,7 @@
             'weak' => [__('Where you can be seen more'), __('Customers search this and you are often outside the top three on the map.')],
             'confirm' => [__('Tell me first'), __('I will only work on these once you confirm you offer them.')],
             'strong' => [__('Where you already show well'), __('I keep watching these.')],
-            'unmeasured' => [__('Not yet measured'), __('No figure is shown until it has been measured.')],
+            'unmeasured' => [__('Map position not checked yet'), __('I have not checked where you appear for these. Missing figures are shown as not measured.')],
             'discovered' => [__('Newly found'), __('Ideas I am not yet sure about.')],
             'excluded' => [__('Left out'), __('Searches that do not fit your business.')],
         ];

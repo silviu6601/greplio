@@ -49,11 +49,6 @@ class ReviewCenter extends Page
         return null;
     }
 
-    public function getSubheading(): ?string
-    {
-        return __('See what customers are saying, prepare thoughtful replies and spot meaningful themes.');
-    }
-
     /**
      * @return array<string, mixed>
      */

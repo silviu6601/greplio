@@ -40,11 +40,6 @@ class ProfileGuard extends Page
         return null;
     }
 
-    public function getSubheading(): ?string
-    {
-        return __('Read-only checks for policy risk, conflicting information and unexpected profile changes.');
-    }
-
     public function latestScan(): ?ProfileGuardScan
     {
         return $this->location()->profileGuardScans()->latest()->first();

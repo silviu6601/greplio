@@ -21,7 +21,7 @@
     $canAdd = app(\App\Services\LocationAccessService::class)->canCreate(auth()->user(), $tenant);
 @endphp
 
-<div class="space-y-2" x-data="{ open: false, term: '' }" x-on:keydown.escape="open = false">
+<div class="space-y-2 px-6 pt-4" x-data="{ open: false, term: '' }" x-on:keydown.escape="open = false">
     @if ($current)
         <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-controls="business-list"
             class="flex min-h-11 w-full items-center gap-2 rounded-lg border border-gray-200 p-2 text-start dark:border-white/10">

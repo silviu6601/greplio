@@ -135,7 +135,7 @@ class DashboardPanelProvider extends PanelProvider
             })
             ->navigation(fn (NavigationBuilder $builder): NavigationBuilder => CustomerNavigation::build($builder))
             ->renderHook(
-                PanelsRenderHook::SIDEBAR_NAV_START,
+                PanelsRenderHook::SIDEBAR_START,
                 fn (): string => Filament::getTenant() ? view('filament.dashboard.location.partials.selector')->render() : ''
             )
             ->renderHook(

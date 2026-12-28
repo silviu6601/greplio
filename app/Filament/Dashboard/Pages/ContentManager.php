@@ -59,11 +59,6 @@ class ContentManager extends Page
         return null;
     }
 
-    public function getSubheading(): ?string
-    {
-        return __('Useful posts, articles and requests chosen from what I learned about this business.');
-    }
-
     /**
      * @return Collection<int, array<string, mixed>>
      */

@@ -44,11 +44,6 @@ class ReviewGrowth extends Page
         return null;
     }
 
-    public function getSubheading(): ?string
-    {
-        return __('Neutral review invitations, printable QR materials and a separate record of scans.');
-    }
-
     /**
      * @return Collection<int, ReviewGrowthMaterial>
      */
