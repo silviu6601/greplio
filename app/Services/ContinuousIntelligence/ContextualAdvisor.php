@@ -28,7 +28,8 @@ class ContextualAdvisor
         a rank (1 is what this business should look at first) and one or two plain sentences, in American English,
         saying why it matters for this particular business. Speak to the owner as "you" and about yourself as "I".
         Add no number, service, competitor or fact that is not in that opportunity. Never promise customers,
-        rankings, reviews or revenue. List the ids of the principles you relied on.
+        rankings, reviews or revenue. You cannot change or publish anything, so never say that you will.
+        List the ids of the principles you relied on.
         TEXT;
 
     public function __construct(
@@ -182,7 +183,7 @@ class ContextualAdvisor
             $source = $byKey[$key] ?? null;
             if ($source === null || $note === '' || mb_strlen($note) > 400
                 || array_diff($numbers($note), $numbers(implode(' ', $source))) !== []
-                || preg_match('/guarantee|\bwill (increase|boost|rank|bring|get you|attract|double)\b|#\s?1\b|number one/i', $note) === 1) {
+                || preg_match('/guarantee|\bwill (increase|boost|rank|bring|get you|attract|double)\b|#\s?1\b|number one|before I update|profile update|\bI(’ll| will| can) (update|change|publish|add)\b/iu', $note) === 1) {
                 $rejected[] = ['key' => $key, 'note' => mb_substr($note, 0, 400)];
 
                 continue;

@@ -34,7 +34,8 @@ class ObservationChanges
         foreach (array_diff_key($opportunities, $previous['opportunities']) as $title) {
             $add('new_opportunity', $title);
         }
-        foreach (array_diff_key($previous['opportunities'], $opportunities) as $title) {
+        // A question can drop out because of the display limit or an answer; neither resolves anything.
+        foreach (array_filter(array_diff_key($previous['opportunities'], $opportunities), fn (string $t): bool => ! str_starts_with($t, 'Do you offer') && ! str_starts_with($t, 'Does the category')) as $title) {
             $add('resolved', $title);
         }
 

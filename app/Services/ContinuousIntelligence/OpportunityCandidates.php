@@ -36,6 +36,16 @@ class OpportunityCandidates
             ])];
         }
 
+        $rows = $this->unclaimed($observation, [
+            ...$this->searches($observation),
+            ...$this->confirmations($observation),
+            ...$this->discovered($observation),
+            ...$this->comparisons($observation),
+            ...$this->trust($observation),
+            ...$this->unmeasured($observation),
+            ...$this->trends($observation),
+            ...$this->profile($observation),
+        ]);
         $offered = [];
 
         return array_map(function (array $candidate) use (&$offered): array {
@@ -47,16 +57,56 @@ class OpportunityCandidates
             $offered[] = $text;
 
             return $candidate;
-        }, [
-            ...$this->searches($observation),
-            ...$this->confirmations($observation),
-            ...$this->discovered($observation),
-            ...$this->comparisons($observation),
-            ...$this->trust($observation),
-            ...$this->unmeasured($observation),
-            ...$this->trends($observation),
-            ...$this->profile($observation),
-        ]);
+        }, $rows);
+    }
+
+    /**
+     * Nothing may present a service as offered before the owner says so: a declined one disappears,
+     * and wording that names an unanswered one is held back until it is answered.
+     */
+    private function unclaimed(array $observation, array $candidates): array
+    {
+        $listed = array_map(fn (string $s): string => ServiceIdentity::canonical($s), [...$observation['listed_services'], ...$observation['business']['categories']]);
+        $answered = array_map(fn (string $s): string => ServiceIdentity::canonical($s), [...($observation['confirmed'] ?? []), ...($observation['declined'] ?? [])]);
+        $asked = array_column(array_filter($candidates, fn (array $c): bool => $c['type'] === Engine::TYPE_UNCONFIRMED_SERVICE && ($c['evidence']['source'] ?? null) !== 'category'), 'offering');
+        $pending = array_filter(array_unique([...$asked, ...array_column($observation['website_services'], 'name')]),
+            fn (string $s): bool => ! in_array(ServiceIdentity::canonical($s), [...$listed, ...$answered], true));
+        $common = $this->stems(implode(' ', [...$observation['business']['categories'], 'repair service installation replacement sample']));
+        // A search must name the whole service; wording is held back on a looser match.
+        $names = function (string $text, string $service, bool $loose) use ($common): bool {
+            $wanted = array_values(array_diff($this->stems($service), $common)) ?: $this->stems($service);
+            $found = count(array_intersect($wanted, $this->stems($text)));
+
+            return $wanted !== [] && $found >= ($loose ? (int) ceil(count($wanted) / 2) : count($wanted));
+        };
+        $kept = [];
+
+        foreach ($candidates as $candidate) {
+            if ($candidate['type'] === Engine::TYPE_UNCONFIRMED_SERVICE) {
+                $kept[] = $candidate;
+
+                continue;
+            }
+            $keyword = (string) data_get($candidate, 'keyword_cluster.keyword', '');
+            if ($keyword !== '' && collect($observation['declined'] ?? [])->contains(fn (string $s): bool => $names($keyword, $s, false))) {
+                continue;
+            }
+            $text = trim($keyword.' '.($candidate['future_action']['prepared']['text'] ?? ''));
+            $blocking = array_values(array_filter([...$pending, ...($observation['declined'] ?? [])], fn (string $s): bool => $names($text, $s, true)));
+
+            if ($blocking !== [] && $text !== '') {
+                $held = $candidate['future_action']['prepared'] ?? null;
+                $candidate['future_action']['prepared'] = null;
+                $ask = array_values(array_intersect($blocking, $pending));
+                if ($ask !== [] && ($held !== null || $keyword !== '')) {
+                    $candidate['evidence']['ask_first'] = array_slice($ask, 0, 3);
+                    $candidate['recommended_improvement'] = 'First tell me whether you offer '.implode(', ', array_slice($ask, 0, 3)).'. I will not prepare wording about it before that.';
+                }
+            }
+            $kept[] = $candidate;
+        }
+
+        return $kept;
     }
 
     /** Visibility gaps and strengths for the searches that were measured on the map. */
@@ -192,7 +242,7 @@ class OpportunityCandidates
     {
         $rows = [];
 
-        foreach ((array) ($observation['discovered'] ?? []) as $row) {
+        foreach (array_reverse((array) ($observation['discovered'] ?? [])) as $row) {
             if (count($rows) >= config('continuous_intelligence.limits.trend') + 1) {
                 break;
             }
@@ -204,7 +254,9 @@ class OpportunityCandidates
                 'volume' => $row['volume'],
                 'summary' => 'I found this search for work you already show. Your map position for it has not been measured.',
                 'why_it_matters' => $row['volume'] === null ? 'Its search volume has not been measured either.' : number_format($row['volume'])." monthly searches in {$observation['city']}.",
-                'recommended_improvement' => 'Its search demand will be checked with the next approved measurement. You do not need to do anything.',
+                'recommended_improvement' => $row['volume'] === null
+                    ? 'Its search demand will be checked with the next approved measurement. You do not need to do anything.'
+                    : 'Nothing for you to do. I have no map position for it yet.',
                 'evidence' => ['keyword' => $row['keyword'], 'source' => $row['source'], 'first_seen' => $row['first_seen']],
                 'factors' => ['business_relevance' => 80, 'local_demand' => $this->demandScore($row['volume']), 'commercial_intent' => $this->intentScore($row['keyword']), 'feasibility' => 40],
             ]);
@@ -252,12 +304,15 @@ class OpportunityCandidates
         }
 
         $ownHours = app(CompetitorProfiles::class)->hours($observation['own_hours'] ?? null);
-        if ($ownHours !== null) {
+        // One reading from a holiday week says nothing about ordinary hours.
+        $readAt = $observation['profile_at'] ?? null;
+        if ($ownHours !== null && $readAt !== null && ! $this->holidayPeriod(Carbon::parse($readAt))) {
+            $said = mb_strtolower(implode(' ', array_column($observation['prepared']['description'], 'text')));
             foreach (array_keys(array_filter($ownHours, fn (string $h): bool => $h === 'closed')) as $day) {
                 $open = array_values(array_filter($competitors, fn (array $c): bool => ($c['hours'][$day] ?? 'closed') !== 'closed'));
-                if (count($open) >= 2) {
+                if (count($open) >= 2 && ! str_contains($said, $day) && ! str_contains($said, 'seven days')) {
                     $rows[] = $this->candidate(Engine::TYPE_PROFILE_IMPROVEMENT, 'hours:'.$day, 'Check your '.ucfirst($day).' hours', [
-                        'summary' => 'Your profile shows closed on '.ucfirst($day).'. '.$names($open).' show opening hours that day.',
+                        'summary' => 'The listing data I read on '.Carbon::parse($readAt)->format('F j, Y').' showed no '.ucfirst($day).' hours for you. '.$names($open).' show opening hours that day.',
                         'why_it_matters' => 'If you do take customers that day, the profile is turning them away. If you do not, nothing needs to change.',
                         'recommended_improvement' => 'Correct the hours only if they are wrong.',
                         'owner_involvement' => 'approval',
@@ -284,6 +339,14 @@ class OpportunityCandidates
         }
 
         return $rows;
+    }
+
+    private function holidayPeriod(Carbon $date): bool
+    {
+        $thanksgiving = Carbon::parse("fourth thursday of november {$date->year}");
+
+        return ($date->month === 12 && $date->day >= 18) || ($date->month === 1 && $date->day <= 3)
+            || $date->between($thanksgiving->copy()->subDays(3), $thanksgiving->copy()->addDays(3));
     }
 
     /** Comparable businesses showing clearly more customer reviews in the same results. */
@@ -323,7 +386,7 @@ class OpportunityCandidates
             'keyword' => $keyword,
             'summary' => 'No usable map measurement is held for this search, so your position is unknown.',
             'why_it_matters' => 'Without a measurement I cannot say whether nearby customers can find you for it.',
-            'recommended_improvement' => 'It needs a new measurement, which has not been approved yet.',
+            'recommended_improvement' => 'A new map measurement would be needed. None is scheduled.',
             'evidence' => ['keyword' => $keyword, 'measurement' => 'unavailable'],
             'factors' => ['business_relevance' => 80, 'feasibility' => 60],
         ]), array_slice($observation['unavailable'], 0, 2));
@@ -346,6 +409,12 @@ class OpportunityCandidates
                 ->sortByDesc(fn (array $m): int => $m['year'] * 100 + $m['month'])->values();
 
             if ($months->count() < 12 || $months->take(12)->avg('search_volume') < config('continuous_intelligence.rules.trend_minimum_volume')) {
+                continue;
+            }
+
+            // A history that does not match the headline figure would contradict it on the same page.
+            $typical = $months->take(12)->avg('search_volume');
+            if ($demand['volume'] !== null && ($typical > $demand['volume'] * 2 || $typical < $demand['volume'] / 2)) {
                 continue;
             }
 
@@ -402,7 +471,9 @@ class OpportunityCandidates
     /** The profile improvements the retained assessment ranked highest, with the work already drafted. */
     private function profile(array $observation): array
     {
-        $priorities = array_filter($observation['priorities'], fn (array $p): bool => ($observation['recurring_complaints'] ?? 0) > 0
+        $asksForReviews = $this->trust($observation) !== [];
+        $priorities = array_filter($observation['priorities'], fn (array $p): bool => ! ($asksForReviews && str_starts_with((string) $p['improvement'], 'Ask real customers')));
+        $priorities = array_filter($priorities, fn (array $p): bool => ($observation['recurring_complaints'] ?? 0) > 0
             || ! str_starts_with((string) $p['improvement'], 'Resolve recurring problems'));
 
         return array_map(function (array $priority) use ($observation): array {
@@ -502,6 +573,12 @@ class OpportunityCandidates
 
         // A shared word is not shared intent: "water heater repair" is not "water heater installation".
         $rows = array_filter($rows, fn (array $d): bool => $this->taxonomy->actionsCompatible($name, $d['keyword']));
+
+        foreach (['repair', 'install', 'replac', 'clean', 'inspect', 'rental', 'lesson'] as $action) {
+            if (str_contains(mb_strtolower($name), $action)) {
+                $rows = array_filter($rows, fn (array $d): bool => str_contains(mb_strtolower($d['keyword']), $action));
+            }
+        }
 
         return collect($rows)->sortByDesc('volume')->first();
     }

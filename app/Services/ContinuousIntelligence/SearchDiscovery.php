@@ -66,14 +66,15 @@ class SearchDiscovery
 
         foreach ($pool as $row) {
             $k = $key((string) $row['keyword']);
-            if ($k === '' || isset($known[$k]) || isset($kept[$k]) || count($kept) >= config('continuous_intelligence.limits.discovered') || $this->namesACompetitor($row['keyword'], $observation)) {
+            if ($k === '' || isset($known[$k]) || isset($kept[$k]) || $this->namesACompetitor($row['keyword'], $observation)) {
                 continue;
             }
             $kept[$k] = ['keyword' => mb_strtolower((string) $row['keyword']), 'volume' => $row['volume'] ?? null,
                 'confirmed' => (bool) ($row['confirmed'] ?? false), 'source' => $row['source'], 'first_seen' => now()->toIso8601String()];
         }
 
-        return array_values($kept);
+        // The oldest leave first, so discovery never stops.
+        return array_slice(array_values($kept), -config('continuous_intelligence.limits.discovered'));
     }
 
     /** A rival's trading name is not a search this business should chase. */

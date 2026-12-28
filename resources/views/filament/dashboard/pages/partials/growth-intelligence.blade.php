@@ -92,11 +92,11 @@
                 @if ($manage)
                     <div class="flex flex-wrap gap-2">
                         @if (in_array($row['status']['state'], ['needs_confirmation', 'deferred'], true))
-                            <x-filament::button size="sm" class="min-h-11" wire:click="answer({{ $item->id }}, 'yes')" wire:loading.attr="disabled">{{ $item->type === 'information_inconsistency' ? __('Yes, we are open') : __('Yes, we offer it') }}</x-filament::button>
+                            <x-filament::button size="sm" class="min-h-11" wire:click="answer({{ $item->id }}, 'yes')" wire:loading.attr="disabled">{{ $item->type === 'information_inconsistency' ? __('Yes, we are open') : (data_get($item->evidence, 'source') === 'category' ? __('Yes, it describes us') : __('Yes, we offer it')) }}</x-filament::button>
                             <x-filament::button size="sm" class="min-h-11" color="gray" wire:click="answer({{ $item->id }}, 'no')" wire:loading.attr="disabled">{{ __('No') }}</x-filament::button>
                             <x-filament::button size="sm" class="min-h-11" color="gray" wire:click="answer({{ $item->id }}, 'later')" wire:loading.attr="disabled">{{ __('Ask me later') }}</x-filament::button>
                         @endif
-                        @if ($item->type === 'unconfirmed_service' && $location->isGoogleConnected() && in_array($row['status']['state'], ['prepared', 'approved'], true))
+                        @if ($item->type === 'unconfirmed_service' && data_get($item->evidence, 'source') !== 'category' && $location->isGoogleConnected() && in_array($row['status']['state'], ['prepared', 'approved'], true))
                             <x-filament::button size="sm" class="min-h-11" wire:click="prepareChange({{ $item->id }})" wire:loading.attr="disabled">{{ __('Prepare the profile change') }}</x-filament::button>
                         @endif
                         @if (in_array($row['status']['state'], ['prepared', 'declined'], true))
@@ -116,7 +116,7 @@
     <section class="{{ $card }}" aria-labelledby="searches">
         <h2 id="searches" class="text-lg font-bold text-gray-950 dark:text-white">{{ __('New searches I am watching') }}</h2>
         <ul class="space-y-1 text-sm text-gray-800 dark:text-gray-200">
-            @forelse ($check['observation']['discovered'] ?? [] as $search)
+            @forelse (array_slice(array_reverse($check['observation']['discovered'] ?? []), 0, config('continuous_intelligence.limits.discovered_shown')) as $search)
                 <li>“{{ $search['keyword'] }}” · {{ $search['volume'] === null ? __('demand not measured yet') : __(':count monthly searches', ['count' => number_format($search['volume'])]) }} · {{ $search['confirmed'] ? __('matches work you show') : __('not confirmed as your work') }} · {{ __('found :date', ['date' => $date($search['first_seen'])]) }}</li>
             @empty
                 <li class="text-gray-600 dark:text-gray-400">{{ __('No new relevant search beyond the ones already tracked.') }}</li>
@@ -162,7 +162,7 @@
     </section>
 
     <section class="{{ $card }}" aria-labelledby="working">
-        <h2 id="working" class="text-lg font-bold text-gray-950 dark:text-white">{{ __('What Greplio is working on') }}</h2>
+        <h2 id="working" class="text-lg font-bold text-gray-950 dark:text-white">{{ __('What I am working on') }}</h2>
         <ul class="space-y-1 text-sm text-gray-800 dark:text-gray-200">
             <li>{{ __('Last check: :date. Next weekly check: :next, when your subscription and Google connection are active.', ['date' => $date($check['checked_at']), 'next' => $date($check['next_check_at'])]) }}</li>
             @foreach (['ranking' => __('Map positions'), 'demand' => __('Search demand'), 'profile' => __('Profile details')] as $kind => $label)

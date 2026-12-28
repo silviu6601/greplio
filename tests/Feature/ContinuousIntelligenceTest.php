@@ -8,6 +8,7 @@ use App\Models\AiBrainFeature;
 use App\Models\AiExecution;
 use App\Models\AiKnowledgeVersion;
 use App\Models\GrowthOpportunity;
+use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
@@ -20,10 +21,14 @@ use App\Services\ContinuousIntelligence\CompetitorProfiles;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use App\Services\ContinuousIntelligence\DataForSeoEvidenceProvider;
 use App\Services\ContinuousIntelligence\EvidenceProvider;
+use App\Services\ContinuousIntelligence\OpportunityCandidates;
 use App\Services\ContinuousIntelligence\QaLocations;
+use App\Services\ContinuousIntelligence\SearchDiscovery;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\GrowthReport\KeywordDiscovery;
+use App\Services\ProfileOptimization\GrowthActionBridge;
+use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\WeeklyManager\WeeklyManagerService;
 use Database\Seeders\AiBrainSeeder;
 use Filament\Facades\Filament;
@@ -423,6 +428,59 @@ class ContinuousIntelligenceTest extends FeatureTest
         $result = app(DataForSeoEvidenceProvider::class)->collect($this->report, ['kind' => 'demand'], [...$observation, 'business' => ['place_id' => 'own']]);
 
         $this->assertSame(90, $result['discovered'][0]['volume']);
+    }
+
+    public function test_unconfirmed_or_declined_services_are_never_claimed_in_searches_or_wording(): void
+    {
+        $this->store($this->report, ['ai' => ['deliverables' => ['items' => [['title' => 'Post: Plumbing', 'text' => 'Emergency plumber for water heater installation.']]]]]);
+        $this->check();
+        $search = $this->row('Get found for “emergency plumber”');
+        $this->assertNull($this->service()->prepared($this->location, $search));
+        $this->assertSame(['Water heater installation'], $search->evidence['ask_first']);
+
+        $this->service()->answer($this->location, $this->user, $this->row('Do you offer Water heater installation?')->id, 'yes');
+        $this->check();
+        $this->assertNotNull($this->service()->prepared($this->location, $this->row('Get found for “emergency plumber”')));
+
+        GrowthOpportunityDecision::query()->where('location_id', $this->location->id)->update(['decision' => GrowthOpportunityDecision::NO]);
+        $this->check();
+        $this->assertNull($this->service()->prepared($this->location, $this->row('Get found for “emergency plumber”')));
+    }
+
+    public function test_demand_is_not_borrowed_from_a_different_kind_of_work(): void
+    {
+        $this->store($this->report, ['result' => ['context' => ['website_services' => [['name' => 'Drain repairs', 'url' => null, 'quote' => null]]]]]);
+        $this->check();
+
+        $this->assertNull($this->row('Do you offer Drain repairs?')->keyword_cluster);
+    }
+
+    public function test_discovery_keeps_finding_searches_once_full(): void
+    {
+        $held = array_map(fn (int $i): array => ['keyword' => "old search {$i}", 'volume' => null, 'confirmed' => true, 'source' => 'ai', 'first_seen' => now()->subDays(60)->toIso8601String()], range(1, 40));
+        $merged = app(SearchDiscovery::class)->merge(['city' => 'Chicago', 'demand' => [], 'discovered' => $held, 'ranking' => [], 'business' => ['categories' => []]],
+            [['keyword' => 'sump pump service', 'source' => 'ai', 'confirmed' => false]]);
+
+        $this->assertCount(40, $merged);
+        $this->assertSame('sump pump service', end($merged)['keyword']);
+    }
+
+    public function test_hours_read_in_a_holiday_week_raise_nothing_and_a_category_is_not_a_service(): void
+    {
+        $open = ['hours' => ['friday' => '09:00-17:00'], 'sources' => [], 'visibility' => ['q' => 1], 'categories' => ['Drainage service'], 'services' => null, 'posts' => null, 'name' => 'A'];
+        $observation = fn (string $at): array => ['city' => 'Chicago', 'profile_at' => $at, 'demand_at' => $at, 'observed_at' => $at, 'listed_services' => [], 'website_services' => [], 'demand' => [], 'ranking' => [], 'history' => [],
+            'unavailable' => [], 'priorities' => [], 'prepared' => ['description' => [], 'posts' => []], 'own_hours' => ['monday' => [['open' => ['hour' => 9], 'close' => ['hour' => 17]]]],
+            'business' => ['name' => 'B', 'categories' => ['Plumber'], 'reviews' => null, 'customers' => 'customers'], 'competitors' => [$open, [...$open, 'name' => 'C']]];
+        $titles = fn (string $at): array => array_column(app(OpportunityCandidates::class)->from($observation($at)), 'title');
+
+        $this->assertContains('Check your Friday hours', $titles('2026-10-06T10:00:00+00:00'));
+        $this->assertNotContains('Check your Friday hours', $titles('2026-12-25T10:00:00+00:00'));
+
+        $this->check();
+        $row = $this->row('Do you offer Water heater installation?');
+        $row->forceFill(['evidence' => [...$row->evidence, 'source' => 'category'], 'lifecycle_state' => 'confirmed'])->save();
+        $this->expectException(ProfileOptimizationException::class);
+        app(GrowthActionBridge::class)->prepareService($this->location->fresh(), $this->user, $row->fresh());
     }
 
     private function service(): ContinuousIntelligenceService

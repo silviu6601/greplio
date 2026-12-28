@@ -72,6 +72,7 @@ class GrowthActionBridge
             ])
             ->latest('generated_at')
             ->get()
+            ->reject(fn (GrowthOpportunity $opportunity): bool => data_get($opportunity->evidence, 'source') === 'category')
             ->reject(fn (GrowthOpportunity $opportunity): bool => in_array(
                 ServiceIdentity::canonical((string) $opportunity->offering),
                 $openServiceKeys,
@@ -236,6 +237,10 @@ class GrowthActionBridge
             GrowthOpportunityEngine::TYPE_PROFILE_IMPROVEMENT,
         ], true)) {
             throw new ProfileOptimizationException('unsupported_opportunity', 'This opportunity is not a service improvement.');
+        }
+
+        if (data_get($opportunity->evidence, 'source') === 'category') {
+            throw new ProfileOptimizationException('unsupported_opportunity', 'A business category is not added as a service.');
         }
 
         if (! $opportunity->isActive()) {

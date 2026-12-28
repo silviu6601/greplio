@@ -121,7 +121,7 @@ class WeeklyManagerService
                     && (int) ($review['total_imported'] ?? 0) === 0;
 
                 if ($guard === null && $profileSnapshot === null) {
-                    $attention[] = 'Greplio has no retained profile observation yet, so the profile cannot be confirmed as healthy.';
+                    $attention[] = 'I have not read your connected Google profile yet, so I cannot confirm that it is healthy.';
                 } elseif ($guard instanceof ProfileGuardScan && $guard->status === 'failed') {
                     $attention[] = 'The latest profile check could not complete, so Greplio cannot confirm the profile is unchanged.';
                 }

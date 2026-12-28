@@ -163,6 +163,11 @@ class ContinuousIntelligenceService
                 $observation['business']['operating']['eligible'] = true;
             }
 
+            $answers = GrowthOpportunityDecision::query()->where('location_id', $location->id)->where('tenant_id', $location->tenant_id)
+                ->where('subject_type', 'service')->whereNull('superseded_at')->get();
+            $observation['confirmed'] = $answers->where('decision', GrowthOpportunityDecision::YES)->pluck('subject_key')->values()->all();
+            $observation['declined'] = $answers->where('decision', GrowthOpportunityDecision::NO)->pluck('subject_key')->values()->all();
+
             $opportunities = $this->engine->monitor($report, $this->candidates->from($observation), (int) $location->tenant_id, (int) $location->id,
                 (string) config('continuous_intelligence.version'), $observation['observed_at']);
             $titles = array_column($opportunities, 'title', 'opportunity_key');

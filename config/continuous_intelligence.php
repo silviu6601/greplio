@@ -38,5 +38,5 @@ return [
         'next_actions' => 3,
     ],
 
-    'limits' => ['discovered' => 8, 'competitors' => 3, 'advice' => 12, 'category' => 2, 'visibility' => 5, 'confirm' => 6, 'profile' => 3, 'trend' => 2, 'seasonal' => 2],
+    'limits' => ['discovered' => 40, 'discovered_shown' => 8, 'competitors' => 3, 'advice' => 12, 'category' => 2, 'visibility' => 5, 'confirm' => 6, 'profile' => 3, 'trend' => 2, 'seasonal' => 2],
 ];
