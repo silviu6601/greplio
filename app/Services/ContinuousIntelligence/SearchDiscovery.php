@@ -4,6 +4,7 @@ namespace App\Services\ContinuousIntelligence;
 
 use App\Models\ProspectReport;
 use App\Services\GrowthReport\KeywordDiscovery;
+use App\Services\ProfileOptimization\SimulatedExecutionGuard;
 use App\Services\Prospects\ProspectSettingsService;
 use Throwable;
 
@@ -16,6 +17,8 @@ class SearchDiscovery
     public function __construct(
         private readonly KeywordDiscovery $keywords,
         private readonly ProspectSettingsService $settings,
+        private readonly SearchQuality $quality,
+        private readonly SimulatedExecutionGuard $deployment,
     ) {}
 
     /**
@@ -74,7 +77,22 @@ class SearchDiscovery
         }
 
         // The oldest leave first, so discovery never stops.
-        return array_slice(array_values($kept), -config('continuous_intelligence.limits.discovered'));
+        return array_slice($this->classified(array_values($kept), $observation), -config('continuous_intelligence.limits.discovered'));
+    }
+
+    /** Re-reads what is already held, without looking for anything new. */
+    public function classify(array $observation): array
+    {
+        $observation['discovered'] = $this->classified((array) ($observation['discovered'] ?? []), $observation);
+
+        return $observation;
+    }
+
+    private function classified(array $rows, array $observation): array
+    {
+        $rows = array_map(fn (array $row): array => [...$row, 'quality' => $this->quality->of((string) $row['keyword'], $observation)], $rows);
+
+        return array_values(array_filter($rows, fn (array $row): bool => $row['quality'] !== SearchQuality::REJECTED));
     }
 
     /** A rival's trading name is not a search this business should chase. */
@@ -99,7 +117,9 @@ class SearchDiscovery
     {
         $last = $observation['ai_discovery_at'] ?? null;
 
+        // Outside development only an approved discovery prompt runs.
         return config('continuous_intelligence.ai_enabled') && $this->settings->aiEnabled()
+            && ($this->deployment->isDevelopmentDeployment() || $this->keywords->approved())
             && ($last === null || now()->subDays((int) config('continuous_intelligence.freshness_days.discovery'))->toIso8601String() > $last);
     }
 

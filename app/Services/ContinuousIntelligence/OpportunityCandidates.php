@@ -56,7 +56,7 @@ class OpportunityCandidates
             }
             $offered[] = $text;
 
-            return $candidate;
+            return $this->truthful($candidate);
         }, $rows);
     }
 
@@ -74,6 +74,10 @@ class OpportunityCandidates
         $common = $this->stems(implode(' ', [...$observation['business']['categories'], 'repair service installation replacement sample']));
         // A search must name the whole service; wording is held back on a looser match.
         $names = function (string $text, string $service, bool $loose) use ($common): bool {
+            // Repairing, installing and replacing are different work.
+            if (! $loose && ! $this->sameWork($service, $text)) {
+                return false;
+            }
             $wanted = array_values(array_diff($this->stems($service), $common)) ?: $this->stems($service);
             $found = count(array_intersect($wanted, $this->stems($text)));
 
@@ -99,7 +103,8 @@ class OpportunityCandidates
             if ($inWording !== []) {
                 $candidate['future_action']['prepared'] = null;
             }
-            $ask = array_slice(array_values(array_unique([...$inSearch, ...array_intersect($inWording, $pending)])), 0, 3);
+            // A search asks only about the service it names; other wording asks about what it would have claimed.
+            $ask = array_slice(array_values(array_unique($keyword === '' ? array_intersect($inWording, $pending) : $inSearch)), 0, 3);
             if ($ask !== []) {
                 $candidate['evidence']['ask_first'] = $ask;
                 $candidate['recommended_improvement'] = rtrim($candidate['recommended_improvement'], '.').'. First tell me whether you offer '.implode(', ', $ask).'.';
@@ -108,6 +113,32 @@ class OpportunityCandidates
         }
 
         return $kept;
+    }
+
+    private function sameWork(string $service, string $search): bool
+    {
+        $replaces = fn (string $text): bool => preg_match('/\breplac/i', $text) === 1;
+        $installs = fn (string $text): bool => preg_match('/\binstall/i', $text) === 1;
+
+        return $this->taxonomy->actionsCompatible($service, $search)
+            && ! ($replaces($service) && $installs($search)) && ! ($installs($service) && $replaces($search));
+    }
+
+    /** Nothing asks for approval unless the thing to approve exists. */
+    private function truthful(array $candidate): array
+    {
+        if (($candidate['future_action']['prepared'] ?? null) !== null) {
+            return $candidate;
+        }
+        $rewrite = fn (string $text): string => strtr($text, [
+            'Approve a short, factual post' => 'Publish a short, factual post about something current',
+            'then approve a short update before the period starts' => 'then publish a short update before the period starts',
+        ]);
+        foreach (['title', 'recommended_improvement'] as $field) {
+            $candidate[$field] = preg_replace_callback('/(^|[.!?] )approve (a|an|the) /i', fn (array $m): string => $m[1].'Write '.$m[2].' ', $rewrite($candidate[$field]));
+        }
+
+        return $candidate;
     }
 
     /** Visibility gaps and strengths for the searches that were measured on the map. */
@@ -199,7 +230,7 @@ class OpportunityCandidates
 
         // Searches found since the report that are not confirmed as this business's work.
         foreach ((array) ($observation['discovered'] ?? []) as $search) {
-            if (! $search['confirmed'] && ! $this->saysNothingNew($search['keyword'], $known)) {
+            if (! $search['confirmed'] && $this->credible($search) && ! $this->saysNothingNew($search['keyword'], $known)) {
                 $rows[$search['keyword']] ??= ['name' => $search['keyword'], 'source' => 'new search', 'quote' => null, 'url' => null, 'demand' => null];
             }
         }
@@ -247,7 +278,7 @@ class OpportunityCandidates
             if (count($rows) >= config('continuous_intelligence.limits.trend') + 1) {
                 break;
             }
-            if (! $row['confirmed']) {
+            if (! $row['confirmed'] || ! $this->credible($row)) {
                 continue;
             }
             $rows[] = $this->candidate(Engine::TYPE_UNMEASURED_OFFERING, 'discovered:'.$row['keyword'], "New search to check: \u{201C}{$row['keyword']}\u{201D}", [
@@ -500,6 +531,11 @@ class OpportunityCandidates
                 'factors' => ['business_relevance' => 100, 'commercial_intent' => 60, 'feasibility' => 85],
             ]);
         }, array_slice(array_values($priorities), 0, config('continuous_intelligence.limits.profile')));
+    }
+
+    private function credible(array $search): bool
+    {
+        return ($search['quality'] ?? SearchQuality::CREDIBLE) === SearchQuality::CREDIBLE;
     }
 
     private function candidate(string $type, string $key, string $title, array $values): array

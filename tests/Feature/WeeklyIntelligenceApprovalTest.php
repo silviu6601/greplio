@@ -1,0 +1,118 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Admin\Pages\AiBrainModule;
+use App\Models\AiBrainFeature;
+use App\Models\AiBrainPrompt;
+use App\Models\User;
+use App\Services\AiBrain\AiProviderResult;
+use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\EvaluationService;
+use App\Services\AiBrain\IntelligenceLifecycleService;
+use App\Services\ContinuousIntelligence\ContextualAdvisor;
+use Database\Seeders\AiBrainSeeder;
+use Livewire\Livewire;
+use Mockery\MockInterface;
+
+class WeeklyIntelligenceApprovalTest extends FeatureTest
+{
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.ai_brain.providers.deepseek.api_key' => 'test-key']);
+        $this->seed(AiBrainSeeder::class);
+        $this->admin = $this->createAdminUser();
+        $this->mock(AiProviderRouter::class, function (MockInterface $router): void {
+            $router->shouldReceive('run')->andReturnUsing(function (string $provider, ?string $model, array $input) {
+                preg_match_all('/"key":"([a-z])"/', $input['prompt'], $keys);
+                preg_match('/"id":"([a-z_]+:1)"/', $input['prompt'], $principle);
+
+                return new AiProviderResult($provider, (string) $model, 'chat', '', structured: ['advice' => array_map(
+                    fn (string $key): array => ['key' => $key, 'rank' => 1, 'note' => 'This is worth your attention first.', 'principle_ids' => array_filter([$principle[1] ?? null])], $keys[1])],
+                    inputTokens: 10, outputTokens: 10, estimatedCost: 0.001, durationMs: 1);
+            });
+        });
+        $feature = $this->feature();
+        $feature->prompts()->where('key', ContextualAdvisor::PROMPT)->delete();
+        $feature->proposals()->delete();
+        $feature->knowledgeVersions()->delete();
+        $feature->prompts()->create(['key' => ContextualAdvisor::PROMPT, 'version' => 1, 'title' => 'Advice', 'body' => 'x', 'status' => 'draft', 'is_active' => false,
+            'system_template' => 'Advise.', 'user_template' => "{{business}}\n{{opportunities}}\n{{principles}}", 'variables' => ['business', 'opportunities', 'principles'],
+            'model_settings' => ['provider' => 'deepseek', 'model' => 'deepseek-flash']]);
+    }
+
+    public function test_recommended_versions_are_proposed_without_activating_anything(): void
+    {
+        $this->artisan('app:draft-weekly-intelligence')->assertSuccessful();
+        $this->artisan('app:draft-weekly-intelligence')->assertSuccessful();
+
+        $this->assertSame(1, $this->feature()->proposals()->count());
+        $this->assertNull($this->feature()->activeKnowledgeVersion());
+        $this->assertSame('draft', $this->feature()->prompts()->where('key', ContextualAdvisor::PROMPT)->value('status'));
+    }
+
+    public function test_a_version_is_evaluated_approved_activated_and_rolled_back_in_the_admin_page(): void
+    {
+        $this->artisan('app:draft-weekly-intelligence')->assertSuccessful();
+        $proposal = $this->feature()->proposals()->firstOrFail();
+
+        $evaluations = app(EvaluationService::class);
+        $evaluations->execute($evaluations->request($proposal, $this->admin, dispatch: false));
+        $this->assertSame('passed', $proposal->refresh()->evaluation_status);
+
+        $lifecycle = app(IntelligenceLifecycleService::class);
+        $lifecycle->approve($proposal, $this->admin);
+        $lifecycle->activate($proposal->refresh(), $this->admin);
+        $this->assertSame(1, $this->feature()->activeKnowledgeVersion()->version);
+
+        $this->actingAs($this->admin);
+        Livewire::test(AiBrainModule::class, ['feature' => 'action_planning'])
+            ->assertSee('In use now')->assertSee('weekly_action_advice v1')->assertSee('deepseek-flash')->assertSee('Approved and active')
+            ->call('proposeModel', AiBrainPrompt::query()->where('key', ContextualAdvisor::PROMPT)->where('status', 'active')->value('id'), 'deepseek/deepseek-v4-pro');
+        // A proposed model changes nothing until it is approved and activated.
+        $this->assertSame('deepseek-flash', $this->activeModel());
+
+        $change = $this->feature()->proposals()->latest('id')->firstOrFail();
+        $evaluations->execute($evaluations->request($change, $this->admin, dispatch: false));
+        $lifecycle->approve($change->refresh(), $this->admin);
+        $lifecycle->activate($change->refresh(), $this->admin);
+        $this->assertSame('deepseek-v4-pro', $this->activeModel());
+
+        $lifecycle->rollback($change->refresh(), $this->admin);
+        $this->assertSame('deepseek-flash', $this->activeModel());
+
+        // The first activation can be undone too: back to no approved version.
+        $lifecycle->rollback($proposal->refresh(), $this->admin);
+        $this->assertNull($this->activeModel());
+        $this->assertNull($this->feature()->activeKnowledgeVersion());
+    }
+
+    public function test_seeding_the_registry_again_keeps_administrator_settings_and_versions(): void
+    {
+        $this->feature()->update(['name' => 'My planner', 'description' => 'Mine', 'research_schedule' => 'monthly', 'research_enabled' => false,
+            'research_cost_limit' => 0.05, 'research_objectives' => ['Only this']]);
+        $research = $this->feature()->prompts()->where('key', 'research')->firstOrFail();
+        $research->forceFill(['status' => 'superseded', 'is_active' => false])->save();
+
+        $this->seed(AiBrainSeeder::class);
+
+        $feature = $this->feature();
+        $this->assertSame(['My planner', 'Mine', 'monthly', false, ['Only this']],
+            [$feature->name, $feature->description, $feature->research_schedule, (bool) $feature->research_enabled, $feature->research_objectives]);
+        $this->assertEqualsWithDelta(0.05, (float) $feature->research_cost_limit, 0.0001);
+        $this->assertSame('superseded', $research->refresh()->status);
+    }
+
+    private function feature(): AiBrainFeature
+    {
+        return AiBrainFeature::query()->where('key', 'action_planning')->firstOrFail();
+    }
+
+    private function activeModel(): ?string
+    {
+        return $this->feature()->prompts()->where('key', ContextualAdvisor::PROMPT)->where('status', 'active')->first()?->model_settings['model'];
+    }
+}

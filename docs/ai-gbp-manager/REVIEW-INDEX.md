@@ -8,6 +8,9 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
 ## Package 08 Continuous Growth Intelligence (2026-12-28)
 
+Final operational acceptance: see the FA table in the package document. Live purchase, DEV admin
+and connected-profile checks remain open. Not self-accepted.
+
 - On DEV, no purchases, awaiting owner review. Not accepted.
 - `docs/ai-gbp-manager/PACKAGE-08-CONTINUOUS-GROWTH-INTELLIGENCE.md`; signed links are delivered to the owner directly.
 - Independent review: final code revision `f1af773f`, no open blockers, one minor wording item open.

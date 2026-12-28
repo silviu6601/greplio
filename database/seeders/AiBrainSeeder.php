@@ -24,6 +24,7 @@ class AiBrainSeeder extends Seeder
 
             $feature = AiBrainFeature::query()->firstOrNew(['key' => $definition['key']]);
             $isNew = ! $feature->exists;
+            $held = $feature->getAttributes();
             $feature->fill([
                 'name' => $definition['name'],
                 'description' => $definition['description'],
@@ -39,6 +40,14 @@ class AiBrainSeeder extends Seeder
                 'owner' => 'Greplio Platform',
                 'sort' => ($index + 1) * 10,
             ]);
+
+            // What an administrator may have changed is only ever filled when empty.
+            foreach (['name', 'description', 'research_objectives', 'approved_sources', 'research_schedule', 'research_enabled',
+                'research_cost_limit', 'limitations', 'safety_requirements', 'owner'] as $field) {
+                if (! $isNew && ($held[$field] ?? null) !== null) {
+                    $feature->setRawAttributes([...$feature->getAttributes(), $field => $held[$field]]);
+                }
+            }
 
             if ($isNew) {
                 $feature->research_status = 'idle';
@@ -840,11 +849,16 @@ TEXT,
         $prompt->save();
     }
 
+    private function chosenByAnAdministrator(AiBrainFeature $feature, string $key): bool
+    {
+        return $feature->prompts()->where('key', $key)->whereNotNull('approved_by')->exists();
+    }
+
     private function upgradeProfileAuditPrompt(AiBrainFeature $feature): void
     {
         $latest = $feature->prompts()->where('key', 'profile_optimization_audit')->latest('version')->first();
 
-        if (! $latest instanceof AiBrainPrompt) {
+        if (! $latest instanceof AiBrainPrompt || $this->chosenByAnAdministrator($feature, 'profile_optimization_audit')) {
             return;
         }
 
@@ -876,6 +890,10 @@ TEXT,
     private function upgradeProspectPrioritizationPrompt(AiBrainFeature $feature): void
     {
         $latest = $feature->prompts()->where('key', 'opportunity_prioritization')->latest('version')->first();
+
+        if ($this->chosenByAnAdministrator($feature, 'opportunity_prioritization')) {
+            return;
+        }
 
         if (! $latest instanceof AiBrainPrompt
             || in_array('comprehensive_audit', (array) $latest->variables, true)) {

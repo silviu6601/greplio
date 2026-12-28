@@ -116,12 +116,24 @@
     <section class="{{ $card }}" aria-labelledby="searches">
         <h2 id="searches" class="text-lg font-bold text-gray-950 dark:text-white">{{ __('New searches I am watching') }}</h2>
         <ul class="space-y-1 text-sm text-gray-800 dark:text-gray-200">
-            @forelse (array_slice(array_reverse($check['observation']['discovered'] ?? []), 0, config('continuous_intelligence.limits.discovered_shown')) as $search)
+            @php($found = collect(array_reverse($check['observation']['discovered'] ?? []))->groupBy(fn (array $s): string => $s['quality'] ?? 'credible'))
+            @forelse ($found->get('credible', collect())->take(config('continuous_intelligence.limits.discovered_shown')) as $search)
                 <li>“{{ $search['keyword'] }}” · {{ $search['volume'] === null ? __('demand not measured yet') : __(':count monthly searches', ['count' => number_format($search['volume'])]) }} · {{ $search['confirmed'] ? __('matches work you show') : __('not confirmed as your work') }} · {{ __('found :date', ['date' => $date($search['first_seen'])]) }}</li>
             @empty
                 <li class="text-gray-600 dark:text-gray-400">{{ __('No new relevant search beyond the ones already tracked.') }}</li>
             @endforelse
         </ul>
+        @if ($found->has('uncertain'))
+            <details class="text-sm text-gray-600 dark:text-gray-400">
+                <summary class="min-h-11 cursor-pointer py-2 font-semibold">{{ __('Unchecked ideas (not recommendations)') }}</summary>
+                <p class="mb-1">{{ __('I have no demand figure for these and I am not sure customers search this way.') }}</p>
+                <ul class="list-inside list-disc">
+                    @foreach ($found->get('uncertain')->take(config('continuous_intelligence.limits.discovered_shown')) as $search)
+                        <li>“{{ $search['keyword'] }}”</li>
+                    @endforeach
+                </ul>
+            </details>
+        @endif
     </section>
 
     <section class="{{ $card }}" aria-labelledby="competitors">

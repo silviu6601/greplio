@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
  */
 class ProvisionIntelligenceQa extends Command
 {
-    protected $signature = 'intelligence:provision-qa {reports* : prospect report ids} {--email=greplio-intelligence-qa@example.com} {--password-file=}';
+    protected $signature = 'intelligence:provision-qa {reports* : prospect report ids} {--email=greplio-intelligence-qa@example.com} {--password-file=} {--label= : appended to the name, to keep a test scenario apart from the real-evidence locations}';
 
     protected $description = 'Create or refresh the DEV QA workspace for recurring growth intelligence';
 
@@ -57,7 +57,7 @@ class ProvisionIntelligenceQa extends Command
         foreach (ProspectReport::query()->whereKey($this->argument('reports'))->get() as $report) {
             $snapshot = $store->json($report, 'snapshot.json');
             $name = (string) data_get($snapshot, 'report.name', app(WebsiteIdentity::class)->friendlyName((string) $report->business_name, []));
-            $location = Location::query()->firstOrCreate(['tenant_id' => $tenant->id, 'name' => Str::limit($name, 120, '')]);
+            $location = Location::query()->firstOrCreate(['tenant_id' => $tenant->id, 'name' => Str::limit(trim($name.' '.$this->option('label')), 120, '')]);
             $intelligence->link($location, $report);
             $cycle = $weekly->run($location, 'manual');
             $this->line(sprintf('report %d -> location %d: %s, %d opportunities%s', $report->id, $location->id, $name,

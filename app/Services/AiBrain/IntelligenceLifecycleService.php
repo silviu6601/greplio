@@ -155,25 +155,28 @@ class IntelligenceLifecycleService
                 ->latest('id')
                 ->first();
 
-            if ($activation === null || $activation->previous_knowledge_version_id === null) {
-                throw new LogicException('No prior approved knowledge version is available for rollback.');
+            if ($activation === null) {
+                throw new LogicException('This version was not activated here, so there is nothing to restore.');
             }
 
-            $previousKnowledge = AiKnowledgeVersion::query()->findOrFail($activation->previous_knowledge_version_id);
+            // A first activation is rolled back to what there was before: no approved version.
+            $previousKnowledge = $activation->previous_knowledge_version_id
+                ? AiKnowledgeVersion::query()->findOrFail($activation->previous_knowledge_version_id)
+                : null;
             $previousPrompt = $activation->previous_prompt_version_id
                 ? AiBrainPrompt::query()->find($activation->previous_prompt_version_id)
                 : null;
 
             $currentKnowledge->forceFill(['status' => 'rolled_back'])->save();
             $currentPrompt?->forceFill(['status' => 'rolled_back', 'is_active' => false])->save();
-            $previousKnowledge->forceFill([
+            $previousKnowledge?->forceFill([
                 'status' => 'active',
                 'superseded_at' => null,
                 'activated_at' => now(),
             ])->save();
             $previousPrompt?->forceFill(['status' => 'active', 'is_active' => true])->save();
             $feature->proposals()
-                ->where('ai_knowledge_version_id', $previousKnowledge->getKey())
+                ->where('ai_knowledge_version_id', $previousKnowledge?->getKey())
                 ->first()
                 ?->forceFill(['status' => 'active'])
                 ->save();
@@ -186,11 +189,11 @@ class IntelligenceLifecycleService
                 $currentKnowledge->getKey(),
                 $currentPrompt?->getKey(),
             );
-            $this->assertSingleActive($feature);
+            $this->assertSingleActive($feature, $previousKnowledge === null ? 0 : 1);
         });
     }
 
-    private function assertSingleActive(AiBrainFeature $feature): void
+    private function assertSingleActive(AiBrainFeature $feature, int $expected = 1): void
     {
         $conflictingPrompt = $feature->prompts()
             ->where('status', 'active')
@@ -199,7 +202,7 @@ class IntelligenceLifecycleService
             ->groupBy('key')
             ->contains(fn ($versions): bool => $versions->count() > 1);
 
-        if ($feature->knowledgeVersions()->where('status', 'active')->count() !== 1 || $conflictingPrompt) {
+        if ($feature->knowledgeVersions()->where('status', 'active')->count() !== $expected || $conflictingPrompt) {
             throw new LogicException('The intelligence module has conflicting active versions.');
         }
     }

@@ -32,7 +32,7 @@ migration. No DataForSEO purchase. AI (DeepSeek Flash) is used for discovery and
 3. `SearchDiscovery`: searches held in the report evidence, plus the existing `KeywordDiscovery` prompt every 30 days.
 4. `CollectionPlanner`: what is stale, its cost, and whether it is allowed. Website reading is free.
 5. `EvidenceProvider` renews allowed items; a failed item keeps the old value and is retried.
-6. `OpportunityCandidates` (rules `ci-1.1`) → `GrowthOpportunityEngine::monitor` (score, priority, decisions, resolution).
+6. `OpportunityCandidates` (rules `ci-1.2`) → `GrowthOpportunityEngine::monitor` (score, priority, decisions, resolution).
 7. `ContextualAdvisor` (`action_planning` / `weekly_action_advice`): reads active knowledge versions,
    explains and orders within a priority level. It cannot change facts or scores. Unchanged input reuses the answer.
 8. `ObservationChanges` compares like with like. Stored in `weekly_manager_cycles.summary.intelligence`.
@@ -108,23 +108,64 @@ and that rival services, hours and posts parse from real answers.
 
 ## Admin AI Brain modules
 
-Each has versioned research and synthesis prompts, sources, schedule, costs and proposal approval
-in the registry at `/admin/ai-brain/{key}`. Only `local_search`, `business_growth` and
-`business_manager` have active knowledge today, so only theirs reaches the advice. The new modules have
-none until the owner approves a version. The advice prompt is a draft that runs on development only;
-production shows no advice until it is approved.
+Each has prompts, knowledge, sources, schedule, costs, evaluations, approval, activation and rollback
+at `/admin/ai-brain/{key}`. "In use now" shows the knowledge, prompt, provider and model each
+operation runs, and offers another model as a proposal. Re-seeding the registry keeps names,
+descriptions, research settings and administrator-approved prompts.
 
-| Brief module | Registry key |
-|---|---|
-| Business | `business_manager` |
-| Keyword | `local_search` |
-| Local ranking | `local_ranking` |
-| Competitor | `competitor_intelligence` |
-| Category (new) | `category_intelligence` |
-| Service (new) | `service_intelligence` |
-| Product (new) | `product_intelligence` |
-| Growth opportunity | `business_growth` |
-| Action planning (new) | `action_planning` |
+| Brief module | Registry key | State on DEV | Recommended initial version |
+|---|---|---|---|
+| Action planning (new) | `action_planning` | Proposal 42, evaluation passed | Knowledge v1 with prompt `weekly_action_advice` v2, deepseek-flash |
+| Local ranking | `local_ranking` | Proposal 43, passed | Knowledge v1 |
+| Competitor | `competitor_intelligence` | Proposal 44, passed | Knowledge v1 |
+| Category (new) | `category_intelligence` | Proposal 45, passed | Knowledge v1 |
+| Service (new) | `service_intelligence` | Proposal 46, passed | Knowledge v1 |
+| Product (new) | `product_intelligence` | Proposal 47, passed | Knowledge v1 |
+| Business | `business_manager` | Active | Keep v1 |
+| Keyword | `local_search` | Active | Keep v1 |
+| Growth opportunity | `business_growth` | Active | Keep v1 |
+| Keyword discovery prompt | `profile_optimisation` | `growth_keyword_discovery_v1` v3 recorded as active (admin account, 27 December) | Keep v3 |
+
+Nothing was approved or activated in this work. The proposals were written by the engineering agent
+from operating rules, not produced by web research. Until the advice prompt is approved it runs on
+development only, and production shows no advice.
+
+The first evaluation run failed three knowledge-only proposals because the check required every test
+business to cite their principles. It now requires at least one. The competitor proposal had been
+routed to the report's identity-matching test, which does not use it; it now uses the advice test.
+
+### Owner access to the DEV admin
+
+No credential for the DEV admin account was available, so the admin pages were not verified on DEV.
+No account was created and no check was bypassed. To verify:
+
+1. Open https://dev.greplio.com/password/reset and enter the email of your administrator account.
+2. Follow the emailed link and set your own password. If no email arrives, run
+   `php artisan tinker` on the server and set the password yourself.
+3. Sign in at https://dev.greplio.com/login and open https://dev.greplio.com/admin/ai-brain.
+4. For each new module open the proposal, read its evaluation, then approve and activate it, or leave it.
+
+Do not send the password to anyone. Email delivery for this reset has not been tested.
+
+## Final operational acceptance (28 December 2026)
+
+| ID | Correction or check | Status | Proof |
+|---|---|---|---|
+| FA-01 | Simulated values never reach a genuine business, including values and dates held from earlier checks | Verified | test `simulated`; DEV ten clean pages |
+| FA-02 | A search asks only about the work it names; repair, installation and replacement stay distinct | Verified | work-type test; DEV transmission repair card |
+| FA-03 | Unnatural searches rejected; uncertain ones listed apart as unchecked ideas, without invented volume | Verified | keyword quality test; DEV pages |
+| FA-04 | Approval is offered only for a prepared artifact; seven distinct states | Verified | test `no approval`; DEV card check |
+| FA-05 | Re-seeding keeps administrator settings | Verified | `WeeklyIntelligenceApprovalTest` |
+| FA-06 | Draft, evaluate, approve, activate, change model, roll back (including the first activation) | Verified in tests and an isolated local copy; NOT VERIFIED on DEV | `WeeklyIntelligenceApprovalTest`; admin browser checks |
+| FA-07 | Live paid renewal | NOT RUN: awaiting owner approval | Plan above. It needs a one-off bounded run; the schedule would not buy evidence that is still fresh |
+| FA-08 | Connected Google profile handoff | NOT VERIFIED | See below |
+
+**Connected profile dependency.** The one connected QA profile on DEV (location 76, NeoQRcode) has a
+profile snapshot and a plan but no Place ID and no Business Growth Report evidence, so monitoring has
+nothing to start from. Verifying needs a connected, authorized profile that also has a report: either
+build a report for that business (paid data, owner approval) or connect a profile for a business that
+already has one (owner sign-in with Google). The handoff is covered by automated tests only.
+Nothing was published to Google.
 
 ## Runtime evidence (DEV, 28 December 2026)
 
@@ -140,28 +181,27 @@ production shows no advice until it is approved.
 
 ## Verification
 
-- Application tests: 1,337 passed (7,881 assertions).
-- Browser: 491 customer checks and 49 admin checks (local copy), 0 failed.
+- Application tests: 1,344 passed (7,938 assertions).
+- Browser: 787 customer checks and 54 admin checks (isolated local copy), 0 failed.
+- Ten clean pages (locations 78 to 87) use retained real evidence only. Two test answers given by
+  the QA account earlier were retired first and are kept in history.
+- Simulated history is shown only on three separate copies (locations 88 to 90), labeled as scenarios,
+  with invented competitor data and re-dated weeks.
 
 ## Independent reviews
 
-First revision: six blockers, all corrected. Revision `52f996e8`: five blockers (hours advice from a
-holiday-week reading; wording and searches claiming unconfirmed or declined services; demand borrowed
-from another kind of work; discovery stopping after eight; a category addable as a service).
-Re-review of `7debc9de`: those five fixed; two new blockers (false "Resolved" lines; competitor services
-holding back the owner's wording), both then corrected with the loose matching and volume findings.
-The final re-review result is in the review index.
+First revision: six blockers, all corrected. Revision `52f996e8`: five blockers, corrected in
+`7debc9de`. Re-review: two blockers, corrected in `f1af773f`. The review of the final acceptance
+revision is recorded in the review index.
 
 ## Known limitations
 
-- Open, minor: on five QA pages "Publish an update of your own" says "Approve a short, factual post" although no wording is prepared.
-- The ten locations are a DEV QA workspace with no Google connection or subscription. A development-only
-  setting let the schedule reach them; it is removed after verification.
+- The QA workspaces have no Google connection or subscription. A development-only setting lets
+  monitoring reach them when it is set for a single command.
 - Ranking, demand and listing renewal by purchase has not been exercised live.
 - A discovered search has no map measurement: the schedule re-measures only searches the report measured.
 - Hours are not compared when the listing was read in a holiday week, which includes all ten current readings.
 - Connected-profile handoff is not verified. Product listings are not observable.
 - A prepared description can name features never asked about (for example takeout or parking); the owner checks it before approving.
 - Older weekly entries on the QA pages keep wording from earlier code.
-- Some discovered searches are near-duplicates or weak ("gear advice by phone near me").
-- Competitor services, hours, products and posts on the QA pages are simulated and labeled.
+- Search quality is decided by rules; a few odd but searchable phrases may still appear, marked unmeasured.

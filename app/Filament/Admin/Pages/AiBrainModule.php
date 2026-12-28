@@ -14,7 +14,10 @@ use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\EvaluationService;
 use App\Services\AiBrain\IntelligenceLifecycleService;
 use App\Services\AiBrain\PromptRegistryService;
+use App\Services\AiBrain\ProposalDraftService;
 use App\Services\AiBrain\ResearchService;
+use App\Services\ContinuousIntelligence\ContextualAdvisor;
+use App\Services\GrowthReport\KeywordDiscovery;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -200,6 +203,81 @@ class AiBrainModule extends Page
             ->modalDescription(__('Restore the previously active knowledge and prompt versions. This action is audited.'))
             ->modalSubmitActionLabel(__('Roll back'))
             ->action(fn (array $arguments): mixed => $this->rollbackProposal((int) $arguments['proposalId']));
+    }
+
+    /**
+     * The prompt, model and version each operation of this module runs right now.
+     *
+     * @return array<int, array{key: string, prompt: AiBrainPrompt, provider: string, model: string, state: string, changeable: bool}>
+     */
+    public function inUse(): array
+    {
+        $weekly = [ContextualAdvisor::PROMPT, KeywordDiscovery::KEY];
+
+        return $this->feature()->prompts()->orderBy('key')->orderByDesc('version')->get()->groupBy('key')
+            ->map(function (Collection $versions, string $key) use ($weekly): ?array {
+                $active = $versions->first(fn (AiBrainPrompt $p): bool => $p->status === 'active' && $p->is_active);
+                // Only a development deployment runs an unapproved draft of the weekly prompts.
+                $prompt = $active ?? (in_array($key, $weekly, true) ? $versions->firstWhere('status', 'draft') : null);
+                if ($prompt === null) {
+                    return null;
+                }
+                $route = (string) data_get($prompt->model_settings, 'route', 'generation');
+
+                return ['key' => $key, 'prompt' => $prompt,
+                    'provider' => (string) (data_get($prompt->model_settings, 'provider') ?? config("services.ai_brain.{$route}_provider", 'deepseek')),
+                    'model' => (string) (data_get($prompt->model_settings, 'model') ?? config("services.ai_brain.{$route}_model")),
+                    'state' => $active !== null ? __('Approved and active') : __('Draft: runs on development only; production shows nothing from it'),
+                    'changeable' => in_array($key, $weekly, true) && $active !== null];
+            })->filter()->values()->all();
+    }
+
+    /** @return array<string, string> module name => knowledge the weekly advice reads from it */
+    public function adviceKnowledge(): array
+    {
+        if ($this->featureKey !== ContextualAdvisor::FEATURE) {
+            return [];
+        }
+
+        return AiBrainFeature::query()->whereIn('key', config('continuous_intelligence.knowledge_modules'))->orderBy('name')->get()
+            ->mapWithKeys(fn (AiBrainFeature $f): array => [$f->name => ($v = $f->activeKnowledgeVersion()) ? 'v'.$v->version : __('none approved')])
+            ->all();
+    }
+
+    public function changeModelAction(): Action
+    {
+        return Action::make('changeModel')
+            ->label(__('Propose another model'))
+            ->schema([Select::make('model')->label(__('Provider and model'))->options($this->models())->required()])
+            ->modalDescription(__('This creates a proposal. Evaluate, approve and activate it below; nothing changes until then.'))
+            ->modalSubmitActionLabel(__('Create proposal'))
+            ->action(fn (array $data, array $arguments): mixed => $this->proposeModel((int) $arguments['promptId'], $data['model']));
+    }
+
+    public function proposeModel(int $promptId, string $choice): void
+    {
+        $this->authorizeAdmin();
+        abort_unless(array_key_exists($choice, $this->models()), 422);
+        $feature = $this->feature();
+        $current = $feature->prompts()->whereIn('key', [ContextualAdvisor::PROMPT, KeywordDiscovery::KEY])->where('status', 'active')->findOrFail($promptId);
+        $knowledge = $feature->activeKnowledgeVersion() ?? abort(422);
+        [$provider, $model] = explode('/', $choice, 2);
+        $draft = app(PromptRegistryService::class)->createDraft($feature, $current->key, [
+            ...$current->only(['title', 'purpose', 'system_template', 'user_template', 'variables', 'output_schema']),
+            'model_settings' => [...(array) $current->model_settings, 'provider' => $provider, 'model' => $model],
+        ]);
+        app(ProposalDraftService::class)->draft($feature, (array) $knowledge->content, $draft, "Run {$current->key} on {$choice}; knowledge unchanged.", auth()->user());
+        Notification::make()->title(__('Proposal created'))->success()->send();
+    }
+
+    /** @return array<string, string> */
+    private function models(): array
+    {
+        return collect((array) config('services.ai_brain.providers'))
+            ->filter(fn (array $provider): bool => filled($provider['api_key'] ?? null))
+            ->flatMap(fn (array $provider, string $key): array => collect(array_keys((array) ($provider['model_pricing'] ?? [])))
+                ->mapWithKeys(fn (string $model): array => ["{$key}/{$model}" => "{$key} / {$model}"])->all())
+            ->all();
     }
 
     public function feature(): AiBrainFeature

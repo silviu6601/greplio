@@ -24,6 +24,13 @@ class KeywordDiscovery
         private readonly BudgetGuard $budgets,
     ) {}
 
+    public function approved(): bool
+    {
+        $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->first();
+
+        return $feature !== null && $this->prompts->activeFor($feature, self::KEY) !== null;
+    }
+
     /**
      * @param  array<string, mixed>  $evidence
      * @return array<int, array{keyword: string, confirmed: bool}>
@@ -31,7 +38,7 @@ class KeywordDiscovery
     public function propose(array $evidence, string $reportUuid): array
     {
         $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->firstOrFail();
-        $latest = $feature->prompts()->where('key', self::KEY)->latest('version')->first();
+        $latest = $feature->prompts()->where('key', self::KEY)->where('status', 'draft')->latest('version')->first();
         // The approved version runs once there is one; until then the latest draft, on DEV.
         $prompt = $this->prompts->activeFor($feature, self::KEY)
             ?? ($latest?->system_template === self::SYSTEM ? $latest : $this->prompts->createDraft($feature, self::KEY, [
@@ -45,9 +52,7 @@ class KeywordDiscovery
         $reservation = $this->budgets->reserve($feature, self::KEY, $provider, $model, 4000, projectedInputTokens: 2000, operationCap: 0.02);
         try {
             $result = $this->router->run($provider, $model, ['instructions' => $parts['system'], 'prompt' => $parts['user']], [
-                'schema' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['searches'], 'properties' => ['searches' => ['type' => 'array', 'items' => [
-                    'type' => 'object', 'additionalProperties' => false, 'required' => ['keyword', 'confirmed'],
-                    'properties' => ['keyword' => ['type' => 'string'], 'confirmed' => ['type' => 'boolean']]]]]],
+                'schema' => self::schema(),
                 'schema_name' => self::KEY, 'max_output_tokens' => 4000, 'reasoning_effort' => 'low', 'timeout' => 60,
             ]);
             $this->budgets->settleSuccess($reservation, $result);
@@ -66,6 +71,14 @@ class KeywordDiscovery
         ]);
 
         return $searches;
+    }
+
+    /** @return array<string, mixed> */
+    public static function schema(): array
+    {
+        return ['type' => 'object', 'additionalProperties' => false, 'required' => ['searches'], 'properties' => ['searches' => ['type' => 'array', 'items' => [
+            'type' => 'object', 'additionalProperties' => false, 'required' => ['keyword', 'confirmed'],
+            'properties' => ['keyword' => ['type' => 'string'], 'confirmed' => ['type' => 'boolean']]]]]];
     }
 
     /** @return array<int, array{keyword: string, confirmed: bool}> */

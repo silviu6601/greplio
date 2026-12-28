@@ -25,6 +25,7 @@ use App\Services\ContinuousIntelligence\ObservationChanges;
 use App\Services\ContinuousIntelligence\OpportunityCandidates;
 use App\Services\ContinuousIntelligence\QaLocations;
 use App\Services\ContinuousIntelligence\SearchDiscovery;
+use App\Services\ContinuousIntelligence\SearchQuality;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\GrowthReport\KeywordDiscovery;
@@ -437,7 +438,9 @@ class ContinuousIntelligenceTest extends FeatureTest
         $this->check();
         $search = $this->row('Get found for “emergency plumber”');
         $this->assertNull($this->service()->prepared($this->location, $search));
-        $this->assertSame(['Water heater installation'], $search->evidence['ask_first']);
+        // The wording is held, but a search never asks about a service it does not name.
+        $this->assertArrayNotHasKey('ask_first', $search->evidence);
+        $this->assertStringNotContainsString('First tell me', $search->recommended_improvement);
 
         $this->service()->answer($this->location, $this->user, $this->row('Do you offer Water heater installation?')->id, 'yes');
         $this->check();
@@ -492,6 +495,95 @@ class ContinuousIntelligenceTest extends FeatureTest
 
         $this->assertSame([], array_filter($changes([]), fn (array $i): bool => $i['kind'] === 'resolved'));
         $this->assertContains('You are now showing well for “drain cleaning”.', array_column($changes(['c' => 'Protect your position for “drain cleaning”']), 'text'));
+    }
+
+    public function test_simulated_observations_never_reach_a_genuine_check(): void
+    {
+        config(['continuous_intelligence.qa.location_ids' => (string) $this->location->id, 'continuous_intelligence.qa.simulated' => true,
+            'profile_audit.development_tier' => 'development']);
+        $this->app->bind(EvidenceProvider::class, fn () => throw new RuntimeException('Nothing may be bought.'));
+        $this->check();
+        $this->travel(31)->days();
+        $this->assertStringContainsString('Sample', json_encode($this->check(trigger: 'scheduled')->summary['intelligence']['observation']['competitors']));
+
+        config(['continuous_intelligence.qa.simulated' => false]);
+        $this->travel(7)->days();
+        $genuine = $this->check(trigger: 'scheduled')->summary['intelligence'];
+
+        $this->assertFalse($genuine['simulated']);
+        foreach ([$genuine['observation'], $genuine['changes'], $genuine['opportunities'], $this->service()->opportunities($this->location)->toArray()] as $part) {
+            $this->assertStringNotContainsString('Sample ', json_encode($part));
+            $this->assertStringNotContainsStringIgnoringCase('simulated', str_replace('"simulated":false', '', json_encode($part)));
+        }
+        $this->assertNull($genuine['observation']['competitors']['rival']['posts']);
+        // Dates advanced by simulated collection go too: the evidence is the report's.
+        $this->assertSame(app(GrowthReportStore::class)->json($this->report, 'snapshot.json')['result']['assessed_at'], $genuine['observation']['observed_at']);
+    }
+
+    public function test_each_kind_of_work_stays_separate_across_trades(): void
+    {
+        foreach ([['Transmission shop', 'transmission repair', ['alternator repair', 'radiator repair', 'engine replacement']],
+            ['Auto repair shop', 'engine repair shop', ['engine replacement']],
+            ['Plumber', 'water heater repair', ['water heater installation']],
+            ['HVAC contractor', 'furnace replacement', ['furnace installation', 'furnace repair']],
+            ['Dentist', 'dental crowns', ['dental implants']],
+        ] as [$category, $search, $services]) {
+            $rows = app(OpportunityCandidates::class)->from($this->observation($category, $search, $services));
+            $card = collect($rows)->firstWhere('title', "Get found for \u{201C}{$search}\u{201D}");
+
+            $this->assertSame([], $card['evidence']['ask_first'] ?? [], "{$search} asked about other work");
+        }
+        $same = app(OpportunityCandidates::class)->from($this->observation('Auto repair shop', 'alternator repair near me', ['alternator repair', 'radiator repair']));
+        $this->assertSame(['alternator repair'], collect($same)->firstWhere('title', 'Get found for “alternator repair near me”')['evidence']['ask_first']);
+    }
+
+    public function test_unnatural_ideas_are_dropped_and_uncertain_ones_never_become_recommendations(): void
+    {
+        $observation = ['city' => 'Chicago', 'business' => ['categories' => ['Musical instrument store']], 'demand' => [['keyword' => 'electric guitar']], 'listed_services' => []];
+        $of = fn (string $k): string => app(SearchQuality::class)->of($k, $observation);
+
+        $this->assertSame('rejected', $of('gear advice by phone near me'));
+        $this->assertSame('rejected', $of('online ordering near me'));
+        $this->assertSame('uncertain', $of('buying and trade-ins near me'));
+        $this->assertSame('uncertain', $of('pit-smoked meats'));
+        $this->assertSame('credible', $of('guitar repair'));
+
+        $rows = app(SearchDiscovery::class)->merge($observation + ['ranking' => []], [
+            ['keyword' => 'gear advice by phone near me', 'source' => 'evidence', 'confirmed' => false],
+            ['keyword' => 'buying and trade-ins near me', 'source' => 'evidence', 'confirmed' => false],
+        ]);
+        $this->assertSame(['buying and trade-ins near me'], array_column($rows, 'keyword'));
+        $this->assertNull($rows[0]['volume']);
+        $cards = app(OpportunityCandidates::class)->from([...$this->observation('Musical instrument store', 'electric guitar', []), 'discovered' => $rows]);
+        $this->assertStringNotContainsString('trade-ins', json_encode($cards));
+    }
+
+    public function test_nothing_asks_for_approval_without_a_prepared_artifact(): void
+    {
+        $this->check();
+        $this->store($this->report, ['result' => ['assessed_at' => now()->addMinute()->toIso8601String(), 'priorities' => [['area' => 'posts', 'improvement' => 'Approve a short, factual post.']]]]);
+        $this->travel(2)->minutes();
+        $this->check(trigger: 'scheduled');
+
+        foreach ($this->service()->opportunities($this->location) as $row) {
+            if ($this->service()->prepared($this->location, $row) === null) {
+                $this->assertDoesNotMatchRegularExpression('/\bapprove\b/i', $row->title.' '.$row->recommended_improvement);
+                $this->assertContains($this->service()->status($this->location, $row)['state'], ['suggested', 'watching', 'needs_confirmation', 'confirm_first']);
+            }
+        }
+    }
+
+    /** @param  array<int, string>  $pending */
+    private function observation(string $category, string $search, array $pending): array
+    {
+        $point = ['position' => null, 'status' => 'observed'];
+
+        return ['city' => 'Chicago', 'observed_at' => now()->toIso8601String(), 'demand_at' => null, 'listed_services' => [], 'history' => [], 'unavailable' => [], 'priorities' => [],
+            'business' => ['name' => 'Example', 'categories' => [$category], 'reviews' => null, 'customers' => 'customers', 'operating' => ['eligible' => true]],
+            'website_services' => array_map(fn (string $s): array => ['name' => $s], $pending),
+            'demand' => [['keyword' => $search, 'volume' => 100, 'group' => 'customer']],
+            'ranking' => [$search => ['points' => [$point], 'competitors' => []]],
+            'prepared' => ['description' => [], 'posts' => [['title' => "Post: {$search}", 'text' => $search.'. We also do '.implode(', ', $pending).'.']]]];
     }
 
     private function service(): ContinuousIntelligenceService

@@ -71,6 +71,30 @@
             </div>
         </x-filament::section>
 
+        <x-filament::section>
+            <x-slot name="heading">{{ __('In use now') }}</x-slot>
+            <x-slot name="description">{{ __('What each operation of this module runs. Changes go through a proposal below and can be rolled back there.') }}</x-slot>
+
+            <p class="text-sm font-semibold">{{ __('Knowledge') }}: {{ $activeKnowledge ? 'v'.$activeKnowledge->version.' · '.$activeKnowledge->title : __('No approved version') }}</p>
+            <ul class="mt-2 space-y-3">
+                @forelse ($this->inUse() as $row)
+                    <li class="text-sm">
+                        <span class="font-semibold">{{ $row['key'] }} v{{ $row['prompt']->version }}</span>
+                        · {{ $row['provider'] }} / {{ $row['model'] }} · {{ $row['state'] }}
+                        @if ($row['changeable'])
+                            <x-filament::button size="xs" color="gray" class="ms-2" wire:click="mountAction('changeModel', { promptId: {{ $row['prompt']->id }} })">{{ __('Propose another model') }}</x-filament::button>
+                        @endif
+                    </li>
+                @empty
+                    <li class="greplio-supporting">{{ __('No prompt of this module is running.') }}</li>
+                @endforelse
+            </ul>
+            @if ($this->adviceKnowledge() !== [])
+                <p class="mt-3 text-sm font-semibold">{{ __('Knowledge read by the weekly advice') }}</p>
+                <p class="greplio-supporting">{{ collect($this->adviceKnowledge())->map(fn ($version, $name) => "{$name}: {$version}")->implode(' · ') }}</p>
+            @endif
+        </x-filament::section>
+
         <x-filament::section collapsible>
             <x-slot name="heading">{{ __('Evaluations') }}</x-slot>
             <x-slot name="description">{{ __('Deterministic safety checks are authoritative. AI evaluation adds evidence but cannot activate a proposal.') }}</x-slot>

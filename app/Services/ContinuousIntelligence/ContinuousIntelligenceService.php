@@ -111,12 +111,18 @@ class ContinuousIntelligenceService
             if (! isset($observation['search_pool']) && $snapshot !== []) {
                 $observation += $this->observations->fromReport($snapshot, $this->store->json($report, 'evidence.json'));
             }
-            $observation['competitors'] = $this->competitors->refresh($observation);
-            if (! $paused) {
-                $observation = $this->discovery->update($report, $observation);
-            }
-
             $simulated = $this->qa->simulated((int) $location->id);
+            // A record that held test values also carries their dates: start again from the real evidence.
+            if (! $simulated && $snapshot !== [] && $this->competitors->holdsSimulated((array) ($observation['competitors'] ?? []))) {
+                $observation = [...$this->observations->fromReport($snapshot, $this->store->json($report, 'evidence.json')),
+                    ...array_intersect_key($observation, array_flip(['discovered', 'ai_discovery_at']))];
+            }
+            $observation['competitors'] = $this->competitors->refresh($observation, $simulated);
+            if (! $simulated && $previous !== null) {
+                $previous['observation']['competitors'] = $this->competitors->genuine((array) ($previous['observation']['competitors'] ?? []));
+            }
+            $observation = $paused ? $this->discovery->classify($observation) : $this->discovery->update($report, $observation);
+
             $plan = $this->planner->plan($observation);
             $collected = [];
             $failures = [];
@@ -189,7 +195,7 @@ class ContinuousIntelligenceService
                 'failures' => $failures,
                 'advice' => $advice,
                 // Follows the data: a simulated value stays labeled after the test setting is removed.
-                'simulated' => collect($observation['competitors'])->contains(fn (array $c): bool => in_array('simulated', array_column($c['sources'], 'source'), true)),
+                'simulated' => $this->competitors->holdsSimulated($observation['competitors']),
             ];
         } finally {
             $lock->release();
@@ -287,13 +293,15 @@ class ContinuousIntelligenceService
         if ($action !== null) {
             return match (true) {
                 $action->execution_status === 'applied_verified' => $make('verified', 'Verified on Google'),
-                $action->execution_status === 'applied_verified_simulated' => $make('simulated', 'Simulated change verified (not on Google)'),
-                $action->execution_status === 'submitted_awaiting_google_review' => $make('submitted', 'Sent to Google, not yet verified'),
-                $action->status === 'awaiting_approval' => $make('proposed', 'Profile change waiting in your approvals'),
-                $action->status === 'approved' => $make('proposed', 'Profile change approved, not yet on Google'),
+                $action->execution_status === 'applied_verified_simulated' => $make('simulated', 'Verified in a test only (not on Google)'),
+                $action->execution_status === 'submitted_awaiting_google_review' => $make('submitted', 'Executed: sent to Google, not yet verified'),
+                $action->status === 'awaiting_approval' => $make('proposed', 'Prepared and awaiting approval (in your approvals)'),
+                $action->status === 'approved' => $make('proposed', 'Approved, not yet on Google'),
+                $action->status === 'applying' => $make('applying', 'Approved, being sent to Google'),
+                $action->status === 'needs_confirmation' => $make('review', 'Requires confirmation (in your approvals)'),
                 $action->status === 'declined' => $make('declined_change', 'You declined the profile change'),
                 $action->status === 'failed' => $make('failed', 'The profile change did not go through'),
-                default => $make('review', 'The profile change needs your review in approvals'),
+                default => $make('preparing', 'Being prepared'),
             };
         }
         if ($this->asksIfOpen($opportunity) && $opportunity->lifecycle_state === 'declined') {
@@ -303,18 +311,22 @@ class ContinuousIntelligenceService
             return $make('deferred', 'I will ask you again later');
         }
         if ($this->asksIfOpen($opportunity) || $opportunity->type === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE && $opportunity->lifecycle_state !== 'confirmed') {
-            return $make('needs_confirmation', 'Waiting for your answer');
+            return $make('needs_confirmation', 'Requires confirmation');
         }
         $work = $this->prepared($location, $opportunity);
         if ($work === null) {
-            return $opportunity->type === GrowthOpportunityEngine::TYPE_STRONG_PERFORMER ? $make('watching', 'Watching') : $make('suggested', 'Suggested');
+            return match (true) {
+                $opportunity->type === GrowthOpportunityEngine::TYPE_STRONG_PERFORMER => $make('watching', 'Watching'),
+                filled(data_get($opportunity->evidence, 'ask_first')) => $make('confirm_first', 'Requires confirmation'),
+                default => $make('suggested', 'Suggested'),
+            };
         }
         $decision = GrowthOpportunityDecision::query()->where('location_id', $location->id)->where('tenant_id', $location->tenant_id)
             ->where('subject_type', 'prepared_work')->where('subject_key', $opportunity->opportunity_key)->whereNull('superseded_at')->first();
 
         // An approval belongs to the wording it was given for.
         if ($decision === null || $decision->note !== hash('sha256', $work['text'])) {
-            return $make('prepared', 'Prepared, waiting for your approval');
+            return $make('prepared', 'Prepared and awaiting approval');
         }
 
         return $decision->decision === GrowthOpportunityDecision::YES

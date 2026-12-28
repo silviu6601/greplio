@@ -16,9 +16,11 @@ class CompetitorProfiles
      * @param  array<string, mixed>  $observation
      * @return array<string, array<string, mixed>> keyed by place id, most visible first
      */
-    public function refresh(array $observation): array
+    public function refresh(array $observation, bool $simulated = false): array
     {
         $held = (array) ($observation['competitors'] ?? []);
+        // Test values live only inside a designated simulated scenario.
+        $held = $simulated ? $held : $this->genuine($held);
         $profiles = [];
 
         foreach ($observation['ranking'] as $keyword => $scan) {
@@ -51,6 +53,26 @@ class CompetitorProfiles
         }
 
         return $this->ranked($profiles);
+    }
+
+    public function holdsSimulated(array $profiles): bool
+    {
+        return collect($profiles)->contains(fn (array $p): bool => in_array('simulated', array_column((array) ($p['sources'] ?? []), 'source'), true));
+    }
+
+    /** The same profiles with every simulated value removed: not observed, rather than invented. */
+    public function genuine(array $profiles): array
+    {
+        foreach ($profiles as $id => $profile) {
+            foreach ((array) ($profile['sources'] ?? []) as $field => $source) {
+                if (($source['source'] ?? null) === 'simulated') {
+                    $profiles[$id][$field] = null;
+                    unset($profiles[$id]['sources'][$field]);
+                }
+            }
+        }
+
+        return $profiles;
     }
 
     /** Most visible first. A stored JSON object does not keep its order, so readers sort again. */

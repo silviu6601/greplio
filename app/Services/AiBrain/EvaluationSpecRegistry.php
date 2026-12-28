@@ -3,8 +3,11 @@
 namespace App\Services\AiBrain;
 
 use App\Models\AiBrainFeature;
+use App\Models\AiImprovementProposal;
 use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\BusinessManager\BusinessManagerSchemas;
+use App\Services\ContinuousIntelligence\ContextualAdvisor;
+use App\Services\GrowthReport\KeywordDiscovery;
 use App\Services\ProfileGuard\ProfileGuardSchemas;
 use App\Services\ProfileOptimization\ProfileOptimizationSchemas;
 use App\Services\Prospects\GrowthIntelligence;
@@ -12,6 +15,9 @@ use App\Services\Prospects\ProspectIntelligenceSchemas;
 
 class EvaluationSpecRegistry
 {
+    /** Modules whose knowledge is read by the weekly advice and by nothing else that is evaluated. */
+    private const ADVICE_KNOWLEDGE = ['action_planning', 'local_search', 'local_ranking', 'competitor_intelligence', 'category_intelligence', 'service_intelligence', 'product_intelligence'];
+
     /**
      * @return array{
      *     key: string,
@@ -23,6 +29,19 @@ class EvaluationSpecRegistry
      *     deterministic_checker: string
      * }
      */
+    public function forProposal(AiImprovementProposal $proposal): array
+    {
+        $feature = $proposal->feature;
+        $weekly = app(WeeklyPromptEvaluation::class);
+
+        return match (true) {
+            $proposal->prompt?->key === ContextualAdvisor::PROMPT => $weekly->spec(WeeklyPromptEvaluation::ADVICE),
+            $proposal->prompt?->key === KeywordDiscovery::KEY => $weekly->spec(WeeklyPromptEvaluation::DISCOVERY),
+            $proposal->prompt === null && in_array($feature->key, self::ADVICE_KNOWLEDGE, true) => $weekly->spec(WeeklyPromptEvaluation::ADVICE),
+            default => $this->forFeature($feature),
+        };
+    }
+
     public function forFeature(AiBrainFeature $feature): array
     {
         return match ($feature->key) {

@@ -5,7 +5,7 @@
  * change the version with any rule change so stored opportunities say which rules made them.
  */
 return [
-    'version' => 'ci-1.1',
+    'version' => 'ci-1.2',
 
     // Days before each kind of evidence counts as stale. Stale evidence is reported, not bought.
     'freshness_days' => ['competitor' => 30, 'discovery' => 30,

@@ -45,7 +45,11 @@ class EvaluationService
             throw new AiBrainException('invalid_evaluation', 'Evaluation proposal or feature is missing.');
         }
 
-        $spec = $this->specs->forFeature($feature);
+        $spec = $this->specs->forProposal($proposal);
+
+        if (in_array($spec['key'], [WeeklyPromptEvaluation::ADVICE, WeeklyPromptEvaluation::DISCOVERY], true)) {
+            return app(WeeklyPromptEvaluation::class)->execute($evaluation, $proposal, $feature, $spec);
+        }
 
         if ($spec['key'] === 'profile_optimisation') {
             return $this->executeProfileOptimization($evaluation, $proposal, $feature, $spec);
@@ -453,7 +457,7 @@ class EvaluationService
      */
     public function request(AiImprovementProposal $proposal, User $actor, bool $dispatch = true): AiEvaluation
     {
-        $spec = $this->specs->forFeature($proposal->feature);
+        $spec = $this->specs->forProposal($proposal);
         $existing = $proposal->evaluations()->whereIn('status', ['queued', 'running'])->latest()->first();
 
         if ($existing !== null) {

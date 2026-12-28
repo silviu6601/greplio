@@ -82,11 +82,11 @@ class ContextualAdvisor
             $provider = (string) data_get($prompt->model_settings, 'provider', 'deepseek');
             $model = (string) data_get($prompt->model_settings, 'model', 'deepseek-flash');
             $parts = $this->prompts->composeParts($prompt, $input);
-            $reservation = $this->budgets->reserveOperation($feature, self::PROMPT, $provider, $model, 10000, projectedInputTokens: 5000, operationCap: 0.02);
+            $reservation = $this->budgets->reserveOperation($feature, self::PROMPT, $provider, $model, 10000, projectedInputTokens: 5000, operationCap: 0.06);
 
             try {
                 $result = $this->router->run($provider, $model, ['instructions' => $parts['system'], 'prompt' => $parts['user']],
-                    ['schema' => $this->schema(), 'schema_name' => self::PROMPT, 'max_output_tokens' => 10000, 'reasoning_effort' => 'low', 'timeout' => 120]);
+                    ['schema' => self::schema(), 'schema_name' => self::PROMPT, 'max_output_tokens' => 10000, 'reasoning_effort' => 'low', 'timeout' => 120]);
                 $this->budgets->settleSuccess($reservation, $result);
             } catch (Throwable $exception) {
                 $this->budgets->settleFailure($reservation, $exception, recordResearch: false);
@@ -138,7 +138,7 @@ class ContextualAdvisor
             return $active;
         }
         // On development the latest draft of the current wording runs until a version is approved.
-        $latest = $feature->prompts()->where('key', self::PROMPT)->latest('version')->first();
+        $latest = $feature->prompts()->where('key', self::PROMPT)->where('status', 'draft')->latest('version')->first();
 
         return $latest?->system_template === self::SYSTEM ? $latest : $this->prompts->createDraft($feature, self::PROMPT, [
             'title' => 'Weekly manager: action advice', 'system_template' => self::SYSTEM,
@@ -160,7 +160,7 @@ class ContextualAdvisor
             }
             $versions[$feature->key] = $version->version;
             foreach (array_slice((array) ($version->content['principles'] ?? []), 0, 6) as $i => $principle) {
-                $principles[] = ['id' => "{$feature->key}:v{$version->version}:".($i + 1), 'text' => is_string($principle) ? $principle : json_encode($principle)];
+                $principles[] = ['id' => "{$feature->key}:v{$version->version}:".($i + 1), 'text' => is_string($principle) ? $principle : (string) ($principle['statement'] ?? json_encode($principle))];
             }
         }
 
@@ -168,7 +168,7 @@ class ContextualAdvisor
     }
 
     /** @return array<string, array{rank: int, note: string, principles: array<int, string>}> */
-    private function validated(array $rows, array $items, array $principleIds, array &$rejected): array
+    public function validated(array $rows, array $items, array $principleIds, array &$rejected): array
     {
         $byKey = array_column($items, null, 'key');
         $numbers = function (string $text): array {
@@ -183,7 +183,7 @@ class ContextualAdvisor
             $source = $byKey[$key] ?? null;
             if ($source === null || $note === '' || mb_strlen($note) > 400
                 || array_diff($numbers($note), $numbers(implode(' ', $source))) !== []
-                || preg_match('/guarantee|\bwill (increase|boost|rank|bring|get you|attract|double)\b|#\s?1\b|number one|before I update|profile update|\bI(’ll| will| can) (update|change|publish|add)\b/iu', $note) === 1) {
+                || preg_match('/guarantee|\bwill (increase|boost|rank|bring|get you|attract|double)\b|#\s?1\b|number one|before I update|profile update|\bapprov|\bI(’ll| will| can) (update|change|publish|add)\b/iu', $note) === 1) {
                 $rejected[] = ['key' => $key, 'note' => mb_substr($note, 0, 400)];
 
                 continue;
@@ -196,7 +196,7 @@ class ContextualAdvisor
     }
 
     /** @return array<string, mixed> */
-    private function schema(): array
+    public static function schema(): array
     {
         return ['type' => 'object', 'additionalProperties' => false, 'required' => ['advice'], 'properties' => ['advice' => ['type' => 'array', 'items' => [
             'type' => 'object', 'additionalProperties' => false, 'required' => ['key', 'rank', 'note', 'principle_ids'],

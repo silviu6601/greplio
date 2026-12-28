@@ -254,6 +254,6 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 
 ## Package 08 completion (2026-12-28)
 
-- "Publish an update of your own" (competitor posts card) can say "Approve a short, factual post" with nothing prepared; choose the sentence after wording is held or de-duplicated.
+- Resolved 2026-12-28: approval wording is offered only when wording is prepared.
 - Holiday-hours guard covers Thanksgiving and December 18 to January 3 only.
 - Some discovered searches are near-duplicates or weak.
