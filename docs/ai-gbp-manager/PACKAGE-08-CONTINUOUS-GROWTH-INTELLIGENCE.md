@@ -181,7 +181,7 @@ Nothing was published to Google.
 
 ## Verification
 
-- Application tests: 1,347 passed (7,960 assertions).
+- Application tests: 1,347 passed (7,967 assertions).
 - Browser: 787 customer checks and 54 admin checks (isolated local copy), 0 failed.
 - Ten clean pages (locations 78 to 87) use retained real evidence only. Two test answers given by
   the QA account earlier were retired first and are kept in history.
@@ -195,6 +195,11 @@ First revision: six blockers, all corrected. Revision `52f996e8`: five blockers,
 revision (`ae572930`) found two blockers: different jobs on the same thing treated as one service, and
 ordinary professional searches rejected. Both, a stale model-change copy and unchecked ideas
 reported as news were then corrected. The re-check result is in the review index.
+
+Final acceptance: four review rounds. `ae572930` had two blockers (other jobs on the same thing treated as
+one service; ordinary professional searches rejected) and `d49a5551` one ("fixture" read as repair), all
+corrected. On `df786722` no blocker is open in the code reviewed. Open: report builds can still run an
+unapproved draft discovery prompt (backlog); FA-07 and FA-08.
 
 ## Known limitations
 
