@@ -268,5 +268,7 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - Evaluations of five modules do not show a difference made by their principles; harder cases or
   principles the model does not already follow are needed.
 - Superseded proposals 43, 45 and 46 remain listed on DEV.
+- Career-intent searches ("dental hygienist") can be queued for a map measurement.
+- Competitor branches sharing one name are not told apart.
 - An edited advice wording stays a proposal; development runs can add a newer draft of the code wording.
 

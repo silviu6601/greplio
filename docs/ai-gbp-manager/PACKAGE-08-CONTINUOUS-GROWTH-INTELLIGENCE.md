@@ -247,7 +247,7 @@ A one-day comparison is not a trend. Some hours may reflect the holiday week.
 | OC-02 | §3 Repeat buys nothing | PASS | After the fix above; `KeywordLifecycleTest` |
 | OC-03 | §4 Keyword lifecycle for newly found searches | PASS in tests with a simulated provider; no further paid run | `KeywordLifecycleTest` |
 | OC-04 | §5 Generic relevance and intent; consistent next-step wording | PASS | `KeywordLifecycleTest`; DEV pages |
-| OC-05 | §6 Six proposals evaluated on cases where they apply | PASS | Evaluations 37 to 42 |
+| OC-05 | §6 Six proposals evaluated on cases where they apply | PASS | Evaluations 43 to 48 |
 | OC-06 | §6 Evaluation shows the knowledge changes recommendations | FAIL | Only the local ranking case differs from the answer without the principles; 11 of 12 cases pass the same checks without them |
 | OC-07 | §6 Approved source material | PASS for three modules (Google help pages); NOT APPLICABLE elsewhere (product rules, stated as such) | Proposals 48 to 50 |
 | OC-08 | §6 DEV admin: view, edit, evaluate, approve, activate, model change, roll back | BLOCKED | No DEV admin credential and no `.keys` file on the server. Verified on an isolated local copy and in tests |
@@ -262,12 +262,12 @@ A one-day comparison is not a trend. Some hours may reflect the holiday week.
 
 | Module | Current proposal | Latest evaluation | Superseded proposal still listed |
 |---|---|---|---|
-| Action planning | 42 | 37, passed | none |
-| Local ranking | 48 | 38, passed | 43 |
-| Competitor | 44 | 39, passed | none |
-| Category | 49 | 40, passed | 45 |
-| Service | 50 | 41, passed | 46 |
-| Product | 47 | 42, passed | none |
+| Action planning | 42 | 43, passed | none |
+| Local ranking | 48 | 44, passed | 43 |
+| Competitor | 44 | 45, passed | none |
+| Category | 49 | 46, passed | 45 |
+| Service | 50 | 47, passed | 46 |
+| Product | 47 | 48, passed | none |
 
 Rejecting a proposal or rolling back an activation is done on the module page; rolling back a first
 activation leaves no approved version. Before these results, evaluations 31, 32 and 35 failed. The
@@ -279,4 +279,16 @@ denial as a claim; both were corrected and the runs repeated.
 - Location 84 (DEV copy of Jerry's) now holds the live readings, from one manual and one scheduled cycle.
 - Test answers given by the QA account on location 89 were retired before each run and kept in history.
 - DEV admin research has been refusing over-limit modules since 15 December (backlog).
+
+### Verification and independent review
+
+- Application tests: 1,363 passed (8,044 assertions).
+- DEV browser checks: 995, 0 failed, thirteen pages at 1440, 768, 390 and 320. Admin browser checks on
+  an isolated local copy: 55, 0 failed.
+- Independent review of `163454ea` found six blockers. Five were corrected in `1f3e95a7`: vehicle parts
+  read as home heating or online tools; demand for confirmed report searches bought again; searches
+  queued while their question was open; an approved run able to buy again on a later day; repeated
+  weekly summaries from re-dated QA records (the records are kept). The sixth is OC-06, a FAIL.
+- Deferred from that review: a career-intent search ("dental hygienist") can be queued for a map
+  check; two branches with one name are not distinguished.
 
