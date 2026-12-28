@@ -7,6 +7,20 @@
     @endphp
 
     <div class="greplio-focused-flow">
+        @php
+            $read = $this->lastSuccessfulProfileRead();
+            $retry = $this->canManageLocation($location) && filled($location->bundle_team_id);
+        @endphp
+
+        @if ($profile !== [] && ($this->profileReadFailed() || $this->profileReadStale() || $location->google_connection_status !== 'connected'))
+            <div class="rounded-lg border border-warning-500 p-3 text-sm text-gray-800 dark:text-gray-200" role="status">
+                <p class="font-semibold">{{ __('This may not be what Google shows today.') }}</p>
+                <p>{{ $read ? __('I last read this profile on :date.', ['date' => $read->captured_at?->isoFormat('LL')]) : __('I could not read this profile recently.') }}</p>
+            </div>
+        @elseif ($profile !== [] && $read)
+            <p class="greplio-supporting">{{ __('Read from Google on :date.', ['date' => $read->captured_at?->isoFormat('LL')]) }}</p>
+        @endif
+
         @if ($profile === [])
             <x-greplio.section :title="__('I have not read this profile from Google yet')">
                 <p class="greplio-body">
@@ -14,7 +28,7 @@
                         ? __('Your connection is saved. Read your profile to see what Google shows today.')
                         : __('Connect this business to Google and I will show what customers see and what to improve.') }}
                 </p>
-                @if ($this->canManageLocation($location) && $location->google_connection_status === 'connected')
+                @if ($retry)
                     <x-filament::button wire:click="checkGoogle" wire:loading.attr="disabled" icon="heroicon-o-arrow-path" class="min-h-11">{{ __('Read my Google profile') }}</x-filament::button>
                 @else
                     <x-filament::button tag="a" :href="\App\Filament\Dashboard\Pages\Dashboard::getUrl()" icon="heroicon-o-link" class="min-h-11">{{ __('Connect Google') }}</x-filament::button>
@@ -34,6 +48,7 @@
                 </x-greplio.section>
             @endif
             @include('filament.dashboard.pages.partials.profile-cards')
+            <x-filament::button tag="a" color="gray" :href="\App\Filament\Dashboard\Pages\ProfileOptimization::getUrl(['location' => $location->id])" icon="heroicon-o-clipboard-document-check" class="min-h-11">{{ __('Full profile review and history') }}</x-filament::button>
         @endif
     </div>
 </x-filament-panels::page>

@@ -174,7 +174,6 @@ class GoogleProfileReadService
         }
 
         $normalized = $captured['normalized'];
-        $normalized['performance'] = $this->performanceSummary($performance);
         $normalized['business_name'] = filled($channel['name'] ?? null)
             ? (string) $channel['name']
             : data_get($normalized, 'business_name');
@@ -289,11 +288,13 @@ class GoogleProfileReadService
             $errors,
         );
 
+        // Performance is optional: a provider that does not keep it leaves the profile read complete.
+        $optional = [];
         $performance = $this->read(
             'performance',
             fn (): array => $this->client->getGoogleBusinessPerformance($teamId),
             $capabilities,
-            $errors,
+            $optional,
         );
 
         $normalized = $this->normalize(
@@ -307,6 +308,7 @@ class GoogleProfileReadService
             $searchKeywords,
             $placeActions,
         );
+        $normalized['performance'] = $this->performanceSummary($performance);
         $this->addFieldCapabilities($normalized, $capabilities, $locationData);
         $normalized['field_observations'] = $this->fieldObservations($locationData, $capabilities);
         $normalized['attribute_catalog_complete'] = data_get($capabilities, 'available_attributes_pagination') === 'complete';

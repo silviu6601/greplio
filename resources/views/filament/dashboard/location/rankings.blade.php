@@ -52,12 +52,12 @@
 
             <x-greplio.section :title="__('Who appears in the top three')">
                 <ul class="divide-y divide-gray-200 dark:divide-white/10">
-                    @forelse ($scan['competitors'] ?? [] as $rival)
+                    @forelse (collect($scan['competitors'] ?? [])->where('top3', '>', 0) as $rival)
                         <li class="py-2">
                             <p class="font-semibold text-gray-950 dark:text-white">{{ $rival['name'] }}</p>
                             <p class="greplio-supporting">
                                 {{ __('Top three at :count points', ['count' => (int) $rival['top3']]) }}
-                                @if (($rival['rating'] ?? null) !== null) · {{ __(':rating stars, :count reviews', ['rating' => $rival['rating'], 'count' => number_format((int) ($rival['review_count'] ?? 0))]) }} @endif
+                                @if (($rival['rating'] ?? null) !== null) · {{ __(':rating stars', ['rating' => $rival['rating']]) }}@if (($rival['review_count'] ?? null) !== null), {{ __(':count reviews', ['count' => number_format((int) $rival['review_count'])]) }}@endif @endif
                             </p>
                         </li>
                     @empty

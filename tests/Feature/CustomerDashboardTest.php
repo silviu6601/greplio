@@ -8,7 +8,9 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\LocationAccessService;
 use App\Services\LocationContext;
+use App\Services\ProfileOptimization\GoogleProfileReadService;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class CustomerDashboardTest extends FeatureTest
@@ -87,6 +89,22 @@ class CustomerDashboardTest extends FeatureTest
         ]);
 
         $this->get($url)->assertOk()->assertSee('Website clicks')->assertSee('182')->assertSee('Not reported');
+    }
+
+    public function test_a_real_profile_read_keeps_the_performance_google_reported(): void
+    {
+        [$tenant, , $location] = $this->workspace();
+        $location->forceFill(['bundle_team_id' => 'team-1', 'google_location_id' => 'accounts/1/locations/2', 'google_connection_status' => 'connected'])->save();
+        config(['services.bundle_social.enabled' => true, 'services.bundle_social.api_key' => 'test-key']);
+        Http::fake([
+            '*analytics/social-account/raw*' => Http::response(['items' => [['createdAt' => now()->toIso8601String(), 'data' => ['summary' => ['callClicks' => 31], 'range' => ['start' => '2026-11-27', 'end' => '2026-12-27']]]]]),
+            '*' => Http::response(['title' => 'Harbor Cafe', 'channel' => ['id' => 'accounts/1/locations/2', 'name' => 'Harbor Cafe']]),
+        ]);
+
+        $snapshot = app(GoogleProfileReadService::class)->refresh($location, force: true);
+
+        $this->assertSame(31, $snapshot->normalized['performance']['calls'] ?? null);
+        $this->assertArrayNotHasKey('directions', $snapshot->normalized['performance']);
     }
 
     /** @return array{Tenant, User, Location} */

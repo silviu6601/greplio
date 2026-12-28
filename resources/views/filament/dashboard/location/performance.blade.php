@@ -11,14 +11,14 @@
                     ? __('Google has not given me calls, website clicks or directions for this business yet. I will show them as soon as they arrive.')
                     : __('Connect this business to Google to see calls, website clicks and directions.') }}</p>
             @else
-                <p class="greplio-supporting">{{ __(':from to :to', ['from' => \Illuminate\Support\Carbon::parse($periods[0]['start'])->isoFormat('LL'), 'to' => \Illuminate\Support\Carbon::parse($periods[0]['end'])->isoFormat('LL')]) }}</p>
+                @if ($periods[0]['start'] && $periods[0]['end'])<p class="greplio-supporting">{{ __(':from to :to', ['from' => \Illuminate\Support\Carbon::parse($periods[0]['start'])->isoFormat('LL'), 'to' => \Illuminate\Support\Carbon::parse($periods[0]['end'])->isoFormat('LL')]) }}</p>@endif
                 <dl class="grid grid-cols-2 gap-3">
                     @foreach (\App\Filament\Dashboard\Pages\Location\Performance::FIGURES as $key => $label)
                         <div class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
                             <dt class="greplio-supporting">{{ __($label) }}</dt>
                             <dd class="text-2xl font-bold text-gray-950 dark:text-white">{{ isset($periods[0][$key]) ? number_format((int) $periods[0][$key]) : __('Not reported') }}</dd>
                             @if (isset($periods[0][$key], $periods[1][$key]))
-                                <dd class="greplio-supporting">{{ __('Previously :value', ['value' => number_format((int) $periods[1][$key])]) }}</dd>
+                                <dd class="greplio-supporting">{{ __('Previous reading: :value', ['value' => number_format((int) $periods[1][$key])]) }}{{ $periods[1]['end'] ? ' ('.__('to :date', ['date' => \Illuminate\Support\Carbon::parse($periods[1]['end'])->isoFormat('LL')]).')' : '' }}</dd>
                             @endif
                         </div>
                     @endforeach

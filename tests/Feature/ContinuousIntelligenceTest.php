@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Dashboard\Pages\Location\GrowthOpportunities;
 use App\Filament\Dashboard\Pages\WeeklySummary;
 use App\Jobs\RunWeeklyManagerCycle;
 use App\Models\AiBrainFeature;
@@ -13,6 +14,7 @@ use App\Models\GrowthOpportunity;
 use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
 use App\Models\ProfileSnapshot;
+use App\Models\ProspectEvent;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
 use App\Models\User;
@@ -636,6 +638,31 @@ class ContinuousIntelligenceTest extends FeatureTest
     private function check(string $trigger = 'manual'): WeeklyManagerCycle
     {
         return app(WeeklyManagerService::class)->run($this->location->fresh(), $trigger);
+    }
+
+    public function test_an_owner_can_use_only_their_own_report_for_the_same_business(): void
+    {
+        $other = Location::factory()->create(['tenant_id' => $this->location->tenant_id, 'name' => 'Loop Plumbing']);
+        app(LocationAccessService::class)->assign($this->user, $other);
+
+        // A report nobody saved to this account is never offered.
+        $this->assertCount(0, $this->service()->linkable($other, $this->user));
+
+        ProspectEvent::query()->create(['prospect_report_id' => $this->report->id, 'event' => 'report_claimed', 'metadata' => ['user_id' => $this->user->id]]);
+        $this->assertSame([$this->report->id], $this->service()->linkable($other, $this->user)->pluck('id')->all());
+
+        $unrelated = Location::factory()->create(['tenant_id' => $other->tenant_id, 'name' => 'Corner Cafe']);
+        $this->assertCount(0, $this->service()->linkable($unrelated, $this->user));
+
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        $this->actingAs($this->user);
+        Filament::setTenant($other->tenant);
+        Livewire::test(GrowthOpportunities::class, ['location' => $other->id])
+            ->assertSee('Yes, this is my business')
+            ->call('useReport', $this->report->id);
+
+        $this->assertSame($this->report->id, $this->service()->sourceReport($other)?->id);
+        $this->assertNotEmpty($this->service()->opportunities($other));
     }
 
     private function row(string $title): GrowthOpportunity

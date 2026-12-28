@@ -13,9 +13,11 @@ use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\LocationAccessService;
 use App\Services\ProfileAudit\ControlledWebsiteCollector;
 use App\Services\Prospects\GrowthOpportunityEngine;
+use App\Services\Prospects\ProspectReportAccessService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
@@ -45,7 +47,25 @@ class ContinuousIntelligenceService
         private readonly QaLocations $qa,
         private readonly ControlledWebsiteCollector $websites,
         private readonly ObservationMerge $merger,
+        private readonly ProspectReportAccessService $reports,
     ) {}
+
+    /**
+     * The user's own reports that describe this same business: the same Google place when the
+     * profile has one, otherwise the same name. Nothing is linked without the owner choosing it.
+     *
+     * @return Collection<int, ProspectReport>
+     */
+    public function linkable(Location $location, User $user): Collection
+    {
+        $placeId = data_get($location->profileSnapshots()->whereNotNull('normalized->metadata->placeId')->latest('captured_at')->first()?->normalized, 'metadata.placeId');
+        $name = fn (?string $value): string => Str::of((string) $value)->lower()->replaceMatches('/[^a-z0-9]+/', '')->value();
+
+        return ProspectReport::query()->whereKey($this->reports->claimed($user)->all())->whereNull('revoked_at')->latest('observed_at')->get()
+            ->filter(fn (ProspectReport $report): bool => ($placeId !== null ? $report->place_id === $placeId : $name($report->business_name) === $name($location->name))
+                && $this->store->has($report, 'snapshot.json'))
+            ->values()->toBase();
+    }
 
     /** Ties a location to the retained evidence of the same business. */
     public function link(Location $location, ProspectReport $report): void

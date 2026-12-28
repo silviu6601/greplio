@@ -6,6 +6,8 @@
     @endphp
 
     <div class="greplio-focused-flow">
+        @include('filament.dashboard.location.partials.simulated')
+
         @if ($rivals === [])
             @include('filament.dashboard.location.partials.no-check')
         @else
@@ -17,14 +19,14 @@
                 </x-greplio.section>
             @endif
 
-            <x-greplio.section :title="__('Compared with you')" :note="($mine['rating'] ?? null) !== null ? __('You: :rating stars from :count reviews.', ['rating' => $mine['rating'], 'count' => number_format((int) ($mine['reviews'] ?? 0))]) : null">
+            <x-greplio.section :title="__('Compared with you')" :note="($mine['rating'] ?? null) !== null ? __('You: :rating stars.', ['rating' => $mine['rating']]).(($mine['reviews'] ?? null) !== null ? ' '.__(':count reviews.', ['count' => number_format((int) $mine['reviews'])]) : '') : null">
                 <ul class="divide-y divide-gray-200 dark:divide-white/10">
                     @foreach ($rivals as $rival)
                         <li class="space-y-1 py-3">
                             <p class="font-semibold text-gray-950 dark:text-white">{{ $rival['name'] }}</p>
                             <p class="greplio-supporting">
-                                {{ ($rival['rating'] ?? null) !== null ? __(':rating stars, :count reviews', ['rating' => $rival['rating'], 'count' => number_format((int) ($rival['reviews'] ?? 0))]) : __('Rating not observed') }}
-                                @if (array_sum($rival['visibility'] ?? []) > 0) · {{ __('Ahead on :count of your searches', ['count' => count(array_filter($rival['visibility']))]) }} @endif
+                                {{ ($rival['rating'] ?? null) !== null ? __(':rating stars', ['rating' => $rival['rating']]).(($rival['reviews'] ?? null) !== null ? ', '.__(':count reviews', ['count' => number_format((int) $rival['reviews'])]) : '') : __('Rating not observed') }}
+                                @if (array_sum($rival['visibility'] ?? []) > 0) · {{ __('In the top three for :count of your searches', ['count' => count(array_filter($rival['visibility']))]) }} @endif
                             </p>
                             @foreach (['categories' => __('Categories'), 'services' => __('Services'), 'products' => __('Products')] as $field => $label)
                                 @if (! empty($rival[$field]))

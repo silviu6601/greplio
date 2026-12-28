@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Pages\Location;
 
+use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use App\Services\MonthlyManager\MonthlyPerformanceReportService;
 use App\Services\Prospects\ProspectReportAccessService;
 
@@ -29,6 +30,8 @@ class Reports extends LocationPage
 
     public function hasGrowthReport(): bool
     {
-        return app(ProspectReportAccessService::class)->claimed(auth()->user())->isNotEmpty();
+        $report = app(ContinuousIntelligenceService::class)->sourceReport($this->location());
+
+        return $report !== null && app(ProspectReportAccessService::class)->claimed(auth()->user())->contains($report->id);
     }
 }

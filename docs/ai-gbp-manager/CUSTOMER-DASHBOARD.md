@@ -38,6 +38,8 @@ sidebar: name, address, connection status, search (more than five businesses), s
 | D05 | 320/390/768/1440: no sideways scroll, one heading, named controls, no console errors | shared views | DEV browser walkthrough |
 | D06 | Calls, clicks and directions appear only when Google reports them | `GoogleProfileReadService::performanceSummary`, `Performance` | `…test_performance_shows_only_figures_google_reported` |
 
+| D07 | A manager can use their own report for the same business, which starts the first check | `ContinuousIntelligenceService::linkable`, `GrowthOpportunities::useReport` | `ContinuousIntelligenceTest::test_an_owner_can_use_only_their_own_report_for_the_same_business` |
+
 No database migration. Rollback is reverting the commits.
 
 ## Depends on something outside the code

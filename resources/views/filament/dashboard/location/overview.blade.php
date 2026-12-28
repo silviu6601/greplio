@@ -9,6 +9,8 @@
     @endphp
 
     <div class="greplio-focused-flow">
+        @include('filament.dashboard.location.partials.simulated')
+
         <x-greplio.section :title="__('Where you can attract more customers')">
             <ul class="divide-y divide-gray-200 dark:divide-white/10">
                 @forelse ($opportunities as $row)
@@ -17,7 +19,7 @@
                         <p class="greplio-supporting">{{ $row['why'] }}</p>
                     </li>
                 @empty
-                    <li class="greplio-body">{{ __('I have not found opportunities yet. I need a first look at this business.') }}</li>
+                    <li class="greplio-body">{{ $this->check() ? __('My last check found nothing new to recommend.') : __('I need a first look at this business before I can recommend anything.') }}</li>
                 @endforelse
             </ul>
             <x-filament::button tag="a" :href="\App\Filament\Dashboard\Pages\Location\GrowthOpportunities::getUrl($id)" icon="heroicon-o-arrow-right" class="min-h-11">{{ __('See all opportunities') }}</x-filament::button>
@@ -34,7 +36,7 @@
         </x-greplio.section>
 
         @if ($score)
-            <x-greplio.section :title="__('Profile score')" :note="__('From what the public can see, measured :date.', ['date' => \Illuminate\Support\Carbon::parse($score['at'])->isoFormat('LL')])">
+            <x-greplio.section :title="__('Profile score')" :note="$score['at'] ? __('From what the public can see, measured :date.', ['date' => \Illuminate\Support\Carbon::parse($score['at'])->isoFormat('LL')]) : __('From what the public can see.')">
                 <p class="text-3xl font-bold text-gray-950 dark:text-white">{{ $score['value'] }}<span class="text-base text-gray-500">/100</span></p>
                 <x-filament::link :href="\App\Filament\Dashboard\Pages\Location\BusinessProfile::getUrl($id)">{{ __('Improve my profile') }}</x-filament::link>
             </x-greplio.section>

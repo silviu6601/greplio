@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Pages\Location;
 
 use App\Filament\Dashboard\Pages\ContentManager;
+use App\Filament\Dashboard\Pages\ProfileOptimization;
 use App\Filament\Dashboard\Pages\ReviewCenter;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use App\Services\ProfileOptimization\ProfileQuestionService;
@@ -50,8 +51,8 @@ class Overview extends LocationPage
             ->filter(fn ($row): bool => in_array($service->status($location, $row)['state'], ['needs_confirmation', 'prepared'], true))->count();
         $items = [
             [$asks, __('recommendations need your answer'), GrowthOpportunities::getUrl($id)],
-            [$location->businessActions()->where('status', 'awaiting_approval')->count(), __('profile changes need your approval'), BusinessProfile::getUrl($id)],
-            [app(ProfileQuestionService::class)->questions($location)->count(), __('short questions about your business'), BusinessProfile::getUrl($id)],
+            [$location->businessActions()->where('status', 'awaiting_approval')->count(), __('profile changes need your approval'), ProfileOptimization::getUrl($id)],
+            [app(ProfileQuestionService::class)->questions($location)->count(), __('short questions about your business'), ProfileOptimization::getUrl($id)],
             [$location->businessContentItems()->where('status', 'awaiting_approval')->count(), __('posts need your approval'), ContentManager::getUrl($id)],
             [$location->businessReviews()->where('reply_status', 'unanswered')->count(), __('reviews have no reply'), ReviewCenter::getUrl($id)],
         ];
@@ -71,7 +72,7 @@ class Overview extends LocationPage
         if ($drafts = $location->businessContentItems()->count()) {
             $lines[] = __('Prepared :count posts and drafts.', ['count' => $drafts]);
         }
-        if ($verified = $location->businessActions()->whereNotNull('verified_at')->count()) {
+        if ($verified = $location->businessActions()->whereNotNull('verified_at')->where('execution_status', '!=', 'applied_verified_simulated')->count()) {
             $lines[] = __('Completed and verified :count profile changes.', ['count' => $verified]);
         }
 
