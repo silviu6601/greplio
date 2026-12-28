@@ -140,7 +140,7 @@ production shows no advice until it is approved.
 
 ## Verification
 
-- Application tests: 1,336 passed (7,879 assertions).
+- Application tests: 1,337 passed (7,881 assertions).
 - Browser: 491 customer checks and 49 admin checks (local copy), 0 failed.
 
 ## Independent reviews
@@ -154,6 +154,7 @@ The final re-review result is in the review index.
 
 ## Known limitations
 
+- Open, minor: on five QA pages "Publish an update of your own" says "Approve a short, factual post" although no wording is prepared.
 - The ten locations are a DEV QA workspace with no Google connection or subscription. A development-only
   setting let the schedule reach them; it is removed after verification.
 - Ranking, demand and listing renewal by purchase has not been exercised live.

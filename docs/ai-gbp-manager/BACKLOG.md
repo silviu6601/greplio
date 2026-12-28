@@ -251,3 +251,9 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - A search that looks like a rival's brand ("pro handyman services", Vlad) can be recommended.
 - The DEV QA provisioning command reuses a location by name, so twin listings with one name would merge.
 - "Get ready for" seasonal items rest on one year of history.
+
+## Package 08 completion (2026-12-28)
+
+- "Publish an update of your own" (competitor posts card) can say "Approve a short, factual post" with nothing prepared; choose the sentence after wording is held or de-duplicated.
+- Holiday-hours guard covers Thanksgiving and December 18 to January 3 only.
+- Some discovered searches are near-duplicates or weak.
