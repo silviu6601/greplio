@@ -1,6 +1,6 @@
 # Package 08: Continuous Growth Intelligence
 
-Status: implemented on DEV, awaiting owner review. Not deployed to production. Roadmap release: R4 (weekly service).
+Status: implemented on DEV, awaiting owner review. The latest matrix is "Final operational closure" at the end and supersedes older statuses above it. Not deployed to production. Roadmap release: R4 (weekly service).
 
 ## Summary
 
@@ -93,7 +93,7 @@ and not included. The configured defaults are positions 30 days, demand 90, list
 $0.50 monthly cap per location; the intensive schedule would exceed that cap. Larger or
 multi-location businesses may justify a different schedule.
 
-## Live verification test plan (not executed; needs one owner approval)
+## Live verification test plan (approved and executed on 28 December 2026; results below)
 
 One DEV location (Jerry's Auto Repair), one search, three rivals.
 
@@ -209,3 +209,74 @@ unapproved draft discovery prompt (backlog); FA-07 and FA-08.
 - A prepared description can name features never asked about (for example takeout or parking); the owner checks it before approving.
 - Older weekly entries on the QA pages keep wording from earlier code.
 - Search quality is decided by rules; a few odd but searchable phrases may still appear, marked unmeasured.
+
+## Final operational closure (28 December 2026)
+
+### Permanent rules added
+
+- A paid collection outside the schedule runs only as one named, owner-approved, capped run
+  (`greplio:authorized-collection`). It goes through the purchase ledger and restores the pause.
+- A business's newest evidence is merged part by part; a free reading never makes a paid one stale.
+- A search moves: idea or confirmation needed, demand measurement, map measurement, measured,
+  opportunity, monitoring. An unmeasured search is never called a ranking gap.
+- Demand that may belong to another trade is not assigned. Informational and online-tool searches are
+  not treated as buying searches.
+- Outside development, only approved and active prompts run.
+- The owner page shows one weekly summary per week.
+
+### Live verification (run `pkg08-live-20261228`, approved maximum USD 0.05)
+
+| Item | Result |
+|---|---|
+| Requests | 16 ledger rows (1545 to 1560): 9 map points, 4 business profiles, 3 post lookups |
+| Charged | USD 0.03375; provider history matches 16 of 16 tasks |
+| Balance | USD 48.1322 before, 48.0984 after |
+| Identical authorized rerun | USD 0 |
+| Scheduled job afterwards | No paid item, ledger unchanged at 1560 |
+| Defect found and fixed | The scheduled job first planned six repeat competitor lookups from its own older reading; the ledger ceiling refused them and nothing was charged |
+| Comparison | Same search and grid, one day apart (point coordinates differ by at most 0.000001 degrees): Jerry's not found at any of 9 points both times; the set of rivals in the top three changed |
+| Competitors | Names and Place IDs match; categories, hours and posts read; services and products not returned, shown as unknown |
+
+A one-day comparison is not a trend. Some hours may reflect the holiday week.
+
+### Traceability
+
+| ID | Requirement | Result | Proof or reason |
+|---|---|---|---|
+| OC-01 | §3 Controlled live verification within USD 0.05 | PASS | Ledger, provider history |
+| OC-02 | §3 Repeat buys nothing | PASS | After the fix above; `KeywordLifecycleTest` |
+| OC-03 | §4 Keyword lifecycle for newly found searches | PASS in tests with a simulated provider; no further paid run | `KeywordLifecycleTest` |
+| OC-04 | §5 Generic relevance and intent; consistent next-step wording | PASS | `KeywordLifecycleTest`; DEV pages |
+| OC-05 | §6 Six proposals evaluated on cases where they apply | PASS | Evaluations 37 to 42 |
+| OC-06 | §6 Evaluation shows the knowledge changes recommendations | FAIL | Only the local ranking case differs from the answer without the principles; 11 of 12 cases pass the same checks without them |
+| OC-07 | §6 Approved source material | PASS for three modules (Google help pages); NOT APPLICABLE elsewhere (product rules, stated as such) | Proposals 48 to 50 |
+| OC-08 | §6 DEV admin: view, edit, evaluate, approve, activate, model change, roll back | BLOCKED | No DEV admin credential and no `.keys` file on the server. Verified on an isolated local copy and in tests |
+| OC-09 | §6 Only an administrator can act; seeding keeps settings; audit | PASS | `WeeklyIntelligenceApprovalTest` |
+| OC-10 | §7 No unapproved prompt outside development | PASS | `UnapprovedPromptTest` |
+| OC-11 | §8 Connected profile to the approvals workflow | PASS in an end-to-end test; live walk-through BLOCKED | The connected QA profile (location 76) has no Place ID and no report |
+| OC-12 | §9 Quality of the owner page | PASS | DEV browser checks |
+| OC-13 | §10 Regression, ten businesses, four widths | PASS | Test results and browser checks |
+| OC-14 | Production deployment, Google publishing | NOT APPLICABLE | Excluded by the brief; neither done |
+
+### AI Brain proposals on DEV (none approved or activated; no earlier active version)
+
+| Module | Current proposal | Latest evaluation | Superseded proposal still listed |
+|---|---|---|---|
+| Action planning | 42 | 37, passed | none |
+| Local ranking | 48 | 38, passed | 43 |
+| Competitor | 44 | 39, passed | none |
+| Category | 49 | 40, passed | 45 |
+| Service | 50 | 41, passed | 46 |
+| Product | 47 | 42, passed | none |
+
+Rejecting a proposal or rolling back an activation is done on the module page; rolling back a first
+activation leaves no approved version. Before these results, evaluations 31, 32 and 35 failed. The
+causes were advice wording that mentioned an approval the owner cannot give, and a check that read a
+denial as a claim; both were corrected and the runs repeated.
+
+### Disclosures
+
+- Location 84 (DEV copy of Jerry's) now holds the live readings, from one manual and one scheduled cycle.
+- Test answers given by the QA account on location 89 were retired before each run and kept in history.
+- DEV admin research has been refusing over-limit modules since 15 December (backlog).
+

@@ -260,3 +260,13 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 
 - A Business Growth Report build runs the latest draft keyword discovery prompt when none is active (pre-existing; the report is frozen). The weekly check does not.
 - A search naming other work on the same thing ("transmission rebuild") is not tied to the listed service; rules cannot tell every job apart.
+
+## Package 08 closure (2026-12-28)
+
+- Resolved: discovered searches now reach measurement; report-build drafts no longer run outside development.
+- `ai-brain:dispatch-research` fails for modules at their lifetime research cost limit (since 2026-12-15).
+- Evaluations of five modules do not show a difference made by their principles; harder cases or
+  principles the model does not already follow are needed.
+- Superseded proposals 43, 45 and 46 remain listed on DEV.
+- An edited advice wording stays a proposal; development runs can add a newer draft of the code wording.
+

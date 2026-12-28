@@ -8,6 +8,10 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
 ## Package 08 Continuous Growth Intelligence (2026-12-28)
 
+Final operational closure: see the OC table in the package document. One approved live check
+(USD 0.03375) passed. Open: DEV admin verification, live connected-profile walk-through, knowledge
+effect for five modules. Not self-accepted. The lines below record earlier stages.
+
 Final operational acceptance: see the FA table in the package document. Live purchase, DEV admin
 and connected-profile checks remain open. Not self-accepted.
 

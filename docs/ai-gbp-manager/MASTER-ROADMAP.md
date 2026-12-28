@@ -178,3 +178,7 @@ By owner decision the report is frozen: `BUSINESS-GROWTH-REPORT-SPECIFICATION.md
 
 Recurring intelligence for a managed location, part of R4: `PACKAGE-08-CONTINUOUS-GROWTH-INTELLIGENCE.md`.
 On DEV, awaiting owner review. Open: owner-approved live renewal test, connected-profile verification.
+
+Operational closure (28 December 2026) is recorded in that file. Awaiting owner acceptance; Package 09
+not started. Open: DEV admin verification, a connected profile with a report, and showing that each
+module's knowledge changes recommendations.
