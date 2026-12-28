@@ -649,7 +649,7 @@ class ContinuousIntelligenceTest extends FeatureTest
 
         foreach ([['Transmission replacement', 'transmission rebuild near me'], ['Transmission repair', 'transmission flush near me'],
             ['Water heater repair', 'water heater flush'], ['Windshield replacement', 'windshield tinting near me'],
-            ['Gutter installation', 'gutter guards near me'], ['Light fixture installation', 'light fixture repair near me'], ['Window installation', 'window replacement']] as [$service, $search]) {
+            ['Gutter installation', 'gutter guards near me'], ['Light fixture installation', 'light fixture repair near me'], ['Windshield replacement', 'windshield repaired near me'], ['Window installation', 'window replacement']] as [$service, $search]) {
             $this->assertFalse($same($service, $search), "{$service} / {$search}");
         }
         foreach ([['Transmission repair', 'transmission repair near me'], ['Window repair', 'window repair and replacement'],
@@ -667,7 +667,7 @@ class ContinuousIntelligenceTest extends FeatureTest
             $this->assertNotSame(SearchQuality::REJECTED, $quality($keyword), $keyword);
         }
         $this->assertSame(SearchQuality::CREDIBLE, $quality('heating and air conditioning repair near me'));
-        foreach (['gear advice by phone near me', 'refund policy', 'how to fix a furnace', 'florist shipping policy', 'bakery allergen information', 'florist phone number'] as $keyword) {
+        foreach (['gear advice by phone near me', 'refund policy', 'how to fix a furnace', 'florist shipping policy', 'florist refund policy near me', 'bakery allergen information', 'florist phone number'] as $keyword) {
             $this->assertSame(SearchQuality::REJECTED, $quality($keyword), $keyword);
         }
     }

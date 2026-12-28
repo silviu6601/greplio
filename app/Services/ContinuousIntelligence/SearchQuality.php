@@ -25,7 +25,7 @@ class SearchQuality
         // How a business is contacted, information requests and "online near me" are not searches for a business.
         if (count($words) > 8
             || preg_match('/\b(by|over the) (phone|email|text|mail)\b|\b(how (to|do)|what is|questions?|phone number)\b|\b(warranty|allergen|contact) information\b/u', $keyword) === 1
-            || preg_match('/\b(cancel(lation)?|reschedul\w*) (policy|my|an? appointment|booking)\b|\b(refund|return|privacy|shipping|warranty) policy$|^(cancel|reschedule)\b/u', $keyword) === 1
+            || preg_match('/\b(cancel(lation)?|reschedul\w*) (policy|my|an? appointment|booking)\b|\b(refund|return|privacy|shipping|warranty) policy( near me)?$|^(cancel|reschedule)\b/u', $keyword) === 1
             || preg_match('/\bonline\b.*\bnear me\b/u', $keyword) === 1) {
             return self::REJECTED;
         }
