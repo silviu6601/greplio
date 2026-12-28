@@ -34,9 +34,12 @@ class ObservationChanges
         foreach (array_diff_key($opportunities, $previous['opportunities']) as $title) {
             $add('new_opportunity', $title);
         }
-        // A question can drop out because of the display limit or an answer; neither resolves anything.
-        foreach (array_filter(array_diff_key($previous['opportunities'], $opportunities), fn (string $t): bool => ! str_starts_with($t, 'Do you offer') && ! str_starts_with($t, 'Does the category')) as $title) {
-            $add('resolved', $title);
+        // A card can leave the list for many reasons. Only a measured gain is called resolved.
+        foreach ($previous['opportunities'] as $title) {
+            $search = preg_match('/^Get found for (“.+”)$/u', $title, $match) === 1 ? $match[1] : null;
+            if ($search !== null && in_array("Protect your position for {$search}", $opportunities, true)) {
+                $add('resolved', "You are now showing well for {$search}.");
+            }
         }
 
         foreach ($observation['ranking'] as $keyword => $scan) {

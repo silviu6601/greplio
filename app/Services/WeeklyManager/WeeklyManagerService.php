@@ -123,7 +123,7 @@ class WeeklyManagerService
                 if ($guard === null && $profileSnapshot === null) {
                     $attention[] = 'I have not read your connected Google profile yet, so I cannot confirm that it is healthy.';
                 } elseif ($guard instanceof ProfileGuardScan && $guard->status === 'failed') {
-                    $attention[] = 'The latest profile check could not complete, so Greplio cannot confirm the profile is unchanged.';
+                    $attention[] = 'The latest profile check could not complete, so I cannot confirm the profile is unchanged.';
                 }
 
                 $summary = [

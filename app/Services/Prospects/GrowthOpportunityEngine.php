@@ -137,6 +137,11 @@ class GrowthOpportunityEngine
                     $candidate['owner_involvement'] = 'approval';
                     $candidate['factors']['business_relevance'] = 100;
                     $candidate['factors']['feasibility'] = 85;
+                    if (($candidate['evidence']['source'] ?? null) === 'category') {
+                        $candidate['title'] = 'Set the category '.$candidate['offering'];
+                        $candidate['summary'] = 'You told me this category describes your business. It is not on the profile evidence.';
+                        $candidate['recommended_improvement'] = 'Add it under categories in your Google Business Profile.';
+                    }
                 }
             }
 

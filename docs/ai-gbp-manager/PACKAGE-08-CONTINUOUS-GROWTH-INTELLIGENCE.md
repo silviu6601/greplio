@@ -51,10 +51,10 @@ Proof names are tests in `tests/Feature/ContinuousIntelligenceTest.php` unless s
 | CI-03 | §5.5 | Gap, strength, confirmation, unmeasured, trend, season, profile, trust, operating | Implemented | check_prioritizes; DEV outputs |
 | CI-04 | §6 | Engine weights; priority shown, never a revenue or ranking promise | Implemented | DEV outputs |
 | CI-05 | §7 | Only comparable categories are competitors | Implemented | check_prioritizes |
-| CI-06 | §7 | Competitor categories, services, products, hours, reviews, posts, website, visibility | Implemented. Live for reviews, map visibility, main category and website. Services, hours, posts: collector written, NOT VERIFIED live. Products: no provider source | changes_are_compared, paid_competitor_collector; DEV simulated rounds |
+| CI-06 | §7 | Competitor categories, services, products, hours, reviews, posts, website, visibility | Implemented. Reviews, map visibility and main category from retained report measurements; websites read live. Services, hours, posts: collector written, NOT VERIFIED live. Products: no provider source | changes_are_compared, paid_competitor_collector; DEV simulated rounds |
 | CI-07 | §8 | Baseline, scheduled, manual, comparison, partial failure, retry, duplicates, pause, tenant | Implemented | scheduled_cycle, later_check, running_again, paused, page_is_tenant_scoped |
 | CI-08 | §8 | Freshness per kind; a schedule never buys on its own | Implemented | stale_evidence |
-| CI-09 | §9 | Confirm → prepare → approve; nothing names an unconfirmed or declined service; approval publishes nothing | Implemented | service_is_prepared, never_claimed; DEV lifecycle |
+| CI-09 | §9 | Confirm → prepare → approve; no prepared wording names a pending or declined service that was asked about; approval publishes nothing | Implemented | service_is_prepared, never_claimed; DEV lifecycle |
 | CI-10 | §9 | Connected location hands a confirmed service to the existing approval flow | Implemented, NOT VERIFIED (no connected QA profile) | existing bridge tests |
 | CI-11 | §10 | Opportunities, changes, work, next actions; 1440/768/390/320 | Implemented | DEV browser checks |
 | CI-12 | §11 | Four modules added; approve, activate, roll back | Implemented. Admin pages verified on an isolated local copy, NOT VERIFIED on DEV (no authorized admin sign-in) | `AiBrainTest`; admin browser checks |
@@ -141,14 +141,16 @@ production shows no advice until it is approved.
 ## Verification
 
 - Application tests: 1,336 passed (7,879 assertions).
-- Browser results and admin checks: see the review index.
+- Browser: 491 customer checks and 49 admin checks (local copy), 0 failed.
 
 ## Independent reviews
 
 First revision: six blockers, all corrected. Revision `52f996e8`: five blockers (hours advice from a
 holiday-week reading; wording and searches claiming unconfirmed or declined services; demand borrowed
-from another kind of work; discovery stopping after eight; a category addable as a service). All five and
-several minor findings are corrected. The re-review result is stated in the review index.
+from another kind of work; discovery stopping after eight; a category addable as a service).
+Re-review of `7debc9de`: those five fixed; two new blockers (false "Resolved" lines; competitor services
+holding back the owner's wording), both then corrected with the loose matching and volume findings.
+The final re-review result is in the review index.
 
 ## Known limitations
 
@@ -158,5 +160,7 @@ several minor findings are corrected. The re-review result is stated in the revi
 - A discovered search has no map measurement: the schedule re-measures only searches the report measured.
 - Hours are not compared when the listing was read in a holiday week, which includes all ten current readings.
 - Connected-profile handoff is not verified. Product listings are not observable.
+- A prepared description can name features never asked about (for example takeout or parking); the owner checks it before approving.
+- Older weekly entries on the QA pages keep wording from earlier code.
 - Some discovered searches are near-duplicates or weak ("gear advice by phone near me").
 - Competitor services, hours, products and posts on the QA pages are simulated and labeled.

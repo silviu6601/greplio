@@ -21,6 +21,7 @@ use App\Services\ContinuousIntelligence\CompetitorProfiles;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use App\Services\ContinuousIntelligence\DataForSeoEvidenceProvider;
 use App\Services\ContinuousIntelligence\EvidenceProvider;
+use App\Services\ContinuousIntelligence\ObservationChanges;
 use App\Services\ContinuousIntelligence\OpportunityCandidates;
 use App\Services\ContinuousIntelligence\QaLocations;
 use App\Services\ContinuousIntelligence\SearchDiscovery;
@@ -481,6 +482,16 @@ class ContinuousIntelligenceTest extends FeatureTest
         $row->forceFill(['evidence' => [...$row->evidence, 'source' => 'category'], 'lifecycle_state' => 'confirmed'])->save();
         $this->expectException(ProfileOptimizationException::class);
         app(GrowthActionBridge::class)->prepareService($this->location->fresh(), $this->user, $row->fresh());
+    }
+
+    public function test_only_a_measured_gain_is_called_resolved(): void
+    {
+        $changes = fn (array $now): array => app(ObservationChanges::class)->between(
+            ['opportunities' => ['a' => 'Get found for “drain cleaning”', 'b' => 'Check your Friday hours'], 'observation' => ['ranking' => [], 'demand' => [], 'business' => [], 'unavailable' => []]],
+            ['ranking' => [], 'demand' => [], 'business' => [], 'unavailable' => []], $now)['items'];
+
+        $this->assertSame([], array_filter($changes([]), fn (array $i): bool => $i['kind'] === 'resolved'));
+        $this->assertContains('You are now showing well for “drain cleaning”.', array_column($changes(['c' => 'Protect your position for “drain cleaning”']), 'text'));
     }
 
     private function service(): ContinuousIntelligenceService

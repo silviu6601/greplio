@@ -68,7 +68,7 @@ class OpportunityCandidates
     {
         $listed = array_map(fn (string $s): string => ServiceIdentity::canonical($s), [...$observation['listed_services'], ...$observation['business']['categories']]);
         $answered = array_map(fn (string $s): string => ServiceIdentity::canonical($s), [...($observation['confirmed'] ?? []), ...($observation['declined'] ?? [])]);
-        $asked = array_column(array_filter($candidates, fn (array $c): bool => $c['type'] === Engine::TYPE_UNCONFIRMED_SERVICE && ($c['evidence']['source'] ?? null) !== 'category'), 'offering');
+        $asked = array_column(array_filter($candidates, fn (array $c): bool => $c['type'] === Engine::TYPE_UNCONFIRMED_SERVICE && ! in_array($c['evidence']['source'] ?? null, ['category', 'competitors'], true)), 'offering');
         $pending = array_filter(array_unique([...$asked, ...array_column($observation['website_services'], 'name')]),
             fn (string $s): bool => ! in_array(ServiceIdentity::canonical($s), [...$listed, ...$answered], true));
         $common = $this->stems(implode(' ', [...$observation['business']['categories'], 'repair service installation replacement sample']));
@@ -91,17 +91,18 @@ class OpportunityCandidates
             if ($keyword !== '' && collect($observation['declined'] ?? [])->contains(fn (string $s): bool => $names($keyword, $s, false))) {
                 continue;
             }
-            $text = trim($keyword.' '.($candidate['future_action']['prepared']['text'] ?? ''));
-            $blocking = array_values(array_filter([...$pending, ...($observation['declined'] ?? [])], fn (string $s): bool => $names($text, $s, true)));
-
-            if ($blocking !== [] && $text !== '') {
-                $held = $candidate['future_action']['prepared'] ?? null;
+            $blocked = [...$pending, ...($observation['declined'] ?? [])];
+            $held = $candidate['future_action']['prepared'] ?? null;
+            // Wording is held on a loose match; the owner is only sent to a question the search itself names.
+            $inWording = $held === null ? [] : array_values(array_filter($blocked, fn (string $s): bool => $names($keyword.' '.$held['text'], $s, true)));
+            $inSearch = $keyword === '' ? [] : array_values(array_filter($pending, fn (string $s): bool => $names($keyword, $s, false)));
+            if ($inWording !== []) {
                 $candidate['future_action']['prepared'] = null;
-                $ask = array_values(array_intersect($blocking, $pending));
-                if ($ask !== [] && ($held !== null || $keyword !== '')) {
-                    $candidate['evidence']['ask_first'] = array_slice($ask, 0, 3);
-                    $candidate['recommended_improvement'] = 'First tell me whether you offer '.implode(', ', array_slice($ask, 0, 3)).'. I will not prepare wording about it before that.';
-                }
+            }
+            $ask = array_slice(array_values(array_unique([...$inSearch, ...array_intersect($inWording, $pending)])), 0, 3);
+            if ($ask !== []) {
+                $candidate['evidence']['ask_first'] = $ask;
+                $candidate['recommended_improvement'] = rtrim($candidate['recommended_improvement'], '.').'. First tell me whether you offer '.implode(', ', $ask).'.';
             }
             $kept[] = $candidate;
         }
@@ -419,6 +420,9 @@ class OpportunityCandidates
             }
 
             $recent = $months->take(3)->avg('search_volume');
+            if ($demand['volume'] !== null && ($recent > $demand['volume'] * 2 || $recent < $demand['volume'] / 2)) {
+                continue;
+            }
             $before = $months->slice(3, 3)->avg('search_volume');
             $change = $before > 0 ? ($recent - $before) / $before : 0.0;
 
@@ -487,7 +491,9 @@ class OpportunityCandidates
             return $this->candidate(Engine::TYPE_PROFILE_IMPROVEMENT, 'profile:'.$area, rtrim((string) $priority['improvement'], '.'), [
                 'summary' => 'Found in the profile assessment: '.$area.'.',
                 'why_it_matters' => 'A complete, accurate profile helps '.$observation['business']['customers'].' decide to contact you.',
-                'recommended_improvement' => (string) $priority['improvement'],
+                'recommended_improvement' => $prepared === null && str_starts_with((string) $priority['improvement'], 'Approve a short')
+                    ? 'Publish a short, factual post about something current.'
+                    : (string) $priority['improvement'],
                 'owner_involvement' => 'approval',
                 'evidence' => ['area' => $area, 'needs' => $priority['needs'] ?? null],
                 'prepared' => $prepared,
