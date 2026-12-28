@@ -275,3 +275,10 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - A search naming only part of a service is not held for that service's question.
 - In an approved run, a failed or empty paid request can be bought again within the cap.
 
+## Customer dashboard review, 28 December 2026 (minor)
+
+- A report linked to a business cannot be changed or unlinked from the dashboard.
+- Without a Google place ID, same-named branches are offered each other's report; only the address tells them apart, and a different spelling offers none.
+- "Open my report" opens the list of the user's reports, not this business's report.
+- Simulated competitor data is marked by a page banner, not per field.
+

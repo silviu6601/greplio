@@ -30,7 +30,7 @@ abstract class ProfileAreaPage extends ProfileOptimization
     }
 
     /** @return array<string, mixed> what the latest Google read returned */
-    public function profile(): array
+    protected function profile(): array
     {
         return (array) app(ProfileOpportunityService::class)->snapshot($this->selectedLocation())?->normalized;
     }

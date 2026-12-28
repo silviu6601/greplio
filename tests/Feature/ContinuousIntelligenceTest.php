@@ -46,6 +46,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Livewire;
 use Mockery\MockInterface;
 use RuntimeException;
@@ -659,6 +660,7 @@ class ContinuousIntelligenceTest extends FeatureTest
         Filament::setTenant($other->tenant);
         Livewire::test(GrowthOpportunities::class, ['location' => $other->id])
             ->assertSee('Yes, this is my business')
+            ->tap(fn ($page) => $this->assertThrows(fn () => $page->call('reports'), MethodNotFoundException::class))
             ->call('useReport', $this->report->id);
 
         $this->assertSame($this->report->id, $this->service()->sourceReport($other)?->id);

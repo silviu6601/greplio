@@ -31,7 +31,7 @@ abstract class LocationPage extends Page
         $this->location();
     }
 
-    public function location(): Location
+    protected function location(): Location
     {
         $tenant = Filament::getTenant();
         abort_if($tenant === null, 404);
@@ -47,7 +47,7 @@ abstract class LocationPage extends Page
     }
 
     /** @return ?array<string, mixed> the newest check's result */
-    public function check(): ?array
+    protected function check(): ?array
     {
         if (! $this->checkRead) {
             $this->check = app(ContinuousIntelligenceService::class)->latest($this->location());
@@ -58,7 +58,7 @@ abstract class LocationPage extends Page
     }
 
     /** @return array<string, mixed> what was observed about this business */
-    public function observation(): array
+    protected function observation(): array
     {
         return (array) ($this->check()['observation'] ?? []);
     }

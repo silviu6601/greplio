@@ -62,7 +62,7 @@ class ContinuousIntelligenceService
         $name = fn (?string $value): string => Str::of((string) $value)->lower()->replaceMatches('/[^a-z0-9]+/', '')->value();
 
         return ProspectReport::query()->whereKey($this->reports->claimed($user)->all())->whereNull('revoked_at')->latest('observed_at')->get()
-            ->filter(fn (ProspectReport $report): bool => ($placeId !== null ? $report->place_id === $placeId : $name($report->business_name) === $name($location->name))
+            ->filter(fn (ProspectReport $report): bool => ($placeId !== null ? $report->place_id === $placeId : $name($location->name) !== '' && $name($report->business_name) === $name($location->name))
                 && $this->store->has($report, 'snapshot.json'))
             ->values()->toBase();
     }

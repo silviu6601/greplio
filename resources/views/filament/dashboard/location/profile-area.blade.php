@@ -9,7 +9,7 @@
     <div class="greplio-focused-flow">
         @php
             $read = $this->lastSuccessfulProfileRead();
-            $retry = $this->canManageLocation($location) && filled($location->bundle_team_id);
+            $retry = $this->canManageLocation($location) && filled($location->bundle_team_id) && filled($location->google_location_id);
         @endphp
 
         @if ($profile !== [] && ($this->profileReadFailed() || $this->profileReadStale() || $location->google_connection_status !== 'connected'))

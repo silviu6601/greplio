@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 class GrowthOpportunities extends WeeklySummary
 {
     /** @return Collection<int, ProspectReport> */
-    public function reports(): Collection
+    protected function reports(): Collection
     {
         return app(ContinuousIntelligenceService::class)->linkable($this->selectedLocation(), auth()->user());
     }

@@ -69,7 +69,7 @@ class WeeklySummary extends Page
     }
 
     /** @return ?array<string, mixed> the newest check's result */
-    public function intelligence(): ?array
+    protected function intelligence(): ?array
     {
         return app(ContinuousIntelligenceService::class)->latest($this->location());
     }
