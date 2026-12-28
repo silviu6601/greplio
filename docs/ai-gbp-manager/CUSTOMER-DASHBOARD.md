@@ -48,3 +48,20 @@ No database migration. Rollback is reverting the commits.
   (their team switches it on) on a plan that includes analytics.
 - Anything written to Google needs a connected, authorized profile and publishing switched on.
 - New keyword, map and competitor measurements need paid DataForSEO collection; DEV keeps it paused.
+
+## Feature status, 28 December 2026 (awaiting owner review)
+
+| Feature | Status | What it still needs |
+| --- | --- | --- |
+| Business selector, Businesses & Locations | Operational | |
+| Overview | Operational | Score and opportunities appear once a report is linked |
+| Growth Opportunities, Keyword Research, Maps Rankings, Competitors | Operational on linked report data | Owner saves and confirms the report; new measurements need paid DataForSEO, paused on DEV |
+| Reports | Operational | |
+| Business Profile, Categories, Services | Reads proven on one connected profile | Editing and approval not exercised on it; publishing to Google is switched off |
+| Products | Owner list only | Google offers no way to read or write products |
+| Photos & Media | Partly | Needs a connected profile; publishing is switched off |
+| Reviews, Posts & Calendar, Get More Reviews, Profile Protection | Existing screens, unchanged in behavior | Google connection for live data; publishing is switched off |
+| Performance | Not operational yet | bundle.social must keep raw Google Business analytics; the response shape is unverified |
+| Settings, team screens, Subscription | Existing SaaSykit screens | |
+
+Not exercised: registration with email verification, and a new Google connect, reconnect or cancel on a real account.
