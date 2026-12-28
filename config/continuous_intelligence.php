@@ -5,7 +5,7 @@
  * change the version with any rule change so stored opportunities say which rules made them.
  */
 return [
-    'version' => 'ci-1.2',
+    'version' => 'ci-1.3',
 
     // Days before each kind of evidence counts as stale. Stale evidence is reported, not bought.
     'freshness_days' => ['competitor' => 30, 'discovery' => 30,
@@ -36,7 +36,9 @@ return [
         'trust_review_ratio' => 2.0,
         'trust_review_minimum' => 25,
         'next_actions' => 3,
+        // Monthly searches below which a newly found search is not worth a map measurement.
+        'map_minimum_volume' => 20,
     ],
 
-    'limits' => ['discovered' => 40, 'discovered_shown' => 8, 'competitors' => 3, 'advice' => 12, 'category' => 2, 'visibility' => 5, 'confirm' => 6, 'profile' => 3, 'trend' => 2, 'seasonal' => 2],
+    'limits' => ['new_measurements' => 2, 'tracked_new' => 6, 'discovered' => 40, 'discovered_shown' => 8, 'competitors' => 3, 'advice' => 12, 'category' => 2, 'visibility' => 5, 'confirm' => 6, 'profile' => 3, 'trend' => 2, 'seasonal' => 2],
 ];

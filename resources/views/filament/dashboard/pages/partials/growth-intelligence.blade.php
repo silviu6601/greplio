@@ -115,21 +115,22 @@
 
     <section class="{{ $card }}" aria-labelledby="searches">
         <h2 id="searches" class="text-lg font-bold text-gray-950 dark:text-white">{{ __('New searches I am watching') }}</h2>
+        @php($searches = collect(app(\App\Services\ContinuousIntelligence\KeywordLifecycle::class)->rows($check['observation'])))
+        @php($states = ['actionable' => __('Opportunity to act on'), 'monitoring' => __('Measured, being watched'), 'awaiting_map' => __('Waiting for a map measurement'), 'awaiting_demand' => __('Waiting for a demand measurement'), 'measured' => __('Demand measured'), 'requires_confirmation' => __('Needs your confirmation'), 'discovered' => __('Unchecked idea'), 'rejected' => __('Set aside')])
+        <p class="{{ $muted }}">{{ __('A search is checked for demand and then for your map position, once it fits your business. Search numbers are searches, not visits or sales.') }}</p>
         <ul class="space-y-1 text-sm text-gray-800 dark:text-gray-200">
-            @php($found = collect(array_reverse($check['observation']['discovered'] ?? []))->groupBy(fn (array $s): string => $s['quality'] ?? 'credible'))
-            @forelse ($found->get('credible', collect())->take(config('continuous_intelligence.limits.discovered_shown')) as $search)
-                <li>“{{ $search['keyword'] }}” · {{ $search['volume'] === null ? __('demand not measured yet') : __(':count monthly searches', ['count' => number_format($search['volume'])]) }} · {{ $search['confirmed'] ? __('matches work you show') : __('not confirmed as your work') }} · {{ __('found :date', ['date' => $date($search['first_seen'])]) }}</li>
+            @forelse ($searches->whereNotIn('state', ['discovered', 'rejected'])->sortBy(fn (array $s): int => array_search($s['state'], array_keys($states), true))->take(config('continuous_intelligence.limits.discovered_shown')) as $search)
+                <li>“{{ $search['keyword'] }}” · <strong>{{ $states[$search['state']] }}</strong> · {{ $search['volume'] === null ? __('demand not measured yet') : __(':count monthly searches', ['count' => number_format($search['volume'])]) }}</li>
             @empty
                 <li class="text-gray-600 dark:text-gray-400">{{ __('No new relevant search beyond the ones already tracked.') }}</li>
             @endforelse
         </ul>
-        @if ($found->has('uncertain'))
+        @if ($searches->whereIn('state', ['discovered', 'rejected'])->isNotEmpty())
             <details class="text-sm text-gray-600 dark:text-gray-400">
-                <summary class="min-h-11 cursor-pointer py-2 font-semibold">{{ __('Unchecked ideas (not recommendations)') }}</summary>
-                <p class="mb-1">{{ __('I have no demand figure for these and I am not sure customers search this way.') }}</p>
+                <summary class="min-h-11 cursor-pointer py-2 font-semibold">{{ __('Ideas I set aside (not recommendations)') }}</summary>
                 <ul class="list-inside list-disc">
-                    @foreach ($found->get('uncertain')->take(config('continuous_intelligence.limits.discovered_shown')) as $search)
-                        <li>“{{ $search['keyword'] }}”</li>
+                    @foreach ($searches->whereIn('state', ['discovered', 'rejected'])->take(config('continuous_intelligence.limits.discovered_shown')) as $search)
+                        <li>“{{ $search['keyword'] }}” · {{ __($search['reason']) }}</li>
                     @endforeach
                 </ul>
             </details>

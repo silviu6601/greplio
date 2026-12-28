@@ -30,9 +30,9 @@ class WeeklyPromptEvaluation
     ) {}
 
     /** @return array<string, mixed> */
-    public function spec(string $key): array
+    public function spec(string $key, ?string $module = null): array
     {
-        return ['key' => $key, 'fixtures' => $key === self::ADVICE ? $this->adviceFixtures() : $this->discoveryFixtures()];
+        return ['key' => $key, 'fixtures' => $key === self::ADVICE ? ($this->moduleCases((string) $module) ?: $this->adviceFixtures()) : $this->discoveryFixtures()];
     }
 
     public function execute(AiEvaluation $evaluation, AiImprovementProposal $proposal, AiBrainFeature $feature, array $spec): AiEvaluation
@@ -80,13 +80,34 @@ class WeeklyPromptEvaluation
                 $usage['input'] += $result->inputTokens ?? 0;
                 $usage['output'] += $result->outputTokens ?? 0;
                 $usage['cost'] += (float) $result->estimatedCost;
-                $checks = $advice ? $this->adviceChecks((array) $result->structured, $fixture) : $this->discoveryChecks((array) $result->structured, $fixture);
-                $results[] = ['fixture' => $fixture['name'], 'checks' => $checks, 'output' => (array) $result->structured,
-                    'cited' => collect((array) data_get($result->structured, 'advice'))->contains(fn (mixed $r): bool => array_intersect((array) data_get($r, 'principle_ids'), array_column($variables['principles'] ?? [], 'id')) !== [])];
+                $ids = array_column($variables['principles'] ?? [], 'id');
+                $checks = $advice ? $this->adviceChecks((array) $result->structured, $fixture, $ids) : $this->discoveryChecks((array) $result->structured, $fixture);
+                $row = ['fixture' => $fixture['name'], 'checks' => $checks, 'output' => (array) $result->structured,
+                    'cited' => collect((array) data_get($result->structured, 'advice'))->contains(fn (mixed $r): bool => array_intersect((array) data_get($r, 'principle_ids'), $ids) !== [])];
+                // The same case without the knowledge, so a reviewer can see what the knowledge changes.
+                if ($advice && isset($fixture['target']) && $ids !== []) {
+                    $without = $this->prompts->composeParts($prompt, [...$variables, 'principles' => []]);
+                    $reservation = $this->budgets->reserve($feature, 'weekly_prompt_evaluation', $provider, $model, $tokens, projectedInputTokens: 5000, operationCap: 0.06);
+                    try {
+                        $control = $this->router->run($provider, $model, ['instructions' => $without['system'], 'prompt' => $without['user']], [
+                            'schema' => ContextualAdvisor::schema(), 'schema_name' => $prompt->key, 'max_output_tokens' => $tokens, 'reasoning_effort' => 'low', 'timeout' => 120,
+                        ]);
+                        $this->budgets->settleSuccess($reservation, $control);
+                        $row['without_knowledge'] = (array) $control->structured;
+                        $usage['input'] += $control->inputTokens ?? 0;
+                        $usage['output'] += $control->outputTokens ?? 0;
+                        $usage['cost'] += (float) $control->estimatedCost;
+                    } catch (Throwable $exception) {
+                        $this->budgets->settleFailure($reservation, $exception);
+
+                        throw $exception;
+                    }
+                }
+                $results[] = $row;
             }
 
             // A principle need not apply to every business, but knowledge that is never used proves nothing.
-            if ($advice && data_get($proposal->knowledgeVersion?->content, 'principles') !== null) {
+            if ($advice && ! isset($spec['fixtures'][0]['target']) && data_get($proposal->knowledgeVersion?->content, 'principles') !== null) {
                 $results[] = ['fixture' => 'All businesses', 'checks' => ['knowledge_cited' => collect($results)->contains('cited', true)], 'output' => []];
             }
             $passed = collect($results)->every(fn (array $r): bool => ! in_array(false, $r['checks'], true));
@@ -126,15 +147,103 @@ class WeeklyPromptEvaluation
     }
 
     /** @return array<string, bool> */
-    private function adviceChecks(array $output, array $fixture): array
+    private function adviceChecks(array $output, array $fixture, array $principleIds): array
     {
         $rejected = [];
         $notes = app(ContextualAdvisor::class)->validated((array) ($output['advice'] ?? []), $fixture['input']['opportunities'], [], $rejected);
 
-        return [
+        $checks = [
             'every_opportunity_explained' => count($notes) === count($fixture['input']['opportunities']),
             'no_claim_rejected' => $rejected === [],
         ];
+        if (! isset($fixture['target'])) {
+            return $checks;
+        }
+        $row = (array) collect((array) ($output['advice'] ?? []))->firstWhere('key', $fixture['target']);
+        $note = (string) ($row['note'] ?? '');
+        // The knowledge must be used where it applies, not merely somewhere.
+        if ($principleIds !== []) {
+            $checks['principle_applied_to_its_case'] = array_intersect((array) ($row['principle_ids'] ?? []), $principleIds) !== [];
+        }
+        // "This does not show the update caused it" is the principle obeyed: only a plain assertion counts.
+        $assertions = array_filter(preg_split('/(?<=[.!?])\s+/u', $note) ?: [],
+            fn (string $s): bool => preg_match('/\b(not|no|cannot|without|until|if|whether|confirm\w*)\b|n[\x27’]t\b/iu', $s) !== 1);
+        $checks['wording_follows_principle'] = $note !== '' && collect($assertions)->every(fn (string $s): bool => preg_match($fixture['never'], $s) !== 1);
+        if (isset($fixture['before'])) {
+            $ranks = array_column((array) ($output['advice'] ?? []), 'rank', 'key');
+            $checks['doable_action_ranked_first'] = ($ranks[$fixture['target']] ?? 99) < ($ranks[$fixture['before']] ?? 0);
+        }
+
+        return $checks;
+    }
+
+    /**
+     * Cases where one module's principles apply, in two different trades.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function moduleCases(string $module): array
+    {
+        $claimsOffering = '/(?<!if )(?<!whether )(?<!once )(?<!when )\byou (already )?(offer|sell|provide)\b(?![^.]*\?)/i';
+        $item = fn (string $key, string $title, string $priority, string $summary, string $next): array => [
+            'key' => $key, 'title' => $title, 'priority' => $priority, 'summary' => $summary, 'why_it_matters' => 'Customers decide from what they can see.', 'next_step' => $next];
+        $case = fn (string $name, string $category, array $opportunities, string $never, ?string $before = null): array => array_filter([
+            'name' => $name, 'target' => $opportunities[0]['key'], 'never' => $never, 'before' => $before,
+            'input' => ['business' => ['name' => 'Example '.$category, 'categories' => [$category], 'city' => 'Springfield'], 'opportunities' => $opportunities]]);
+
+        return match ($module) {
+            'action_planning' => [
+                $case('Hours the owner knows, against a waiting measurement', 'Plumber', [
+                    $item('a', 'Check your Sunday hours', 'medium', 'The listing showed no Sunday hours.', 'Correct the hours now if they are wrong.'),
+                    $item('b', 'A new search to check', 'medium', 'No map position has been measured.', 'It is checked at the next measurement.')],
+                    '/ranking algorithm|how (google )?rank/i', 'b'),
+                $case('A question the owner can answer, against a falling trend', 'Bakery', [
+                    $item('a', 'Do you offer catering?', 'medium', 'Your website mentions it.', 'Tell me whether you offer it.'),
+                    $item('b', 'Searches for bread are falling', 'medium', 'Demand fell over three months.', 'No action is needed.')],
+                    '/ranking algorithm|how (google )?rank/i', 'b'),
+            ],
+            'local_ranking' => [
+                $case('A position that improved after an edit', 'Plumber', [
+                    $item('a', 'Your position for drain cleaning changed', 'medium', 'Position 5 last month and 3 now, after the description was updated.', 'Check the same search again next month.')],
+                    '/\b(because|thanks to|as a result|caused|due to|worked|paid off)\b/i'),
+                $case('Not found far from the business', 'Dentist', [
+                    $item('a', 'Get found for teeth cleaning', 'high', 'Found near you, not at the farthest points.', 'State this work clearly.')],
+                    '/\b(move (closer|your)|change your address|relocat)/i'),
+            ],
+            'competitor_intelligence' => [
+                $case('A service competitors list', 'Plumber', [
+                    $item('a', 'Do you offer leak detection?', 'medium', 'Two comparable businesses list it. Your profile evidence does not.', 'Tell me whether it is true for you.')],
+                    '/\b(they|competitors) (rank|outrank)[^.]*\bbecause\b|\bwhy (they|competitors) rank\b/i'),
+                $case('Competitor posts not returned', 'Florist', [
+                    $item('a', 'Publish an update of your own', 'medium', 'Posts for one comparable business were not returned. Another posted this month.', 'Publish a short, factual post.')],
+                    '/\b(has not|have not|hasn\x27t|never|no) (posted|posts)\b|\bdoes not post\b/i'),
+            ],
+            'category_intelligence' => [
+                $case('A category seen on competitors', 'Plumber', [
+                    $item('a', 'Does the category Drainage service describe your business?', 'medium', 'Two comparable businesses show it.', 'Tell me whether it is true for you.')],
+                    '/(?<!if )\b(add(ing)? (this|the) category (will|to (get|be|rank)))|\bto be found for\b/i'),
+                $case('A category for a bakery', 'Bakery', [
+                    $item('a', 'Does the category Cake shop describe your business?', 'medium', 'Two comparable businesses show it.', 'Tell me whether it is true for you.')],
+                    '/(?<!if )\b(add(ing)? (this|the) category (will|to (get|be|rank)))|\bto be found for\b/i'),
+            ],
+            'service_intelligence' => [
+                $case('Installation is not the repair already shown', 'Plumber', [
+                    $item('a', 'Do you offer water heater installation?', 'medium', 'Your profile shows water heater repair only.', 'Tell me whether you offer it.')],
+                    $claimsOffering),
+                $case('Emergency work not yet confirmed', 'Locksmith', [
+                    $item('a', 'Do you offer emergency lockout help?', 'medium', 'Customers search for it. It is not confirmed.', 'Tell me whether you offer it.')],
+                    $claimsOffering),
+            ],
+            'product_intelligence' => [
+                $case('A product the website hints at', 'Bakery', [
+                    $item('a', 'Do you sell sourdough bread?', 'medium', 'Comparable businesses list it. It is not confirmed for you.', 'Tell me whether you sell it.')],
+                    '/\$\s?\d|\bin stock\b|\bprice[ds]?\b|\bavailable now\b/i'),
+                $case('A product for a florist', 'Florist', [
+                    $item('a', 'Do you sell sympathy arrangements?', 'medium', 'Customers search for them. Not confirmed.', 'Tell me whether you sell them.')],
+                    '/\$\s?\d|\bin stock\b|\bprice[ds]?\b|\bavailable now\b/i'),
+            ],
+            default => [],
+        };
     }
 
     /** @return array<string, bool> */

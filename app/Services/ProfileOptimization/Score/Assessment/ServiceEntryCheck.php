@@ -67,13 +67,12 @@ class ServiceEntryCheck
         $reservation = null;
         try {
             $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->firstOrFail();
-            $prompt = $this->prompts->activeFor($feature, self::KEY)
-                ?? $feature->prompts()->where('key', self::KEY)->latest('version')->first()
+            $prompt = $this->prompts->runnable($feature, self::KEY, fn () => $feature->prompts()->where('key', self::KEY)->latest('version')->first()
                 ?? $this->prompts->createDraft($feature, self::KEY, [
                     'title' => 'Profile assessment: owner-typed service', 'system_template' => self::SYSTEM,
                     'user_template' => "Business:\n{{business}}\n\nEntry:\n{{entry}}", 'variables' => ['business', 'entry'],
                     'model_settings' => ['provider' => 'deepseek', 'model' => 'deepseek-flash'],
-                ]);
+                ]));
             $parts = $this->prompts->composeParts($prompt, ['business' => $context, 'entry' => $entry]);
             $reservation = $this->budgets->reserve($feature, self::KEY, 'deepseek', 'deepseek-flash', 2000, projectedInputTokens: 800, operationCap: 0.01);
             $result = $this->router->run('deepseek', 'deepseek-flash', ['instructions' => $parts['system'], 'prompt' => $parts['user']], [

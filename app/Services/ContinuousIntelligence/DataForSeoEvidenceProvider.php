@@ -28,8 +28,24 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
         Context::add('maps_mode', (string) config('growth_report.grid.mode'));
         $now = now()->toIso8601String();
 
-        if ($item['kind'] === 'ranking') {
-            $held = $observation['ranking'][$item['keyword']];
+        if ($item['kind'] === 'new_demand') {
+            $keywords = app(KeywordLifecycle::class)->awaitingDemand($observation);
+            $found = collect($this->client->keywordSearchVolumeLive($keywords, $observation['city'])['items'])->keyBy('keyword');
+            foreach ((array) $observation['discovered'] as $i => $row) {
+                if (in_array($row['keyword'], $keywords, true)) {
+                    $observation['discovered'][$i] = [...$row, 'volume' => data_get($found->get($row['keyword']), 'search_volume'), 'demand_checked_at' => $now];
+                }
+            }
+            $observation['discovered_demand_at'] = $now;
+
+            return $observation;
+        }
+
+        if (in_array($item['kind'], ['ranking', 'new_ranking'], true)) {
+            $new = $item['kind'] === 'new_ranking';
+            // A new search takes the centre and area of the first measurement held, on a small grid.
+            $held = $new ? collect($observation['ranking'])->first(fn (array $scan): bool => isset($scan['configuration']['latitude'])) : $observation['ranking'][$item['keyword']];
+            $new && $held['grid'] = ['columns' => 3, 'rows' => 3];
             $configuration = $held['configuration'];
             // The same centre, area and grid as before, so the two measurements can be compared.
             $scan = app(GeographicRankingScanService::class)->scan($item['keyword'], (string) $report->address,
@@ -45,7 +61,7 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
                 ['place_id' => $observation['business']['place_id'], 'host' => $observation['business']['host'], 'names' => $observation['business']['own_names']]);
             $observation['ranking'][$item['keyword']] = [...$fresh, 'observed_at' => $now];
 
-            return $observation;
+            return $new ? $this->track($observation, $item['keyword'], $now) : $observation;
         }
 
         if ($item['kind'] === 'demand') {
@@ -59,6 +75,7 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
                 }
             }
             foreach ((array) ($observation['discovered'] ?? []) as $i => $row) {
+                $observation['discovered'][$i]['demand_checked_at'] = $now;
                 if ($fresh = $items->get($row['keyword'])) {
                     $observation['discovered'][$i]['volume'] = $fresh['search_volume'];
                 }
@@ -91,7 +108,31 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
         }
         $observation['business']['rating'] = data_get($info, 'rating.value', $observation['business']['rating']);
         $observation['business']['reviews'] = data_get($info, 'rating.votes_count', $observation['business']['reviews']);
+        // Only what the answer holds is taken; an absent field keeps what was known.
+        if ($services = array_values(array_filter(array_column((array) ($info['services'] ?? []), 'title')))) {
+            $observation['listed_services'] = $services;
+        }
+        if ($hours = data_get($info, 'work_time.work_hours.timetable')) {
+            $observation['own_hours'] = $hours;
+        }
         $observation['profile_at'] = $now;
+
+        return $observation;
+    }
+
+    /** A measured new search joins the tracked ones, so it is compared, prioritized and renewed like them. */
+    private function track(array $observation, string $keyword, string $now): array
+    {
+        $found = collect((array) ($observation['discovered'] ?? []))->firstWhere('keyword', $keyword);
+        $demand = collect($observation['demand'])->keyBy('keyword');
+        $demand[$keyword] = [...(array) $demand->get($keyword, ['keyword' => $keyword, 'volume' => $found['volume'] ?? null]), 'group' => 'customer'];
+        $observation['demand'] = $demand->values()->all();
+
+        foreach ((array) ($observation['discovered'] ?? []) as $i => $row) {
+            if ($row['keyword'] === $keyword) {
+                $observation['discovered'][$i]['measured_at'] = $now;
+            }
+        }
 
         return $observation;
     }

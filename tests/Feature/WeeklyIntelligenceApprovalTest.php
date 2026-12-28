@@ -15,6 +15,7 @@ use App\Services\ContinuousIntelligence\ContextualAdvisor;
 use Database\Seeders\AiBrainSeeder;
 use Livewire\Livewire;
 use Mockery\MockInterface;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class WeeklyIntelligenceApprovalTest extends FeatureTest
 {
@@ -32,7 +33,7 @@ class WeeklyIntelligenceApprovalTest extends FeatureTest
                 preg_match('/"id":"([a-z_]+:1)"/', $input['prompt'], $principle);
 
                 return new AiProviderResult($provider, (string) $model, 'chat', '', structured: ['advice' => array_map(
-                    fn (string $key): array => ['key' => $key, 'rank' => 1, 'note' => 'This is worth your attention first.', 'principle_ids' => array_filter([$principle[1] ?? null])], $keys[1])],
+                    fn (string $key): array => ['key' => $key, 'rank' => array_search($key, $keys[1], true) + 1, 'note' => 'This is worth your attention first.', 'principle_ids' => array_filter([$principle[1] ?? null])], $keys[1])],
                     inputTokens: 10, outputTokens: 10, estimatedCost: 0.001, durationMs: 1);
             });
         });
@@ -91,6 +92,52 @@ class WeeklyIntelligenceApprovalTest extends FeatureTest
         $lifecycle->rollback($proposal->refresh(), $this->admin);
         $this->assertNull($this->activeModel());
         $this->assertNull($this->feature()->activeKnowledgeVersion());
+    }
+
+    public function test_knowledge_that_is_not_applied_to_its_own_case_fails_the_evaluation(): void
+    {
+        $this->mock(AiProviderRouter::class, fn (MockInterface $router) => $router->shouldReceive('run')->andReturnUsing(function (string $provider, ?string $model, array $input) {
+            preg_match_all('/"key":"([a-z])"/', $input['prompt'], $keys);
+            preg_match('/"id":"([a-z_]+:1)"/', $input['prompt'], $principle);
+
+            // The principle is cited only on the second opportunity, never on the one it is about.
+            return new AiProviderResult($provider, (string) $model, 'chat', '', structured: ['advice' => array_map(fn (int $i, string $key): array => [
+                'key' => $key, 'rank' => $i + 1, 'note' => 'This is worth your attention first.', 'principle_ids' => $i === 1 ? array_filter([$principle[1] ?? null]) : []], array_keys($keys[1]), $keys[1])],
+                inputTokens: 10, outputTokens: 10, estimatedCost: 0.001, durationMs: 1);
+        }));
+        $this->artisan('app:draft-weekly-intelligence')->assertSuccessful();
+        $proposal = $this->feature()->proposals()->firstOrFail();
+
+        $evaluations = app(EvaluationService::class);
+        $evaluations->execute($evaluations->request($proposal, $this->admin, dispatch: false));
+
+        $this->assertSame('failed', $proposal->refresh()->evaluation_status);
+    }
+
+    public function test_an_edited_draft_is_a_new_proposal_and_only_an_administrator_may_act(): void
+    {
+        $this->artisan('app:draft-weekly-intelligence')->assertSuccessful();
+        $first = $this->feature()->prompts()->where('key', ContextualAdvisor::PROMPT)->firstOrFail();
+        $this->actingAs($this->admin);
+        $page = Livewire::test(AiBrainModule::class, ['feature' => 'action_planning'])->call('proposeWording', $first->id, 'Advise briefly.');
+
+        $edited = $this->feature()->proposals()->latest('id')->firstOrFail();
+        $this->assertSame('Advise briefly.', $edited->prompt->system_template);
+        $this->assertSame('Advise.', $first->refresh()->system_template);
+        $this->assertSame('proposed', $edited->status);
+
+        $this->actingAs($this->createUser());
+        $calls = [['approveProposal', $edited->id], ['activateProposal', $edited->id], ['rollbackProposal', $edited->id],
+            ['rejectProposal', $edited->id], ['evaluateProposal', $edited->id], ['proposeWording', $first->id, 'Other.']];
+        foreach ($calls as $call) {
+            try {
+                $status = $page->instance()->{$call[0]}(...array_slice($call, 1));
+                $this->fail("{$call[0]} ran for a user who is not an administrator.");
+            } catch (HttpException $exception) {
+                $this->assertSame(403, $exception->getStatusCode());
+            }
+        }
+        $this->assertSame('proposed', $edited->refresh()->status);
     }
 
     public function test_seeding_the_registry_again_keeps_administrator_settings_and_versions(): void

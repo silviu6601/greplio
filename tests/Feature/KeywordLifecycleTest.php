@@ -1,0 +1,138 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ProspectReport;
+use App\Services\ContinuousIntelligence\CollectionAuthorization;
+use App\Services\ContinuousIntelligence\CollectionPlanner;
+use App\Services\ContinuousIntelligence\DataForSeoEvidenceProvider;
+use App\Services\ContinuousIntelligence\KeywordLifecycle;
+use App\Services\ContinuousIntelligence\ObservationMerge;
+use App\Services\ContinuousIntelligence\SearchQuality;
+use App\Services\DataForSeo\DataForSeoClient;
+use App\Services\Prospects\GeographicRankingScanService;
+use Mockery\MockInterface;
+
+/** Provider answers here are deterministic simulations, not observed market data. */
+class KeywordLifecycleTest extends FeatureTest
+{
+    public function test_a_new_search_moves_from_discovery_to_monitoring_without_staying_unmeasured(): void
+    {
+        config(['services.dataforseo.spending_paused' => false, 'continuous_intelligence.paid_refresh_enabled' => true]);
+        $lifecycle = app(KeywordLifecycle::class);
+        $observation = $this->observation();
+        $observation['discovered'] = [
+            ['keyword' => 'drain cleaning', 'volume' => null, 'confirmed' => true, 'quality' => 'credible'],
+            ['keyword' => 'sump pump installation', 'volume' => null, 'confirmed' => false, 'quality' => 'credible'],
+        ];
+        $states = fn (array $o): array => array_column($lifecycle->rows($o), 'state', 'keyword');
+
+        $this->assertSame(['drain cleaning' => 'awaiting_demand', 'sump pump installation' => 'requires_confirmation'], $states($observation));
+        $this->assertSame(['new_demand'], array_column(app(CollectionPlanner::class)->plan($observation)['items'], 'kind'));
+
+        $this->mock(DataForSeoClient::class, fn (MockInterface $client) => $client->shouldReceive('keywordSearchVolumeLive')->once()
+            ->with(['drain cleaning'], 'Chicago')->andReturn(['items' => [['keyword' => 'drain cleaning', 'search_volume' => 300]]]));
+        $this->mock(GeographicRankingScanService::class, function (MockInterface $scans): void {
+            $scans->shouldReceive('scan')->once()->andReturn($this->scan('drain cleaning', null));
+        });
+        $provider = app(DataForSeoEvidenceProvider::class);
+        $report = new ProspectReport(['uuid' => 'u', 'address' => 'x', 'business_snapshot' => []]);
+        $observation = $provider->collect($report, ['kind' => 'new_demand'], $observation);
+
+        $this->assertSame('awaiting_map', $states($observation)['drain cleaning']);
+        $items = app(CollectionPlanner::class)->plan($observation)['items'];
+        $this->assertSame(['new_ranking'], array_column($items, 'kind'));
+        $this->assertSame(9, $items[0]['points']);
+
+        $observation = $provider->collect($report, $items[0], $observation);
+
+        $this->assertSame('actionable', $states($observation)['drain cleaning']);
+        $this->assertSame('customer', collect($observation['demand'])->firstWhere('keyword', 'drain cleaning')['group']);
+        // It is now remeasured with the others when stale, and nothing is bought again before then.
+        $this->assertSame([], app(CollectionPlanner::class)->plan($observation)['items']);
+        $this->travel(31)->days();
+        $this->assertContains('drain cleaning', array_column(app(CollectionPlanner::class)->plan($observation)['items'], 'keyword'));
+    }
+
+    public function test_an_owner_answer_decides_whether_a_suggested_search_is_measured(): void
+    {
+        $observation = $this->observation();
+        $observation['discovered'] = [['keyword' => 'sump pump installation', 'volume' => 90, 'confirmed' => false, 'quality' => 'credible']];
+
+        $this->assertSame(['sump pump installation'], app(KeywordLifecycle::class)->awaitingMap([...$observation, 'confirmed' => ['sump pump installation']]));
+        $this->assertSame('rejected', app(KeywordLifecycle::class)->rows([...$observation, 'declined' => ['sump pump installation']])[0]['state']);
+        $this->assertSame([], app(KeywordLifecycle::class)->awaitingMap($observation));
+    }
+
+    public function test_demand_that_may_belong_to_another_trade_is_never_assigned(): void
+    {
+        $quality = app(SearchQuality::class);
+        $garage = ['business' => ['categories' => ['Auto repair shop'], 'vertical' => 'automotive']];
+        $music = ['business' => ['categories' => ['Guitar store'], 'vertical' => 'retail']];
+        $heating = ['business' => ['categories' => ['HVAC contractor'], 'vertical' => 'home_services']];
+
+        foreach (['ac installation', 'air conditioning repair', 'a c installation and repair near me', 'furnace repair'] as $keyword) {
+            $this->assertNotNull($quality->ambiguity($keyword, $garage), $keyword);
+        }
+        $this->assertNull($quality->ambiguity('car ac repair near me', $garage));
+        $this->assertNull($quality->ambiguity('air conditioning repair', $heating));
+        $this->assertNotNull($quality->ambiguity('guitar tuner', $music));
+        $this->assertNull($quality->ambiguity('guitar tuner pedal', $music));
+        $this->assertSame(SearchQuality::REJECTED, $quality->of('guitar chords', $music));
+        $this->assertSame('installation', $quality->intent('ac installation', $garage));
+        $this->assertSame('product', $quality->intent('acoustic guitar', $music));
+
+        $observation = [...$this->observation(), ...$garage];
+        $observation['discovered'] = [['keyword' => 'air conditioning repair', 'volume' => 1000, 'confirmed' => true, 'quality' => 'uncertain']];
+        $this->assertSame('discovered', app(KeywordLifecycle::class)->rows($observation)[0]['state']);
+        $this->assertSame([], app(KeywordLifecycle::class)->awaitingMap($observation));
+    }
+
+    public function test_the_newest_reading_of_each_part_wins_so_nothing_is_bought_twice(): void
+    {
+        $old = $this->observation();
+        $old['observed_at'] = '2026-12-20T00:00:00+00:00';
+        $old['competitors'] = ['r' => ['name' => 'Rival', 'rating' => null, 'reviews' => null, 'hours' => null, 'sources' => []]];
+        $bought = $old;
+        $bought['observed_at'] = '2026-12-10T00:00:00+00:00';
+        $bought['competitors']['r'] = ['name' => 'Rival', 'rating' => 4.7, 'reviews' => 10, 'hours' => ['monday' => 'closed'], 'sources' => ['hours' => ['at' => '2026-12-28T00:00:00+00:00', 'source' => 'provider']]];
+        $bought['discovered'] = [['keyword' => 'drain cleaning', 'measured_at' => '2026-12-28T00:00:00+00:00']];
+
+        $merged = app(ObservationMerge::class)->of([$old, $bought]);
+
+        $this->assertSame(['monday' => 'closed'], $merged['competitors']['r']['hours']);
+        $this->assertSame(10, $merged['competitors']['r']['reviews']);
+        $this->assertSame('drain cleaning', $merged['discovered'][0]['keyword']);
+    }
+
+    public function test_an_authorized_run_renews_only_the_approved_requests(): void
+    {
+        $observation = $this->observation();
+        $observation['competitors'] = ['r1' => ['name' => 'One', 'website' => 'https://one.test', 'sources' => []], 'r2' => ['name' => 'Two', 'website' => null, 'sources' => []]];
+        app(CollectionAuthorization::class)->grant('own', ['emergency plumber'], 1);
+
+        $items = app(CollectionPlanner::class)->plan($observation)['items'];
+
+        $this->assertSame(['ranking', 'profile', 'competitor_listing', 'competitor_posts'], array_column($items, 'kind'));
+        app(CollectionAuthorization::class)->revoke();
+        $this->assertNotContains('ranking', array_column(app(CollectionPlanner::class)->plan($observation)['items'], 'kind'));
+    }
+
+    private function scan(string $keyword, ?int $position): array
+    {
+        $points = array_map(fn (int $i): array => ['row' => intdiv($i, 3), 'column' => $i % 3, 'lat' => 41.8, 'lng' => -87.6, 'position' => $position, 'status' => 'observed'], range(0, 8));
+
+        return ['keyword' => $keyword, 'observed_at' => now()->toIso8601String(), 'radius_meters' => 5000, 'grid' => ['rows' => 3, 'columns' => 3],
+            'configuration' => ['latitude' => 41.8, 'longitude' => -87.6, 'language' => 'en', 'country' => 'US'], 'points' => $points, 'competitors' => []];
+    }
+
+    private function observation(): array
+    {
+        $now = now()->toIso8601String();
+
+        return ['observed_at' => $now, 'demand_at' => $now, 'profile_at' => $now, 'city' => 'Chicago', 'history' => [], 'unavailable' => [], 'competitors' => [],
+            'business' => ['place_id' => 'own', 'host' => null, 'own_names' => [], 'direct_categories' => [], 'categories' => ['Plumber'], 'vertical' => 'home_services'],
+            'demand' => [['keyword' => 'emergency plumber', 'volume' => 500, 'group' => 'customer']],
+            'ranking' => ['emergency plumber' => $this->scan('emergency plumber', 2)]];
+    }
+}

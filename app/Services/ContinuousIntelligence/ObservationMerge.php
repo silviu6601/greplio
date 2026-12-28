@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Services\ContinuousIntelligence;
+
+/**
+ * Several readings of one business become one: each measurement, competitor field, demand batch
+ * and profile reading is taken from whichever holds the newest, so nothing bought is bought again.
+ */
+class ObservationMerge
+{
+    /**
+     * @param  array<int, ?array<string, mixed>>  $readings
+     * @return ?array<string, mixed>
+     */
+    public function of(array $readings): ?array
+    {
+        $readings = array_values(array_filter($readings));
+        if ($readings === []) {
+            return null;
+        }
+        usort($readings, fn (array $a, array $b): int => strcmp((string) ($b['observed_at'] ?? ''), (string) ($a['observed_at'] ?? '')));
+        $merged = array_shift($readings);
+
+        foreach ($readings as $other) {
+            $merged = $this->overlay($merged, $other);
+        }
+
+        return $merged;
+    }
+
+    private function overlay(array $base, array $other): array
+    {
+        $newer = fn (?string $theirs, ?string $ours): bool => (string) $theirs > (string) $ours;
+        $demandIsNewer = $newer($other['demand_at'] ?? null, $base['demand_at'] ?? null);
+        $profileIsNewer = $newer($other['profile_at'] ?? null, $base['profile_at'] ?? null);
+
+        foreach ((array) ($other['ranking'] ?? []) as $keyword => $scan) {
+            if (! isset($base['ranking'][$keyword]) || $newer($scan['observed_at'] ?? null, $base['ranking'][$keyword]['observed_at'] ?? null)) {
+                $base['ranking'][$keyword] = $scan;
+            }
+        }
+
+        $demand = collect((array) ($base['demand'] ?? []))->keyBy('keyword');
+        foreach ((array) ($other['demand'] ?? []) as $row) {
+            if ($demandIsNewer || ! $demand->has($row['keyword'])) {
+                $demand[$row['keyword']] = $row;
+            }
+        }
+        $base['demand'] = $demand->values()->all();
+        if ($demandIsNewer) {
+            $base['demand_at'] = $other['demand_at'];
+            $base['history'] = [...(array) ($base['history'] ?? []), ...(array) ($other['history'] ?? [])];
+        }
+
+        if ($profileIsNewer) {
+            $base['profile_at'] = $other['profile_at'];
+            foreach (['own_hours', 'listed_services'] as $field) {
+                $base[$field] = $other[$field] ?? $base[$field] ?? null;
+            }
+            foreach (['rating', 'reviews'] as $field) {
+                $base['business'][$field] = $other['business'][$field] ?? $base['business'][$field] ?? null;
+            }
+        }
+
+        foreach ((array) ($other['competitors'] ?? []) as $id => $competitor) {
+            if (! isset($base['competitors'][$id])) {
+                $base['competitors'][$id] = $competitor;
+
+                continue;
+            }
+            foreach ((array) ($competitor['sources'] ?? []) as $field => $source) {
+                if ($newer($source['at'] ?? null, $base['competitors'][$id]['sources'][$field]['at'] ?? null)) {
+                    $base['competitors'][$id][$field] = $competitor[$field] ?? null;
+                    $base['competitors'][$id]['sources'][$field] = $source;
+                    if ($field === 'hours') {
+                        $base['competitors'][$id]['rating'] = $competitor['rating'] ?? null;
+                        $base['competitors'][$id]['reviews'] = $competitor['reviews'] ?? null;
+                    }
+                }
+            }
+        }
+
+        $discovered = collect((array) ($base['discovered'] ?? []))->keyBy('keyword');
+        foreach ((array) ($other['discovered'] ?? []) as $row) {
+            $held = $discovered->get($row['keyword']);
+            if ($held === null || $newer($row['measured_at'] ?? null, $held['measured_at'] ?? null)) {
+                $discovered[$row['keyword']] = $row;
+            }
+        }
+        $base['discovered'] = $discovered->values()->all();
+
+        foreach (['ai_discovery_at', 'discovered_demand_at'] as $field) {
+            if ($newer($other[$field] ?? null, $base[$field] ?? null)) {
+                $base[$field] = $other[$field];
+            }
+        }
+        $base['rejected'] = array_values(array_unique([...(array) ($base['rejected'] ?? []), ...(array) ($other['rejected'] ?? [])]));
+
+        // Parts an older version did not keep are taken from whichever reading has them.
+        return $base + $other;
+    }
+}

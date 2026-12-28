@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
  */
 class OpportunityCandidates
 {
-    public function __construct(private readonly QueryTaxonomy $taxonomy) {}
+    public function __construct(private readonly QueryTaxonomy $taxonomy, private readonly SearchQuality $quality) {}
 
     /**
      * @param  array<string, mixed>  $observation
@@ -35,6 +35,10 @@ class OpportunityCandidates
                 'factors' => ['business_relevance' => 100, 'feasibility' => 90],
             ])];
         }
+
+        // Demand that may belong to another trade supports no recommendation.
+        $observation['demand'] = array_values(array_filter($observation['demand'],
+            fn (array $row): bool => $this->quality->ambiguity((string) $row['keyword'], $observation) === null));
 
         $rows = $this->unclaimed($observation, [
             ...$this->searches($observation),
@@ -107,7 +111,10 @@ class OpportunityCandidates
             $ask = array_slice(array_values(array_unique($keyword === '' ? array_intersect($inWording, $pending) : $inSearch)), 0, 3);
             if ($ask !== []) {
                 $candidate['evidence']['ask_first'] = $ask;
-                $candidate['recommended_improvement'] = rtrim($candidate['recommended_improvement'], '.').'. First tell me whether you offer '.implode(', ', $ask).'.';
+                // A search waiting on an answer asks only for it; "nothing for you to do" would contradict the question.
+                $candidate['recommended_improvement'] = str_starts_with((string) $candidate['offering_key'], 'discovered')
+                    ? 'Tell me whether you offer '.implode(', ', $ask).'. I will not check this search until you do.'
+                    : rtrim($candidate['recommended_improvement'], '.').'. First tell me whether you offer '.implode(', ', $ask).'.';
             }
             $kept[] = $candidate;
         }
@@ -298,7 +305,7 @@ class OpportunityCandidates
             if (count($rows) >= config('continuous_intelligence.limits.trend') + 1) {
                 break;
             }
-            if (! $row['confirmed'] || ! $this->credible($row)) {
+            if (! $row['confirmed'] || ! $this->credible($row) || isset($observation['ranking'][$row['keyword']])) {
                 continue;
             }
             $rows[] = $this->candidate(Engine::TYPE_UNMEASURED_OFFERING, 'discovered:'.$row['keyword'], "New search to check: \u{201C}{$row['keyword']}\u{201D}", [
@@ -307,8 +314,8 @@ class OpportunityCandidates
                 'summary' => 'I found this search for work you already show. Your map position for it has not been measured.',
                 'why_it_matters' => $row['volume'] === null ? 'Its search volume has not been measured either.' : number_format($row['volume'])." monthly searches in {$observation['city']}.",
                 'recommended_improvement' => $row['volume'] === null
-                    ? 'Its search demand will be checked with the next approved measurement. You do not need to do anything.'
-                    : 'Nothing for you to do. I have no map position for it yet.',
+                    ? 'I check its search demand at the next measurement.'
+                    : 'I check your map position for it when demand is high enough.',
                 'evidence' => ['keyword' => $row['keyword'], 'source' => $row['source'], 'first_seen' => $row['first_seen']],
                 'factors' => ['business_relevance' => 80, 'local_demand' => $this->demandScore($row['volume']), 'commercial_intent' => $this->intentScore($row['keyword']), 'feasibility' => 40],
             ]);

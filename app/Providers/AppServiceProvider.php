@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\ContinuousIntelligence\CollectionAuthorization;
 use App\Services\ContinuousIntelligence\DataForSeoEvidenceProvider;
 use App\Services\ContinuousIntelligence\EvidenceProvider;
 use App\Services\PaymentProviders\Creem\CreemProvider;
@@ -25,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->scoped(CollectionAuthorization::class);
         $this->app->bind(EvidenceProvider::class, DataForSeoEvidenceProvider::class);
         if ($this->app->environment('local')) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);

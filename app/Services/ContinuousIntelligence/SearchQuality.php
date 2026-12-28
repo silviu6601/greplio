@@ -16,11 +16,63 @@ class SearchQuality
 
     private const GENERIC = ['near', 'best', 'local', 'shop', 'store', 'service', 'services', 'company', 'place', 'places', 'open', 'with', 'from', 'that', 'your'];
 
+    /**
+     * Why a phrase cannot safely be read as this business's customer, however much it is searched.
+     *
+     * @param  array<string, mixed>  $observation
+     */
+    public function ambiguity(string $keyword, array $observation): ?string
+    {
+        $keyword = mb_strtolower(trim($keyword));
+        $trade = mb_strtolower(implode(' ', (array) data_get($observation, 'business.categories', [])).' '.data_get($observation, 'business.vertical', ''));
+        $vehicleBusiness = preg_match('/\b(auto|automotive|car|truck|vehicle|motorcycle|transmission|tire|brake|muffler|rv)\b/u', $trade) === 1;
+        $vehicleSearch = preg_match('/\b(auto|automotive|car|cars|truck|vehicle|motorcycle|rv|van|suv)\b/u', $keyword) === 1;
+        $climate = preg_match('/\b(a ?c|air condition\w*|heating|heater|hvac|furnace)\b/u', $keyword) === 1;
+
+        if ($climate && $vehicleBusiness && ! $vehicleSearch) {
+            return 'It usually means home heating and cooling, so its demand is not counted for vehicle work.';
+        }
+        if ($climate && ! $vehicleBusiness && $vehicleSearch) {
+            return 'This reads as vehicle work.';
+        }
+        if (preg_match('/\b(tuner|metronome|calculator|converter)s?\b/u', $keyword) === 1
+            && preg_match('/\b(buy|shop|store|near me|for sale|price|pedal|clip)\b/u', $keyword) !== 1) {
+            return 'People often mean a free online tool, not something to buy.';
+        }
+
+        return null;
+    }
+
+    /** @param  array<string, mixed>  $observation */
+    public function intent(string $keyword, array $observation): string
+    {
+        $keyword = mb_strtolower($keyword);
+        foreach ([
+            'information' => '/\b(how (to|do)|what is|meaning|definition|tutorial|diy|chords?|tabs)\b/u',
+            'emergency' => '/\b(emergency|urgent|24 ?(hour|hr|7))\b/u',
+            'repair' => '/\b(repair\w*|fix\w*)\b/u',
+            'installation' => '/\binstall\w*\b/u',
+            'replacement' => '/\breplac\w*\b/u',
+            'product' => '/\b(buy|for sale|order|delivery|used|price)\b/u',
+        ] as $intent => $pattern) {
+            if (preg_match($pattern, $keyword) === 1) {
+                return $intent;
+            }
+        }
+
+        return in_array(data_get($observation, 'business.vertical'), ['retail', 'restaurant'], true)
+            && preg_match('/\b(shop|store|service|lesson|rental|event|catering|restaurant|bakery|cafe|florist)s?\b/u', $keyword) !== 1 ? 'product' : 'service';
+    }
+
     /** @param  array<string, mixed>  $observation */
     public function of(string $keyword, array $observation): string
     {
         $keyword = mb_strtolower(trim($keyword));
         $words = preg_split('/\s+/u', $keyword, -1, PREG_SPLIT_NO_EMPTY);
+
+        if ($this->intent($keyword, $observation) === 'information') {
+            return self::REJECTED;
+        }
 
         // How a business is contacted, information requests and "online near me" are not searches for a business.
         if (count($words) > 8
@@ -30,7 +82,7 @@ class SearchQuality
             return self::REJECTED;
         }
         // A feature on its own or a channel: someone may search it, unproven.
-        if (count(array_diff($words, ['near', 'me'])) > 6
+        if ($this->ambiguity($keyword, $observation) !== null || count(array_diff($words, ['near', 'me'])) > 6
             || preg_match('/\b(accessible|accessibility|parking|wifi|online (ordering|booking))\b/u', $keyword) === 1) {
             return self::UNCERTAIN;
         }

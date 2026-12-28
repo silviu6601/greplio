@@ -5,6 +5,7 @@ namespace App\Services\Prospects;
 use App\Models\AiBrainFeature;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
+use App\Services\ProfileOptimization\SimulatedExecutionGuard;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -55,7 +56,9 @@ TXT;
         $actions = $this->inventory($business, $preparedWork, $measurement);
         $feature = AiBrainFeature::query()->where('key', 'prospect_intelligence')->first();
 
-        if ($feature === null || ! config('services.ai_brain.enabled', true) || ! config('services.prospect_intelligence.ai_enabled', false)) {
+        if ($feature === null || ! config('services.ai_brain.enabled', true) || ! config('services.prospect_intelligence.ai_enabled', false)
+            // Its wording lives in code, not as an approved AI Brain version, so it runs on development only.
+            || ! app(SimulatedExecutionGuard::class)->isDevelopmentDeployment()) {
             return $this->weeks($actions, $this->fallbackSchedule($actions), 'deterministic');
         }
 

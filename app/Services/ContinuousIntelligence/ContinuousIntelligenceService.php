@@ -44,6 +44,7 @@ class ContinuousIntelligenceService
         private readonly ContextualAdvisor $advisor,
         private readonly QaLocations $qa,
         private readonly ControlledWebsiteCollector $websites,
+        private readonly ObservationMerge $merger,
     ) {}
 
     /** Ties a location to the retained evidence of the same business. */
@@ -97,31 +98,37 @@ class ContinuousIntelligenceService
         }
 
         try {
-            $observation = $current['observation'] ?? $previous['observation'] ?? null;
             $snapshot = $this->store->json($report, 'snapshot.json');
-            // Newer report evidence replaces the kept observation; an expired report does not erase it.
-            if ($snapshot !== [] && ($observation === null || (string) data_get($snapshot, 'result.assessed_at') > $observation['observed_at'])) {
-                $observation = $this->observations->fromReport($snapshot, $this->store->json($report, 'evidence.json'));
+            $simulated = $this->qa->simulated((int) $location->id);
+            $readings = [$current['observation'] ?? null, $previous['observation'] ?? null];
+            if ($snapshot !== []) {
+                $readings = array_map(function (?array $held) use ($simulated): ?array {
+                    // A record that held test values also carries their dates: only its searches are kept.
+                    return $held === null || $simulated || ! $this->competitors->holdsSimulated((array) ($held['competitors'] ?? [])) ? $held
+                        : array_intersect_key($held, array_flip(['discovered', 'ai_discovery_at']));
+                }, $readings);
+                $readings[] = $this->observations->fromReport($snapshot, $this->store->json($report, 'evidence.json'));
             }
-            if ($observation === null) {
+            // Every cycle and the report are read together; an expired report erases nothing.
+            $observation = $this->merger->of($readings);
+            if ($observation === null || ! isset($observation['ranking'], $observation['business'])) {
                 throw new RuntimeException('The retained evidence is no longer available.');
             }
 
-            // An observation kept by an older version gains the parts added since.
-            if (! isset($observation['search_pool']) && $snapshot !== []) {
-                $observation += $this->observations->fromReport($snapshot, $this->store->json($report, 'evidence.json'));
-            }
-            $simulated = $this->qa->simulated((int) $location->id);
-            // A record that held test values also carries their dates: start again from the real evidence.
-            if (! $simulated && $snapshot !== [] && $this->competitors->holdsSimulated((array) ($observation['competitors'] ?? []))) {
-                $observation = [...$this->observations->fromReport($snapshot, $this->store->json($report, 'evidence.json')),
-                    ...array_intersect_key($observation, array_flip(['discovered', 'ai_discovery_at']))];
-            }
             $observation['competitors'] = $this->competitors->refresh($observation, $simulated);
             if (! $simulated && $previous !== null) {
                 $previous['observation']['competitors'] = $this->competitors->genuine((array) ($previous['observation']['competitors'] ?? []));
             }
             $observation = $paused ? $this->discovery->classify($observation) : $this->discovery->update($report, $observation);
+
+            if ($this->confirmedOpen($location)) {
+                $observation['business']['operating']['eligible'] = true;
+            }
+
+            $answers = GrowthOpportunityDecision::query()->where('location_id', $location->id)->where('tenant_id', $location->tenant_id)
+                ->where('subject_type', 'service')->whereNull('superseded_at')->get();
+            $observation['confirmed'] = $answers->where('decision', GrowthOpportunityDecision::YES)->pluck('subject_key')->values()->all();
+            $observation['declined'] = $answers->where('decision', GrowthOpportunityDecision::NO)->pluck('subject_key')->values()->all();
 
             $plan = $this->planner->plan($observation);
             $collected = [];
@@ -164,15 +171,6 @@ class ContinuousIntelligenceService
                 $plan = $this->planner->plan($observation);
                 $plan['blocked'] = $plan['blocked'] ?? ($paused ? $blocked : null);
             }
-
-            if ($this->confirmedOpen($location)) {
-                $observation['business']['operating']['eligible'] = true;
-            }
-
-            $answers = GrowthOpportunityDecision::query()->where('location_id', $location->id)->where('tenant_id', $location->tenant_id)
-                ->where('subject_type', 'service')->whereNull('superseded_at')->get();
-            $observation['confirmed'] = $answers->where('decision', GrowthOpportunityDecision::YES)->pluck('subject_key')->values()->all();
-            $observation['declined'] = $answers->where('decision', GrowthOpportunityDecision::NO)->pluck('subject_key')->values()->all();
 
             $opportunities = $this->engine->monitor($report, $this->candidates->from($observation), (int) $location->tenant_id, (int) $location->id,
                 (string) config('continuous_intelligence.version'), $observation['observed_at']);

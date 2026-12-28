@@ -4,6 +4,8 @@ namespace App\Services\AiBrain;
 
 use App\Models\AiBrainFeature;
 use App\Models\AiBrainPrompt;
+use App\Services\ProfileOptimization\SimulatedExecutionGuard;
+use Closure;
 
 class PromptRegistryService
 {
@@ -15,6 +17,24 @@ class PromptRegistryService
             ->where('is_active', true)
             ->latest('version')
             ->first();
+    }
+
+    /**
+     * The version a feature may run. Only an approved, active one outside a development
+     * deployment; there, the draft the caller offers runs until a version is approved.
+     *
+     * @param  Closure(): AiBrainPrompt  $draft
+     */
+    public function runnable(AiBrainFeature $feature, string $key, Closure $draft): AiBrainPrompt
+    {
+        if ($active = $this->activeFor($feature, $key)) {
+            return $active;
+        }
+        if (! app(SimulatedExecutionGuard::class)->isDevelopmentDeployment()) {
+            throw new AiBrainException('prompt_not_approved', "No approved version of {$key} is active.");
+        }
+
+        return $draft();
     }
 
     /**

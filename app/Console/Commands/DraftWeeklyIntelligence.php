@@ -44,11 +44,24 @@ class DraftWeeklyIntelligence extends Command
         ],
     ];
 
+    /** Google's own help pages, read December 28, 2026. A module without one rests on a Greplio product rule. */
+    public const SOURCES = [
+        'local_ranking' => [['url' => 'https://support.google.com/business/answer/7091', 'title' => 'Tips to improve your local ranking on Google',
+            'supports' => 'Local results depend mainly on relevance, distance and popularity; a better ranking cannot be requested or bought.']],
+        'category_intelligence' => [['url' => 'https://support.google.com/business/answer/3038177', 'title' => 'Guidelines for representing your business on Google',
+            'supports' => 'Choose the fewest categories that describe the overall core business.']],
+        'service_intelligence' => [['url' => 'https://support.google.com/business/answer/9455399', 'title' => 'Manage your services on your Business Profile',
+            'supports' => 'Services shown on a profile are the offerings the business itself provides.']],
+    ];
+
     public function handle(ProposalDraftService $drafts): int
     {
         foreach (self::PRINCIPLES as $key => $principles) {
             $feature = AiBrainFeature::query()->where('key', $key)->first();
-            if ($feature === null || $feature->activeKnowledgeVersion() !== null || $feature->proposals()->exists()) {
+            $sources = self::SOURCES[$key] ?? [];
+            // A version still waiting for approval that lacks the sources is put up again with them.
+            $drafted = $feature?->proposals()->with('knowledgeVersion')->latest('id')->first();
+            if ($feature === null || $feature->activeKnowledgeVersion() !== null || ($drafted !== null && ($sources === [] || data_get($drafted->knowledgeVersion?->content, 'sources') !== null))) {
                 $this->line("{$key}: left as it is");
 
                 continue;
@@ -56,7 +69,9 @@ class DraftWeeklyIntelligence extends Command
             $prompt = $key === ContextualAdvisor::FEATURE
                 ? $feature->prompts()->where('key', ContextualAdvisor::PROMPT)->latest('version')->first() : null;
             $drafts->draft($feature, ['title' => $feature->name.': first operating principles', 'principles' => $principles,
-                'limitations' => ['Written by an operator from product rules; not produced by research.']], $prompt, 'Recommended first version for the weekly check.');
+                'limitations' => [$sources === [] ? 'A Greplio product rule written by an operator. No external source and no research.'
+                    : 'Written by an operator and checked against the named Google help page; not produced by research.'],
+                ...($sources === [] ? [] : ['sources' => $sources])], $prompt, $drafted === null ? 'Recommended first version for the weekly check.' : 'Adds the source each principle was checked against. Principles unchanged.');
             $this->info("{$key}: proposed");
         }
         $this->discovery($drafts);

@@ -20,6 +20,7 @@ use App\Services\ContinuousIntelligence\ContextualAdvisor;
 use App\Services\GrowthReport\KeywordDiscovery;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -228,7 +229,7 @@ class AiBrainModule extends Page
                     'provider' => (string) (data_get($prompt->model_settings, 'provider') ?? config("services.ai_brain.{$route}_provider", 'deepseek')),
                     'model' => (string) (data_get($prompt->model_settings, 'model') ?? config("services.ai_brain.{$route}_model")),
                     'state' => $active !== null ? __('Approved and active') : __('Draft: runs on development only; production shows nothing from it'),
-                    'changeable' => in_array($key, $weekly, true) && $active !== null];
+                    'changeable' => in_array($key, $weekly, true) && $active !== null, 'editable' => in_array($key, $weekly, true)];
             })->filter()->values()->all();
     }
 
@@ -268,6 +269,33 @@ class AiBrainModule extends Page
         ]);
         app(ProposalDraftService::class)->draft($feature, [...(array) $knowledge->content, 'copy_of' => $knowledge->getKey()], $draft, "Run {$current->key} on {$choice}; knowledge unchanged.", auth()->user());
         Notification::make()->title(__('Proposal created'))->success()->send();
+    }
+
+    public function editWordingAction(): Action
+    {
+        return Action::make('editWording')
+            ->label(__('Edit wording'))
+            ->fillForm(fn (array $arguments): array => ['wording' => (string) $this->feature()->prompts()->findOrFail((int) $arguments['promptId'])->system_template])
+            ->schema([Textarea::make('wording')->label(__('Instructions to the model'))->required()->maxLength(6000)->rows(12)])
+            ->modalDescription(__('This saves a new draft as a proposal. Evaluate, approve and activate it below; the version in use stays as it is.'))
+            ->modalSubmitActionLabel(__('Save draft'))
+            ->action(fn (array $data, array $arguments): mixed => $this->proposeWording((int) $arguments['promptId'], $data['wording']));
+    }
+
+    public function proposeWording(int $promptId, string $wording): void
+    {
+        $this->authorizeAdmin();
+        abort_unless(filled($wording) && mb_strlen($wording) <= 6000, 422);
+        $feature = $this->feature();
+        $current = $feature->prompts()->whereIn('key', [ContextualAdvisor::PROMPT, KeywordDiscovery::KEY])->whereIn('status', ['active', 'draft'])->findOrFail($promptId);
+        $active = $feature->activeKnowledgeVersion();
+        $knowledge = $active ?? $feature->proposals()->where('ai_brain_prompt_id', $promptId)->latest('id')->first()?->knowledgeVersion ?? abort(422);
+        $draft = app(PromptRegistryService::class)->createDraft($feature, $current->key, [
+            ...$current->only(['title', 'purpose', 'user_template', 'variables', 'output_schema', 'model_settings']),
+            'system_template' => trim($wording),
+        ]);
+        app(ProposalDraftService::class)->draft($feature, [...(array) $knowledge->content, ...($active ? ['copy_of' => $active->getKey()] : [])], $draft, "Edited wording of {$current->key}; knowledge unchanged.", auth()->user());
+        Notification::make()->title(__('Draft saved as a proposal'))->success()->send();
     }
 
     /** @return array<string, string> */

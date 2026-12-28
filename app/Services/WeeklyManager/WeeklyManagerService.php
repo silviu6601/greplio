@@ -203,7 +203,11 @@ class WeeklyManagerService
             ->whereKeyNot($cycle->getKey())
             ->whereNotNull('summary->intelligence')
             ->latest('id')
-            ->first()?->summary['intelligence'] ?? null;
+            ->limit(6)
+            ->get()
+            ->map(fn (WeeklyManagerCycle $other): array => (array) $other->summary['intelligence'])
+            ->sortByDesc(fn (array $section): string => (string) ($section['observation']['observed_at'] ?? ''))
+            ->first();
         $summary = (array) $cycle->summary;
 
         try {

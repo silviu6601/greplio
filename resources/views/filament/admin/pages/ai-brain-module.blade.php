@@ -84,6 +84,9 @@
                         @if ($row['changeable'])
                             <x-filament::button size="xs" color="gray" class="ms-2" wire:click="mountAction('changeModel', { promptId: {{ $row['prompt']->id }} })">{{ __('Propose another model') }}</x-filament::button>
                         @endif
+                        @if ($row['editable'])
+                            <x-filament::button size="xs" color="gray" class="ms-2" wire:click="mountAction('editWording', { promptId: {{ $row['prompt']->id }} })">{{ __('Edit wording') }}</x-filament::button>
+                        @endif
                     </li>
                 @empty
                     <li class="greplio-supporting">{{ __('No prompt of this module is running.') }}</li>

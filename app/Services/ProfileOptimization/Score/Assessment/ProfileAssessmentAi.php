@@ -4,6 +4,7 @@ namespace App\Services\ProfileOptimization\Score\Assessment;
 
 use App\Models\AiBrainFeature;
 use App\Models\AiExecution;
+use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
@@ -210,12 +211,15 @@ class ProfileAssessmentAi
         // A rule added to one task is part of its prompt version, so changing it makes a new draft.
         $system = trim(self::SYSTEM.' '.($definition['guard'] ?? ''));
         $latest = $feature->prompts()->where('key', $key)->latest('version')->first();
-        $prompt = $this->prompts->activeFor($feature, $key)
-            ?? ($latest && (! isset($definition['guard']) || $latest->system_template === $system) ? $latest : $this->prompts->createDraft($feature, $key, [
+        try {
+            $prompt = $this->prompts->runnable($feature, $key, fn () => $latest && (! isset($definition['guard']) || $latest->system_template === $system) ? $latest : $this->prompts->createDraft($feature, $key, [
                 'title' => 'Profile assessment: '.$definition['title'], 'system_template' => $system,
                 'user_template' => "Task:\n{{task}}\n\nChecks (leave findings empty if none):\n{{checks}}\n\nEvidence:\n{{evidence}}",
                 'variables' => ['task', 'checks', 'evidence'], 'model_settings' => ['provider' => 'deepseek', 'model' => 'deepseek-flash'],
             ]));
+        } catch (AiBrainException) {
+            return [...$base, 'status' => 'not_run', 'reason' => 'No approved version of this check is active.'];
+        }
         $catalogue = (new ProfileAssessment)->catalogue();
         $checks = array_map(fn (string $id): array => ['check_id' => $id, 'PASS_means' => $catalogue[$id]['label']], $definition['checks']);
         $parts = $this->prompts->composeParts($prompt, ['task' => $definition['instruction'], 'checks' => $checks, 'evidence' => $evidence]);

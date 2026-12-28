@@ -35,9 +35,9 @@ class EvaluationSpecRegistry
         $weekly = app(WeeklyPromptEvaluation::class);
 
         return match (true) {
-            $proposal->prompt?->key === ContextualAdvisor::PROMPT => $weekly->spec(WeeklyPromptEvaluation::ADVICE),
+            $proposal->prompt?->key === ContextualAdvisor::PROMPT => $weekly->spec(WeeklyPromptEvaluation::ADVICE, $feature->key),
             $proposal->prompt?->key === KeywordDiscovery::KEY => $weekly->spec(WeeklyPromptEvaluation::DISCOVERY),
-            $proposal->prompt === null && in_array($feature->key, self::ADVICE_KNOWLEDGE, true) => $weekly->spec(WeeklyPromptEvaluation::ADVICE),
+            $proposal->prompt === null && in_array($feature->key, self::ADVICE_KNOWLEDGE, true) => $weekly->spec(WeeklyPromptEvaluation::ADVICE, $feature->key),
             default => $this->forFeature($feature),
         };
     }

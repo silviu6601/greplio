@@ -35,8 +35,21 @@ class CollectionPlanner
                 $items[] = ['kind' => 'ranking', 'keyword' => $keyword, 'points' => count($scan['points']), 'estimated_usd' => round(count($scan['points']) * $units['map_point'], 4)];
             }
         }
-        if ($age('demand', $observation['demand_at'] ?? null)) {
+        $lifecycle = app(KeywordLifecycle::class);
+        $waiting = $lifecycle->awaitingDemand($observation);
+        $demandStale = $age('demand', $observation['demand_at'] ?? null);
+        if ($demandStale) {
             $items[] = ['kind' => 'demand', 'keywords' => count($observation['demand']) + count((array) ($observation['discovered'] ?? [])), 'estimated_usd' => $units['volume_batch']];
+        }
+        // Newly found searches are measured together, at most once per discovery period.
+        $lastBatch = $observation['discovered_demand_at'] ?? null;
+        if (! $demandStale && $waiting !== [] && ($lastBatch === null || Carbon::parse($lastBatch)->addDays((int) config('continuous_intelligence.freshness_days.discovery'))->isPast())) {
+            $items[] = ['kind' => 'new_demand', 'keywords' => count($waiting), 'estimated_usd' => $units['volume_batch']];
+        }
+        // A qualified search gets a small grid around the same centre as the measurements already held.
+        $configured = collect((array) $observation['ranking'])->contains(fn (array $scan): bool => isset($scan['configuration']['latitude']));
+        foreach ($configured ? $lifecycle->awaitingMap($observation) : [] as $keyword) {
+            $items[] = ['kind' => 'new_ranking', 'keyword' => $keyword, 'points' => 9, 'estimated_usd' => round(9 * $units['map_point'], 4)];
         }
         if ($age('profile', $observation['profile_at'] ?? null)) {
             $items[] = ['kind' => 'profile', 'estimated_usd' => $units['listing']];
@@ -54,6 +67,11 @@ class CollectionPlanner
             if (filled($competitor['website']) && $age('competitor', $competitor['sources']['website_info']['at'] ?? null)) {
                 $items[] = ['kind' => 'competitor_website', ...$base, 'estimated_usd' => 0.0];
             }
+        }
+
+        $authorization = app(CollectionAuthorization::class);
+        if ($authorization->covers((string) ($observation['business']['place_id'] ?? ''))) {
+            $items = $authorization->items($observation);
         }
 
         $estimated = round(array_sum(array_column($items, 'estimated_usd')), 4);

@@ -33,12 +33,12 @@ class ProfilePhotoAssessor
     public function assess(array $images, array $business, int $totalPhotos): array
     {
         $feature = AiBrainFeature::query()->where('key', 'visuals')->firstOrFail();
-        $prompt = $feature->prompts()->where('key', self::KEY)->latest('version')->first()
+        $prompt = $this->prompts->runnable($feature, self::KEY, fn () => $feature->prompts()->where('key', self::KEY)->latest('version')->first()
             ?? $this->prompts->createDraft($feature, self::KEY, [
                 'title' => 'Listing photo review', 'system_template' => self::SYSTEM,
                 'user_template' => "Business:\n{{business}}",
                 'variables' => ['business'], 'model_settings' => ['provider' => 'deepseek', 'model' => 'deepseek-flash'],
-            ]);
+            ]));
         $parts = $this->prompts->composeParts($prompt, ['business' => $business]);
         $text = ['type' => 'string'];
         $schema = ['type' => 'object', 'additionalProperties' => false, 'required' => ['images', 'variety', 'variety_explanation', 'suggestions'], 'properties' => [

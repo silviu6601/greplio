@@ -68,12 +68,12 @@ class ProfileScoreAiAssessor
     public function assess(array $f): array
     {
         $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->firstOrFail();
-        $prompt = $feature->prompts()->where('key', self::KEY)->latest('version')->first()
+        $prompt = $this->prompts->runnable($feature, self::KEY, fn () => $feature->prompts()->where('key', self::KEY)->latest('version')->first()
             ?? $this->prompts->createDraft($feature, self::KEY, [
                 'title' => 'Profile score qualitative assessment', 'system_template' => self::SYSTEM,
                 'user_template' => "Rubric:\n{{rubric}}\n\nEvidence:\n{{evidence}}",
                 'variables' => ['rubric', 'evidence'], 'model_settings' => ['provider' => 'deepseek', 'model' => 'deepseek-flash'],
-            ]);
+            ]));
         $rubric = [];
         foreach ($this->checkIds() as $id) {
             [$category, $check] = explode('.', $id);

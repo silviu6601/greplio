@@ -7,6 +7,7 @@ use App\Models\AiExecution;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
+use App\Services\ProfileOptimization\SimulatedExecutionGuard;
 
 /**
  * Proposes searches customers would type for this business, beyond the ones already researched.
@@ -22,6 +23,7 @@ class KeywordDiscovery
         private readonly PromptRegistryService $prompts,
         private readonly AiProviderRouter $router,
         private readonly BudgetGuard $budgets,
+        private readonly SimulatedExecutionGuard $deployment,
     ) {}
 
     public function approved(): bool
@@ -37,15 +39,18 @@ class KeywordDiscovery
      */
     public function propose(array $evidence, string $reportUuid): array
     {
+        // Outside development nothing runs until a version is approved; the report is built without it.
+        if (! $this->deployment->isDevelopmentDeployment() && ! $this->approved()) {
+            return [];
+        }
         $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->firstOrFail();
         $latest = $feature->prompts()->where('key', self::KEY)->where('status', 'draft')->latest('version')->first();
         // The approved version runs once there is one; until then the latest draft, on DEV.
-        $prompt = $this->prompts->activeFor($feature, self::KEY)
-            ?? ($latest?->system_template === self::SYSTEM ? $latest : $this->prompts->createDraft($feature, self::KEY, [
-                'title' => 'Growth report: keyword discovery', 'system_template' => self::SYSTEM,
-                'user_template' => "Evidence:\n{{evidence}}", 'variables' => ['evidence'],
-                'model_settings' => ['provider' => 'deepseek', 'model' => 'deepseek-flash'],
-            ]));
+        $prompt = $this->prompts->runnable($feature, self::KEY, fn () => $latest?->system_template === self::SYSTEM ? $latest : $this->prompts->createDraft($feature, self::KEY, [
+            'title' => 'Growth report: keyword discovery', 'system_template' => self::SYSTEM,
+            'user_template' => "Evidence:\n{{evidence}}", 'variables' => ['evidence'],
+            'model_settings' => ['provider' => 'deepseek', 'model' => 'deepseek-flash'],
+        ]));
         $provider = $prompt->model_settings['provider'] ?? 'deepseek';
         $model = $prompt->model_settings['model'] ?? 'deepseek-flash';
         $parts = $this->prompts->composeParts($prompt, ['evidence' => $evidence]);

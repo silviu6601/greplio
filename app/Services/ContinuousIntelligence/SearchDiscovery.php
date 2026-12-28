@@ -41,6 +41,7 @@ class SearchDiscovery
             }
         }
 
+        $observation['rejected'] = $this->rejected($observation, $pool);
         $observation['discovered'] = $this->merge($observation, $pool);
 
         return $observation;
@@ -80,6 +81,15 @@ class SearchDiscovery
         return array_slice($this->classified(array_values($kept), $observation), -config('continuous_intelligence.limits.discovered'));
     }
 
+    /** @return array<int, string> Ideas set aside as irrelevant, kept so the decision can be seen. */
+    private function rejected(array $observation, array $pool): array
+    {
+        $keywords = array_map(fn (array $row): string => mb_strtolower((string) $row['keyword']), [...(array) ($observation['discovered'] ?? []), ...$pool]);
+        $found = array_filter($keywords, fn (string $k): bool => $this->quality->of($k, $observation) === SearchQuality::REJECTED);
+
+        return array_slice(array_values(array_unique([...(array) ($observation['rejected'] ?? []), ...$found])), -config('continuous_intelligence.limits.discovered'));
+    }
+
     /** Re-reads what is already held, without looking for anything new. */
     public function classify(array $observation): array
     {
@@ -90,7 +100,9 @@ class SearchDiscovery
 
     private function classified(array $rows, array $observation): array
     {
-        $rows = array_map(fn (array $row): array => [...$row, 'quality' => ($row['volume'] ?? 0) > 0 ? SearchQuality::CREDIBLE : $this->quality->of((string) $row['keyword'], $observation)], $rows);
+        // Measured demand settles whether a phrase is searched, never whose customers are searching.
+        $rows = array_map(fn (array $row): array => [...$row, 'quality' => ($row['volume'] ?? 0) > 0 && $this->quality->ambiguity((string) $row['keyword'], $observation) === null
+            ? SearchQuality::CREDIBLE : $this->quality->of((string) $row['keyword'], $observation)], $rows);
 
         return array_values(array_filter($rows, fn (array $row): bool => $row['quality'] !== SearchQuality::REJECTED));
     }
