@@ -64,11 +64,14 @@
                     @endif
 
                     <p class="text-xs text-gray-500">
-                        {{ __('Week') }} {{ $cycle->summary['period_start'] ?? '' }}–{{ $cycle->summary['period_end'] ?? '' }}
-                        · {{ __('Verified on Google') }}: {{ $cycle->summary['verified_external_this_week'] ?? 0 }}
-                        · {{ __('Simulated') }}: {{ $cycle->summary['verified_simulated_this_week'] ?? 0 }}
-                        · {{ __('Pending') }}: {{ $cycle->summary['submitted_pending_this_week'] ?? 0 }}
-                        · {{ $cycle->uuid }}
+                        @if ($cycle->summary['period_start'] ?? null)
+                            {{ __('Week of :from to :to', ['from' => \Illuminate\Support\Carbon::parse($cycle->summary['period_start'])->isoFormat('LL'), 'to' => \Illuminate\Support\Carbon::parse($cycle->summary['period_end'])->isoFormat('LL')]) }} ·
+                        @endif
+                        {{ __('Changes verified on Google') }}: {{ $cycle->summary['verified_external_this_week'] ?? 0 }}
+                        · {{ __('Waiting for Google') }}: {{ $cycle->summary['submitted_pending_this_week'] ?? 0 }}
+                        @if ($cycle->summary['verified_simulated_this_week'] ?? 0)
+                            · {{ __('Verified in a test only') }}: {{ $cycle->summary['verified_simulated_this_week'] }}
+                        @endif
                     </p>
                 </section>
             @endforeach

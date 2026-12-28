@@ -549,9 +549,12 @@ class OpportunityCandidates
             return $this->candidate(Engine::TYPE_PROFILE_IMPROVEMENT, 'profile:'.$area, rtrim((string) $priority['improvement'], '.'), [
                 'summary' => 'Found in the profile assessment: '.$area.'.',
                 'why_it_matters' => 'A complete, accurate profile helps '.$observation['business']['customers'].' decide to contact you.',
-                'recommended_improvement' => $prepared === null && str_starts_with((string) $priority['improvement'], 'Approve a short')
-                    ? 'Publish a short, factual post about something current.'
-                    : (string) $priority['improvement'],
+                'recommended_improvement' => match (true) {
+                    // Wording that is ready only needs checking; repeating the title says nothing.
+                    $prepared !== null => 'Check the wording below and approve it only if it is accurate.',
+                    str_starts_with((string) $priority['improvement'], 'Approve a short') => 'Publish a short, factual post about something current.',
+                    default => (string) $priority['improvement'],
+                },
                 'owner_involvement' => 'approval',
                 'evidence' => ['area' => $area, 'needs' => $priority['needs'] ?? null],
                 'prepared' => $prepared,

@@ -116,7 +116,7 @@
     <section class="{{ $card }}" aria-labelledby="searches">
         <h2 id="searches" class="text-lg font-bold text-gray-950 dark:text-white">{{ __('New searches I am watching') }}</h2>
         @php($searches = collect(app(\App\Services\ContinuousIntelligence\KeywordLifecycle::class)->rows($check['observation'])))
-        @php($states = ['actionable' => __('Opportunity to act on'), 'monitoring' => __('Measured, being watched'), 'awaiting_map' => __('Waiting for a map measurement'), 'awaiting_demand' => __('Waiting for a demand measurement'), 'measured' => __('Demand measured'), 'requires_confirmation' => __('Needs your confirmation'), 'discovered' => __('Unchecked idea'), 'rejected' => __('Set aside')])
+        @php($states = ['actionable' => __('Opportunity to act on'), 'monitoring' => __('Measured, being watched'), 'awaiting_map' => __('Waiting for a map measurement'), 'awaiting_demand' => __('Waiting for a demand measurement'), 'measured' => __('Demand measured'), 'requires_confirmation' => __('Needs your confirmation'), 'discovered' => __('Unchecked idea')])
         <p class="{{ $muted }}">{{ __('A search is checked for demand and then for your map position, once it fits your business. Search numbers are searches, not visits or sales.') }}</p>
         <ul class="space-y-1 text-sm text-gray-800 dark:text-gray-200">
             @forelse ($searches->whereNotIn('state', ['discovered', 'rejected'])->sortBy(fn (array $s): int => array_search($s['state'], array_keys($states), true))->take(config('continuous_intelligence.limits.discovered_shown')) as $search)
@@ -125,11 +125,11 @@
                 <li class="text-gray-600 dark:text-gray-400">{{ __('No new relevant search beyond the ones already tracked.') }}</li>
             @endforelse
         </ul>
-        @if ($searches->whereIn('state', ['discovered', 'rejected'])->isNotEmpty())
+        @if ($searches->where('state', 'discovered')->isNotEmpty())
             <details class="text-sm text-gray-600 dark:text-gray-400">
-                <summary class="min-h-11 cursor-pointer py-2 font-semibold">{{ __('Ideas I set aside (not recommendations)') }}</summary>
+                <summary class="min-h-11 cursor-pointer py-2 font-semibold">{{ __('Unchecked ideas (not recommendations)') }}</summary>
                 <ul class="list-inside list-disc">
-                    @foreach ($searches->whereIn('state', ['discovered', 'rejected'])->take(config('continuous_intelligence.limits.discovered_shown')) as $search)
+                    @foreach ($searches->where('state', 'discovered')->take(config('continuous_intelligence.limits.discovered_shown')) as $search)
                         <li>“{{ $search['keyword'] }}” · {{ __($search['reason']) }}</li>
                     @endforeach
                 </ul>

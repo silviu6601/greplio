@@ -50,7 +50,8 @@ class WeeklySummary extends Page
      */
     public function cycles(): Collection
     {
-        return $this->location()->weeklyManagerCycles()->latest('finished_at')->limit(20)->get();
+        // One summary per week: a second run the same week is not another week of history.
+        return $this->location()->weeklyManagerCycles()->latest('finished_at')->limit(60)->get()->unique('period_key')->take(12)->values();
     }
 
     public function runCycle(): void

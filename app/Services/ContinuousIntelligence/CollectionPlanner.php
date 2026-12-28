@@ -36,7 +36,9 @@ class CollectionPlanner
             }
         }
         $lifecycle = app(KeywordLifecycle::class);
-        $waiting = $lifecycle->awaitingDemand($observation);
+        // Nothing new is measured for a business that may not be operating.
+        $open = ($observation['business']['operating']['eligible'] ?? true) !== false;
+        $waiting = $open ? $lifecycle->awaitingDemand($observation) : [];
         $demandStale = $age('demand', $observation['demand_at'] ?? null);
         if ($demandStale) {
             $items[] = ['kind' => 'demand', 'keywords' => count($observation['demand']) + count((array) ($observation['discovered'] ?? [])), 'estimated_usd' => $units['volume_batch']];
@@ -48,7 +50,7 @@ class CollectionPlanner
         }
         // A qualified search gets a small grid around the same centre as the measurements already held.
         $configured = collect((array) $observation['ranking'])->contains(fn (array $scan): bool => isset($scan['configuration']['latitude']));
-        foreach ($configured ? $lifecycle->awaitingMap($observation) : [] as $keyword) {
+        foreach ($configured && $open ? $lifecycle->awaitingMap($observation) : [] as $keyword) {
             $items[] = ['kind' => 'new_ranking', 'keyword' => $keyword, 'points' => 9, 'estimated_usd' => round(9 * $units['map_point'], 4)];
         }
         if ($age('profile', $observation['profile_at'] ?? null)) {
