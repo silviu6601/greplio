@@ -135,7 +135,7 @@ class OpportunityCandidates
     private function work(string $text): array
     {
         $work = array_values(array_diff(array_filter([$this->taxonomy->action($text)]), ['installation', 'repair']));
-        foreach (['repair' => '/\b(repair|fix)/i', 'installation' => '/\b(install|new (system|unit))/i', 'replacement' => '/\breplac/i'] as $name => $pattern) {
+        foreach (['repair' => '/\b(repair(s|ing)?|fix(es|ing)?)\b/i', 'installation' => '/\b(install|new (system|unit))/i', 'replacement' => '/\breplac/i'] as $name => $pattern) {
             if (preg_match($pattern, $text) === 1) {
                 $work[] = $name;
             }

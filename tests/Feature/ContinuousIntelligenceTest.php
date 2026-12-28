@@ -649,7 +649,7 @@ class ContinuousIntelligenceTest extends FeatureTest
 
         foreach ([['Transmission replacement', 'transmission rebuild near me'], ['Transmission repair', 'transmission flush near me'],
             ['Water heater repair', 'water heater flush'], ['Windshield replacement', 'windshield tinting near me'],
-            ['Gutter installation', 'gutter guards near me'], ['Window installation', 'window replacement']] as [$service, $search]) {
+            ['Gutter installation', 'gutter guards near me'], ['Light fixture installation', 'light fixture repair near me'], ['Window installation', 'window replacement']] as [$service, $search]) {
             $this->assertFalse($same($service, $search), "{$service} / {$search}");
         }
         foreach ([['Transmission repair', 'transmission repair near me'], ['Window repair', 'window repair and replacement'],
@@ -663,11 +663,11 @@ class ContinuousIntelligenceTest extends FeatureTest
         $observation = ['city' => 'Tucson', 'demand' => [], 'listed_services' => [], 'business' => ['categories' => ['Heating contractor', 'Air conditioning contractor']]];
         $quality = fn (string $keyword): string => app(SearchQuality::class)->of($keyword, $observation);
 
-        foreach (['retirement advice near me', 'free legal advice near me', 'life insurance policy near me', 'information technology support near me', 'tax refund help near me'] as $keyword) {
+        foreach (['retirement advice near me', 'free legal advice near me', 'life insurance policy near me', 'information technology support near me', 'tax refund help near me', 'privacy policy lawyer near me'] as $keyword) {
             $this->assertNotSame(SearchQuality::REJECTED, $quality($keyword), $keyword);
         }
         $this->assertSame(SearchQuality::CREDIBLE, $quality('heating and air conditioning repair near me'));
-        foreach (['gear advice by phone near me', 'refund policy', 'how to fix a furnace'] as $keyword) {
+        foreach (['gear advice by phone near me', 'refund policy', 'how to fix a furnace', 'florist shipping policy', 'bakery allergen information', 'florist phone number'] as $keyword) {
             $this->assertSame(SearchQuality::REJECTED, $quality($keyword), $keyword);
         }
     }
