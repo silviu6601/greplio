@@ -7,9 +7,12 @@ use App\Jobs\RunWeeklyManagerCycle;
 use App\Models\AiBrainFeature;
 use App\Models\AiExecution;
 use App\Models\AiKnowledgeVersion;
+use App\Models\BusinessAssessment;
+use App\Models\BusinessGrowthPlan;
 use App\Models\GrowthOpportunity;
 use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
+use App\Models\ProfileSnapshot;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
 use App\Models\User;
@@ -29,12 +32,15 @@ use App\Services\ContinuousIntelligence\SearchQuality;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\GrowthReport\KeywordDiscovery;
+use App\Services\LocationAccessService;
 use App\Services\ProfileOptimization\GrowthActionBridge;
+use App\Services\ProfileOptimization\ProfileAuthorizationService;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\WeeklyManager\WeeklyManagerService;
 use Database\Seeders\AiBrainSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -485,6 +491,42 @@ class ContinuousIntelligenceTest extends FeatureTest
         $row->forceFill(['evidence' => [...$row->evidence, 'source' => 'category'], 'lifecycle_state' => 'confirmed'])->save();
         $this->expectException(ProfileOptimizationException::class);
         app(GrowthActionBridge::class)->prepareService($this->location->fresh(), $this->user, $row->fresh());
+    }
+
+    public function test_a_connected_business_takes_a_confirmed_service_to_the_approvals_workflow(): void
+    {
+        Http::preventStrayRequests();
+        $this->location->forceFill(['bundle_team_id' => 'team-'.Str::uuid(), 'google_account_id' => 'account-1', 'google_location_id' => 'accounts/1/locations/2',
+            'google_connection_status' => 'connected', 'google_connected_at' => now()])->save();
+        app(LocationAccessService::class)->assign($this->user, $this->location);
+        $assessment = BusinessAssessment::factory()->create(['tenant_id' => $this->location->tenant_id, 'location_id' => $this->location->id, 'status' => 'completed']);
+        BusinessGrowthPlan::factory()->create(['business_assessment_id' => $assessment->id, 'tenant_id' => $this->location->tenant_id,
+            'location_id' => $this->location->id, 'status' => 'active', 'version' => 1]);
+        ProfileSnapshot::factory()->create(['tenant_id' => $this->location->tenant_id, 'location_id' => $this->location->id, 'provider' => 'bundle_social',
+            'status' => 'completed', 'capability_matrix' => ['service_list_editable' => 'available'], 'expires_at' => now()->addDay(),
+            'normalized' => ['business_name' => 'Loop Plumbing', 'primary_category' => ['name' => 'categories/gcid:plumber', 'displayName' => 'Plumber'],
+                'address' => ['regionCode' => 'US'], 'service_items' => []]]);
+        $this->actingAs($this->user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($this->location->tenant);
+        $this->check();
+        $title = 'Do you offer Water heater installation?';
+        $page = Livewire::test(WeeklySummary::class, ['location' => $this->location->id]);
+
+        $page->call('prepareChange', $this->row($title)->id);
+        $this->assertSame(0, $this->location->businessActions()->count(), 'Nothing is prepared before the owner confirms.');
+
+        $page->call('answer', $this->row($title)->id, 'yes');
+        $row = GrowthOpportunity::query()->where('location_id', $this->location->id)->whereNull('superseded_at')->where('offering', 'Water heater installation')->firstOrFail();
+        $this->assertSame('prepared', $this->service()->status($this->location->fresh(), $row)['state']);
+        $page->call('prepareChange', $row->id);
+
+        $action = $this->location->businessActions()->sole();
+        $this->assertSame('awaiting_approval', $action->status);
+        $this->assertSame('Prepared and awaiting approval (in your approvals)', $this->service()->status($this->location->fresh(), $row)['label']);
+
+        app(ProfileAuthorizationService::class)->authorizeAction($action, $this->user, 'approve');
+        $this->assertSame('Approved, not yet on Google', $this->service()->status($this->location->fresh(), $row)['label']);
     }
 
     public function test_only_a_measured_gain_is_called_resolved(): void
