@@ -5,19 +5,21 @@ namespace App\Console\Commands;
 use App\Constants\GoogleConnectionStatus;
 use App\Jobs\RunWeeklyManagerCycle;
 use App\Models\Location;
+use App\Services\ContinuousIntelligence\QaLocations;
 use App\Services\ManagedLocationEntitlementService;
 use Illuminate\Console\Command;
 
 class DispatchWeeklyManagerCycles extends Command
 {
-    protected $signature = 'greplio:dispatch-weekly-cycles {--location= : Optional single location id}';
+    protected $signature = 'greplio:dispatch-weekly-cycles {--location= : Optional single location id} {--qa : Only the development QA locations}';
 
     protected $description = 'Dispatch due weekly AI manager cycles for entitled, connected locations';
 
-    public function handle(ManagedLocationEntitlementService $entitlement): int
+    public function handle(ManagedLocationEntitlementService $entitlement, QaLocations $qa): int
     {
-        $query = Location::query()
-            ->where('google_connection_status', GoogleConnectionStatus::CONNECTED->value);
+        $query = Location::query()->where(fn ($q) => $this->option('qa')
+            ? $q->whereKey($qa->ids())
+            : $q->where('google_connection_status', GoogleConnectionStatus::CONNECTED->value)->orWhereKey($qa->ids()));
 
         if (($locationId = $this->option('location')) !== null) {
             $query->whereKey((int) $locationId);
@@ -27,7 +29,7 @@ class DispatchWeeklyManagerCycles extends Command
         $skipped = 0;
 
         foreach ($query->get() as $location) {
-            if (! $entitlement->isEntitled($location)) {
+            if (! $qa->includes((int) $location->id) && ! $entitlement->isEntitled($location)) {
                 $skipped++;
 
                 continue;

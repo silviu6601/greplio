@@ -40,5 +40,6 @@
         <env name="DATAFORSEO_PASSWORD" value="" force="true"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="INTELLIGENCE_AI" value="false"/>
     </php>
 </phpunit>

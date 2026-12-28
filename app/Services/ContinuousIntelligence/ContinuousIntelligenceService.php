@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\BusinessManager\BusinessContextService;
 use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\LocationAccessService;
+use App\Services\ProfileAudit\ControlledWebsiteCollector;
 use App\Services\Prospects\GrowthOpportunityEngine;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
@@ -38,6 +39,11 @@ class ContinuousIntelligenceService
         private readonly ObservationChanges $changes,
         private readonly GrowthOpportunityEngine $engine,
         private readonly LocationAccessService $access,
+        private readonly SearchDiscovery $discovery,
+        private readonly CompetitorProfiles $competitors,
+        private readonly ContextualAdvisor $advisor,
+        private readonly QaLocations $qa,
+        private readonly ControlledWebsiteCollector $websites,
     ) {}
 
     /** Ties a location to the retained evidence of the same business. */
@@ -101,6 +107,16 @@ class ContinuousIntelligenceService
                 throw new RuntimeException('The retained evidence is no longer available.');
             }
 
+            // An observation kept by an older version gains the parts added since.
+            if (! isset($observation['search_pool']) && $snapshot !== []) {
+                $observation += $this->observations->fromReport($snapshot, $this->store->json($report, 'evidence.json'));
+            }
+            $observation['competitors'] = $this->competitors->refresh($observation);
+            if (! $paused) {
+                $observation = $this->discovery->update($report, $observation);
+            }
+
+            $simulated = $this->qa->simulated((int) $location->id);
             $plan = $this->planner->plan($observation);
             $collected = [];
             $failures = [];
@@ -109,22 +125,38 @@ class ContinuousIntelligenceService
                 $plan['blocked'] = 'paused';
             }
 
-            if ($plan['blocked'] === null) {
-                foreach ($plan['items'] as $item) {
-                    $label = $item['kind'].(isset($item['keyword']) ? ': '.$item['keyword'] : '');
-                    try {
-                        $observation = app(EvidenceProvider::class)->collect($report, $item, $observation);
-                        $collected[] = $label;
-                    } catch (Throwable $exception) {
-                        // One failure keeps the older evidence and is retried by the next check.
-                        report($exception);
-                        $failures[] = $label;
+            foreach ($plan['items'] as $item) {
+                $label = $item['kind'].(isset($item['keyword']) || isset($item['name']) ? ': '.($item['keyword'] ?? $item['name']) : '');
+                $free = $item['estimated_usd'] == 0;
+                // A simulated record buys nothing and renews competitor observations only.
+                $competitor = str_starts_with($item['kind'], 'competitor_') && $item['kind'] !== 'competitor_website';
+                if ($paused || ! $free && ($simulated ? ! $competitor : $plan['blocked'] !== null)) {
+                    continue;
+                }
+                try {
+                    if ($item['kind'] === 'competitor_website') {
+                        $id = $item['place_id'];
+                        $site = $this->websites->collect($observation['competitors'][$id]['website']);
+                        if (($site['status'] ?? null) !== 'available') {
+                            continue;
+                        }
+                        $observation['competitors'][$id] = $this->competitors->fromWebsite($observation['competitors'][$id], $site);
+                    } else {
+                        $provider = $simulated ? app(SimulatedEvidenceProvider::class) : app(EvidenceProvider::class);
+                        $observation = $provider->collect($report, $item, $observation);
                     }
+                    $collected[] = $label.($simulated && $competitor ? ' (simulated)' : '');
+                } catch (Throwable $exception) {
+                    // One failure keeps the older evidence and is retried by the next check.
+                    report($exception);
+                    $failures[] = $label;
                 }
-                if ($collected !== []) {
-                    $observation['observed_at'] = now()->toIso8601String();
-                    $plan = $this->planner->plan($observation);
-                }
+            }
+            if ($collected !== []) {
+                $observation['observed_at'] = now()->toIso8601String();
+                $blocked = $plan['blocked'];
+                $plan = $this->planner->plan($observation);
+                $plan['blocked'] = $plan['blocked'] ?? ($paused ? $blocked : null);
             }
 
             if ($this->confirmedOpen($location)) {
@@ -134,6 +166,9 @@ class ContinuousIntelligenceService
             $opportunities = $this->engine->monitor($report, $this->candidates->from($observation), (int) $location->tenant_id, (int) $location->id,
                 (string) config('continuous_intelligence.version'), $observation['observed_at']);
             $titles = array_column($opportunities, 'title', 'opportunity_key');
+            $advice = $this->advisor->advise($observation, $opportunities,
+                array_values(array_filter([$current['advice'] ?? null, $previous['advice'] ?? null])), (int) $location->id);
+            $this->advisor->apply($advice, (int) $location->tenant_id, (int) $location->id);
 
             return [
                 'rules_version' => config('continuous_intelligence.version'),
@@ -147,6 +182,9 @@ class ContinuousIntelligenceService
                 'plan' => $plan,
                 'collected' => $collected,
                 'failures' => $failures,
+                'advice' => $advice,
+                // Follows the data: a simulated value stays labeled after the test setting is removed.
+                'simulated' => collect($observation['competitors'])->contains(fn (array $c): bool => in_array('simulated', array_column($c['sources'], 'source'), true)),
             ];
         } finally {
             $lock->release();
@@ -163,7 +201,9 @@ class ContinuousIntelligenceService
             ->whereNotNull('evidence->monitor')
             ->orderByDesc('score')
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->sortBy(fn (GrowthOpportunity $o): array => [['high' => 0, 'medium' => 1][$o->priority] ?? 2, data_get($o->evidence, 'advice.rank', 999), -$o->score, $o->id])
+            ->values();
     }
 
     /** The owner answers whether a service is offered, or whether the business is operating. */
@@ -214,6 +254,10 @@ class ContinuousIntelligenceService
             $city = (string) data_get($opportunity->evidence, 'city');
             $in = $city === '' ? '' : ' in '.$city;
             $service = mb_strtolower((string) $opportunity->offering);
+
+            if (data_get($opportunity->evidence, 'source') === 'category') {
+                return ['title' => 'Category to add', 'text' => (string) $opportunity->offering];
+            }
 
             // A search phrase is quoted as one; only a service name reads as something offered.
             return ['title' => 'Service description: '.$opportunity->offering,

@@ -73,6 +73,11 @@ class ObservationBuilder
             'demand' => $demand,
             'history' => $history,
             'ranking' => $ranking,
+            'search_pool' => $this->searchPool($snapshot, $evidence, $wanted),
+            'review_topics' => array_slice(array_keys((array) data_get($evidence, 'info.items.0.items.0.place_topics', [])), 0, 10),
+            'own_hours' => data_get($evidence, 'info.items.0.items.0.work_time.work_hours.timetable'),
+            'own_posts' => count((array) data_get($evidence, 'posts.items.0.items', [])),
+            'posts_observed' => data_get($evidence, 'posts.collected_at') !== null,
             'recurring_complaints' => count((array) data_get($snapshot, 'result.review_intelligence.recurring', [])),
             'unavailable' => array_values((array) ($snapshot['unavailable'] ?? [])),
             'website_services' => array_values((array) ($context['website_services'] ?? [])),
@@ -90,6 +95,32 @@ class ObservationBuilder
     }
 
     /**
+     * Searches the report held but did not show: the raw material for later discovery.
+     *
+     * @return array<int, array{keyword: string, volume: ?int, confirmed: bool, source: string}>
+     */
+    private function searchPool(array $snapshot, array $evidence, array $shown): array
+    {
+        $pool = [];
+        $add = function (string $keyword, ?int $volume, bool $confirmed, string $source) use (&$pool, $shown): void {
+            if ($keyword !== '' && ! isset($shown[$keyword])) {
+                $pool[$keyword] ??= compact('keyword', 'volume', 'confirmed', 'source');
+            }
+        };
+        $volumes = collect((array) data_get($evidence, 'demand.items', []))->pluck('search_volume', 'keyword');
+
+        // Only searches the report's intent review accepted: an unreviewed idea is not this business's search.
+        foreach (['acquisition_keywords'] as $list) {
+            foreach ((array) data_get($evidence, "intent.{$list}", []) as $row) {
+                $keyword = (string) ($row['keyword'] ?? '');
+                $add($keyword, $volumes->get($keyword), ! ($row['requires_confirmation'] ?? true), 'evidence');
+            }
+        }
+
+        return array_values($pool);
+    }
+
+    /**
      * @param  array<string, mixed>  $scan
      * @param  array<int, string>  $directCategories
      * @param  array{place_id: string, host: ?string, names: array<int, string>}  $mine
@@ -103,7 +134,7 @@ class ObservationBuilder
                 || in_array(mb_strtolower((string) ($c['name'] ?? '')), $mine['names'], true))
             ->sortByDesc(fn (array $c): array => [(int) ($c['top_three_cells'] ?? 0), (int) ($c['review_count'] ?? 0)])
             ->map(fn (array $c): array => [
-                ...Arr::only($c, ['place_id', 'name', 'category', 'rating', 'review_count']),
+                ...Arr::only($c, ['place_id', 'name', 'category', 'rating', 'review_count', 'website', 'cid']),
                 'top3' => (int) ($c['top_three_cells'] ?? 0),
                 // Only a comparable business is a competitor; a nearby one of another trade is not.
                 'direct' => in_array($c['category'] ?? null, $directCategories, true),

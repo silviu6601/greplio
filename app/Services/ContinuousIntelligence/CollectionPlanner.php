@@ -36,10 +36,24 @@ class CollectionPlanner
             }
         }
         if ($age('demand', $observation['demand_at'] ?? null)) {
-            $items[] = ['kind' => 'demand', 'keywords' => count($observation['demand']), 'estimated_usd' => $units['volume_batch']];
+            $items[] = ['kind' => 'demand', 'keywords' => count($observation['demand']) + count((array) ($observation['discovered'] ?? [])), 'estimated_usd' => $units['volume_batch']];
         }
         if ($age('profile', $observation['profile_at'] ?? null)) {
             $items[] = ['kind' => 'profile', 'estimated_usd' => $units['listing']];
+        }
+
+        // The most visible comparable businesses; their website is public and costs nothing to read.
+        foreach (array_slice((array) ($observation['competitors'] ?? []), 0, config('continuous_intelligence.limits.competitors'), true) as $id => $competitor) {
+            $base = ['place_id' => $id, 'name' => $competitor['name']];
+            if ($age('competitor', $competitor['sources']['hours']['at'] ?? null)) {
+                $items[] = ['kind' => 'competitor_listing', ...$base, 'estimated_usd' => $units['listing']];
+            }
+            if ($age('competitor', $competitor['sources']['posts']['at'] ?? null)) {
+                $items[] = ['kind' => 'competitor_posts', ...$base, 'estimated_usd' => $units['posts']];
+            }
+            if (filled($competitor['website']) && $age('competitor', $competitor['sources']['website_info']['at'] ?? null)) {
+                $items[] = ['kind' => 'competitor_website', ...$base, 'estimated_usd' => 0.0];
+            }
         }
 
         $estimated = round(array_sum(array_column($items, 'estimated_usd')), 4);

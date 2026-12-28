@@ -50,6 +50,8 @@ class OpportunityCandidates
         }, [
             ...$this->searches($observation),
             ...$this->confirmations($observation),
+            ...$this->discovered($observation),
+            ...$this->comparisons($observation),
             ...$this->trust($observation),
             ...$this->unmeasured($observation),
             ...$this->trends($observation),
@@ -144,6 +146,13 @@ class OpportunityCandidates
             $rows[$demand['keyword']] = ['name' => $demand['keyword'], 'source' => 'search demand', 'quote' => null, 'url' => null, 'demand' => $demand];
         }
 
+        // Searches found since the report that are not confirmed as this business's work.
+        foreach ((array) ($observation['discovered'] ?? []) as $search) {
+            if (! $search['confirmed'] && ! $this->saysNothingNew($search['keyword'], $known)) {
+                $rows[$search['keyword']] ??= ['name' => $search['keyword'], 'source' => 'new search', 'quote' => null, 'url' => null, 'demand' => null];
+            }
+        }
+
         $rows = array_filter($rows, fn (array $r): bool => ! in_array(ServiceIdentity::canonical($r['name']), [...$listed, ...$categories], true));
         usort($rows, fn (array $a, array $b): int => (int) ($b['demand']['volume'] ?? 0) <=> (int) ($a['demand']['volume'] ?? 0));
 
@@ -155,7 +164,11 @@ class OpportunityCandidates
                 'service' => $row['name'],
                 'keyword' => $demand['keyword'] ?? null,
                 'volume' => $demand['volume'] ?? null,
-                'summary' => ($row['source'] === 'website' ? 'Your website mentions it. ' : 'Customers search for it. ')
+                'summary' => match ($row['source']) {
+                    'website' => 'Your website mentions it. ',
+                    'new search' => 'I found it as a related search. ',
+                    default => 'Customers search for it. ',
+                }
                     .'It is not confirmed on the Google profile evidence.',
                 'why_it_matters' => isset($demand['volume'])
                     ? number_format($demand['volume'])." monthly searches for \u{201C}{$demand['keyword']}\u{201D} in {$observation['city']}."
@@ -172,6 +185,105 @@ class OpportunityCandidates
                 'success_measurement' => ['Once listed, measure the related search and compare over time.'],
             ]);
         }, array_slice($rows, 0, config('continuous_intelligence.limits.confirm')));
+    }
+
+    /** Searches found since the report: offered work is queued for measurement, the rest is asked. */
+    private function discovered(array $observation): array
+    {
+        $rows = [];
+
+        foreach ((array) ($observation['discovered'] ?? []) as $row) {
+            if (count($rows) >= config('continuous_intelligence.limits.trend') + 1) {
+                break;
+            }
+            if (! $row['confirmed']) {
+                continue;
+            }
+            $rows[] = $this->candidate(Engine::TYPE_UNMEASURED_OFFERING, 'discovered:'.$row['keyword'], "New search to check: \u{201C}{$row['keyword']}\u{201D}", [
+                'keyword' => $row['keyword'],
+                'volume' => $row['volume'],
+                'summary' => 'I found this search for work you already show. Your map position for it has not been measured.',
+                'why_it_matters' => $row['volume'] === null ? 'Its search volume has not been measured either.' : number_format($row['volume'])." monthly searches in {$observation['city']}.",
+                'recommended_improvement' => 'Its search demand will be checked with the next approved measurement. You do not need to do anything.',
+                'evidence' => ['keyword' => $row['keyword'], 'source' => $row['source'], 'first_seen' => $row['first_seen']],
+                'factors' => ['business_relevance' => 80, 'local_demand' => $this->demandScore($row['volume']), 'commercial_intent' => $this->intentScore($row['keyword']), 'feasibility' => 40],
+            ]);
+        }
+
+        return $rows;
+    }
+
+    /** What several comparable businesses show and this one does not. A difference, never a cause. */
+    private function comparisons(array $observation): array
+    {
+        $competitors = array_values(array_filter((array) ($observation['competitors'] ?? []), fn (array $c): bool => array_sum($c['visibility']) > 0));
+        $rows = [];
+        $names = fn (array $list): string => implode(' and ', array_slice(array_column($list, 'name'), 0, 2));
+        $simulated = fn (array $list, string $field): bool => collect($list)->contains(fn (array $c): bool => ($c['sources'][$field]['source'] ?? null) === 'simulated');
+        $gap = function (string $field, array $own) use ($competitors): array {
+            $own = array_map(fn (string $s): string => ServiceIdentity::canonical($s), $own);
+            $found = [];
+            foreach ($competitors as $competitor) {
+                foreach ((array) $competitor[$field] as $value) {
+                    if (! in_array(ServiceIdentity::canonical($value), $own, true)) {
+                        $found[$value][] = $competitor;
+                    }
+                }
+            }
+            $found = array_filter($found, fn (array $c): bool => count($c) >= 2);
+            uasort($found, fn (array $a, array $b): int => count($b) <=> count($a));
+
+            return $found;
+        };
+
+        foreach (['category' => ['categories', $observation['business']['categories'], 'Does the category “%s” describe your business?'],
+            'competitors' => ['services', [...$observation['listed_services'], ...array_column($observation['website_services'], 'name')], 'Do you offer “%s”?']] as $source => [$field, $own, $title]) {
+            foreach (array_slice($gap($field, $own), 0, config('continuous_intelligence.limits.category'), true) as $value => $who) {
+                $rows[] = $this->candidate(Engine::TYPE_UNCONFIRMED_SERVICE, $source.':'.$value, sprintf($title, $value), [
+                    'service' => (string) $value,
+                    'summary' => count($who).' comparable businesses seen in the top three show it, including '.$names($who).'. Your profile evidence does not.',
+                    'why_it_matters' => 'Customers can only match you to what your profile says. This is a difference, not the cause of any ranking.',
+                    'recommended_improvement' => 'Tell me whether it is true for you. Nothing is added unless you say yes.',
+                    'owner_involvement' => 'service_confirmation',
+                    'evidence' => ['city' => $observation['city'], 'source' => $source, 'competitors' => [], 'observed_on' => array_column($who, 'name'), 'simulated' => $simulated($who, $field)],
+                    'factors' => ['business_relevance' => 55, 'commercial_intent' => 65, 'feasibility' => 45],
+                ]);
+            }
+        }
+
+        $ownHours = app(CompetitorProfiles::class)->hours($observation['own_hours'] ?? null);
+        if ($ownHours !== null) {
+            foreach (array_keys(array_filter($ownHours, fn (string $h): bool => $h === 'closed')) as $day) {
+                $open = array_values(array_filter($competitors, fn (array $c): bool => ($c['hours'][$day] ?? 'closed') !== 'closed'));
+                if (count($open) >= 2) {
+                    $rows[] = $this->candidate(Engine::TYPE_PROFILE_IMPROVEMENT, 'hours:'.$day, 'Check your '.ucfirst($day).' hours', [
+                        'summary' => 'Your profile shows closed on '.ucfirst($day).'. '.$names($open).' show opening hours that day.',
+                        'why_it_matters' => 'If you do take customers that day, the profile is turning them away. If you do not, nothing needs to change.',
+                        'recommended_improvement' => 'Correct the hours only if they are wrong.',
+                        'owner_involvement' => 'approval',
+                        'evidence' => ['day' => $day, 'observed_on' => array_column($open, 'name'), 'simulated' => $simulated($open, 'hours')],
+                        'factors' => ['business_relevance' => 60, 'commercial_intent' => 60, 'feasibility' => 60],
+                    ]);
+                    break;
+                }
+            }
+        }
+
+        $since = now()->subDays(30)->toIso8601String();
+        $posting = array_values(array_filter($competitors, fn (array $c): bool => ($c['posts']['latest_at'] ?? '') >= $since));
+        if (count($posting) >= 2 && ($observation['posts_observed'] ?? false) && ($observation['own_posts'] ?? 0) === 0) {
+            $rows[] = $this->candidate(Engine::TYPE_CONTENT, 'posts:competitors', 'Publish an update of your own', [
+                'summary' => $names($posting).' posted in the last 30 days. I found no post on your profile.',
+                'why_it_matters' => 'A recent post shows people the business is active. It is not known to change rankings.',
+                'recommended_improvement' => ($observation['prepared']['posts'][0] ?? null) ? 'Approve a short, factual post.' : 'Publish a short, factual post about something current.',
+                'owner_involvement' => 'approval',
+                'evidence' => ['observed_on' => array_column($posting, 'name'), 'simulated' => $simulated($posting, 'posts')],
+                'prepared' => $observation['prepared']['posts'][0] ?? null,
+                'factors' => ['business_relevance' => 80, 'commercial_intent' => 55, 'feasibility' => 75],
+            ]);
+        }
+
+        return $rows;
     }
 
     /** Comparable businesses showing clearly more customer reviews in the same results. */
@@ -211,7 +323,7 @@ class OpportunityCandidates
             'keyword' => $keyword,
             'summary' => 'No usable map measurement is held for this search, so your position is unknown.',
             'why_it_matters' => 'Without a measurement I cannot say whether nearby customers can find you for it.',
-            'recommended_improvement' => 'Include it in the next approved measurement.',
+            'recommended_improvement' => 'It needs a new measurement, which has not been approved yet.',
             'evidence' => ['keyword' => $keyword, 'measurement' => 'unavailable'],
             'factors' => ['business_relevance' => 80, 'feasibility' => 60],
         ]), array_slice($observation['unavailable'], 0, 2));

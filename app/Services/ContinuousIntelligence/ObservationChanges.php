@@ -10,6 +10,7 @@ class ObservationChanges
     public function __construct(
         private readonly RankingComparisonService $rankings,
         private readonly OpportunityCandidates $candidates,
+        private readonly CompetitorProfiles $profiles,
     ) {}
 
     /**
@@ -82,6 +83,14 @@ class ObservationChanges
         foreach (array_diff($observation['unavailable'], $before['unavailable']) as $keyword) {
             $add('unavailable', "\u{201C}{$keyword}\u{201D} could not be measured this time.");
         }
+
+        $seen = array_column((array) ($before['discovered'] ?? []), 'keyword');
+        foreach ((array) ($observation['discovered'] ?? []) as $row) {
+            if (! in_array($row['keyword'], $seen, true)) {
+                $add('new_search', "I started watching \u{201C}{$row['keyword']}\u{201D}.");
+            }
+        }
+        $items = [...$items, ...$this->profiles->changes((array) ($before['competitors'] ?? []), (array) ($observation['competitors'] ?? []))];
 
         return ['baseline' => false, 'items' => $items];
     }

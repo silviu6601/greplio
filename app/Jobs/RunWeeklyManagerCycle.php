@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Location;
+use App\Services\ContinuousIntelligence\QaLocations;
 use App\Services\ManagedLocationEntitlementService;
 use App\Services\WeeklyManager\WeeklyManagerService;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -15,6 +16,9 @@ class RunWeeklyManagerCycle implements ShouldBeUnique, ShouldQueue
     use Queueable;
 
     public int $tries = 2;
+
+    /** Reading competitor websites and asking the model take longer than a default job. */
+    public int $timeout = 600;
 
     public array $backoff = [30, 120];
 
@@ -37,7 +41,9 @@ class RunWeeklyManagerCycle implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $entitlement->enforce($location);
+        if (! app(QaLocations::class)->includes($location->getKey())) {
+            $entitlement->enforce($location);
+        }
 
         $weekly->run($location, $this->trigger);
     }

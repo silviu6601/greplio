@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Services\ContinuousIntelligence;
+
+use App\Models\ProspectReport;
+use App\Services\GrowthReport\KeywordDiscovery;
+use App\Services\Prospects\ProspectSettingsService;
+use Throwable;
+
+/**
+ * New searches between report builds, from evidence already held and, when AI is on, the existing
+ * keyword discovery prompt. A discovered search has no demand figure until it is measured.
+ */
+class SearchDiscovery
+{
+    public function __construct(
+        private readonly KeywordDiscovery $keywords,
+        private readonly ProspectSettingsService $settings,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $observation
+     * @return array<string, mixed> the observation with `discovered` brought up to date
+     */
+    public function update(ProspectReport $report, array $observation): array
+    {
+        $pool = (array) ($observation['search_pool'] ?? []);
+
+        if ($this->aiDue($observation)) {
+            try {
+                foreach ($this->keywords->propose($this->context($observation), $report->uuid) as $row) {
+                    $pool[] = ['keyword' => $row['keyword'], 'volume' => null, 'confirmed' => $row['confirmed'], 'source' => 'ai'];
+                }
+                $observation['ai_discovery_at'] = now()->toIso8601String();
+            } catch (Throwable $exception) {
+                // Discovery from held evidence still works; the model is asked again at the next check.
+                report($exception);
+            }
+        }
+
+        $observation['discovered'] = $this->merge($observation, $pool);
+
+        return $observation;
+    }
+
+    /**
+     * @param  array<string, mixed>  $observation
+     * @param  array<int, array<string, mixed>>  $pool
+     * @return array<int, array<string, mixed>>
+     */
+    public function merge(array $observation, array $pool): array
+    {
+        $key = function (string $keyword) use ($observation): string {
+            $words = array_map(fn (string $w): string => rtrim($w, 's'), preg_split('/\W+/u', mb_strtolower($keyword), -1, PREG_SPLIT_NO_EMPTY));
+            $words = array_diff($words, ['near', 'me', 'the', 'in', 'a', 'best', mb_strtolower((string) $observation['city'])]);
+            sort($words);
+
+            return implode(' ', $words);
+        };
+        $known = array_flip(array_map($key, array_column($observation['demand'], 'keyword')));
+        $kept = [];
+
+        foreach ((array) ($observation['discovered'] ?? []) as $row) {
+            $kept[$key($row['keyword'])] = $row;
+        }
+
+        foreach ($pool as $row) {
+            $k = $key((string) $row['keyword']);
+            if ($k === '' || isset($known[$k]) || isset($kept[$k]) || count($kept) >= config('continuous_intelligence.limits.discovered') || $this->namesACompetitor($row['keyword'], $observation)) {
+                continue;
+            }
+            $kept[$k] = ['keyword' => mb_strtolower((string) $row['keyword']), 'volume' => $row['volume'] ?? null,
+                'confirmed' => (bool) ($row['confirmed'] ?? false), 'source' => $row['source'], 'first_seen' => now()->toIso8601String()];
+        }
+
+        return array_values($kept);
+    }
+
+    /** A rival's trading name is not a search this business should chase. */
+    private function namesACompetitor(string $keyword, array $observation): bool
+    {
+        $trade = preg_split('/\W+/u', mb_strtolower(implode(' ', $observation['business']['categories']).' services repair shop near'), -1, PREG_SPLIT_NO_EMPTY);
+        $keyword = ' '.mb_strtolower($keyword).' ';
+
+        foreach ($observation['ranking'] as $scan) {
+            foreach ($scan['competitors'] as $competitor) {
+                $lead = array_slice(preg_split('/\W+/u', mb_strtolower((string) $competitor['name']), -1, PREG_SPLIT_NO_EMPTY), 0, 2);
+                if (count($lead) === 2 && array_diff($lead, $trade) !== [] && str_contains($keyword, ' '.implode(' ', $lead).' ')) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function aiDue(array $observation): bool
+    {
+        $last = $observation['ai_discovery_at'] ?? null;
+
+        return config('continuous_intelligence.ai_enabled') && $this->settings->aiEnabled()
+            && ($last === null || now()->subDays((int) config('continuous_intelligence.freshness_days.discovery'))->toIso8601String() > $last);
+    }
+
+    /** @return array<string, mixed> */
+    private function context(array $observation): array
+    {
+        return [
+            'business' => ['name' => $observation['business']['name'], 'categories' => $observation['business']['categories'], 'city' => $observation['city']],
+            'services_listed' => $observation['listed_services'],
+            'website_services' => array_column($observation['website_services'], 'name'),
+            'searches_already_tracked' => array_column($observation['demand'], 'keyword'),
+            'review_topics' => $observation['review_topics'] ?? [],
+        ];
+    }
+}

@@ -474,7 +474,7 @@ class AiBrainSeeder extends Seeder
                 'research_schedule' => 'monthly',
                 // Scheduled research is paid; an administrator turns it on.
                 'research_enabled' => false,
-                'limitations' => 'A service is never listed as offered before the owner confirms it. Recurring suggestions are deterministic (rules ci-1.0).',
+                'limitations' => 'A service is never listed as offered before the owner confirms it. Facts and scores follow the rules in config/continuous_intelligence.php; approved knowledge shapes the advice and order.',
             ],
             [
                 'key' => 'product_intelligence',
@@ -498,7 +498,7 @@ class AiBrainSeeder extends Seeder
                 'research_schedule' => 'monthly',
                 // Scheduled research is paid; an administrator turns it on.
                 'research_enabled' => false,
-                'limitations' => 'Rules ci-1.0 in config/continuous_intelligence.php. Approval publishes nothing; applied and verified are separate states.',
+                'limitations' => 'Approved knowledge of the listed modules is read by the weekly action advice. Approval publishes nothing; applied and verified are separate states.',
             ],
             [
                 'key' => 'business_growth',

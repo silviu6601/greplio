@@ -4,7 +4,7 @@
     $manage = $this->canManage($location);
     $open = fn (array $row): bool => in_array($row['status']['state'], ['needs_confirmation', 'prepared'], true);
     $next = $rows->filter($open)->take(config('continuous_intelligence.rules.next_actions'));
-    $labels = ['new_opportunity' => __('New'), 'resolved' => __('Resolved'), 'measurement' => __('Changed'), 'competitor' => __('Competitor'), 'new_information' => __('Newly observed'), 'unavailable' => __('Unavailable'), 'not_comparable' => __('Not comparable')];
+    $labels = ['new_opportunity' => __('New'), 'resolved' => __('Resolved'), 'measurement' => __('Changed'), 'competitor' => __('Competitor'), 'new_information' => __('Newly observed'), 'unavailable' => __('Unavailable'), 'not_comparable' => __('Not comparable'), 'new_search' => __('New search')];
     $date = fn (?string $at): string => $at ? \Illuminate\Support\Carbon::parse($at)->isoFormat('LL') : __('never');
     $card = 'space-y-3 rounded-lg border border-gray-200 p-4 dark:border-white/10';
     $muted = 'text-sm text-gray-600 dark:text-gray-400';
@@ -15,6 +15,10 @@
 @else
     @if ($this->monitoringPaused())
         <p class="{{ $muted }}" role="status">{{ __('New measurements are paused. Your answers still update the recommendations.') }}</p>
+    @endif
+
+    @if ($check['simulated'] ?? false)
+        <p class="rounded-lg border border-warning-500 p-3 text-sm font-semibold text-gray-800 dark:text-gray-200" role="note">{{ __('Test record: some competitor details on this page are simulated, not observed.') }}</p>
     @endif
 
     <section class="{{ $card }}" aria-labelledby="next-actions">
@@ -42,6 +46,13 @@
                 <p class="text-sm text-gray-800 dark:text-gray-200">{{ $item->summary }}</p>
                 <p class="{{ $muted }}"><strong>{{ __('Why it matters:') }}</strong> {{ $item->why_it_matters }}</p>
                 <p class="{{ $muted }}"><strong>{{ __('Next step:') }}</strong> {{ $item->recommended_improvement }}</p>
+
+                @if (data_get($item->evidence, 'advice.note'))
+                    <p class="text-sm text-gray-800 dark:text-gray-200"><strong>{{ __('For your business:') }}</strong> {{ $item->evidence['advice']['note'] }}</p>
+                @endif
+                @if (data_get($item->evidence, 'simulated'))
+                    <x-filament::badge color="danger">{{ __('Based on simulated test data') }}</x-filament::badge>
+                @endif
 
                 <details class="text-sm text-gray-600 dark:text-gray-400">
                     <summary class="min-h-11 cursor-pointer py-2 font-semibold">{{ __('Evidence') }}</summary>
@@ -102,6 +113,39 @@
         @endforelse
     </section>
 
+    <section class="{{ $card }}" aria-labelledby="searches">
+        <h2 id="searches" class="text-lg font-bold text-gray-950 dark:text-white">{{ __('New searches I am watching') }}</h2>
+        <ul class="space-y-1 text-sm text-gray-800 dark:text-gray-200">
+            @forelse ($check['observation']['discovered'] ?? [] as $search)
+                <li>“{{ $search['keyword'] }}” · {{ $search['volume'] === null ? __('demand not measured yet') : __(':count monthly searches', ['count' => number_format($search['volume'])]) }} · {{ $search['confirmed'] ? __('matches work you show') : __('not confirmed as your work') }} · {{ __('found :date', ['date' => $date($search['first_seen'])]) }}</li>
+            @empty
+                <li class="text-gray-600 dark:text-gray-400">{{ __('No new relevant search beyond the ones already tracked.') }}</li>
+            @endforelse
+        </ul>
+    </section>
+
+    <section class="{{ $card }}" aria-labelledby="competitors">
+        <h2 id="competitors" class="text-lg font-bold text-gray-950 dark:text-white">{{ __('Comparable businesses') }}</h2>
+        @forelse (array_slice(app(\App\Services\ContinuousIntelligence\CompetitorProfiles::class)->ranked($check['observation']['competitors'] ?? []), 0, config('continuous_intelligence.limits.competitors'), true) as $competitor)
+            @php($from = fn (string $field): string => ($competitor['sources'][$field]['source'] ?? null) === 'simulated' ? ' ('.__('simulated').')' : '')
+            <details class="text-sm text-gray-800 dark:text-gray-200">
+                <summary class="min-h-11 cursor-pointer py-2 font-semibold">{{ $competitor['name'] }}</summary>
+                <dl class="space-y-1">
+                    <div><dt class="inline font-semibold">{{ __('Reviews:') }}</dt> <dd class="inline">{{ $competitor['reviews'] === null ? __('not observed') : __(':reviews reviews, rating :rating', ['reviews' => $competitor['reviews'], 'rating' => $competitor['rating'] ?? __('unknown')]) }}</dd></div>
+                    <div><dt class="inline font-semibold">{{ __('Map visibility:') }}</dt> <dd class="inline">{{ collect($competitor['visibility'])->map(fn ($top, $keyword) => __('“:keyword” top three at :count points', ['keyword' => $keyword, 'count' => $top]))->implode('; ') }}</dd></div>
+                    <div><dt class="inline font-semibold">{{ __('Categories:') }}</dt> <dd class="inline">{{ $competitor['categories'] ? implode(', ', $competitor['categories']).$from('categories') : __('not observed') }}</dd></div>
+                    <div><dt class="inline font-semibold">{{ __('Services:') }}</dt> <dd class="inline">{{ $competitor['services'] ? implode(', ', $competitor['services']).$from('services') : __('not observed') }}</dd></div>
+                    <div><dt class="inline font-semibold">{{ __('Products:') }}</dt> <dd class="inline">{{ $competitor['products'] ? implode(', ', $competitor['products']).$from('products') : __('not observed') }}</dd></div>
+                    <div><dt class="inline font-semibold">{{ __('Opening hours:') }}</dt> <dd class="inline">{{ $competitor['hours'] ? collect(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'])->map(fn ($day) => ucfirst(substr($day, 0, 3)).' '.($competitor['hours'][$day] ?? __('unknown')))->implode('; ').$from('hours') : __('not observed') }}</dd></div>
+                    <div><dt class="inline font-semibold">{{ __('Posts:') }}</dt> <dd class="inline">{{ $competitor['posts'] ? __(':count found, latest :date', ['count' => $competitor['posts']['count'], 'date' => $date($competitor['posts']['latest_at'])]).$from('posts') : __('not observed') }}</dd></div>
+                    <div><dt class="inline font-semibold">{{ __('Website:') }}</dt> <dd class="inline">{{ $competitor['website_info'] ? __(':count pages read', ['count' => $competitor['website_info']['pages']]).': '.implode('; ', array_slice($competitor['website_info']['titles'], 0, 3)) : __('not observed') }}</dd></div>
+                </dl>
+            </details>
+        @empty
+            <p class="{{ $muted }}">{{ __('No comparable business was seen in the measured searches.') }}</p>
+        @endforelse
+    </section>
+
     <section class="{{ $card }}" aria-labelledby="changes">
         <h2 id="changes" class="text-lg font-bold text-gray-950 dark:text-white">{{ __('What changed since the previous check') }}</h2>
         @if ($check['changes']['baseline'])
@@ -127,7 +171,10 @@
                 @endif
             @endforeach
             @if ($check['plan']['blocked'])
-                <li>{{ __('Some information is out of date. New measurements are on hold until they are approved; the older figures stay visible with their dates.') }}</li>
+                <li>{{ __('Some information is missing or out of date. New measurements are on hold until they are approved; the older figures stay visible with their dates.') }}</li>
+            @endif
+            @if ($check['advice']['failed'] ?? false)
+                <li>{{ __('I could not tailor the explanations to your business this time. I will try again at the next check.') }}</li>
             @endif
             @if ($check['status'] === 'partial')
                 <li>{{ __('Part of the last check did not complete. I will try it again at the next check.') }}</li>

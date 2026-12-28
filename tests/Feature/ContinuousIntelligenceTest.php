@@ -3,22 +3,36 @@
 namespace Tests\Feature;
 
 use App\Filament\Dashboard\Pages\WeeklySummary;
+use App\Jobs\RunWeeklyManagerCycle;
+use App\Models\AiBrainFeature;
+use App\Models\AiExecution;
+use App\Models\AiKnowledgeVersion;
 use App\Models\GrowthOpportunity;
 use App\Models\Location;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
 use App\Models\User;
 use App\Models\WeeklyManagerCycle;
+use App\Services\AiBrain\AiProviderResult;
+use App\Services\AiBrain\AiProviderRouter;
 use App\Services\ContentManager\ContentManagerService;
+use App\Services\ContinuousIntelligence\CompetitorProfiles;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
+use App\Services\ContinuousIntelligence\DataForSeoEvidenceProvider;
 use App\Services\ContinuousIntelligence\EvidenceProvider;
+use App\Services\ContinuousIntelligence\QaLocations;
+use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\GrowthReport\GrowthReportStore;
+use App\Services\GrowthReport\KeywordDiscovery;
 use App\Services\WeeklyManager\WeeklyManagerService;
+use Database\Seeders\AiBrainSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Mockery\MockInterface;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -53,7 +67,9 @@ class ContinuousIntelligenceTest extends FeatureTest
         $titles = $rows->pluck('title');
 
         $this->assertTrue($section['changes']['baseline']);
-        $this->assertSame([], $section['plan']['items']);
+        // Only competitor details never observed are still to be collected.
+        $this->assertSame(['competitor_listing', 'competitor_posts'], array_column($section['plan']['items'], 'kind'));
+        $this->assertSame([], $section['collected']);
         $this->assertContains('Get found for “emergency plumber”', $titles);
         $this->assertContains('Protect your position for “drain cleaning”', $titles);
         $this->assertContains('Do you offer Water heater installation?', $titles);
@@ -158,6 +174,9 @@ class ContinuousIntelligenceTest extends FeatureTest
                         $observation['ranking'][$item['keyword']]['points'][$i]['position'] = 1;
                     }
                     $observation['ranking'][$item['keyword']]['observed_at'] = now()->toIso8601String();
+                } elseif (str_starts_with($item['kind'], 'competitor_')) {
+                    $field = $item['kind'] === 'competitor_posts' ? 'posts' : 'hours';
+                    $observation['competitors'][$item['place_id']]['sources'][$field] = ['at' => now()->toIso8601String(), 'source' => 'provider'];
                 } else {
                     $observation['profile_at'] = now()->toIso8601String();
                 }
@@ -261,14 +280,159 @@ class ContinuousIntelligenceTest extends FeatureTest
             ->assertSee('Completed actions');
     }
 
+    public function test_new_searches_are_discovered_between_report_builds_without_buying(): void
+    {
+        $this->check();
+        $this->assertSame([], $this->check()->summary['intelligence']['observation']['discovered']);
+        $this->travel(7)->days();
+        // Simulated: newer retained evidence names two searches the report did not show.
+        $this->store($this->report, ['result' => ['assessed_at' => now()->toIso8601String()]], ['intent' => ['acquisition_keywords' => [
+            ['keyword' => 'burst pipe repair', 'requires_confirmation' => false],
+            ['keyword' => 'rapid plumbing coupons', 'requires_confirmation' => false],
+            ['keyword' => 'drain cleaning near me', 'requires_confirmation' => false],
+        ]]]);
+
+        $section = $this->check(trigger: 'scheduled')->summary['intelligence'];
+
+        // A rival's name and a rewording of a tracked search are not new searches.
+        $this->assertSame(['burst pipe repair'], array_column($section['observation']['discovered'], 'keyword'));
+        $this->assertContains('new_search', array_column($section['changes']['items'], 'kind'));
+        $this->assertContains('New search to check: “burst pipe repair”', $this->service()->opportunities($this->location)->pluck('title'));
+    }
+
+    public function test_competitor_changes_are_compared_field_by_field_and_marked_when_simulated(): void
+    {
+        config(['continuous_intelligence.qa.location_ids' => (string) $this->location->id, 'continuous_intelligence.qa.simulated' => true,
+            'profile_audit.development_tier' => 'development']);
+        $this->app->bind(EvidenceProvider::class, fn () => throw new RuntimeException('Nothing may be bought.'));
+
+        $first = $this->check()->summary['intelligence'];
+        $this->travel(31)->days();
+        $second = $this->check(trigger: 'scheduled')->summary['intelligence'];
+
+        $this->assertTrue($second['simulated']);
+        $this->assertSame(['Sample plumber consultation', 'Sample same-day visits'], $first['observation']['competitors']['rival']['services']);
+        $texts = implode("\n", array_column($second['changes']['items'], 'text'));
+        $this->assertStringContainsString('Rapid Plumbing: now lists the service “Sample weekend appointments”. (simulated test data)', $texts);
+        $this->assertStringContainsString('Saturday hours changed from 10:00-14:00 to 10:00-16:00.', $texts);
+        $this->assertStringContainsString('published a new post.', $texts);
+        $this->assertStringNotContainsString('Corner Cafe', $texts);
+    }
+
+    public function test_simulation_and_the_unconnected_schedule_exist_only_on_development(): void
+    {
+        Queue::fake();
+        config(['continuous_intelligence.qa.location_ids' => (string) $this->location->id, 'continuous_intelligence.qa.simulated' => true]);
+        $this->app['env'] = 'production';
+        config(['profile_audit.development_tier' => 'production']);
+
+        $this->assertFalse(app(QaLocations::class)->simulated($this->location->id));
+        $this->artisan('greplio:dispatch-weekly-cycles --qa')->assertSuccessful();
+        Queue::assertNothingPushed();
+
+        config(['profile_audit.development_tier' => 'development']);
+        $this->artisan('greplio:dispatch-weekly-cycles --qa')->assertSuccessful();
+        Queue::assertPushed(RunWeeklyManagerCycle::class, 1);
+    }
+
+    public function test_the_paid_competitor_collector_reads_categories_services_hours_and_posts(): void
+    {
+        $this->check();
+        $observation = WeeklyManagerCycle::query()->where('location_id', $this->location->id)->latest('id')->first()->summary['intelligence']['observation'];
+        $this->mock(DataForSeoClient::class, function (MockInterface $client): void {
+            $client->shouldReceive('businessInfoByIdentityLive')->once()->andReturn(['items' => [['items' => [[
+                'category' => 'Plumber', 'additional_categories' => ['Drainage service'], 'services' => [['title' => 'Leak detection']],
+                'work_time' => ['work_hours' => ['timetable' => ['monday' => [['open' => ['hour' => 8, 'minute' => 0], 'close' => ['hour' => 18, 'minute' => 30]]]]]],
+                'rating' => ['value' => 4.7, 'votes_count' => 320]]]]]]);
+            $client->shouldReceive('googleMyBusinessUpdatesLive')->once()->andReturn(['items' => [['items' => [['timestamp' => '2026-12-01 10:00:00 +00:00']]]]]);
+        });
+        $provider = app(DataForSeoEvidenceProvider::class);
+
+        $observation = $provider->collect($this->report, ['kind' => 'competitor_listing', 'place_id' => 'rival'], $observation);
+        $rival = $provider->collect($this->report, ['kind' => 'competitor_posts', 'place_id' => 'rival'], $observation)['competitors']['rival'];
+
+        $this->assertSame(['Plumber', 'Drainage service'], $rival['categories']);
+        $this->assertSame(['Leak detection'], $rival['services']);
+        $this->assertSame('08:00-18:30', $rival['hours']['monday']);
+        $this->assertSame('closed', $rival['hours']['sunday']);
+        $this->assertSame(1, $rival['posts']['count']);
+        $this->assertNull($rival['products']);
+        $this->assertSame('provider', $rival['sources']['services']['source']);
+    }
+
+    public function test_approved_knowledge_reaches_the_advice_and_rolling_back_restores_it(): void
+    {
+        config(['continuous_intelligence.ai_enabled' => true, 'profile_audit.development_tier' => 'development', 'profile_audit.internal_benchmark.runtime_ai_enabled' => true]);
+        $this->seed(AiBrainSeeder::class);
+        $this->mock(KeywordDiscovery::class, fn (MockInterface $m) => $m->shouldReceive('propose')->andReturn([['keyword' => 'sump pump service', 'confirmed' => false]]));
+        $seen = [];
+        $this->mock(AiProviderRouter::class, function (MockInterface $router) use (&$seen): void {
+            $router->shouldReceive('run')->andReturnUsing(function (string $provider, ?string $model, array $input) use (&$seen) {
+                $seen[] = $input['prompt'];
+                preg_match('/"key":"([^"]+)"/', $input['prompt'], $first);
+                preg_match('/APPROVED-MARKER-(\w+)/', $input['prompt'], $marker);
+
+                return new AiProviderResult('deepseek', 'deepseek-flash', 'chat', '', structured: ['advice' => [
+                    ['key' => $first[1], 'rank' => 1, 'note' => 'I suggest this first, following principle '.($marker[1] ?? 'none').'.', 'principle_ids' => []],
+                    ['key' => 'invented', 'rank' => 2, 'note' => 'Not a real item.', 'principle_ids' => []],
+                ]], inputTokens: 10, outputTokens: 10, estimatedCost: 0.001, durationMs: 1);
+            });
+        });
+        $feature = AiBrainFeature::query()->where('key', 'action_planning')->firstOrFail();
+        $version = fn (int $number, string $marker) => AiKnowledgeVersion::query()->create(['ai_brain_feature_id' => $feature->id, 'version' => $number,
+            'title' => 'Test knowledge', 'status' => 'active', 'content' => ['principles' => ["APPROVED-MARKER-{$marker}"]], 'checksum' => hash('sha256', $marker), 'activated_at' => now()]);
+        $note = fn (): string => collect($this->check()->summary['intelligence']['advice']['notes'])->first()['note'];
+        AiKnowledgeVersion::query()->where('ai_brain_feature_id', $feature->id)->update(['status' => 'superseded']);
+        $first = $version(901, 'alpha');
+
+        $this->assertSame('I suggest this first, following principle alpha.', $note());
+        $calls = count($seen);
+        $note();
+        // Unchanged input keeps the stored answer.
+        $this->assertCount($calls, $seen);
+
+        $first->update(['status' => 'superseded']);
+        $second = $version(902, 'beta');
+        $this->assertSame('I suggest this first, following principle beta.', $note());
+
+        $second->update(['status' => 'rolled_back']);
+        $first->update(['status' => 'active']);
+        $this->assertSame('I suggest this first, following principle alpha.', $note());
+
+        $execution = AiExecution::query()->where('operation', 'weekly_action_advice')->latest('id')->first();
+        $this->assertSame(901, $execution->input_summary['knowledge_versions']['action_planning']);
+        $this->assertNotNull($this->service()->opportunities($this->location)->first()->evidence['advice']);
+    }
+
+    public function test_competitors_are_listed_most_visible_first_after_storage_reorders_them(): void
+    {
+        $profile = fn (string $name, int $top): array => ['name' => $name, 'reviews' => 1, 'visibility' => ['plumber' => $top]];
+
+        $ranked = app(CompetitorProfiles::class)->ranked(['a' => $profile('Few', 1), 'b' => $profile('Most', 9)]);
+
+        $this->assertSame(['Most', 'Few'], array_column($ranked, 'name'));
+    }
+
+    public function test_the_next_demand_measurement_includes_discovered_searches(): void
+    {
+        $this->mock(DataForSeoClient::class, fn (MockInterface $client) => $client->shouldReceive('keywordSearchVolumeLive')->once()
+            ->withArgs(fn (array $keywords): bool => in_array('burst pipe repair', $keywords, true))
+            ->andReturn(['items' => [['keyword' => 'burst pipe repair', 'search_volume' => 90, 'monthly_searches' => []]]]));
+        $observation = ['city' => 'Chicago', 'demand' => [], 'history' => [], 'discovered' => [['keyword' => 'burst pipe repair', 'volume' => null]]];
+
+        $result = app(DataForSeoEvidenceProvider::class)->collect($this->report, ['kind' => 'demand'], [...$observation, 'business' => ['place_id' => 'own']]);
+
+        $this->assertSame(90, $result['discovered'][0]['volume']);
+    }
+
     private function service(): ContinuousIntelligenceService
     {
         return app(ContinuousIntelligenceService::class);
     }
 
-    private function check(): WeeklyManagerCycle
+    private function check(string $trigger = 'manual'): WeeklyManagerCycle
     {
-        return app(WeeklyManagerService::class)->run($this->location->fresh(), 'manual');
+        return app(WeeklyManagerService::class)->run($this->location->fresh(), $trigger);
     }
 
     private function row(string $title): GrowthOpportunity
@@ -288,7 +452,7 @@ class ContinuousIntelligenceTest extends FeatureTest
         return $report;
     }
 
-    private function store(ProspectReport $report, array $override = []): void
+    private function store(ProspectReport $report, array $override = [], array $evidence = []): void
     {
         $at = now()->toIso8601String();
         $scan = function (string $keyword, ?int $position) use ($at): array {
@@ -314,5 +478,6 @@ class ContinuousIntelligenceTest extends FeatureTest
             'scans' => ['emergency plumber' => $scan('emergency plumber', null), 'drain cleaning' => $scan('drain cleaning', 2)],
             'collected' => ['info' => ['collected_at' => $at]], 'ai' => [], 'terms' => ['customers' => 'customers'],
         ], $override));
+        app(GrowthReportStore::class)->put($report, 'evidence.json', $evidence);
     }
 }

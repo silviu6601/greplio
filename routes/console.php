@@ -70,6 +70,11 @@ Schedule::command('reviews:sync-pending-imports')
     ->withoutOverlapping()
     ->onOneServer();
 
+if (filled(config('continuous_intelligence.qa.cron'))) {
+    // Development only: the command finds no location anywhere else.
+    Schedule::command('greplio:dispatch-weekly-cycles --qa')->cron(config('continuous_intelligence.qa.cron'));
+}
+
 Schedule::command('greplio:dispatch-weekly-cycles')
     ->weeklyOn(1, '08:00')
     ->withoutOverlapping()

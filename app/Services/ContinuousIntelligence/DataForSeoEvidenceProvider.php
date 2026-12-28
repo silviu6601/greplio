@@ -18,6 +18,7 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
     public function __construct(
         private readonly DataForSeoClient $client,
         private readonly ObservationBuilder $observations,
+        private readonly CompetitorProfiles $profiles,
     ) {}
 
     public function collect(ProspectReport $report, array $item, array $observation): array
@@ -48,7 +49,7 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
         }
 
         if ($item['kind'] === 'demand') {
-            $items = collect($this->client->keywordSearchVolumeLive(array_column($observation['demand'], 'keyword'), $observation['city'])['items'])->keyBy('keyword');
+            $items = collect($this->client->keywordSearchVolumeLive(array_values(array_unique([...array_column($observation['demand'], 'keyword'), ...array_column((array) ($observation['discovered'] ?? []), 'keyword')])), $observation['city'])['items'])->keyBy('keyword');
 
             foreach ($observation['demand'] as $i => $row) {
                 $fresh = $items->get($row['keyword']);
@@ -57,7 +58,29 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
                     $observation['history'][$row['keyword']] = $fresh['monthly_searches'] ?? [];
                 }
             }
+            foreach ((array) ($observation['discovered'] ?? []) as $i => $row) {
+                if ($fresh = $items->get($row['keyword'])) {
+                    $observation['discovered'][$i]['volume'] = $fresh['search_volume'];
+                }
+            }
             $observation['demand_at'] = $now;
+
+            return $observation;
+        }
+
+        if (in_array($item['kind'], ['competitor_listing', 'competitor_posts'], true)) {
+            $competitor = $observation['competitors'][$item['place_id']];
+            if ($item['kind'] === 'competitor_posts') {
+                $answer = $this->client->googleMyBusinessUpdatesLive($observation['city'], $item['place_id'], $competitor['cid']);
+                $competitor = $this->profiles->fromPosts($competitor, (array) data_get($answer, 'items.0.items', []));
+            } else {
+                $info = (array) data_get($this->client->businessInfoByIdentityLive($observation['city'], $item['place_id'], $competitor['cid']), 'items.0.items.0', []);
+                if ($info === []) {
+                    throw new RuntimeException('The competitor listing could not be read.');
+                }
+                $competitor = $this->profiles->fromListing($competitor, $info);
+            }
+            $observation['competitors'][$item['place_id']] = $competitor;
 
             return $observation;
         }
