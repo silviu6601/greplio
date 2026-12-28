@@ -271,4 +271,7 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 - Career-intent searches ("dental hygienist") can be queued for a map measurement.
 - Competitor branches sharing one name are not told apart.
 - An edited advice wording stays a proposal; development runs can add a newer draft of the code wording.
+- A stale demand refresh still includes searches waiting on an owner answer.
+- A search naming only part of a service is not held for that service's question.
+- In an approved run, a failed or empty paid request can be bought again within the cap.
 

@@ -291,4 +291,5 @@ denial as a claim; both were corrected and the runs repeated.
   weekly summaries from re-dated QA records (the records are kept). The sixth is OC-06, a FAIL.
 - Deferred from that review: a career-intent search ("dental hygienist") can be queued for a map
   check; two branches with one name are not distinguished.
+- Re-review of `1f3e95a7`: blockers one to five closed, no new blocker; minor items are in the backlog.
 
