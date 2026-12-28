@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Services\ContinuousIntelligence;
+
+use App\Models\ProspectReport;
+use App\Services\DataForSeo\DataForSeoClient;
+use App\Services\GrowthReport\GrowthReportCollector;
+use App\Services\Prospects\GeographicRankingScanService;
+use Illuminate\Support\Facades\Context;
+use RuntimeException;
+
+/**
+ * Paid renewal through the existing client, so the purchase ledger, request fingerprints,
+ * queued mode and the spending pause apply. The retained report evidence is never written.
+ */
+class DataForSeoEvidenceProvider implements EvidenceProvider
+{
+    public function __construct(
+        private readonly DataForSeoClient $client,
+        private readonly ObservationBuilder $observations,
+    ) {}
+
+    public function collect(ProspectReport $report, array $item, array $observation): array
+    {
+        Context::add('provider_reference', 'intelligence:'.$report->id);
+        Context::add('provider_business', $observation['business']['place_id']);
+        Context::add('maps_mode', (string) config('growth_report.grid.mode'));
+        $now = now()->toIso8601String();
+
+        if ($item['kind'] === 'ranking') {
+            $held = $observation['ranking'][$item['keyword']];
+            $configuration = $held['configuration'];
+            // The same centre, area and grid as before, so the two measurements can be compared.
+            $scan = app(GeographicRankingScanService::class)->scan($item['keyword'], (string) $report->address,
+                [(float) $configuration['latitude'], (float) $configuration['longitude']], (array) $report->business_snapshot,
+                (string) $configuration['language'], (int) $held['radius_meters'],
+                reference: "intelligence:{$report->uuid}:".md5($item['keyword']).':'.now()->format('Ymd'), country: (string) $configuration['country'],
+                gridColumns: (int) $held['grid']['columns'], gridRows: (int) $held['grid']['rows']);
+
+            if (GrowthReportCollector::pending($scan) || ! GrowthReportCollector::measured($scan)) {
+                throw new RuntimeException('The measurement is not complete yet.');
+            }
+            $fresh = $this->observations->scan($scan, $observation['business']['direct_categories'],
+                ['place_id' => $observation['business']['place_id'], 'host' => $observation['business']['host'], 'names' => $observation['business']['own_names']]);
+            $observation['ranking'][$item['keyword']] = [...$fresh, 'observed_at' => $now];
+
+            return $observation;
+        }
+
+        if ($item['kind'] === 'demand') {
+            $items = collect($this->client->keywordSearchVolumeLive(array_column($observation['demand'], 'keyword'), $observation['city'])['items'])->keyBy('keyword');
+
+            foreach ($observation['demand'] as $i => $row) {
+                $fresh = $items->get($row['keyword']);
+                if ($fresh !== null) {
+                    $observation['demand'][$i]['volume'] = $fresh['search_volume'];
+                    $observation['history'][$row['keyword']] = $fresh['monthly_searches'] ?? [];
+                }
+            }
+            $observation['demand_at'] = $now;
+
+            return $observation;
+        }
+
+        $info = (array) data_get($this->client->businessInfoByIdentityLive($observation['city'], $report->place_id, $report->cid), 'items.0.items.0', []);
+        if ($info === []) {
+            throw new RuntimeException('The business listing could not be read.');
+        }
+        $observation['business']['rating'] = data_get($info, 'rating.value', $observation['business']['rating']);
+        $observation['business']['reviews'] = data_get($info, 'rating.votes_count', $observation['business']['reviews']);
+        $observation['profile_at'] = $now;
+
+        return $observation;
+    }
+}

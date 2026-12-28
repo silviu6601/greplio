@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\ContinuousIntelligence\DataForSeoEvidenceProvider;
+use App\Services\ContinuousIntelligence\EvidenceProvider;
 use App\Services\PaymentProviders\Creem\CreemProvider;
 use App\Services\PaymentProviders\LemonSqueezy\LemonSqueezyProvider;
 use App\Services\PaymentProviders\Offline\OfflineProvider;
@@ -23,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(EvidenceProvider::class, DataForSeoEvidenceProvider::class);
         if ($this->app->environment('local')) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
             $this->app->register(TelescopeServiceProvider::class);

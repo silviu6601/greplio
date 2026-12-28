@@ -253,6 +253,13 @@
                                             </x-filament::button>
                                         @endif
 
+                                        @if (app(\App\Services\ContinuousIntelligence\ContinuousIntelligenceService::class)->sourceReport($location) !== null)
+                                            <x-filament::button tag="a" icon="heroicon-o-sparkles" class="min-h-11 w-full sm:w-auto"
+                                                :href="\App\Filament\Dashboard\Pages\WeeklySummary::getUrl(['location' => $location->getKey()], true, 'dashboard', filament()->getTenant())">
+                                                {{ __('AI Manager') }}
+                                            </x-filament::button>
+                                        @endif
+
                                         @if ($this->canManageAssignments() || $this->canRemoveLocation($location) || ($this->canManageLocation($location) && $location->isGoogleConnected()))
                                             <x-filament::dropdown placement="bottom-end" shift teleport>
                                                 <x-slot name="trigger">

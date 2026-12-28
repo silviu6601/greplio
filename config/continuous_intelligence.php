@@ -1,0 +1,35 @@
+<?php
+
+/**
+ * Recurring growth intelligence. Prioritization and freshness rules are versioned here;
+ * change the version with any rule change so stored opportunities say which rules made them.
+ */
+return [
+    'version' => 'ci-1.0',
+
+    // Days before each kind of evidence counts as stale. Stale evidence is reported, not bought.
+    'freshness_days' => [
+        'demand' => (int) env('CI_FRESH_DEMAND_DAYS', 90),
+        'ranking' => (int) env('CI_FRESH_RANKING_DAYS', 30),
+        'profile' => (int) env('CI_FRESH_PROFILE_DAYS', 30),
+    ],
+
+    // Paid collection needs this switch AND no spending pause. A schedule alone never spends.
+    'paid_refresh_enabled' => (bool) env('CI_PAID_REFRESH_ENABLED', false),
+    'monthly_cap_per_location_usd' => (float) env('CI_MONTHLY_CAP_PER_LOCATION_USD', 0.50),
+
+    // Measured on DEV from the purchase ledger (queued Maps point, keyword volume batch, listing).
+    'unit_usd' => ['map_point' => 0.0006, 'volume_batch' => 0.09, 'listing' => 0.0054, 'reviews' => 0.0015],
+
+    'rules' => [
+        'strength_top3_share' => 0.5,
+        'trend_change' => 0.25,
+        'trend_minimum_volume' => 50,
+        'season_uplift' => 1.25,
+        'trust_review_ratio' => 2.0,
+        'trust_review_minimum' => 25,
+        'next_actions' => 3,
+    ],
+
+    'limits' => ['visibility' => 5, 'confirm' => 6, 'profile' => 3, 'trend' => 2, 'seasonal' => 2],
+];

@@ -173,3 +173,8 @@ Gate before any further bulk measurement: the rules in `TARGET-ARCHITECTURE.md` 
 ## Business Growth Report: development closed (27 December 2026)
 
 By owner decision the report is frozen: `BUSINESS-GROWTH-REPORT-SPECIFICATION.md`. Implementation requirements and open verification: `evidence/report-permanent-closure/README.md`. Next development is the recurring AI Profile Manager (R2 to R5 above), not the audit.
+
+## Continuous Growth Intelligence, package 08 (28 December 2026)
+
+Recurring intelligence for a managed location, part of R4: `PACKAGE-08-CONTINUOUS-GROWTH-INTELLIGENCE.md`.
+On DEV, awaiting owner review. Open: owner-approved live renewal test, connected-profile verification.

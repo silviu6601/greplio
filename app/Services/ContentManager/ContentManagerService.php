@@ -58,6 +58,9 @@ class ContentManagerService
                 GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE,
             ])
             ->whereNotNull('offering')
+            // Monitoring rows are advice and questions; only a service the owner confirmed is a post topic.
+            ->where(fn ($query) => $query->whereNull('evidence->monitor')->orWhere(fn ($confirmed) => $confirmed
+                ->where('type', GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE)->where('lifecycle_state', 'confirmed')))
             ->orderByRaw("CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END")
             ->orderByDesc('score')
             ->get();

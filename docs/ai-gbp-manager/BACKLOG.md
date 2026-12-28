@@ -245,3 +245,9 @@ noncritical edge cases; P3 cosmetic and optional enhancements.
 ## Business Growth Report, minor findings (27 December 2026)
 
 - Closed 27 December: singular wording in the page script, veterinary service suggestions, the hotel spa statements.
+
+## Continuous Growth Intelligence, deferred (28 December 2026)
+
+- A search that looks like a rival's brand ("pro handyman services", Vlad) can be recommended.
+- The DEV QA provisioning command reuses a location by name, so twin listings with one name would merge.
+- "Get ready for" seasonal items rest on one year of history.

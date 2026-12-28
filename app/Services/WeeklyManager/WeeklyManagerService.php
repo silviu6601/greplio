@@ -6,6 +6,7 @@ use App\Models\Location;
 use App\Models\ProfileGuardScan;
 use App\Models\WeeklyManagerCycle;
 use App\Services\ContentManager\ContentManagerService;
+use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use App\Services\ProfileGuard\ProfileGuardService;
 use App\Services\ReviewManager\ReviewCenterService;
 use App\Services\ReviewManager\ReviewIngestionService;
@@ -64,12 +65,14 @@ class WeeklyManagerService
             $existing = $this->existingCycle($location, $periodKey, $trigger);
 
             if ($existing instanceof WeeklyManagerCycle) {
-                return $existing;
+                // Running again in the same week renews no provider operation; intelligence is
+                // re-prioritized so owner answers and retried collections show.
+                return $this->withIntelligence($location, $existing);
             }
 
             $providerOperations = $this->runProviderOperations($location);
 
-            return DB::transaction(function () use ($location, $trigger, $now, $weekStart, $weekEnd, $periodKey, $providerOperations): WeeklyManagerCycle {
+            $cycle = DB::transaction(function () use ($location, $trigger, $now, $weekStart, $weekEnd, $periodKey, $providerOperations): WeeklyManagerCycle {
                 $steps = [];
                 $startedAt = microtime(true);
                 $review = app(ReviewCenterService::class)->overview($location);
@@ -184,9 +187,43 @@ class WeeklyManagerService
                     throw $exception;
                 }
             });
+
+            return $this->withIntelligence($location, $cycle);
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Adds recurring growth intelligence in its own failure boundary.
+     */
+    private function withIntelligence(Location $location, WeeklyManagerCycle $cycle): WeeklyManagerCycle
+    {
+        $previous = $location->weeklyManagerCycles()
+            ->whereKeyNot($cycle->getKey())
+            ->whereNotNull('summary->intelligence')
+            ->latest('id')
+            ->first()?->summary['intelligence'] ?? null;
+        $summary = (array) $cycle->summary;
+
+        try {
+            $section = app(ContinuousIntelligenceService::class)->run($location, $previous, $summary['intelligence'] ?? null);
+        } catch (Throwable $exception) {
+            report($exception);
+            $summary['intelligence_error'] = 'The growth check could not complete. It will be tried again.';
+            $cycle->update(['summary' => $summary]);
+
+            return $cycle;
+        }
+
+        if ($section === null) {
+            return $cycle;
+        }
+
+        unset($summary['intelligence_error']);
+        $cycle->update(['summary' => [...$summary, 'intelligence' => $section]]);
+
+        return $cycle;
     }
 
     /**

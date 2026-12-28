@@ -4,14 +4,26 @@
     @endphp
 
     <div class="greplio-focused-flow">
-        <header class="space-y-2">
-            <p class="greplio-supporting">{{ $location->name }}</p>
-            <h1 class="greplio-page-title">{{ __('Weekly summary') }}</h1>
-            <p class="greplio-body">{{ __("One clear view of what I checked and what still needs you. A quiet week is a good week when nothing is broken.") }}</p>
-        </header>
+        @if (! $this->hasIntelligence())
+            <header class="space-y-2">
+                <p class="greplio-supporting">{{ $location->name }}</p>
+                <h1 class="greplio-page-title">{{ __('Weekly summary') }}</h1>
+                <p class="greplio-body">{{ __('One clear view of what I checked and what still needs you. A quiet week is a good week when nothing is broken.') }}</p>
+            </header>
+        @endif
 
         @if ($this->canManage($location))
-            <x-filament::button wire:click="runCycle" icon="heroicon-o-arrow-path" class="min-h-11">{{ __('Run this week’s summary') }}</x-filament::button>
+            <div class="flex flex-wrap gap-3">
+                <x-filament::button wire:click="runCycle" wire:loading.attr="disabled" icon="heroicon-o-arrow-path" class="min-h-11">{{ $this->hasIntelligence() ? __('Check my opportunities now') : __('Run this week’s summary') }}</x-filament::button>
+                @if ($this->hasIntelligence())
+                    <x-filament::button color="gray" wire:click="togglePause" class="min-h-11" :icon="$this->monitoringPaused() ? 'heroicon-o-play' : 'heroicon-o-pause'">{{ $this->monitoringPaused() ? __('Resume checks') : __('Pause checks') }}</x-filament::button>
+                @endif
+            </div>
+        @endif
+
+        @if ($this->hasIntelligence())
+            @include('filament.dashboard.pages.partials.growth-intelligence', ['location' => $location])
+            <h2 class="text-lg font-bold text-gray-950 dark:text-white">{{ __('Weekly summary') }}</h2>
         @endif
 
         @if ($this->cycles()->isEmpty())
@@ -27,7 +39,7 @@
                     <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
                         <div>
                             <dt class="font-semibold text-gray-500">{{ __('Reviews') }}</dt>
-                            <dd class="mt-1 text-gray-700 dark:text-gray-300">{{ $cycle->summary['reviews']['unanswered'] }} {{ __('unanswered') }} / {{ $cycle->summary['reviews']['total'] }}</dd>
+                            <dd class="mt-1 text-gray-700 dark:text-gray-300">{{ $cycle->summary['reviews']['unanswered'] }} {{ __('unanswered') }} / {{ $cycle->summary['reviews']['total_imported'] ?? 0 }}</dd>
                         </div>
                         <div>
                             <dt class="font-semibold text-gray-500">{{ __('Content topics') }}</dt>
@@ -35,7 +47,7 @@
                         </div>
                         <div>
                             <dt class="font-semibold text-gray-500">{{ __('Completed actions') }}</dt>
-                            <dd class="mt-1 text-gray-700 dark:text-gray-300">{{ $cycle->summary['completed_actions'] }}</dd>
+                            <dd class="mt-1 text-gray-700 dark:text-gray-300">{{ $cycle->summary['completed_actions_this_week'] ?? 0 }}</dd>
                         </div>
                     </dl>
 

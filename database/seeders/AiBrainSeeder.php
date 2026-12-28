@@ -14,9 +14,14 @@ use Illuminate\Database\Seeder;
 
 class AiBrainSeeder extends Seeder
 {
-    public function run(): void
+    /** @param  ?array<int, string>  $only  seed just these modules, leaving administrator settings on the others */
+    public function run(?array $only = null): void
     {
         foreach ($this->features() as $index => $definition) {
+            if ($only !== null && ! in_array($definition['key'], $only, true)) {
+                continue;
+            }
+
             $feature = AiBrainFeature::query()->firstOrNew(['key' => $definition['key']]);
             $isNew = ! $feature->exists;
             $feature->fill([
@@ -446,6 +451,54 @@ class AiBrainSeeder extends Seeder
                 'research_schedule' => 'monthly',
                 'research_enabled' => false,
                 'limitations' => 'Product implementation is deferred.',
+            ],
+            [
+                'key' => 'category_intelligence',
+                'name' => 'Category Intelligence',
+                'description' => 'Primary and additional category accuracy for one business.',
+                'implementation_status' => 'pilot',
+                'research_objectives' => ['Track Google category guidance and category changes.'],
+                'approved_sources' => [$googleBusiness, $googlePolicy],
+                'research_schedule' => 'monthly',
+                // Scheduled research is paid; an administrator turns it on.
+                'research_enabled' => false,
+                'limitations' => 'Findings come from retained public evidence; no category is changed automatically.',
+            ],
+            [
+                'key' => 'service_intelligence',
+                'name' => 'Service Intelligence',
+                'description' => 'Which services are confirmed, suggested by evidence or still need the owner.',
+                'implementation_status' => 'pilot',
+                'research_objectives' => ['Track Google guidance on service listings and descriptions.'],
+                'approved_sources' => [$googleBusiness, $googlePolicy],
+                'research_schedule' => 'monthly',
+                // Scheduled research is paid; an administrator turns it on.
+                'research_enabled' => false,
+                'limitations' => 'A service is never listed as offered before the owner confirms it. Recurring suggestions are deterministic (rules ci-1.0).',
+            ],
+            [
+                'key' => 'product_intelligence',
+                'name' => 'Product Intelligence',
+                'description' => 'Product coverage where the business type sells goods.',
+                'implementation_status' => 'pilot',
+                'research_objectives' => ['Track Google guidance on product listings and supported business types.'],
+                'approved_sources' => [$googleBusiness, $googlePolicy],
+                'research_schedule' => 'monthly',
+                // Scheduled research is paid; an administrator turns it on.
+                'research_enabled' => false,
+                'limitations' => 'Google products are not observable for unconnected businesses and are reported as unavailable, never as none.',
+            ],
+            [
+                'key' => 'action_planning',
+                'name' => 'Action Planning Intelligence',
+                'description' => 'Turns ranked opportunities into the next step, prepared wording and owner approval.',
+                'implementation_status' => 'pilot',
+                'research_objectives' => ['Track what Google allows to be changed and reviewed on a Business Profile.'],
+                'approved_sources' => [$googleBusiness, $googlePolicy],
+                'research_schedule' => 'monthly',
+                // Scheduled research is paid; an administrator turns it on.
+                'research_enabled' => false,
+                'limitations' => 'Rules ci-1.0 in config/continuous_intelligence.php. Approval publishes nothing; applied and verified are separate states.',
             ],
             [
                 'key' => 'business_growth',

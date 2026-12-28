@@ -1,0 +1,294 @@
+<?php
+
+namespace App\Services\ContinuousIntelligence;
+
+use App\Models\BusinessFact;
+use App\Models\GrowthOpportunity;
+use App\Models\GrowthOpportunityDecision;
+use App\Models\Location;
+use App\Models\ProspectReport;
+use App\Models\User;
+use App\Services\BusinessManager\BusinessContextService;
+use App\Services\GrowthReport\GrowthReportStore;
+use App\Services\LocationAccessService;
+use App\Services\Prospects\GrowthOpportunityEngine;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use InvalidArgumentException;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Recurring intelligence for one managed location. The weekly manager cycle runs it and keeps
+ * its result; the Growth Opportunity Engine stays the only source of opportunities.
+ */
+class ContinuousIntelligenceService
+{
+    private const SOURCE = 'intelligence.source_report';
+
+    private const PAUSED = 'intelligence.paused';
+
+    public function __construct(
+        private readonly BusinessContextService $context,
+        private readonly GrowthReportStore $store,
+        private readonly ObservationBuilder $observations,
+        private readonly OpportunityCandidates $candidates,
+        private readonly CollectionPlanner $planner,
+        private readonly ObservationChanges $changes,
+        private readonly GrowthOpportunityEngine $engine,
+        private readonly LocationAccessService $access,
+    ) {}
+
+    /** Ties a location to the retained evidence of the same business. */
+    public function link(Location $location, ProspectReport $report): void
+    {
+        if ($report->revoked_at !== null || ! $this->store->has($report, 'snapshot.json')) {
+            throw new InvalidArgumentException('No retained evidence is held for that report.');
+        }
+        $this->context->putFact($location, self::SOURCE, ['report_id' => $report->id, 'place_id' => $report->place_id],
+            'intelligence', BusinessFact::VERIFIED_PROVIDER, 'prospect-report:'.$report->uuid, 'Retained Business Growth Report evidence', now());
+    }
+
+    public function sourceReport(Location $location): ?ProspectReport
+    {
+        $id = data_get($this->fact($location, self::SOURCE)?->value, 'report_id');
+
+        return $id === null ? null : ProspectReport::query()->whereNull('revoked_at')->find($id);
+    }
+
+    public function paused(Location $location): bool
+    {
+        return (bool) data_get($this->fact($location, self::PAUSED)?->value, 'paused', false);
+    }
+
+    public function setPaused(Location $location, User $user, bool $paused): void
+    {
+        $this->authorize($location, $user);
+        $this->context->putFact($location, self::PAUSED, ['paused' => $paused], 'intelligence', BusinessFact::CUSTOMER_CONFIRMED, 'user:'.$user->id, 'Owner choice', now());
+    }
+
+    /**
+     * One check: reuse what is fresh, renew only what is stale and allowed, then re-prioritize.
+     *
+     * @param  ?array<string, mixed>  $previous  the section kept by the previous cycle
+     * @param  ?array<string, mixed>  $current  this cycle's own section, when it is run again
+     * @return ?array<string, mixed> null when the location has no linked evidence
+     */
+    public function run(Location $location, ?array $previous = null, ?array $current = null): ?array
+    {
+        $report = $this->sourceReport($location);
+        if ($report === null) {
+            return null;
+        }
+        $paused = $this->paused($location);
+        if ($paused && ($current ?? $previous) === null) {
+            return null;
+        }
+        $lock = Cache::lock('intelligence:'.$location->id, 300);
+        if (! $lock->get()) {
+            throw new RuntimeException('A check for this location is already running.');
+        }
+
+        try {
+            $observation = $current['observation'] ?? $previous['observation'] ?? null;
+            $snapshot = $this->store->json($report, 'snapshot.json');
+            // Newer report evidence replaces the kept observation; an expired report does not erase it.
+            if ($snapshot !== [] && ($observation === null || (string) data_get($snapshot, 'result.assessed_at') > $observation['observed_at'])) {
+                $observation = $this->observations->fromReport($snapshot, $this->store->json($report, 'evidence.json'));
+            }
+            if ($observation === null) {
+                throw new RuntimeException('The retained evidence is no longer available.');
+            }
+
+            $plan = $this->planner->plan($observation);
+            $collected = [];
+            $failures = [];
+
+            if ($paused) {
+                $plan['blocked'] = 'paused';
+            }
+
+            if ($plan['blocked'] === null) {
+                foreach ($plan['items'] as $item) {
+                    $label = $item['kind'].(isset($item['keyword']) ? ': '.$item['keyword'] : '');
+                    try {
+                        $observation = app(EvidenceProvider::class)->collect($report, $item, $observation);
+                        $collected[] = $label;
+                    } catch (Throwable $exception) {
+                        // One failure keeps the older evidence and is retried by the next check.
+                        report($exception);
+                        $failures[] = $label;
+                    }
+                }
+                if ($collected !== []) {
+                    $observation['observed_at'] = now()->toIso8601String();
+                    $plan = $this->planner->plan($observation);
+                }
+            }
+
+            if ($this->confirmedOpen($location)) {
+                $observation['business']['operating']['eligible'] = true;
+            }
+
+            $opportunities = $this->engine->monitor($report, $this->candidates->from($observation), (int) $location->tenant_id, (int) $location->id,
+                (string) config('continuous_intelligence.version'), $observation['observed_at']);
+            $titles = array_column($opportunities, 'title', 'opportunity_key');
+
+            return [
+                'rules_version' => config('continuous_intelligence.version'),
+                'status' => $failures === [] ? 'completed' : 'partial',
+                'report_id' => $report->id,
+                'checked_at' => now()->toIso8601String(),
+                'next_check_at' => now()->next('Monday')->setTime(8, 0)->toIso8601String(),
+                'observation' => $observation,
+                'opportunities' => $titles,
+                'changes' => $this->changes->between($previous, $observation, $titles),
+                'plan' => $plan,
+                'collected' => $collected,
+                'failures' => $failures,
+            ];
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** @return Collection<int, GrowthOpportunity> active, most valuable first */
+    public function opportunities(Location $location): Collection
+    {
+        return GrowthOpportunity::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereNull('superseded_at')
+            ->whereNotNull('evidence->monitor')
+            ->orderByDesc('score')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /** The owner answers whether a service is offered, or whether the business is operating. */
+    public function answer(Location $location, User $user, int $opportunityId, string $decision): void
+    {
+        $opportunity = $this->owned($location, $user, $opportunityId);
+        $operating = $this->asksIfOpen($opportunity);
+        abort_unless($operating || $opportunity->type === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE, 422);
+        $report = $this->sourceReport($location) ?? abort(422);
+        $this->engine->recordDecision($report, $operating ? 'operating' : 'service', $operating ? 'status' : (string) $opportunity->offering,
+            match ($decision) {
+                'yes' => GrowthOpportunityDecision::YES,
+                'no' => GrowthOpportunityDecision::NO,
+                default => GrowthOpportunityDecision::ASK_LATER,
+            }, tenantId: (int) $location->tenant_id, locationId: (int) $location->id);
+    }
+
+    public function asksIfOpen(GrowthOpportunity $opportunity): bool
+    {
+        return $opportunity->type === GrowthOpportunityEngine::TYPE_INCONSISTENCY;
+    }
+
+    private function confirmedOpen(Location $location): bool
+    {
+        return GrowthOpportunityDecision::query()->where('location_id', $location->id)->where('tenant_id', $location->tenant_id)
+            ->where('subject_type', 'operating')->where('decision', GrowthOpportunityDecision::YES)->whereNull('superseded_at')->exists();
+    }
+
+    /** Approval of the exact prepared wording. Nothing is published by approving it. */
+    public function decide(Location $location, User $user, int $opportunityId, bool $approve): void
+    {
+        $opportunity = $this->owned($location, $user, $opportunityId);
+        $work = $this->prepared($location, $opportunity) ?? abort(422);
+        GrowthOpportunityDecision::query()->updateOrCreate(
+            ['scope_key' => 'location:'.$location->id, 'business_key' => $opportunity->business_key, 'subject_type' => 'prepared_work', 'subject_key' => $opportunity->opportunity_key],
+            ['tenant_id' => $location->tenant_id, 'location_id' => $location->id, 'decision' => $approve ? GrowthOpportunityDecision::YES : GrowthOpportunityDecision::NO,
+                'note' => hash('sha256', $work['text']), 'decided_at' => now(), 'superseded_at' => null],
+        );
+    }
+
+    /** @return ?array{title: string, text: string} */
+    public function prepared(Location $location, GrowthOpportunity $opportunity): ?array
+    {
+        if ($opportunity->type === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE) {
+            if ($opportunity->lifecycle_state !== 'confirmed') {
+                return null;
+            }
+            $city = (string) data_get($opportunity->evidence, 'city');
+            $in = $city === '' ? '' : ' in '.$city;
+            $service = mb_strtolower((string) $opportunity->offering);
+
+            // A search phrase is quoted as one; only a service name reads as something offered.
+            return ['title' => 'Service description: '.$opportunity->offering,
+                'text' => data_get($opportunity->evidence, 'source') === 'website'
+                    ? "{$location->name} offers {$service}{$in}. Contact us and tell us what you need."
+                    : "Looking for \u{201C}{$service}\u{201D}{$in}? Contact {$location->name} and tell us what you need."];
+        }
+        $work = data_get($opportunity->future_action, 'prepared');
+
+        return filled($work['text'] ?? null) ? ['title' => (string) $work['title'], 'text' => (string) $work['text']] : null;
+    }
+
+    /**
+     * Proposed, approved, applied and verified stay separate states.
+     *
+     * @return array{state: string, label: string, follow_up: ?string}
+     */
+    public function status(Location $location, GrowthOpportunity $opportunity): array
+    {
+        $make = fn (string $state, string $label, ?string $followUp = null): array => ['state' => $state, 'label' => $label, 'follow_up' => $followUp];
+        $action = $location->businessActions()->where('growth_opportunity_id', $opportunity->id)->latest('id')->first();
+        if ($action !== null) {
+            return match (true) {
+                $action->execution_status === 'applied_verified' => $make('verified', 'Verified on Google'),
+                $action->execution_status === 'applied_verified_simulated' => $make('simulated', 'Simulated change verified (not on Google)'),
+                $action->execution_status === 'submitted_awaiting_google_review' => $make('submitted', 'Sent to Google, not yet verified'),
+                $action->status === 'awaiting_approval' => $make('proposed', 'Profile change waiting in your approvals'),
+                $action->status === 'approved' => $make('proposed', 'Profile change approved, not yet on Google'),
+                $action->status === 'declined' => $make('declined_change', 'You declined the profile change'),
+                $action->status === 'failed' => $make('failed', 'The profile change did not go through'),
+                default => $make('review', 'The profile change needs your review in approvals'),
+            };
+        }
+        if ($this->asksIfOpen($opportunity) && $opportunity->lifecycle_state === 'declined') {
+            return $make('closed', 'You told me the business is not operating');
+        }
+        if ($opportunity->lifecycle_state === 'deferred') {
+            return $make('deferred', 'I will ask you again later');
+        }
+        if ($this->asksIfOpen($opportunity) || $opportunity->type === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE && $opportunity->lifecycle_state !== 'confirmed') {
+            return $make('needs_confirmation', 'Waiting for your answer');
+        }
+        $work = $this->prepared($location, $opportunity);
+        if ($work === null) {
+            return $opportunity->type === GrowthOpportunityEngine::TYPE_STRONG_PERFORMER ? $make('watching', 'Watching') : $make('suggested', 'Suggested');
+        }
+        $decision = GrowthOpportunityDecision::query()->where('location_id', $location->id)->where('tenant_id', $location->tenant_id)
+            ->where('subject_type', 'prepared_work')->where('subject_key', $opportunity->opportunity_key)->whereNull('superseded_at')->first();
+
+        // An approval belongs to the wording it was given for.
+        if ($decision === null || $decision->note !== hash('sha256', $work['text'])) {
+            return $make('prepared', 'Prepared, waiting for your approval');
+        }
+
+        return $decision->decision === GrowthOpportunityDecision::YES
+            ? $make('approved', 'Approved by you, not yet on Google', $decision->decided_at->copy()->addDays((int) config('continuous_intelligence.freshness_days.ranking'))->toDateString())
+            : $make('declined', 'You declined this wording');
+    }
+
+    private function fact(Location $location, string $key): ?BusinessFact
+    {
+        return BusinessFact::query()->whereBelongsTo($location)->where('tenant_id', $location->tenant_id)->where('key', $key)->current()->first();
+    }
+
+    private function owned(Location $location, User $user, int $opportunityId): GrowthOpportunity
+    {
+        $this->authorize($location, $user);
+
+        return $this->opportunities($location)->firstWhere('id', $opportunityId) ?? abort(404);
+    }
+
+    private function authorize(Location $location, User $user): void
+    {
+        if (! $this->access->canManage($user, $location)) {
+            throw new AuthorizationException;
+        }
+    }
+}

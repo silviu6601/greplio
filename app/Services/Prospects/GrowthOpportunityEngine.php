@@ -7,6 +7,7 @@ use App\Models\GrowthOpportunityDecision;
 use App\Models\ProspectReport;
 use App\Services\BusinessManager\ServiceIdentity;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -105,6 +106,92 @@ class GrowthOpportunityEngine
             ],
             ...$presentation,
         ];
+    }
+
+    /**
+     * Recurring monitoring for a managed location. Candidates state what the latest observation
+     * shows; this engine still owns eligibility, scoring, owner decisions and persistence.
+     *
+     * @param  array<int, array<string, mixed>>  $candidates
+     * @return array<int, array<string, mixed>> highest score first
+     */
+    public function monitor(ProspectReport $report, array $candidates, int $tenantId, int $locationId, string $rules, string $observedAt): array
+    {
+        $decisions = $this->decisionState($report, null, $tenantId, $locationId);
+        $opportunities = [];
+
+        foreach ($this->dedupeCandidates($candidates) as $candidate) {
+            $candidate['evidence']['monitor'] = $rules;
+
+            if ($candidate['type'] === self::TYPE_UNCONFIRMED_SERVICE) {
+                $decision = $this->decisionFor($decisions, 'service', (string) $candidate['offering']);
+                $candidate['evidence']['decision'] = $decision?->decision;
+
+                if ($decision?->declinesService() === true) {
+                    continue;
+                }
+                if ($decision?->confirmsService() === true) {
+                    $candidate['title'] = 'Add '.$candidate['offering'].' to your profile';
+                    $candidate['summary'] = 'You confirmed this service. It is not yet on the Google profile.';
+                    $candidate['recommended_improvement'] = 'Approve the description below, then add the service to your profile.';
+                    $candidate['owner_involvement'] = 'approval';
+                    $candidate['factors']['business_relevance'] = 100;
+                    $candidate['factors']['feasibility'] = 85;
+                }
+            }
+
+            $lifecycle = $this->lifecycleState($candidate, $decisions);
+            if ($candidate['type'] === self::TYPE_INCONSISTENCY) {
+                $answer = $this->decisionFor($decisions, 'operating', 'status');
+                $lifecycle = match (true) {
+                    $answer?->declinesService() === true => 'declined',
+                    $answer?->isDeferred() === true => 'deferred',
+                    default => $lifecycle,
+                };
+            }
+
+            // Demand alone never qualifies a question the owner has not been asked about.
+            if (($candidate['factors']['business_relevance'] ?? null) === 0) {
+                continue;
+            }
+
+            $candidate['opportunity_category'] = $this->opportunityCategory($candidate['type']);
+            $candidate['opportunity_key'] = $this->opportunityKey($candidate);
+            [$candidate['score'], $candidate['score_breakdown'], $candidate['missing_factors']] = $this->score($candidate);
+            $candidate['priority'] = $this->priority($candidate['score']);
+            $candidate['confidence'] = $this->confidence($candidate);
+            $candidate['lifecycle_state'] = $lifecycle;
+            $candidate['evidence_coverage'] = round((float) ($candidate['score_breakdown']['applicable_weight'] ?? 0), 2);
+            $candidate['evidence_freshness'] = $observedAt;
+            $opportunities[] = $candidate;
+        }
+
+        usort($opportunities, fn (array $a, array $b): int => [$b['score'], (int) ($b['volume'] ?? 0)] <=> [$a['score'], (int) ($a['volume'] ?? 0)]);
+
+        DB::transaction(function () use ($opportunities, $report, $tenantId, $locationId): void {
+            $this->persist($opportunities, $this->businessKey($report), $tenantId, $locationId, null, $report);
+
+            // Each row is versioned on its own, so answering one question does not make another
+            // prepared profile change stale.
+            foreach ($opportunities as $row) {
+                GrowthOpportunity::query()
+                    ->where('location_id', $locationId)
+                    ->where('tenant_id', $tenantId)
+                    ->where('opportunity_key', $row['opportunity_key'])
+                    ->update(['snapshot_id' => hash('sha256', json_encode([$row['opportunity_key'], $row['title'], $row['lifecycle_state'], $row['keyword_cluster']], JSON_THROW_ON_ERROR))]);
+            }
+
+            // What monitoring no longer finds is resolved, and kept as history.
+            GrowthOpportunity::query()
+                ->where('location_id', $locationId)
+                ->where('tenant_id', $tenantId)
+                ->whereNull('superseded_at')
+                ->whereNotNull('evidence->monitor')
+                ->whereNotIn('opportunity_key', array_column($opportunities, 'opportunity_key'))
+                ->update(['superseded_at' => now()]);
+        });
+
+        return $opportunities;
     }
 
     /**
@@ -289,7 +376,7 @@ class GrowthOpportunityEngine
                 'future_action' => $opportunity['future_action'] ?? null,
                 'success_measurement' => $opportunity['success_measurement'] ?? null,
                 'lifecycle_state' => $opportunity['lifecycle_state'],
-                'detected_at' => now(),
+                'detected_at' => $row->exists && $row->superseded_at === null ? $row->detected_at : now(),
                 'evidence_freshness_at' => now()->parse($opportunity['evidence_freshness']),
                 'superseded_at' => null,
             ])->save();

@@ -6,6 +6,11 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Package 08 Continuous Growth Intelligence (2026-12-28)
+
+- On DEV, no purchases, awaiting owner review. Not accepted.
+- `docs/ai-gbp-manager/PACKAGE-08-CONTINUOUS-GROWTH-INTELLIGENCE.md`; signed links are delivered to the owner directly.
+
 ## Business Growth Report execution (2026-12-27)
 
 - Status: ten reports generated on DEV, spending paused, awaiting owner acceptance. Not accepted.
