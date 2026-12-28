@@ -3,6 +3,7 @@
 namespace App\Services\ContinuousIntelligence;
 
 use App\Models\AiBrainFeature;
+use App\Models\AiBrainPrompt;
 use App\Models\AiExecution;
 use App\Models\GrowthOpportunity;
 use App\Services\AiBrain\AiProviderRouter;
@@ -137,7 +138,14 @@ class ContextualAdvisor
         if ($active !== null || ! $this->deployment->isDevelopmentDeployment()) {
             return $active;
         }
+
         // On development the latest draft of the current wording runs until a version is approved.
+        return $this->register($feature);
+    }
+
+    /** The current wording as a draft, so it can be proposed for approval on any deployment. */
+    public function register(AiBrainFeature $feature): AiBrainPrompt
+    {
         $latest = $feature->prompts()->where('key', self::PROMPT)->where('status', 'draft')->latest('version')->first();
 
         return $latest?->system_template === self::SYSTEM ? $latest : $this->prompts->createDraft($feature, self::PROMPT, [

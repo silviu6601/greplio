@@ -114,6 +114,17 @@ class WeeklyIntelligenceApprovalTest extends FeatureTest
         $this->assertSame('failed', $proposal->refresh()->evaluation_status);
     }
 
+    public function test_drafting_on_a_fresh_install_registers_the_advice_prompt_as_a_draft_only(): void
+    {
+        $this->feature()->prompts()->delete();
+
+        $this->artisan('app:draft-weekly-intelligence')->assertSuccessful();
+
+        $prompt = $this->feature()->proposals()->latest('id')->firstOrFail()->prompt;
+        $this->assertSame(ContextualAdvisor::PROMPT, $prompt->key);
+        $this->assertSame('draft', $prompt->status);
+    }
+
     public function test_an_edited_draft_is_a_new_proposal_and_only_an_administrator_may_act(): void
     {
         $this->artisan('app:draft-weekly-intelligence')->assertSuccessful();

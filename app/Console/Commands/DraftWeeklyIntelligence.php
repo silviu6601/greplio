@@ -67,7 +67,7 @@ class DraftWeeklyIntelligence extends Command
                 continue;
             }
             $prompt = $key === ContextualAdvisor::FEATURE
-                ? $feature->prompts()->where('key', ContextualAdvisor::PROMPT)->latest('version')->first() : null;
+                ? ($feature->prompts()->where('key', ContextualAdvisor::PROMPT)->latest('version')->first() ?? app(ContextualAdvisor::class)->register($feature)) : null;
             $drafts->draft($feature, ['title' => $feature->name.': first operating principles', 'principles' => $principles,
                 'limitations' => [$sources === [] ? 'A Greplio product rule written by an operator. No external source and no research.'
                     : 'Written by an operator and checked against the named Google help page; not produced by research.'],
