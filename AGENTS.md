@@ -163,6 +163,8 @@ Never guarantee new customers, rankings or revenue.
 - Always include the full, clickable HTTPS URL for every delivered report,
   screenshot, evidence file, ZIP and checksum. Never hand off a bare local
   path or filename as the only reference.
+- Permanent owner rule (24 December 2026): always display every link in full,
+  including `https://`, as visible text. Never hide a URL behind a text label.
 
 ## Development environment and visual acceptance rules
 - Greplio is developed with Codex using DeepSeek as the underlying model. DeepSeek
