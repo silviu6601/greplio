@@ -21,7 +21,7 @@ class ReviewIngestionService
         $this->assertConnected($location);
 
         $pending = $location->businessReviewImports()
-            ->whereIn('status', ['pending', 'fetching_reviews'])
+            ->whereIn('status', BusinessReviewImport::UNFINISHED)
             ->latest('id')
             ->first();
 
@@ -33,7 +33,7 @@ class ReviewIngestionService
             (string) $location->bundle_team_id,
             max(1, min(250, $count)),
         );
-        $importId = (string) data_get($response, 'importId', '');
+        $importId = (string) (data_get($response, 'importId') ?? data_get($response, 'id', ''));
         $status = strtolower((string) data_get($response, 'status', 'pending'));
 
         return BusinessReviewImport::query()->create([
@@ -61,19 +61,27 @@ class ReviewIngestionService
             (string) $location->bundle_team_id,
             $import->provider_import_id !== '' ? $import->provider_import_id : null,
         );
-        $status = strtolower((string) data_get($response, 'status', $import->status));
-        $import->forceFill([
-            'status' => $status,
-            'imported_count' => (int) data_get($response, 'importedCount', $import->imported_count),
-            'completed_at' => in_array($status, ['completed', 'failed'], true) ? now() : null,
-            'failure_code' => $status === 'failed' ? (string) data_get($response, 'failureCode') : null,
-            'failure_message' => $status === 'failed' ? (string) data_get($response, 'failureMessage') : null,
-            'last_polled_at' => now(),
-        ])->save();
+        // Asked without an ID, the provider answers with the team's imports.
+        if (is_array(data_get($response, 'imports'))) {
+            $imports = collect($response['imports']);
+            $response = $imports->firstWhere('id', $import->provider_import_id) ?? $imports->sortByDesc('createdAt')->first() ?? [];
+        }
 
+        $status = strtolower((string) data_get($response, 'status', $import->status));
+        // Read the list first: an import only counts as completed once its reviews are stored.
         if ($status === 'completed') {
             $this->refresh($location);
         }
+
+        $import->forceFill([
+            'status' => $status,
+            'provider_import_id' => $import->provider_import_id ?: (string) data_get($response, 'id', ''),
+            'imported_count' => (int) (data_get($response, 'reviewsImported') ?? data_get($response, 'importedCount', $import->imported_count)),
+            'completed_at' => in_array($status, ['completed', 'failed'], true) ? now() : null,
+            'failure_code' => $status === 'failed' ? (string) data_get($response, 'failureCode') : null,
+            'failure_message' => $status === 'failed' ? (string) (data_get($response, 'error') ?? data_get($response, 'failureMessage')) : null,
+            'last_polled_at' => now(),
+        ])->save();
 
         return $import;
     }
@@ -85,6 +93,27 @@ class ReviewIngestionService
         $rows = (array) data_get($response, 'reviews', []);
 
         return $this->applyRows($location, $rows);
+    }
+
+    /**
+     * The provider lists only reviews it has imported from Google, and imports count against a monthly
+     * allowance, so a new one is started at most once a day.
+     */
+    public function synchronize(Location $location): BusinessReviewImport
+    {
+        $recent = $location->businessReviewImports()
+            ->where('status', 'completed')
+            ->where('completed_at', '>=', now()->subDay())
+            ->latest('id')
+            ->first();
+
+        if ($recent instanceof BusinessReviewImport) {
+            $this->refresh($location);
+
+            return $recent;
+        }
+
+        return $this->poll($this->startImport($location));
     }
 
     /**
@@ -118,7 +147,7 @@ class ReviewIngestionService
                 'provider_review_id' => (string) data_get($row, 'id', ''),
                 'external_review_id' => $externalId,
                 'social_account_id' => (string) data_get($row, 'socialAccountId', ''),
-                'rating' => data_get($row, 'starRating') !== null ? (int) data_get($row, 'starRating') : null,
+                'rating' => $this->rating(data_get($row, 'starRating')),
                 'text' => data_get($row, 'comment'),
                 'language' => $this->sensitivity->language((string) data_get($row, 'comment')),
                 'reviewer_display_name' => data_get($row, 'reviewerDisplayName'),
@@ -181,6 +210,16 @@ class ReviewIngestionService
         }
 
         return $saved;
+    }
+
+    /** Google's ratings arrive as words (ONE to FIVE); older records used numbers. */
+    private function rating(mixed $value): ?int
+    {
+        if (is_numeric($value)) {
+            return (int) $value;
+        }
+
+        return ['ONE' => 1, 'TWO' => 2, 'THREE' => 3, 'FOUR' => 4, 'FIVE' => 5][strtoupper((string) $value)] ?? null;
     }
 
     private function date(mixed $value): ?Carbon

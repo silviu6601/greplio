@@ -21,8 +21,13 @@ class AttentionBell extends Component
 
     public function render(): View
     {
-        $location = Location::query()->findOrFail($this->locationId);
-        abort_unless(app(LocationAccessService::class)->canAccess(auth()->user(), $location), 403);
+        $location = Location::query()->find($this->locationId);
+
+        // Removed, or access withdrawn, while the page was open: show nothing rather than fail every refresh.
+        if ($location === null || ! app(LocationAccessService::class)->canAccess(auth()->user(), $location)) {
+            return view('livewire.attention-bell-unavailable');
+        }
+
         $items = app(OwnerAttention::class)->items($location);
 
         return view('livewire.attention-bell', [

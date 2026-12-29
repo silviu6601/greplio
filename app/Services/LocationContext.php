@@ -15,10 +15,19 @@ class LocationContext
 {
     public function __construct(private readonly LocationAccessService $access) {}
 
-    /** @return Collection<int, Location> */
+    /**
+     * Read once per request: the sidebar, header and selector all ask for the same list.
+     *
+     * @return Collection<int, Location>
+     */
     public function all(User $user, Tenant $tenant): Collection
     {
-        return $this->access->visibleLocations($user, $tenant)->orderBy('name')->orderBy('id')->get()->toBase();
+        $key = 'greplio.locations.'.$tenant->id.'.'.$user->id;
+        if (! request()->attributes->has($key)) {
+            request()->attributes->set($key, $this->access->visibleLocations($user, $tenant)->orderBy('name')->orderBy('id')->get()->toBase());
+        }
+
+        return request()->attributes->get($key);
     }
 
     public function current(User $user, Tenant $tenant): ?Location

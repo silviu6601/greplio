@@ -92,7 +92,7 @@
                                             <x-filament::badge color="{{ $opportunity->priority === 'high' ? 'success' : ($opportunity->priority === 'medium' ? 'warning' : 'gray') }}">
                                                 {{ $this->opportunityLifecycleLabel($opportunity) }}
                                             </x-filament::badge>
-                                            <span class="text-xs text-gray-500">
+                                            <span class="text-xs text-gray-500 dark:text-gray-400">
                                                 {{ round((float) $opportunity->score) }}/100{{ ($label = $this->evidenceCoverageLabel($opportunity)) !== null ? ' · '.$label : '' }}
                                             </span>
                                         </div>
@@ -129,7 +129,7 @@
                             <li wire:key="history-{{ $action->id }}" class="py-3">
                                 <p class="font-semibold text-gray-950 dark:text-white">{{ $action->title }}</p>
                                 <p class="text-sm text-gray-600 dark:text-gray-400">{{ $this->historyNote($action) }}</p>
-                                <p class="text-xs text-gray-500">{{ $action->updated_at->isoFormat('LL') }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $action->updated_at->isoFormat('LL') }}</p>
                             </li>
                         @endforeach
                     </ul>
@@ -154,7 +154,7 @@
                                         {{ __('No decision recorded.') }}
                                     @endif
                                 </p>
-                                <p class="text-xs text-gray-500">{{ $decision->decided_at?->isoFormat('LL') }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $decision->decided_at?->isoFormat('LL') }}</p>
                             </li>
                         @endforeach
                     </ul>
@@ -201,13 +201,13 @@
                             <details wire:key="profile-section-{{ md5($section['section']) }}" class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
                                 <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">
                                     <span>{{ $section['section'] }}</span>
-                                    <span class="text-xs text-gray-500">{{ $section['assessed'] }} {{ __('checked') }}</span>
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">{{ $section['assessed'] }} {{ __('checked') }}</span>
                                 </summary>
                                 <dl class="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-                                    <div><dt class="text-gray-500">{{ __('Observed') }}</dt><dd class="font-bold">{{ $section['observed'] }}</dd></div>
-                                    <div><dt class="text-gray-500">{{ __('Explicit empty') }}</dt><dd class="font-bold">{{ $section['explicit_empty'] }}</dd></div>
-                                    <div><dt class="text-gray-500">{{ __('Unknown') }}</dt><dd class="font-bold">{{ $section['unknown'] }}</dd></div>
-                                    <div><dt class="text-gray-500">{{ __('Needs confirmation') }}</dt><dd class="font-bold">{{ $section['needs_confirmation'] }}</dd></div>
+                                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Observed') }}</dt><dd class="font-bold">{{ $section['observed'] }}</dd></div>
+                                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Explicit empty') }}</dt><dd class="font-bold">{{ $section['explicit_empty'] }}</dd></div>
+                                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Unknown') }}</dt><dd class="font-bold">{{ $section['unknown'] }}</dd></div>
+                                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Needs confirmation') }}</dt><dd class="font-bold">{{ $section['needs_confirmation'] }}</dd></div>
                                 </dl>
                             </details>
                         @endforeach

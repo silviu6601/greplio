@@ -68,8 +68,7 @@ class Users extends Component implements HasActions, HasForms, HasTable
                             ->title(__('User role has been updated.'))
                             ->success()
                             ->send();
-                    })
-                    ->searchable(),
+                    }),
                 TextColumn::make('teams')
                     ->getStateUsing(function (User $record, TeamService $teamService) {
                         $teams = $teamService->getUserTeams($record, Filament::getTenant())->pluck('name')->toArray();

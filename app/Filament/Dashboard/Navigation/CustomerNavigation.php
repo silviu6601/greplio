@@ -82,8 +82,8 @@ class CustomerNavigation
             'Growth' => [
                 ...$page(GrowthOpportunities::class, 'Growth Opportunities', 'heroicon-o-light-bulb'),
                 ...$page(KeywordResearch::class, 'Keyword Research', 'heroicon-o-magnifying-glass'),
-                ...$page(MapRankings::class, 'Google Maps Rankings', 'heroicon-o-map'),
                 ...$page(Competitors::class, 'Competitor Intelligence', 'heroicon-o-building-storefront'),
+                ...$page(MapRankings::class, 'Google Maps Rankings', 'heroicon-o-map'),
             ],
             'Google Profile' => [
                 ...$page(BusinessProfile::class, 'Business Profile', 'heroicon-o-identification'),

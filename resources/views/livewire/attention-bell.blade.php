@@ -2,8 +2,9 @@
     if (! window.greplioAttention) {
         window.greplioAttention = true;
         let timer;
-        Livewire.hook('commit', ({ component, succeed }) => succeed(() => {
-            if (component.name === 'attention-bell') return;
+        Livewire.hook('commit', ({ component, commit, succeed }) => succeed(() => {
+            // Only something the owner did can change the list; lazy loading and incoming events cannot.
+            if (component.name === 'attention-bell' || ! commit.calls.some((call) => ! call.method.startsWith('__'))) return;
             clearTimeout(timer);
             timer = setTimeout(() => Livewire.dispatch('attention-changed'), 500);
         }));

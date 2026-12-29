@@ -22,7 +22,7 @@ class SyncPendingReviewImports extends Command
 
         $imports = BusinessReviewImport::query()
             ->with('location')
-            ->whereIn('status', ['pending', 'fetching_reviews'])
+            ->whereIn('status', BusinessReviewImport::UNFINISHED)
             ->latest('id')
             ->limit(50)
             ->get();

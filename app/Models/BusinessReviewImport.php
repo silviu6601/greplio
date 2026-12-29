@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BusinessReviewImport extends Model
 {
+    /** Statuses the provider still has work to do on; it allows one such import at a time. */
+    public const UNFINISHED = ['pending', 'fetching_reviews', 'rate_limited'];
+
     protected $fillable = [
         'uuid',
         'tenant_id',

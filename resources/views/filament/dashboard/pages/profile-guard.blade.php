@@ -53,11 +53,16 @@
                     <p class="greplio-success-note">{{ __('No current policy or profile-integrity issue requires action.') }}</p>
                 @endforelse
             </section>
-        @else
+        @elseif ($location->isGoogleConnected())
             <p class="greplio-supporting">{{ __("I'll show the guard findings here after the first check.") }}</p>
         @endif
 
-        @if ($this->canManageLocation($location))
+        @if (! $location->isGoogleConnected())
+            <p class="greplio-body" role="status">{{ __('Connect this business to Google so I can check its profile for changes and risks.') }}</p>
+            @if ($this->canManageLocation($location))
+                <x-filament::button tag="a" icon="heroicon-o-link" class="min-h-11" :href="\App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness::getUrl(['location' => $location->id])">{{ __('Connect Google') }}</x-filament::button>
+            @endif
+        @elseif ($this->canManageLocation($location))
             <x-filament::button wire:click="requestScan" wire:loading.attr="disabled" icon="heroicon-o-shield-check" class="min-h-11">
                 {{ __('Check Profile Guard now') }}
             </x-filament::button>

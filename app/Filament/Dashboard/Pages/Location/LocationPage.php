@@ -20,6 +20,9 @@ abstract class LocationPage extends Page
 
     private bool $checkRead = false;
 
+    /** Loaded and authorized once per request; Livewire does not carry it between requests. */
+    private ?Location $resolved = null;
+
     public static function shouldRegisterNavigation(): bool
     {
         return false;
@@ -33,12 +36,15 @@ abstract class LocationPage extends Page
 
     protected function location(): Location
     {
+        if ($this->resolved !== null) {
+            return $this->resolved;
+        }
         $tenant = Filament::getTenant();
         abort_if($tenant === null, 404);
         $location = Location::query()->where('tenant_id', $tenant->id)->findOrFail($this->locationId);
         abort_unless(app(LocationAccessService::class)->canAccess(auth()->user(), $location), 403);
 
-        return $location;
+        return $this->resolved = $location;
     }
 
     public function canManage(): bool

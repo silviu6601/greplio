@@ -44,12 +44,11 @@
                 </div>
             @endif
 
-            @if($price->type === \App\Constants\PlanPriceType::USAGE_BASED_PER_UNIT->value)
+            @if($plan->meter && $price->type === \App\Constants\PlanPriceType::USAGE_BASED_PER_UNIT->value)
                 <div class="text-sm mt-2">
                     + @money($price->price_per_unit, $price->currency->code) / {{ __($plan->meter->name) }}
                 </div>
-            @elseif($price->type === \App\Constants\PlanPriceType::USAGE_BASED_TIERED_GRADUATED->value
-                    || $price->type === \App\Constants\PlanPriceType::USAGE_BASED_TIERED_VOLUME->value)
+            @elseif($plan->meter && in_array($price->type, [\App\Constants\PlanPriceType::USAGE_BASED_TIERED_GRADUATED->value, \App\Constants\PlanPriceType::USAGE_BASED_TIERED_VOLUME->value], true))
                 <div class="text-xs mt-2">
                     @php $start = 0; $startingPhrase = __('From'); @endphp
                     @foreach($price->tiers as $tier)

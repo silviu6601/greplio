@@ -5,6 +5,7 @@
         $inbox = $this->inbox();
         $themes = $this->themes();
         $suggestions = $this->suggestions();
+        $syncedAt = $this->lastSyncedAt();
     @endphp
 
     <div class="greplio-page">
@@ -15,22 +16,24 @@
             </section>
         @endif
 
-        @if ($location->isGoogleConnected() || $overview['total_imported'] > 0)
+        @if ($syncedAt === null && $overview['total_imported'] === 0)
+            <p class="greplio-supporting" role="status">{{ $location->isGoogleConnected() ? __('Review figures are not available yet: reviews have not been synchronized.') : __('Review figures are not available until Google is connected.') }}</p>
+        @else
         <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="{{ __('Review overview') }}">
             <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-gray-900">
-                <p class="text-sm text-gray-500">{{ __('Imported reviews') }}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Imported reviews') }}</p>
                 <p class="mt-1 text-2xl font-semibold text-gray-950 dark:text-white">{{ $overview['total_imported'] }}</p>
             </div>
             <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-gray-900">
-                <p class="text-sm text-gray-500">{{ __('Needing a reply') }}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Needing a reply') }}</p>
                 <p class="mt-1 text-2xl font-semibold text-gray-950 dark:text-white">{{ $overview['unanswered'] }}</p>
             </div>
             <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-gray-900">
-                <p class="text-sm text-gray-500">{{ __('Waiting for approval') }}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Waiting for approval') }}</p>
                 <p class="mt-1 text-2xl font-semibold text-gray-950 dark:text-white">{{ $overview['awaiting_approval'] }}</p>
             </div>
             <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-gray-900">
-                <p class="text-sm text-gray-500">{{ __('Need your attention') }}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Need your attention') }}</p>
                 <p class="mt-1 text-2xl font-semibold text-amber-600 dark:text-amber-400">{{ $overview['needs_attention'] }}</p>
             </div>
         </section>
@@ -41,7 +44,7 @@
                 <x-filament::button wire:click="syncReviews" color="gray" class="min-h-11">
                     {{ __('Synchronize reviews') }}
                 </x-filament::button>
-                <p class="text-xs text-gray-500">{{ __('Read-only synchronization. It does not publish anything.') }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Read-only synchronization. It does not publish anything.') }}</p>
             </section>
         @endif
 
@@ -56,7 +59,7 @@
                                     {{ $theme['sentiment'] === 'positive' ? __('Strength') : __('Complaint') }}
                                 </x-filament::badge>
                                 @if ($theme['recurring'])
-                                    <span class="text-xs text-gray-500">{{ __('Mentioned :count times', ['count' => $theme['mentions']]) }}</span>
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">{{ __('Mentioned :count times', ['count' => $theme['mentions']]) }}</span>
                                 @endif
                             </div>
                             <p class="mt-2 font-semibold text-gray-950 dark:text-white">{{ $theme['theme'] }}</p>
@@ -91,7 +94,7 @@
 
             @if ($inbox->isEmpty())
                 <p class="rounded-lg border border-gray-200 p-4 text-sm text-gray-600 dark:border-white/10 dark:text-gray-400">
-                    {{ $location->isGoogleConnected() ? __('No reviews have arrived from Google yet. Synchronize to check again.') : __('No reviews yet. Connect Google to see them here.') }}
+                    {{ match (true) { $syncedAt !== null => __('Google returned no reviews when I last checked on :date.', ['date' => $syncedAt->isoFormat('LL')]), $this->importPending() => __('I am still importing your reviews from Google. Synchronize again in a few minutes.'), $location->isGoogleConnected() => __('I have not synchronized your reviews yet.'), default => __('Connect Google to see your reviews here.') } }}
                 </p>
             @else
                 <div class="grid gap-3">
@@ -113,10 +116,10 @@
                                     @if ($review->text)
                                         <p class="mt-2 whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{{ $review->text }}</p>
                                     @else
-                                        <p class="mt-2 text-sm italic text-gray-500">{{ __('Rating only') }}</p>
+                                        <p class="mt-2 text-sm italic text-gray-500 dark:text-gray-400">{{ __('Rating only') }}</p>
                                     @endif
                                     @if ($review->review_created_at)
-                                        <p class="mt-1 text-xs text-gray-500">{{ $review->review_created_at->isoFormat('LL') }}</p>
+                                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $review->review_created_at->isoFormat('LL') }}</p>
                                     @endif
                                     @if ($review->owner_reply)
                                         <div class="mt-3 rounded-lg bg-gray-50 p-3 text-sm dark:bg-white/5">

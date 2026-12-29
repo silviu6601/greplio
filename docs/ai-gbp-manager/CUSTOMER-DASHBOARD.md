@@ -15,7 +15,7 @@ Revised by Package 00 (29 December 2026), which replaces the sidebar selector of
 | Group | Screens |
 | --- | --- |
 | Main | Home, Businesses & Locations |
-| Growth | Growth Opportunities, Keyword Research, Google Maps Rankings, Competitor Intelligence |
+| Growth | Growth Opportunities, Keyword Research, Competitor Intelligence, Google Maps Rankings |
 | Google Profile | Business Profile, Categories, Services, Products |
 | Reputation | Reviews, Get More Reviews |
 | Content | Posts & Calendar, Photos & Media |

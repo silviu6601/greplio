@@ -2,6 +2,7 @@
 
 namespace App\Services\ContinuousIntelligence;
 
+use App\Models\BusinessAction;
 use App\Models\BusinessFact;
 use App\Models\GrowthOpportunity;
 use App\Models\GrowthOpportunityDecision;
@@ -312,8 +313,34 @@ class ContinuousIntelligenceService
      */
     public function status(Location $location, GrowthOpportunity $opportunity): array
     {
+        return $this->statuses($location, collect([$opportunity]))->first();
+    }
+
+    /**
+     * The same states for many opportunities, reading changes and decisions once.
+     *
+     * @param  Collection<int, GrowthOpportunity>  $opportunities
+     * @return Collection<int, array{state: string, label: string, follow_up: ?string}> keyed by opportunity id
+     */
+    public function statuses(Location $location, Collection $opportunities): Collection
+    {
+        if ($opportunities->isEmpty()) {
+            return collect();
+        }
+        $actions = $location->businessActions()->whereIn('growth_opportunity_id', $opportunities->pluck('id')->all())
+            ->orderBy('id')->get()->keyBy('growth_opportunity_id');
+        $decisions = GrowthOpportunityDecision::query()->where('location_id', $location->id)->where('tenant_id', $location->tenant_id)
+            ->where('subject_type', 'prepared_work')->whereNull('superseded_at')->get()->keyBy('subject_key');
+
+        return $opportunities->mapWithKeys(fn (GrowthOpportunity $opportunity): array => [
+            $opportunity->id => $this->state($location, $opportunity, $actions->get($opportunity->id), $decisions->get($opportunity->opportunity_key)),
+        ]);
+    }
+
+    /** @return array{state: string, label: string, follow_up: ?string} */
+    private function state(Location $location, GrowthOpportunity $opportunity, ?BusinessAction $action, ?GrowthOpportunityDecision $decision): array
+    {
         $make = fn (string $state, string $label, ?string $followUp = null): array => ['state' => $state, 'label' => $label, 'follow_up' => $followUp];
-        $action = $location->businessActions()->where('growth_opportunity_id', $opportunity->id)->latest('id')->first();
         if ($action !== null) {
             return match (true) {
                 $action->execution_status === 'applied_verified' => $make('verified', 'Verified on Google'),
@@ -345,9 +372,6 @@ class ContinuousIntelligenceService
                 default => $make('suggested', 'Suggested'),
             };
         }
-        $decision = GrowthOpportunityDecision::query()->where('location_id', $location->id)->where('tenant_id', $location->tenant_id)
-            ->where('subject_type', 'prepared_work')->where('subject_key', $opportunity->opportunity_key)->whereNull('superseded_at')->first();
-
         // An approval belongs to the wording it was given for.
         if ($decision === null || $decision->note !== hash('sha256', $work['text'])) {
             return $make('prepared', 'Prepared and awaiting approval');

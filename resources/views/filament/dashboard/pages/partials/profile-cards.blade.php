@@ -52,14 +52,14 @@
 
             <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                 <div class="min-w-0">
-                    <dt class="font-semibold text-gray-500">{{ __('Current') }}</dt>
+                    <dt class="font-semibold text-gray-500 dark:text-gray-400">{{ __('Current') }}</dt>
                     <dd class="mt-1 break-words text-gray-700 dark:text-gray-300">
                         @forelse ($card['current'] as $line)<span class="block whitespace-pre-line">{{ $line }}</span>@empty{{ $card['key'] === 'products' ? __('I can’t read this from Google') : __('Not set') }}@endforelse
                     </dd>
                 </div>
                 @if ($card['proposed'] !== [])
                     <div class="min-w-0">
-                        <dt class="font-semibold text-gray-500">{{ __('Proposed') }}</dt>
+                        <dt class="font-semibold text-gray-500 dark:text-gray-400">{{ __('Proposed') }}</dt>
                         <dd class="mt-1 break-words text-gray-950 dark:text-white">
                             @foreach ($card['proposed'] as $line)<span class="block whitespace-pre-line">{{ $line }}</span>@endforeach
                         </dd>

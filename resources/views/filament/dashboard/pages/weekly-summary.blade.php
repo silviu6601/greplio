@@ -19,7 +19,7 @@
         @endif
 
         @if ($this->cycles()->isEmpty())
-            <p class="text-sm text-gray-500">{{ __('No weekly summary yet.') }}</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No weekly summary yet.') }}</p>
         @else
             @foreach ($this->cycles() as $cycle)
                 <section wire:key="cycle-{{ $cycle->id }}" class="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-white/10" aria-labelledby="cycle-{{ $cycle->id }}">
@@ -30,15 +30,15 @@
 
                     <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
                         <div>
-                            <dt class="font-semibold text-gray-500">{{ __('Reviews') }}</dt>
+                            <dt class="font-semibold text-gray-500 dark:text-gray-400">{{ __('Reviews') }}</dt>
                             <dd class="mt-1 text-gray-700 dark:text-gray-300">{{ $cycle->summary['reviews']['unanswered'] }} {{ __('unanswered') }} / {{ $cycle->summary['reviews']['total_imported'] ?? 0 }}</dd>
                         </div>
                         <div>
-                            <dt class="font-semibold text-gray-500">{{ __('Content topics') }}</dt>
+                            <dt class="font-semibold text-gray-500 dark:text-gray-400">{{ __('Content topics') }}</dt>
                             <dd class="mt-1 text-gray-700 dark:text-gray-300">{{ $cycle->summary['content_topics'] }}</dd>
                         </div>
                         <div>
-                            <dt class="font-semibold text-gray-500">{{ __('Completed actions') }}</dt>
+                            <dt class="font-semibold text-gray-500 dark:text-gray-400">{{ __('Completed actions') }}</dt>
                             <dd class="mt-1 text-gray-700 dark:text-gray-300">{{ $cycle->summary['completed_actions_this_week'] ?? 0 }}</dd>
                         </div>
                     </dl>
@@ -55,7 +55,7 @@
                         <p class="text-sm text-gray-600 dark:text-gray-400">{{ __('Not enough current data to confirm the profile is healthy.') }}</p>
                     @endif
 
-                    <p class="text-xs text-gray-500">
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
                         @if ($cycle->summary['period_start'] ?? null)
                             {{ __('Week of :from to :to', ['from' => \Illuminate\Support\Carbon::parse($cycle->summary['period_start'])->isoFormat('LL'), 'to' => \Illuminate\Support\Carbon::parse($cycle->summary['period_end'])->isoFormat('LL')]) }} ·
                         @endif

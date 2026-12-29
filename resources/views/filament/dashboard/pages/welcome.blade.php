@@ -96,16 +96,17 @@
             <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h1 class="greplio-page-title">{{ __('Businesses & Locations') }}</h1>
 
-                @if ($canCreateLocation && $pendingOnboardings->isEmpty())
+                @if ($canCreateLocation)
+                    @php($addAction = $pendingOnboardings->isEmpty() ? 'connectGoogleBusiness' : 'resumeOnboarding')
                     <x-filament::button
-                        wire:click="connectGoogleBusiness"
+                        wire:click="{{ $addAction }}"
                         wire:loading.attr="disabled"
-                        wire:target="connectGoogleBusiness"
+                        wire:target="{{ $addAction }}"
                         icon="heroicon-o-plus"
                         class="min-h-11 w-full sm:w-auto"
                     >
-                        <span wire:loading.remove wire:target="connectGoogleBusiness">{{ __('Add business') }}</span>
-                        <span wire:loading wire:target="connectGoogleBusiness">{{ __("I'm taking you to Google...") }}</span>
+                        <span wire:loading.remove wire:target="{{ $addAction }}">{{ __('Add business') }}</span>
+                        <span wire:loading wire:target="{{ $addAction }}">{{ __('One moment...') }}</span>
                     </x-filament::button>
                 @endif
             </header>

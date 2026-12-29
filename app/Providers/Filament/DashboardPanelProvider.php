@@ -148,7 +148,7 @@ class DashboardPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
-                fn (): string => view('filament.dashboard.support.open-active-group')->render()
+                fn (): string => view('filament.dashboard.support.accessibility')->render()
             )
             ->renderHook(
                 PanelsRenderHook::BODY_START,

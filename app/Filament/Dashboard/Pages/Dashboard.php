@@ -241,6 +241,9 @@ class Dashboard extends Page
             ->title(__('Location removed'))
             ->success()
             ->send();
+
+        // The header and Home link may still point at the removed business.
+        $this->redirect(static::getUrl());
     }
 
     public function canCreateLocation(): bool

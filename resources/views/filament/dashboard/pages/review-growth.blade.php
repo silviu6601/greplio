@@ -27,14 +27,14 @@
                 @endif
 
                 @if ($this->materials()->isEmpty())
-                    <p class="text-sm text-gray-500">{{ __('No materials yet.') }}</p>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No materials yet.') }}</p>
                 @else
                     <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
                         @foreach ($this->materials() as $material)
                             <li wire:key="material-{{ $material->id }}" class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div class="min-w-0">
                                     <p class="font-semibold text-gray-950 dark:text-white">{{ $material->title }}</p>
-                                    <p class="text-xs text-gray-500">{{ __('Scans') }}: {{ $this->scanCount($material) }} · {{ $material->created_at->isoFormat('LL') }}</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Scans') }}: {{ $this->scanCount($material) }} · {{ $material->created_at->isoFormat('LL') }}</p>
                                 </div>
                                 <div class="flex flex-wrap gap-2">
                                     <a class="filament-button inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white" href="{{ $this->downloadUrl($material, 'pdf') }}" target="_blank" rel="noopener">{{ __('Download PDF') }}</a>
@@ -55,14 +55,14 @@
                     </form>
                 @endif
                 @if ($this->reminders()->isEmpty())
-                    <p class="text-sm text-gray-500">{{ __('No reminders yet.') }}</p>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No reminders yet.') }}</p>
                 @else
                     <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
                         @foreach ($this->reminders() as $reminder)
                             <li wire:key="reminder-{{ $reminder->id }}" class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div class="min-w-0">
                                     <p class="font-semibold text-gray-950 dark:text-white">{{ $reminder->title }}</p>
-                                    <p class="text-xs text-gray-500">{{ str_replace('_', ' ', ucfirst($reminder->status)) }}@if ($reminder->snooze_until) · {{ __('until') }} {{ $reminder->snooze_until->isoFormat('LLL') }}@endif</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ str_replace('_', ' ', ucfirst($reminder->status)) }}@if ($reminder->snooze_until) · {{ __('until') }} {{ $reminder->snooze_until->isoFormat('LLL') }}@endif</p>
                                 </div>
                                 @if ($this->canManage($location))
                                     <div class="flex flex-wrap gap-2">

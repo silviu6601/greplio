@@ -62,7 +62,7 @@
 
             <x-greplio.section :title="__('Is your business more visible?')" class="lg:col-span-2">
                 @if ($score)
-                    <p class="text-3xl font-bold text-gray-950 dark:text-white">{{ $score['value'] }}<span class="text-base text-gray-500">/100</span></p>
+                    <p class="text-3xl font-bold text-gray-950 dark:text-white">{{ $score['value'] }}<span class="text-base text-gray-500 dark:text-gray-400">/100</span></p>
                     <p class="greplio-supporting">{{ $score['at'] ? __('Profile score from what the public can see, measured :date.', ['date' => \Illuminate\Support\Carbon::parse($score['at'])->isoFormat('LL')]) : __('Profile score from what the public can see.') }}</p>
                 @endif
                 @if ($changes->isNotEmpty())

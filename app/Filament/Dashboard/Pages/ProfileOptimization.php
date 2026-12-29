@@ -594,13 +594,19 @@ class ProfileOptimization extends Page
         Notification::make()->title(__("I'm reviewing your Google profile again."))->success()->send();
     }
 
+    /** Loaded and authorized once per request; Livewire does not carry it between requests. */
+    private ?Location $resolved = null;
+
     private function location(): Location
     {
+        if ($this->resolved !== null) {
+            return $this->resolved;
+        }
         $tenant = Filament::getTenant();
         abort_if($tenant === null, 404);
         $location = $tenant->locations()->findOrFail($this->locationId);
         abort_unless(app(LocationAccessService::class)->canAccess(auth()->user(), $location), 403);
 
-        return $location;
+        return $this->resolved = $location;
     }
 }

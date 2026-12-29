@@ -25,10 +25,10 @@
                                     <p class="font-semibold text-gray-950 dark:text-white">{{ $topic['topic'] }}</p>
                                     <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ $topic['purpose'] }}</p>
                                     @if ($topic['related_service'])
-                                        <p class="mt-1 text-xs text-gray-500">{{ __('Service') }}: {{ $topic['related_service'] }}</p>
+                                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Service') }}: {{ $topic['related_service'] }}</p>
                                     @endif
                                     @if ($topic['demand_evidence'])
-                                        <p class="mt-1 text-xs text-gray-500">{{ $topic['demand_evidence'] }}</p>
+                                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $topic['demand_evidence'] }}</p>
                                     @endif
                                 </div>
 
@@ -116,7 +116,7 @@
                                         </x-filament::badge>
                                         <x-filament::badge color="info">{{ $this->contentTypeLabel($item->content_type) }}</x-filament::badge>
                                         @if ($item->related_service)
-                                            <span class="text-xs text-gray-500">{{ $item->related_service }}</span>
+                                            <span class="text-xs text-gray-500 dark:text-gray-400">{{ $item->related_service }}</span>
                                         @endif
                                     </div>
                                     <p class="mt-2 font-semibold text-gray-950 dark:text-white">{{ $item->title }}</p>
@@ -132,11 +132,11 @@
                                     @if ($item->media_request)
                                         <p class="mt-2 text-sm text-amber-700 dark:text-amber-300">{{ __('Photo needed') }}: {{ data_get($item->media_request, 'request') }}</p>
                                         @if (data_get($item->media_request, 'upload_url'))
-                                            <p class="mt-1 break-all text-xs text-gray-500">{{ __('Upload link') }}: {{ data_get($item->media_request, 'upload_url') }}</p>
+                                            <p class="mt-1 break-all text-xs text-gray-500 dark:text-gray-400">{{ __('Upload link') }}: {{ data_get($item->media_request, 'upload_url') }}</p>
                                         @endif
                                     @endif
                                     @if ($item->scheduled_for)
-                                        <p class="mt-2 text-xs text-gray-500">{{ __('Scheduled for') }} {{ $item->scheduled_for->isoFormat('LLL') }}</p>
+                                        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('Scheduled for') }} {{ $item->scheduled_for->isoFormat('LLL') }}</p>
                                     @endif
                                 </div>
 
@@ -189,13 +189,13 @@
                     <div wire:key="photo-{{ $photoRequest->id }}" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 p-3 dark:border-white/10">
                         <div class="min-w-0">
                             <p class="font-semibold text-gray-950 dark:text-white">{{ $photoRequest->request_text }}</p>
-                            <p class="mt-1 text-xs text-gray-500">
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                                 {{ $photoRequest->status }}
                                 @if ($photoRequest->expires_at) · {{ __('expires') }} {{ $photoRequest->expires_at->isoFormat('LLL') }} @endif
                                 @if ($photoRequest->original_name) · {{ $photoRequest->original_name }} @endif
                             </p>
                             @if ($photoRequest->status === 'pending')
-                                <p class="mt-1 break-all text-xs text-gray-500">{{ route('photo.upload', ['photo' => $photoRequest->uuid]) }}</p>
+                                <p class="mt-1 break-all text-xs text-gray-500 dark:text-gray-400">{{ route('photo.upload', ['photo' => $photoRequest->uuid]) }}</p>
                             @endif
                         </div>
                         @if ($photoRequest->status === 'uploaded' && $this->canManage($location))

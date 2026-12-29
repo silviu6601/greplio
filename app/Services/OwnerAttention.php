@@ -45,8 +45,8 @@ class OwnerAttention
         }
 
         $id = ['location' => $location->id];
-        $asks = $this->intelligence->opportunities($location)
-            ->filter(fn ($row): bool => in_array($this->intelligence->status($location, $row)['state'], ['needs_confirmation', 'prepared'], true))->count();
+        $asks = $this->intelligence->statuses($location, $this->intelligence->opportunities($location))
+            ->filter(fn (array $status): bool => in_array($status['state'], ['needs_confirmation', 'prepared'], true))->count();
         $items = [
             [$this->openGuardFindings($location), ':count profile protection finding needs review|:count profile protection findings need review', ProfileGuard::class],
             [$asks, ':count recommendation needs your answer|:count recommendations need your answer', GrowthOpportunities::class],

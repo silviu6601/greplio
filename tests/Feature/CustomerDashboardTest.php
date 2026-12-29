@@ -3,17 +3,23 @@
 namespace Tests\Feature;
 
 use App\Constants\LocationAccessLevel;
+use App\Constants\LocationOnboardingStatus;
 use App\Filament\Dashboard\Pages\Dashboard;
+use App\Livewire\AttentionBell;
 use App\Models\Location;
+use App\Models\LocationOnboarding;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\LocationAccessService;
 use App\Services\LocationContext;
 use App\Services\OwnerAttention;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
+use App\Services\ReviewManager\ReviewIngestionService;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 
 class CustomerDashboardTest extends FeatureTest
 {
@@ -78,6 +84,107 @@ class CustomerDashboardTest extends FeatureTest
         $this->actingAs($viewer);
         $this->assertFalse(app(LocationAccessService::class)->canManage($viewer, $location));
         $this->assertSame([], app(OwnerAttention::class)->items($location));
+    }
+
+    public function test_add_business_stays_in_the_page_header_while_a_setup_is_unfinished(): void
+    {
+        [$tenant, $user] = $this->workspace();
+        $this->actingAs($user);
+        Filament::setTenant($tenant);
+        LocationOnboarding::query()->create(['tenant_id' => $tenant->id, 'user_id' => $user->id, 'status' => LocationOnboardingStatus::STARTED->value]);
+
+        Livewire::actingAs($user)->test(Dashboard::class)->assertSee('wire:click="resumeOnboarding"', false)->assertDontSee('wire:click="connectGoogleBusiness"', false)->assertSee('Setup in progress');
+    }
+
+    public function test_reviews_show_no_figures_until_they_have_been_read(): void
+    {
+        [$tenant, $user, $location] = $this->workspace();
+        $location->forceFill(['bundle_team_id' => 'team-reviews-'.$location->id, 'google_location_id' => 'accounts/9/locations/'.$location->id, 'google_connection_status' => 'connected'])->save();
+        config(['services.bundle_social.enabled' => true, 'services.bundle_social.api_key' => 'test-key']);
+        $url = "/dashboard/{$tenant->uuid}/locations/{$location->id}/reviews";
+
+        $this->actingAs($user)->get($url)->assertOk()->assertSee('I have not synchronized your reviews yet.')->assertDontSee('Imported reviews');
+
+        Http::fake([
+            '*reviews/import*' => Http::sequence()->push(['importId' => 'i-1', 'status' => 'pending'])->push(['status' => 'pending'])->push(['status' => 'completed']),
+            '*' => Http::response(['reviews' => []]),
+        ]);
+
+        // Listing alone says nothing: the provider only lists what an import brought in.
+        app(ReviewIngestionService::class)->refresh($location);
+        $this->get($url)->assertOk()->assertSee('I have not synchronized your reviews yet.')->assertDontSee('Imported reviews');
+
+        app(ReviewIngestionService::class)->synchronize($location);
+        $this->get($url)->assertOk()->assertSee('I am still importing your reviews')->assertDontSee('Imported reviews');
+
+        app(ReviewIngestionService::class)->synchronize($location);
+        $this->get($url)->assertOk()->assertSee('Google returned no reviews when I last checked')->assertSee('Imported reviews');
+    }
+
+    public function test_a_review_import_finishes_from_the_answers_the_provider_really_sends(): void
+    {
+        [, , $location] = $this->workspace();
+        $location->forceFill(['bundle_team_id' => 'team-real-'.$location->id, 'google_location_id' => 'accounts/8/locations/'.$location->id, 'google_connection_status' => 'connected'])->save();
+        config(['services.bundle_social.enabled' => true, 'services.bundle_social.api_key' => 'test-key']);
+        Http::fake([
+            '*reviews/import*' => Http::sequence()
+                ->push(['id' => 'imp-9', 'status' => 'RATE_LIMITED'])
+                ->push(['id' => 'imp-9', 'status' => 'COMPLETED', 'reviewsImported' => 2, 'error' => null])
+                ->push(['id' => 'imp-9', 'status' => 'COMPLETED', 'reviewsImported' => 2, 'error' => null]),
+            '*google-business/reviews?*' => Http::sequence()->push([], 500)->push(['reviews' => [
+                ['id' => 'r1', 'externalReviewId' => 'x1', 'starRating' => 'FIVE', 'comment' => 'Great'],
+                ['id' => 'r2', 'externalReviewId' => 'x2', 'starRating' => 'TWO', 'comment' => 'Slow'],
+            ]]),
+        ]);
+        $reviews = app(ReviewIngestionService::class);
+
+        // The list fails once: the import must not count as completed until its reviews are stored.
+        try {
+            $reviews->synchronize($location);
+        } catch (\Throwable) {
+        }
+        $this->assertSame(['rate_limited'], $location->businessReviewImports()->pluck('status')->all());
+
+        $import = $reviews->synchronize($location);
+
+        $this->assertSame(['imp-9', 'completed', 2], [$import->provider_import_id, $import->status, $import->imported_count]);
+        $this->assertSame([2, 5], $location->businessReviews()->orderBy('rating')->pluck('rating')->all());
+    }
+
+    public function test_the_bell_stays_quiet_when_its_business_has_gone(): void
+    {
+        [$tenant, $user, $location] = $this->workspace();
+        $this->actingAs($user);
+        Filament::setTenant($tenant);
+        $bell = Livewire::test(AttentionBell::class, ['locationId' => $location->id]);
+
+        $location->delete();
+
+        $bell->call('reload')->assertOk()->assertDontSee('Waiting on you');
+    }
+
+    public function test_protection_offers_a_check_only_for_a_connected_business(): void
+    {
+        [$tenant, $user, $location] = $this->workspace();
+
+        $this->actingAs($user)->get("/dashboard/{$tenant->uuid}/locations/{$location->id}/guard")->assertOk()
+            ->assertSee('Connect this business to Google')->assertDontSee('Check Profile Guard now');
+    }
+
+    public function test_the_header_and_sidebar_do_not_repeat_their_queries(): void
+    {
+        [$tenant, $user, $location] = $this->workspace();
+        $this->actingAs($user);
+        $queries = [];
+        DB::listen(function ($query) use (&$queries): void {
+            $queries[] = $query->sql;
+        });
+
+        $this->get("/dashboard/{$tenant->uuid}/locations/{$location->id}/keywords")->assertOk();
+
+        $lists = array_filter($queries, fn (string $sql): bool => str_contains($sql, 'from `locations`') && str_contains($sql, 'order by `name`'));
+        $this->assertCount(1, $lists);
+        $this->assertLessThan(60, count($queries));
     }
 
     public function test_the_chosen_business_is_kept_between_screens(): void

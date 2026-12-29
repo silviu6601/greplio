@@ -2,6 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Constants\PlanPriceType;
+use App\Constants\PlanType;
+use App\Models\Currency;
+use App\Models\Plan;
+use App\Models\PlanPrice;
 use App\Models\ProspectAuditDraft;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
@@ -21,14 +26,30 @@ class ProspectAuditJourneyTest extends FeatureTest
         ProspectSearch::query()->delete();
     }
 
-    public function test_homepage_uses_greplio_positioning_and_two_acquisition_actions(): void
+    /** The owner restored the SaaSykit homepage with Greplio's two actions on 28 December 2026 (eee819f5). */
+    public function test_homepage_keeps_the_restored_design_with_two_acquisition_actions(): void
     {
         $this->get('/')
             ->assertSuccessful()
-            ->assertSee('Find out how to get more local customers from Google')
+            ->assertSee('Build your SaaS')
             ->assertSee('Get my free business audit')
+            ->assertSee(route('prospect-analysis.index'), false)
             ->assertSee('Connect my Google Business Profile')
-            ->assertDontSee('Build your SaaS');
+            ->assertSee(route('free-audit.connect'), false)
+            ->assertSee('id="pricing"', false);
+    }
+
+    /** Public pricing must survive a usage price whose plan lost its meter; it used to take the homepage down. */
+    public function test_homepage_survives_a_usage_price_without_a_meter(): void
+    {
+        $plan = Plan::factory()->create(['type' => PlanType::USAGE_BASED->value, 'meter_id' => null, 'is_active' => true, 'is_visible' => true]);
+        PlanPrice::create(['plan_id' => $plan->id, 'currency_id' => Currency::where('code', 'USD')->value('id'), 'price' => 4900,
+            'price_per_unit' => 10, 'type' => PlanPriceType::USAGE_BASED_PER_UNIT->value]);
+
+        $this->get('/')->assertSuccessful()->assertSee($plan->product->name);
+
+        $plan->prices()->delete();
+        $plan->delete();
     }
 
     public function test_audit_journey_renders_four_steps(): void

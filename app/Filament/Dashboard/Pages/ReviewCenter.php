@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Pages;
 
 use App\Models\BusinessReview;
+use App\Models\BusinessReviewImport;
 use App\Models\Location;
 use App\Services\LocationAccessService;
 use App\Services\ReviewManager\ReviewCenterService;
@@ -12,6 +13,7 @@ use App\Services\ReviewManager\ReviewReplyService;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class ReviewCenter extends Page
@@ -46,6 +48,16 @@ class ReviewCenter extends Page
     public function getSubheading(): ?string
     {
         return __('I read your reviews and prepare replies for you to approve. Nothing is published automatically.');
+    }
+
+    /** When reviews were last read successfully, or null when that has never happened. */
+    public function lastSyncedAt(): ?Carbon
+    {
+        $location = $this->location();
+        $at = $location->businessReviewImports()->where('status', 'completed')->max('completed_at')
+            ?? $location->businessReviews()->max('last_synced_at');
+
+        return $at === null ? null : Carbon::parse($at);
     }
 
     /**
@@ -86,14 +98,26 @@ class ReviewCenter extends Page
         abort_unless($this->canManage($location), 403);
 
         try {
-            $count = app(ReviewIngestionService::class)->refresh($location);
+            $import = app(ReviewIngestionService::class)->synchronize($location);
         } catch (\Throwable $exception) {
             $this->failNotification($exception);
 
             return;
         }
 
-        Notification::make()->title(__('Review synchronization finished.'))->body(__(':count reviews are current.', ['count' => $count]))->success()->send();
+        match ($import->status) {
+            'completed' => Notification::make()->title(__('Review synchronization finished.'))
+                ->body(__(':count reviews are current.', ['count' => $location->businessReviews()->count()]))->success()->send(),
+            'failed' => Notification::make()->title(__("I couldn't import your reviews."))
+                ->body(__('Please try again later.'))->danger()->send(),
+            default => Notification::make()->title(__('I asked Google for your reviews.'))
+                ->body(__('This can take a few minutes. Synchronize again to check.'))->info()->send(),
+        };
+    }
+
+    public function importPending(): bool
+    {
+        return $this->location()->businessReviewImports()->whereIn('status', BusinessReviewImport::UNFINISHED)->exists();
     }
 
     public function draftReply(int $reviewId): void

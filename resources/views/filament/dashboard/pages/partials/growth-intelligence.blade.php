@@ -27,7 +27,7 @@
             <p class="text-sm text-gray-800 dark:text-gray-200">
                 <strong>{{ $loop->iteration }}.</strong>
                 <a class="underline" href="#opportunity-{{ $row['model']->id }}">{{ $row['model']->title }}</a>
-                <span class="text-gray-500">({{ $row['status']['label'] }})</span>
+                <span class="text-gray-500 dark:text-gray-400">({{ $row['status']['label'] }})</span>
             </p>
         @empty
             <p class="{{ $muted }}">{{ __('Nothing needs your answer right now. I will check again on :date.', ['date' => $date($check['next_check_at'])]) }}</p>
@@ -78,7 +78,7 @@
                     <div class="rounded-lg bg-gray-50 p-3 text-sm dark:bg-white/5">
                         <p class="font-semibold text-gray-700 dark:text-gray-300">{{ __('Prepared for you: :title', ['title' => $row['prepared']['title']]) }}</p>
                         <p class="mt-1 whitespace-pre-line text-gray-800 dark:text-gray-200">{{ $row['prepared']['text'] }}</p>
-                        <p class="mt-1 text-gray-500">{{ __('Before approving, check that everything it names is something you offer. Nothing is published.') }}</p>
+                        <p class="mt-1 text-gray-500 dark:text-gray-400">{{ __('Before approving, check that everything it names is something you offer. Nothing is published.') }}</p>
                     </div>
                 @endif
 

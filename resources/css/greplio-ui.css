@@ -39,6 +39,19 @@
         color: var(--primary-700);
     }
 
+    .fi-panel-dashboard .fi-tabs-item.fi-active :is(.fi-tabs-item-label, .fi-icon) {
+        color: var(--primary-700);
+    }
+
+    .dark .fi-panel-dashboard .fi-tabs-item.fi-active :is(.fi-tabs-item-label, .fi-icon) {
+        color: var(--primary-300);
+    }
+
+    .fi-panel-dashboard :is(.fi-sidebar-item-btn, .fi-tenant-menu-trigger, .fi-sidebar-group-btn):focus-visible {
+        outline: 2px solid var(--primary-600);
+        outline-offset: -2px;
+    }
+
     .dark .fi-panel-dashboard .fi-sidebar-item.fi-active :is(.fi-sidebar-item-label, .fi-sidebar-item-icon) {
         color: var(--primary-300);
     }
