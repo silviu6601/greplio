@@ -48,49 +48,26 @@
         </div>
     @endif
 
-    @if ($locations->isEmpty() && $pendingOnboardings->isEmpty())
-        <div class="greplio-focused-flow">
-            <div class="greplio-hero-icon">
-                <x-filament::icon
-                    icon="heroicon-o-map-pin"
-                    class="greplio-action-icon h-8 w-8 sm:h-10 sm:w-10"
-                    aria-hidden="true"
-                />
-            </div>
-
-            <header class="space-y-3">
-                <h1 class="greplio-page-title">{{ __('Welcome to Greplio!') }}</h1>
-                <p class="greplio-lead">
-                    {{ __("I'm your AI growth manager for Google Business Profile.") }}
-                </p>
-                <p class="greplio-body">
-                    {{ __("I'll help you rank higher on Google, get more genuine reviews and grow your business while you focus on what you do best.") }}
-                </p>
-                <p class="greplio-supporting">
-                    {{ __('Connect the Google account you use to manage your business. I use bundle.social to connect securely to Google.') }}
-                </p>
-            </header>
+    @if ($this->isFirstVisit())
+        <x-greplio.section :title="__('Connect your business')">
+            <p class="greplio-body">{{ __("I'll help you rank higher on Google, get more genuine reviews and grow your business while you focus on what you do best.") }}</p>
 
             @if ($canCreateLocation)
-                <div>
-                    <x-filament::button
-                        wire:click="connectGoogleBusiness"
-                        wire:loading.attr="disabled"
-                        wire:target="connectGoogleBusiness"
-                        icon="heroicon-o-link"
-                        size="lg"
-                        class="min-h-11 w-full sm:w-auto"
-                    >
-                        <span wire:loading.remove wire:target="connectGoogleBusiness">{{ __('Connect Google Business Profile') }}</span>
-                        <span wire:loading wire:target="connectGoogleBusiness">{{ __("I'm taking you to Google...") }}</span>
-                    </x-filament::button>
-                </div>
+                <p class="greplio-supporting">{{ __('Connect the Google account you use to manage your business. I use bundle.social to connect securely to Google.') }}</p>
+                <x-filament::button
+                    wire:click="connectGoogleBusiness"
+                    wire:loading.attr="disabled"
+                    wire:target="connectGoogleBusiness"
+                    icon="heroicon-o-link"
+                    class="min-h-11 w-full sm:w-auto"
+                >
+                    <span wire:loading.remove wire:target="connectGoogleBusiness">{{ __('Connect Google Business Profile') }}</span>
+                    <span wire:loading wire:target="connectGoogleBusiness">{{ __("I'm taking you to Google...") }}</span>
+                </x-filament::button>
             @else
-                <p class="greplio-supporting">
-                    {{ __('No locations have been assigned to you yet. Please ask a workspace administrator for access.') }}
-                </p>
+                <p class="greplio-body">{{ __('No locations have been assigned to you yet. Please ask a workspace administrator for access.') }}</p>
             @endif
-        </div>
+        </x-greplio.section>
     @else
         <div class="greplio-locations-flow">
             <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

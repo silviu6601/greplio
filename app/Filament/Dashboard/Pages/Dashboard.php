@@ -94,12 +94,20 @@ class Dashboard extends Page implements HasTable
         return __('Welcome to Greplio!');
     }
 
-    /**
-     * The welcome card owns the single visible heading.
-     */
+    /** The first visit has a normal page heading; the list of businesses brings its own with its button. */
     public function getHeading(): ?string
     {
-        return null;
+        return $this->isFirstVisit() ? $this->getTitle() : null;
+    }
+
+    public function getSubheading(): ?string
+    {
+        return $this->isFirstVisit() ? __("I'm your AI growth manager for Google Business Profile.") : null;
+    }
+
+    public function isFirstVisit(): bool
+    {
+        return $this->locations()->isEmpty() && $this->pendingOnboardings()->isEmpty();
     }
 
     public function table(Table $table): Table

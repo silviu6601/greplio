@@ -28,6 +28,8 @@ there are more than five businesses, switches keeping the same screen, and offer
 
 ## Rules
 
+- The whole sidebar shows before the first business too. Each item opens `/dashboard/{workspace}/start/{feature}`,
+  which says what the screen will hold and leads to connecting a business (owner direction, 29 December 2026).
 - Every business screen lives at `/dashboard/{workspace}/locations/{id}/…` and checks access to that
   business. The selector links to the same screen for the other business, so no state is carried over.
 - The last chosen business is remembered for the session.

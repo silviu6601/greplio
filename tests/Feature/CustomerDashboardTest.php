@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Constants\LocationAccessLevel;
 use App\Constants\LocationOnboardingStatus;
+use App\Filament\Dashboard\Pages\BusinessNeeded;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Livewire\AttentionBell;
 use App\Models\Location;
@@ -161,6 +162,33 @@ class CustomerDashboardTest extends FeatureTest
         $location->delete();
 
         $bell->call('reload')->assertOk()->assertDontSee('Waiting on you');
+    }
+
+    public function test_the_sidebar_is_complete_before_the_first_business(): void
+    {
+        [$tenant, $user, $location] = $this->workspace();
+        $location->delete();
+        $this->actingAs($user);
+
+        $home = $this->get(Dashboard::getUrl(tenant: $tenant))->assertOk()
+            ->assertSee('Connect your business');
+
+        foreach (BusinessNeeded::FEATURES as $feature => [$label]) {
+            $url = BusinessNeeded::getUrl(['feature' => $feature], tenant: $tenant);
+            $home->assertSee($url, false);
+            $this->get($url)->assertOk()->assertSee($label)->assertSee('Connect your business first');
+        }
+
+        $this->get("/dashboard/{$tenant->uuid}")->assertRedirect(Dashboard::getUrl(tenant: $tenant));
+        $this->withExceptionHandling()->get("/dashboard/{$tenant->uuid}/start/unknown")->assertNotFound();
+    }
+
+    public function test_the_empty_screens_give_way_once_a_business_exists(): void
+    {
+        [$tenant, $user] = $this->workspace();
+
+        $this->actingAs($user)->get(BusinessNeeded::getUrl(['feature' => 'reviews'], tenant: $tenant))
+            ->assertRedirect(Dashboard::getUrl(tenant: $tenant));
     }
 
     public function test_protection_offers_a_check_only_for_a_connected_business(): void

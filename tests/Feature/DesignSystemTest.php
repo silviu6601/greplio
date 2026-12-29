@@ -274,9 +274,9 @@ class DesignSystemTest extends FeatureTest
         $view = File::get(resource_path('views/filament/dashboard/pages/welcome.blade.php'));
 
         $this->assertStringContainsString('greplio-page-title', $view);
-        $this->assertStringContainsString('greplio-focused-flow', $view);
-        $this->assertStringContainsString('greplio-lead', $view);
+        $this->assertStringContainsString('<x-greplio.section', $view);
         $this->assertStringContainsString('greplio-body', $view);
+        $this->assertStringContainsString('greplio-supporting', $view);
         $this->assertStringNotContainsString('text-3xl', $view);
         $this->assertStringNotContainsString('sm:text-4xl', $view);
     }

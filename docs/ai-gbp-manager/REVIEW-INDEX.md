@@ -6,6 +6,16 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Welcome screen and sidebar before the first business (2026-12-29)
+
+- Status: on DEV, awaiting owner acceptance.
+- Welcome screen uses the normal heading and one white card. The full sidebar shows with no business; each
+  item opens `start/{feature}`. Code: `Dashboard`, `BusinessNeeded`, `CustomerNavigation`. Tests:
+  `CustomerDashboardTest::test_the_sidebar_is_complete_before_the_first_business` and
+  `…test_the_empty_screens_give_way_once_a_business_exists`. Full suite 1408 passed.
+- DEV: isolated QA account at 320/390/768/1440 and the businesses-present QA accounts at 390/1440, no
+  overflow or console errors.
+
 ## Package 01 business onboarding and Google integration (2026-12-29)
 
 - Status: on DEV, awaiting independent and owner acceptance. Package 02 not started.

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Navigation;
 
+use App\Filament\Dashboard\Pages\BusinessNeeded;
 use App\Filament\Dashboard\Pages\ContentManager;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\Location\BusinessProfile;
@@ -33,6 +34,7 @@ use Filament\Facades\Filament;
 use Filament\Navigation\NavigationBuilder;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
+use Illuminate\Support\Str;
 
 /** The customer sidebar, scoped to the selected business. Only account management starts folded. */
 class CustomerNavigation
@@ -54,11 +56,16 @@ class CustomerNavigation
         $tenant = Filament::getTenant();
         $location = $tenant ? app(LocationContext::class)->current(auth()->user(), $tenant) : null;
 
-        $page = fn (string $class, string $label, string $icon): array => $location === null ? [] : [
+        // With no business yet, every item still shows and explains what it will hold.
+        $page = fn (string $class, string $label, string $icon): array => [
             NavigationItem::make(__($label))
                 ->icon($icon)
-                ->url(fn (): string => $class::getUrl(['location' => $location->id]))
-                ->isActiveWhen(fn (): bool => request()->routeIs($class::getRouteName()) && (int) request()->route('location') === $location->id),
+                ->url(fn (): string => $location === null
+                    ? BusinessNeeded::getUrl(['feature' => Str::slug($label)])
+                    : $class::getUrl(['location' => $location->id]))
+                ->isActiveWhen(fn (): bool => $location === null
+                    ? request()->routeIs(BusinessNeeded::getRouteName()) && request()->route('feature') === Str::slug($label)
+                    : request()->routeIs($class::getRouteName()) && (int) request()->route('location') === $location->id),
         ];
         $owned = function (string $class, ?string $label = null): array {
             if (! $class::shouldRegisterNavigation() || ! $class::canAccess()) {
@@ -71,14 +78,15 @@ class CustomerNavigation
             );
         };
 
+        $home = $page(Overview::class, 'Home', 'heroicon-o-home');
+        $businesses = [NavigationItem::make(__('Businesses & Locations'))
+            ->icon('heroicon-o-map-pin')
+            ->url(fn (): string => Dashboard::getUrl())
+            ->isActiveWhen(fn (): bool => request()->routeIs(Dashboard::getRouteName()))];
+
         $groups = [
-            'Main' => [
-                ...$page(Overview::class, 'Home', 'heroicon-o-home'),
-                NavigationItem::make(__('Businesses & Locations'))
-                    ->icon('heroicon-o-map-pin')
-                    ->url(fn (): string => Dashboard::getUrl())
-                    ->isActiveWhen(fn (): bool => request()->routeIs(Dashboard::getRouteName())),
-            ],
+            // Filament opens a workspace on the first item, so the welcome screen leads until a business exists.
+            'Main' => $location === null ? [...$businesses, ...$home] : [...$home, ...$businesses],
             'Growth' => [
                 ...$page(GrowthOpportunities::class, 'Growth Opportunities', 'heroicon-o-light-bulb'),
                 ...$page(KeywordResearch::class, 'Keyword Research', 'heroicon-o-magnifying-glass'),
