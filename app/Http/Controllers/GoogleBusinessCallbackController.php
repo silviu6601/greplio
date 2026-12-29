@@ -8,9 +8,11 @@ use App\Filament\Dashboard\Pages\Onboarding\AddLocation;
 use App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness;
 use App\Models\Location;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Services\GoogleBusiness\BundleSocialException;
 use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
 use App\Services\LocationAccessService;
+use App\Services\LocationContext;
 use App\Services\LocationOnboardingService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
@@ -41,7 +43,7 @@ class GoogleBusinessCallbackController extends Controller
                         : __('This Google connection request has expired or no longer exists. Please start again.'),
                 );
 
-                return redirect()->to(Dashboard::getUrl([], true, 'dashboard', $tenant));
+                return redirect()->to($this->homeUrl($user, $tenant));
             }
 
             if (! $service->consumeCallbackAttempt($onboarding, $request->string('attempt')->toString())) {
@@ -75,7 +77,7 @@ class GoogleBusinessCallbackController extends Controller
                     } catch (ModelNotFoundException) {
                         session()->flash('location_connection_notice', __('This Google connection is already complete.'));
 
-                        return redirect()->to(Dashboard::getUrl([], true, 'dashboard', $tenant));
+                        return redirect()->to($this->homeUrl($user, $tenant));
                     } catch (ValidationException $exception) {
                         $service->markOnboardingError($onboarding);
                         session()->flash(
@@ -122,7 +124,7 @@ class GoogleBusinessCallbackController extends Controller
         if ($location->isGoogleConnected()) {
             session()->flash('location_connection_notice', __('This Google connection is already complete.'));
 
-            return redirect()->to(Dashboard::getUrl([], true, 'dashboard', $tenant));
+            return redirect()->to(Overview::getUrl(['location' => $location->getKey()], true, 'dashboard', $tenant));
         }
 
         if (! $service->consumeCallbackAttempt($location, $request->string('attempt')->toString())) {
@@ -194,6 +196,16 @@ class GoogleBusinessCallbackController extends Controller
             'dashboard',
             $tenant,
         ));
+    }
+
+    /** The selected business's Home, or the welcome screen when there is none. */
+    private function homeUrl(User $user, Tenant $tenant): string
+    {
+        $location = app(LocationContext::class)->current($user, $tenant);
+
+        return $location === null
+            ? Dashboard::getUrl([], true, 'dashboard', $tenant)
+            : Overview::getUrl(['location' => $location->getKey()], true, 'dashboard', $tenant);
     }
 
     /**

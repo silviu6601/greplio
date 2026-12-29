@@ -28,14 +28,8 @@ there are more than five businesses, switches keeping the same screen, and offer
 
 ## Rules
 
-- The whole sidebar shows before the first business too. Each item opens `/dashboard/{workspace}/start/{feature}`,
-  which says what the screen will hold and leads to connecting a business (owner direction, 29 December 2026).
-- Every business screen lives at `/dashboard/{workspace}/locations/{id}/…` and checks access to that
-  business. The selector links to the same screen for the other business, so no state is carried over.
-- The last chosen business is remembered for the session.
-- A figure that was not measured is shown as not measured or not reported, never as zero.
-- Nothing changes on Google without the owner's approval of the exact text.
-- Screens read what existing services stored; opening one calls no paid provider.
+- Before the first business the sidebar holds only Home (the connect screen) and Management (owner direction,
+  29 December 2026, ONB-01). The `/start/{feature}` pages remain for old links.
 
 ## Acceptance
 

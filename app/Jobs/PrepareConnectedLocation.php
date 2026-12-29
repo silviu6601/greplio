@@ -9,6 +9,7 @@ use App\Services\ProfileOptimization\GoogleProfileReadService;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Throwable;
 
 /** What happens after Google is connected: import the profile, then start the first analysis. */
 class PrepareConnectedLocation implements ShouldBeUnique, ShouldQueue
@@ -32,6 +33,12 @@ class PrepareConnectedLocation implements ShouldBeUnique, ShouldQueue
     public function backoff(): array
     {
         return [60, 300];
+    }
+
+    /** A profile that cannot be read must not leave the business without any collection. */
+    public function failed(?Throwable $exception): void
+    {
+        SyncBusinessTwin::dispatch($this->locationId);
     }
 
     public function handle(GoogleProfileReadService $profiles, LocationAnalysisService $analysis): void

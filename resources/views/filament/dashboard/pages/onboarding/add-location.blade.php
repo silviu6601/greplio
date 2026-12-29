@@ -5,10 +5,8 @@
     ])>
         @if ($this->isSelectionStep())
             <header class="space-y-2">
-                <h1 class="greplio-page-title">{{ __('Which business should I manage?') }}</h1>
-                <p class="greplio-selection-copy">
-                    {{ __("I've found these businesses in your Google account. Select the location you want me to help grow.") }}
-                </p>
+                <h1 class="greplio-page-title">{{ __('Choose your business') }}</h1>
+                <p class="greplio-selection-copy">{{ __('Select the business you want Greplio to manage.') }}</p>
             </header>
 
             @if ($inlineError)
@@ -19,14 +17,26 @@
 
             <x-onboarding.google-location-choices
                 :channels="$this->filteredChannels()"
-                :selected-channel-id="$selectedChannelId"
                 :connected-channel-ids="$connectedChannelIds"
                 :long-list="$this->usesLongChannelList()"
             />
 
-            @if ($this->hasSelectableChannels())
-                <p class="greplio-supporting">{{ __('You can add more locations later.') }}</p>
-            @endif
+            <x-filament::link tag="button" type="button" wire:click="useDifferentGoogleAccount" class="min-h-11">{{ __('Use another Google account') }}</x-filament::link>
+            <p class="greplio-supporting">{{ __('You can connect additional locations later.') }}</p>
+            <x-filament::link :href="$this->dashboardUrl()" color="gray" class="min-h-11 content-center">{{ __('Back') }}</x-filament::link>
+        @elseif ($noBusinesses)
+            <section class="greplio-card space-y-3">
+                <h1 class="greplio-page-title">{{ __("We couldn't find an available business profile.") }}</h1>
+                <p class="greplio-body">{{ __('Use the Google account through which you manage your business.') }}</p>
+                @if ($inlineError)
+                    <p role="alert" class="greplio-field-error">{{ $inlineError }}</p>
+                @endif
+                <div class="greplio-flow-actions">
+                    <x-filament::button wire:click="useDifferentGoogleAccount" wire:loading.attr="disabled" icon="heroicon-o-link" class="min-h-11 w-full sm:w-auto">{{ __('Use another Google account') }}</x-filament::button>
+                    <x-filament::button wire:click="refreshBusinesses" wire:loading.attr="disabled" color="gray" icon="heroicon-o-arrow-path" class="min-h-11 w-full sm:w-auto">{{ __('Refresh available businesses') }}</x-filament::button>
+                    <x-filament::button wire:click="mountAction('cancelOnboarding')" color="gray" icon="heroicon-o-x-mark" class="min-h-11 w-full sm:w-auto">{{ __('Cancel') }}</x-filament::button>
+                </div>
+            </section>
         @else
             <header class="space-y-3">
                 <h1 class="greplio-page-title">{{ __('Connect Google Business Profile') }}</h1>
@@ -76,50 +86,9 @@
             </div>
         @endif
 
-        <x-onboarding.action-bar>
-            <div class="greplio-flow-actions">
-                @if ($this->isSelectionStep() && $this->hasSelectableChannels())
-                    <x-filament::button
-                        wire:click="addSelectedLocation"
-                        wire:loading.attr="disabled"
-                        wire:target="addSelectedLocation"
-                        :disabled="blank($selectedChannelId)"
-                        icon="heroicon-o-check"
-                        class="min-h-11 w-full sm:w-auto"
-                        aria-label="{{ __('Add business') }}"
-                    >
-                        <span wire:loading.remove wire:target="addSelectedLocation">{{ __('Add business') }}</span>
-                        <span wire:loading wire:target="addSelectedLocation">{{ __("I'm connecting your selected location...") }}</span>
-                    </x-filament::button>
-
-                    <x-filament::button
-                        wire:click="useDifferentGoogleAccount"
-                        wire:loading.attr="disabled"
-                        wire:target="useDifferentGoogleAccount"
-                        color="gray"
-                        icon="heroicon-o-arrow-path"
-                        class="min-h-11 w-full sm:w-auto"
-                        aria-label="{{ __('Use a different Google account') }}"
-                    >
-                        {{ __('Use a different Google account') }}
-                    </x-filament::button>
-                @elseif ($this->isSelectionStep())
-                    <x-filament::button tag="a" :href="$this->dashboardUrl()" icon="heroicon-o-map-pin" class="min-h-11 w-full sm:w-auto">
-                        {{ __('Go to your locations') }}
-                    </x-filament::button>
-
-                    <x-filament::button
-                        wire:click="useDifferentGoogleAccount"
-                        wire:loading.attr="disabled"
-                        wire:target="useDifferentGoogleAccount"
-                        color="gray"
-                        icon="heroicon-o-arrow-path"
-                        class="min-h-11 w-full sm:w-auto"
-                        aria-label="{{ __('Use a different Google account') }}"
-                    >
-                        {{ __('Use a different Google account') }}
-                    </x-filament::button>
-                @else
+        @unless ($this->isSelectionStep() || $noBusinesses)
+            <x-onboarding.action-bar>
+                <div class="greplio-flow-actions">
                     <x-filament::button
                         wire:click="connect"
                         wire:loading.attr="disabled"
@@ -135,8 +104,8 @@
                     <x-filament::button tag="a" :href="$this->dashboardUrl()" color="gray" class="min-h-11 w-full sm:w-auto">
                         {{ __('Finish later') }}
                     </x-filament::button>
-                @endif
-            </div>
-        </x-onboarding.action-bar>
+                </div>
+            </x-onboarding.action-bar>
+        @endunless
     </div>
 </x-filament-panels::page>

@@ -28,9 +28,12 @@ class WelcomeOnboardingTest extends FeatureTest
             ->assertSuccessful()
             ->assertSee(__('Connect Google Business Profile'))
             ->assertSee(__('Welcome to Greplio!'))
-            ->assertSee(__("I'm your AI growth manager for Google Business Profile."))
-            ->assertSee(__("I'll help you rank higher on Google, get more genuine reviews and grow your business while you focus on what you do best."))
-            ->assertSee(__('Connect the Google account you use to manage your business. I use bundle.social to connect securely to Google.'))
+            ->assertSee(__("Let's grow your business."))
+            ->assertSee(__('Connect your Google Business Profile so Greplio can discover opportunities to help you attract more customers.'))
+            ->assertSee(__("You'll securely authorize access through our connection partner, bundle.social."))
+            ->assertDontSee(__('Add business'))
+            ->assertDontSee(__('Keyword Research'))
+            ->assertDontSee(__('Business Twin'))
             ->assertDontSee(__('Add your first location'))
             ->assertDontSee(__('Manage your Google reputation and local growth from one simple place.'));
     }
@@ -169,7 +172,7 @@ class WelcomeOnboardingTest extends FeatureTest
 
         $this->get(Dashboard::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
-            ->assertSee(__('Welcome to Greplio!'))
+            ->assertSee(__("Let's grow your business."))
             ->assertSee(__('No locations have been assigned to you yet.'))
             ->assertDontSee(__('Connect Google Business Profile'));
     }

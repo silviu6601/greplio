@@ -268,6 +268,11 @@ class PublicBusinessObservationService
         ])->filter()->implode(' ');
     }
 
+    public function countryName(string $country): string
+    {
+        return mb_strlen($country) === 2 ? \Locale::getDisplayRegion('-'.mb_strtoupper($country), 'en') : $country;
+    }
+
     public function dataForSeoLocationName(string $locality, string $region, string $country): string
     {
         if ($locality === '' || $region === '' || $country === '') {
@@ -275,7 +280,8 @@ class PublicBusinessObservationService
         }
 
         if (mb_strtoupper($country) !== 'US') {
-            return "{$locality},{$region},{$country}";
+            // The provider knows countries by name, not by their two-letter code.
+            return "{$locality},{$region},{$this->countryName($country)}";
         }
 
         $states = [

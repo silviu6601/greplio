@@ -231,12 +231,13 @@ class DesignSystemTest extends FeatureTest
         $this->assertStringContainsString('greplio-focused-flow', $connect);
         $this->assertStringNotContainsString('<x-filament::section', $addLocation);
         $this->assertStringNotContainsString('<x-filament::section', $connect);
-        $this->assertStringContainsString('x-filament::input.radio', $choices);
-        $this->assertStringNotContainsString('Use this location', $choices);
+        // One Connect button per business: no radio selection and no detached confirmation bar.
+        $this->assertStringNotContainsString('x-filament::input.radio', $choices);
         $this->assertStringNotContainsString('x-filament::input.select', $choices);
+        $this->assertStringContainsString('wire:click="connectChannel(', $choices);
         $this->assertStringContainsString('wire:key="google-business-option-', $choices);
-        $this->assertStringContainsString('min-h-14', $choices);
-        $this->assertStringContainsString('text-lg font-bold', $choices);
+        $this->assertStringContainsString('greplio-card', $choices);
+        $this->assertStringContainsString('greplio-item-title', $choices);
         $this->assertStringContainsString('greplio-action-bar', $actions);
         $this->assertStringContainsString('x-onboarding.action-bar', $addLocation);
         $this->assertStringContainsString('x-onboarding.action-bar', $connect);
@@ -275,7 +276,7 @@ class DesignSystemTest extends FeatureTest
         $view = File::get(resource_path('views/filament/dashboard/pages/welcome.blade.php'));
 
         $this->assertStringContainsString('greplio-page-title', $view);
-        $this->assertStringContainsString('<x-greplio.section', $view);
+        $this->assertStringContainsString('greplio-card', $view);
         $this->assertStringContainsString('greplio-body', $view);
         $this->assertStringContainsString('greplio-supporting', $view);
         $this->assertStringNotContainsString('text-3xl', $view);

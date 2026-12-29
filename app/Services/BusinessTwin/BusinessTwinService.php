@@ -33,6 +33,52 @@ class BusinessTwinService
         'reputation.rating', 'reputation.review_total', 'operations.work_time', 'operations.is_claimed', 'operations.attributes', 'media.photo_count',
     ];
 
+    /**
+     * What Home says while the first collection runs, read from the recorded attempts only.
+     * Null when there is nothing to tell.
+     *
+     * @return ?array{state: string, rows: array<int, array{label: string, state: string, count: ?int}>}
+     */
+    public function progress(Location $location): ?array
+    {
+        if (! $location->isGoogleConnected()) {
+            return null;
+        }
+        $runs = BusinessTwinRun::query()->where('location_id', $location->getKey())->where('google_location_id', $location->google_location_id)
+            ->latest('id')->limit(40)->get()->unique('operation')->keyBy('operation');
+        $connectedAt = $location->google_connected_at ? Carbon::parse($location->google_connected_at) : null;
+
+        // A business connected long ago with nothing recorded is not "importing".
+        if ($runs->isEmpty() && ! $connectedAt?->gt(now()->subHour())) {
+            return null;
+        }
+        $state = fn (?BusinessTwinRun $run): string => match (true) {
+            $run === null => 'waiting',
+            in_array($run->status, BusinessTwinRun::OPEN, true) => 'importing',
+            in_array($run->status, ['completed', 'partial', 'paused'], true) => $run->status,
+            default => 'failed',
+        };
+        $rows = [
+            ['label' => 'Importing business information', 'state' => $state($runs->get('public_profile')), 'count' => null],
+            ['label' => 'Gathering recent customer reviews', 'state' => $state($runs->get('public_reviews')), 'count' => $runs->get('public_reviews')?->persisted_count],
+        ];
+        $states = array_column($rows, 'state');
+        $overall = match (true) {
+            array_intersect($states, ['waiting', 'importing']) !== [] => 'importing',
+            in_array('paused', $states, true) => 'paused',
+            in_array('failed', $states, true) => $states === ['failed', 'failed'] ? 'failed' : 'partial',
+            in_array('partial', $states, true) => 'partial',
+            default => 'ready',
+        };
+
+        // Once everything arrived, the card stays for a day and then makes way.
+        if ($overall === 'ready' && ! $runs->max('completed_at')?->gt(now()->subDay())) {
+            return null;
+        }
+
+        return ['state' => $overall, 'rows' => $rows];
+    }
+
     public function latest(Location $location): ?BusinessTwinVersion
     {
         return BusinessTwinVersion::query()->where('location_id', $location->getKey())->latest('version')->first();
@@ -188,14 +234,16 @@ class BusinessTwinService
             'identity' => ($version?->identity ?: ['place_id' => null, 'cid' => null, 'feature_id' => null, 'match_status' => 'pending', 'match_method' => null])
                 + ['greplio_location_id' => $location->getKey(), 'bundle_social_account_id' => $location->google_account_id, 'google_location_resource' => $location->google_location_id],
             'owner_confirmed' => (object) [],
-            'public_profile' => ['source' => 'dataforseo', 'observed_at' => $observedAt] + $profile,
-            'public_reviews' => ['source' => 'dataforseo'] + $summary + ['coverage' => 'pending', 'items' => $reviews->isEmpty() ? null : $reviews->map(fn (BusinessPublicReview $review): array => [
-                'review_id' => $review->review_id, 'source' => 'dataforseo', 'rating' => $review->rating, 'review_text' => $review->review_text,
-                'original_review_text' => $review->original_review_text, 'original_language' => $review->original_language,
-                'published_at' => $review->published_at?->toIso8601String(), 'observed_at' => $review->observed_at->toIso8601String(),
-                'owner_reply' => ['text' => $review->owner_reply, 'original_text' => $review->original_owner_reply, 'published_at' => $review->owner_replied_at?->toIso8601String()],
-                'review_highlights' => $review->highlights,
-            ])->all()],
+            'public_profile' => ['source' => 'dataforseo', 'snapshot_id' => $hasProfile ? $version->version : null, 'observed_at' => $observedAt] + $profile,
+            'public_reviews' => ['source' => 'dataforseo', 'snapshot_id' => $summary !== [] ? $version->version : null] + $summary + [
+                'newest_review_at' => $reviews->max('published_at')?->toIso8601String(), 'oldest_review_at' => $reviews->min('published_at')?->toIso8601String(),
+                'coverage' => 'pending', 'items' => $reviews->isEmpty() ? null : $reviews->map(fn (BusinessPublicReview $review): array => [
+                    'review_id' => $review->review_id, 'source' => 'dataforseo', 'rating' => $review->rating, 'review_text' => $review->review_text,
+                    'original_review_text' => $review->original_review_text, 'original_language' => $review->original_language,
+                    'published_at' => $review->published_at?->toIso8601String(), 'observed_at' => $review->observed_at->toIso8601String(),
+                    'owner_reply' => ['text' => $review->owner_reply, 'original_text' => $review->original_owner_reply, 'published_at' => $review->owner_replied_at?->toIso8601String()],
+                    'review_highlights' => $review->highlights,
+                ])->all()],
             'authorized_management' => [
                 'source' => 'bundle_social', 'connection_status' => $location->googleStatus()->value, 'profile_ref' => $authorized?->uuid,
                 'review_store_ref' => 'business_reviews', 'observed_at' => $authorized?->captured_at?->toIso8601String(), 'expires_at' => $authorized?->expires_at?->toIso8601String(),

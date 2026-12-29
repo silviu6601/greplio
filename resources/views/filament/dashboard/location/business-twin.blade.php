@@ -3,11 +3,11 @@
         $twin = $this->twin();
         $sync = $twin['synchronization'];
         $admin = auth()->user()->isAdmin();
-        $when = fn (?string $value): string => $value ? \Illuminate\Support\Carbon::parse($value)->isoFormat('lll').' UTC' : __('Not yet');
+        $when = fn (?string $value): string => $this->when($value);
         $list = 'divide-y divide-gray-200 dark:divide-white/10';
     @endphp
 
-    <div class="greplio-page" @if ($sync['pending_tasks'] !== []) wire:poll.15s @endif>
+    <div class="greplio-page" x-data x-init="$wire.timezone === Intl.DateTimeFormat().resolvedOptions().timeZone || $wire.set('timezone', Intl.DateTimeFormat().resolvedOptions().timeZone)" @if ($sync['pending_tasks'] !== []) wire:poll.15s @endif>
         <x-filament::tabs :label="__('Business Twin views')">
             @foreach (\App\Filament\Dashboard\Pages\Location\BusinessTwin::TABS as $key => $label)
                 <x-filament::tabs.item :active="$tab === $key" wire:click="$set('tab', '{{ $key }}')">{{ __($label) }}</x-filament::tabs.item>
@@ -118,12 +118,15 @@
             </x-greplio.section>
         @elseif ($tab === 'reviews')
             @php($reviews = $this->latestReviews())
-            <x-greplio.section :title="__('Latest reviews')" :note="__(':count held. Reply to reviews from the Reviews screen.', ['count' => $reviews->count()])">
+            <x-greplio.section :title="__('Latest reviews')" :note="__(':count held, sample :coverage. Reply to reviews from the Reviews screen.', ['count' => $reviews->count(), 'coverage' => $twin['public_reviews']['coverage']])">
                 <ul class="{{ $list }}">
                     @forelse ($reviews as $review)
                         <li class="py-2" wire:key="review-{{ $review->id }}">
                             <p class="greplio-body font-semibold">{{ $review->rating === null ? __('No rating') : __(':stars of 5', ['stars' => $review->rating]) }}, {{ $review->published_at?->isoFormat('ll') ?? __('Date not returned') }}</p>
                             <p class="greplio-body break-words">{{ $review->review_text ?: __('Rating only') }}</p>
+                            @if ($review->original_language)
+                                <p class="greplio-supporting">{{ __('Original language: :language', ['language' => $review->original_language]) }}</p>
+                            @endif
                             @if ($review->owner_reply)
                                 <p class="greplio-supporting break-words">{{ __('Your reply (:date): :reply', ['date' => $review->owner_replied_at?->isoFormat('ll') ?? __('date not returned'), 'reply' => $review->owner_reply]) }}</p>
                             @endif
@@ -151,7 +154,7 @@
                                 @endif
                             @endif
                             @if ($run->error)
-                                <p class="greplio-supporting break-words">{{ ['provider_paused' => __('Collection is paused by the Greplio administrator.'), 'identity_unresolved' => __('I could not verify which public listing is yours.'), 'identity_mismatch' => __('The listing returned did not match your business, so I did not use it.'), 'provider_not_configured' => __('Public collection is not set up yet.')][$run->error] ?? str_replace('_', ' ', $run->error) }}</p>
+                                <p class="greplio-supporting break-words">{{ ['provider_paused' => __('Collection is paused by the Greplio administrator.'), 'identity_unresolved' => __('I could not verify which public listing is yours.'), 'geography_unknown' => __('I do not know which country this business is in.'), 'identity_mismatch' => __('The listing returned did not match your business, so I did not use it.'), 'provider_not_configured' => __('Public collection is not set up yet.')][$run->error] ?? str_replace('_', ' ', $run->error) }}</p>
                             @endif
                         </li>
                     @empty

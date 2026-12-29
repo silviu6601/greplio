@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Pages\Onboarding;
 
 use App\Filament\Dashboard\Pages\Dashboard;
+use App\Filament\Dashboard\Pages\Location\Overview;
 use App\Models\Location;
 use App\Services\GoogleBusiness\BundleSocialException;
 use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
@@ -268,7 +269,7 @@ class ConnectGoogleBusiness extends Page
                     'name' => $location->google_location_name ?: $location->name,
                 ]);
 
-                $this->redirect(Dashboard::getUrl([], true, 'dashboard', Filament::getTenant()));
+                $this->redirect($this->homeUrl());
 
                 return;
             }
@@ -350,7 +351,19 @@ class ConnectGoogleBusiness extends Page
             'name' => $location->google_location_name ?: $location->name,
         ]);
 
-        $this->redirect(Dashboard::getUrl([], true, 'dashboard', Filament::getTenant()));
+        $this->redirect($this->homeUrl());
+    }
+
+    public function connectChannel(string $channelId): void
+    {
+        $this->channelSearch = '';
+        $this->selectedChannelId = $channelId;
+        $this->addSelectedLocation();
+    }
+
+    private function homeUrl(): string
+    {
+        return Overview::getUrl(['location' => $this->locationId], true, 'dashboard', Filament::getTenant());
     }
 
     public function disconnect(): void

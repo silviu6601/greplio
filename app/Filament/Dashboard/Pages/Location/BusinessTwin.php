@@ -10,6 +10,7 @@ use App\Models\Location;
 use App\Services\BusinessTwin\BusinessTwinService;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Url;
 
@@ -33,12 +34,25 @@ class BusinessTwin extends LocationPage
     #[Url]
     public string $tab = 'overview';
 
+    public string $timezone = 'UTC';
+
     private ?array $twin = null;
 
     public function mount(int|string|null $location = null): void
     {
         parent::mount($location);
         abort_unless($this->canManage(), 403);
+    }
+
+    /** Times are stored in UTC and shown where the reader is. */
+    public function when(?string $value): string
+    {
+        if (! $value) {
+            return __('Not yet');
+        }
+        $zone = in_array($this->timezone, timezone_identifiers_list(), true) ? $this->timezone : 'UTC';
+
+        return Carbon::parse($value)->setTimezone($zone)->isoFormat('lll').($zone === 'UTC' ? ' UTC' : '');
     }
 
     public function getTitle(): string

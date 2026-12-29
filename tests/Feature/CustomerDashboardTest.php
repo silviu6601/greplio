@@ -94,7 +94,7 @@ class CustomerDashboardTest extends FeatureTest
         Filament::setTenant($tenant);
         LocationOnboarding::query()->create(['tenant_id' => $tenant->id, 'user_id' => $user->id, 'status' => LocationOnboardingStatus::STARTED->value]);
 
-        Livewire::actingAs($user)->test(Dashboard::class)->assertSee('wire:click="resumeOnboarding"', false)->assertDontSee('wire:click="connectGoogleBusiness"', false)->assertSee('Setup in progress');
+        Livewire::actingAs($user)->test(Dashboard::class)->assertSee('wire:click="resumeOnboarding"', false)->assertSee('wire:click="connectGoogleBusiness"', false)->assertSee('Setup in progress');
     }
 
     public function test_reviews_show_no_figures_until_they_have_been_read(): void
@@ -164,18 +164,19 @@ class CustomerDashboardTest extends FeatureTest
         $bell->call('reload')->assertOk()->assertDontSee('Waiting on you');
     }
 
-    public function test_the_sidebar_is_complete_before_the_first_business(): void
+    public function test_no_feature_navigation_is_shown_before_the_first_business(): void
     {
         [$tenant, $user, $location] = $this->workspace();
         $location->delete();
         $this->actingAs($user);
 
         $home = $this->get(Dashboard::getUrl(tenant: $tenant))->assertOk()
-            ->assertSee('Connect your business');
+            ->assertSee('Connect Google Business Profile');
 
         foreach (BusinessNeeded::FEATURES as $feature => [$label]) {
             $url = BusinessNeeded::getUrl(['feature' => $feature], tenant: $tenant);
-            $home->assertSee($url, false);
+            $home->assertDontSee($url, false);
+            // An old link still explains itself instead of failing.
             $this->get($url)->assertOk()->assertSee($label)->assertSee('Connect your business first');
         }
 

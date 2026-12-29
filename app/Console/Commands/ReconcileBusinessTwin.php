@@ -10,7 +10,7 @@ class ReconcileBusinessTwin extends Command
 {
     protected $signature = 'business-twin:reconcile';
 
-    protected $description = 'Collect provider tasks already submitted for business twins. Buys nothing.';
+    protected $description = 'Collect pending business twin tasks, and resume collections the spending pause stopped.';
 
     public function handle(BusinessTwinSync $sync): int
     {
@@ -24,6 +24,8 @@ class ReconcileBusinessTwin extends Command
                     report($exception);
                 }
             });
+
+        $sync->resumePaused();
 
         return self::SUCCESS;
     }

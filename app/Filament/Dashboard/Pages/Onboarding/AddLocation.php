@@ -4,6 +4,8 @@ namespace App\Filament\Dashboard\Pages\Onboarding;
 
 use App\Constants\LocationOnboardingStatus;
 use App\Filament\Dashboard\Pages\Dashboard;
+use App\Filament\Dashboard\Pages\Location\Overview;
+use App\Models\Location;
 use App\Models\LocationOnboarding;
 use App\Models\Tenant;
 use App\Services\GoogleBusiness\BundleSocialException;
@@ -35,6 +37,8 @@ class AddLocation extends Page
     public string $channelSearch = '';
 
     public ?string $inlineError = null;
+
+    public bool $noBusinesses = false;
 
     /** @var array<int, string> */
     public array $connectedChannelIds = [];
@@ -69,12 +73,6 @@ class AddLocation extends Page
         $onboarding = $onboardingService->start(auth()->user(), $tenant);
         $this->onboardingId = $onboarding->getKey();
         $this->providerConfigured = app(GoogleBusinessConnectionService::class)->isConfigured();
-        $this->connectedChannelIds = $tenant->locations()
-            ->whereNotNull('google_location_id')
-            ->pluck('google_location_id')
-            ->map(static fn ($id): string => (string) $id)
-            ->values()
-            ->all();
 
         $channels = session("google_business_onboarding_{$this->onboardingId}_channels", []);
         $this->channels = is_array($channels)
@@ -85,20 +83,62 @@ class AddLocation extends Page
 
         if (is_string($error) && $error !== '') {
             $this->inlineError = $error;
-        } elseif (session()->has("google_business_onboarding_{$this->onboardingId}_channels") && $this->channels === []) {
-            $this->inlineError = __("I connected to Google, but I couldn't find any businesses this account can manage. Try a different Google account or check again.");
         }
+        $this->noBusinesses = session()->has("google_business_onboarding_{$this->onboardingId}_channels") && $this->channels === [];
 
         if ($this->channels === [] && filled($onboarding->bundle_team_id) && $onboarding->statusEnum() === LocationOnboardingStatus::READY) {
             try {
                 $selection = $onboardingService->channelSelection($onboarding, auth()->user());
                 $this->channels = $selection['channels'];
+                $this->noBusinesses = $this->channels === [];
             } catch (BundleSocialException) {
                 $this->inlineError = __("I couldn't reload your Google businesses. Please try again in a moment.");
             }
         }
 
+        $this->markConnectedChannels();
         $this->syncSingleEligibleSelection();
+
+        if ($this->inlineError === null) {
+            // One possible business needs no question; "Add business" goes straight to Google.
+            if ($this->singleEligibleChannel() !== null) {
+                $this->addSelectedLocation($onboardingService);
+            } elseif (request()->boolean('start') && $this->channels === [] && ! $this->noBusinesses) {
+                $this->connect($onboardingService);
+            }
+        }
+    }
+
+    public function connectChannel(string $channelId, LocationOnboardingService $onboardingService): void
+    {
+        $this->channelSearch = '';
+        $this->selectedChannelId = $channelId;
+        $this->addSelectedLocation($onboardingService);
+    }
+
+    public function refreshBusinesses(LocationOnboardingService $onboardingService): void
+    {
+        $tenant = Filament::getTenant();
+        abort_if($tenant === null, 404);
+        $this->inlineError = null;
+
+        try {
+            $this->channels = $onboardingService->channelSelection($this->onboarding($tenant), auth()->user())['channels'];
+        } catch (BundleSocialException) {
+            $this->inlineError = __("I couldn't reload your Google businesses. Please try again in a moment.");
+
+            return;
+        }
+        $this->noBusinesses = $this->channels === [];
+        $this->markConnectedChannels();
+        $this->syncSingleEligibleSelection();
+    }
+
+    private function markConnectedChannels(): void
+    {
+        // A business connected to any workspace cannot be connected again.
+        $this->connectedChannelIds = Location::query()->whereIn('google_location_id', array_column($this->channels, 'id'))
+            ->pluck('google_location_id')->map(static fn ($id): string => (string) $id)->values()->all();
     }
 
     public function getTitle(): string
@@ -254,6 +294,7 @@ class AddLocation extends Page
 
         $this->channels = [];
         $this->selectedChannelId = '';
+        $this->noBusinesses = false;
         $this->connect($onboardingService);
     }
 
@@ -298,7 +339,7 @@ class AddLocation extends Page
             'name' => $location->google_location_name ?: $location->name,
         ]);
 
-        $this->redirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
+        $this->redirect(Overview::getUrl(['location' => $location->getKey()], true, 'dashboard', $tenant));
     }
 
     public function cancel(LocationOnboardingService $onboardingService): void

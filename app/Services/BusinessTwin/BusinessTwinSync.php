@@ -2,6 +2,8 @@
 
 namespace App\Services\BusinessTwin;
 
+use App\Jobs\SyncBusinessTwin;
+use App\Models\BusinessReviewImport;
 use App\Models\BusinessTwinRun;
 use App\Models\Location;
 use App\Models\ProfileSnapshot;
@@ -10,6 +12,7 @@ use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\ProfileOptimization\PublicBusinessObservationService;
+use App\Services\Prospects\ProspectSettingsService;
 use App\Services\ReviewManager\ReviewIngestionService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -30,6 +33,7 @@ class BusinessTwinSync
         private readonly GoogleProfileReadService $profiles,
         private readonly PublicBusinessObservationService $observations,
         private readonly ReviewIngestionService $reviews,
+        private readonly ProspectSettingsService $prospects,
     ) {}
 
     public function sync(Location $location, string $trigger): void
@@ -72,6 +76,9 @@ class BusinessTwinSync
             }
             if (! $this->stillSameBusiness($location, $run)) {
                 return $this->close($run, 'cancelled', 'The Google connection changed before this finished.');
+            }
+            if ($run->operation === 'authorized_reviews') {
+                return $this->readImport($location, $run);
             }
             $purchase = $run->provider_task_id === null ? null
                 : ProviderPurchase::query()->where('task_id', $run->provider_task_id)->latest('id')->first();
@@ -117,7 +124,7 @@ class BusinessTwinSync
         return $snapshot->status === 'failed' ? null : $snapshot;
     }
 
-    /** @return array{place_id: ?string, cid: ?string, location_name: string, language: string, match_method: ?string} */
+    /** @return array{place_id: ?string, cid: ?string, location_name: ?string, language: string, match_method: ?string} */
     private function context(Location $location, ?ProfileSnapshot $snapshot): array
     {
         $known = $this->twin->latest($location)?->identity ?? [];
@@ -127,7 +134,8 @@ class BusinessTwinSync
         $placeId = data_get($snapshot?->provider_metadata, 'place_id') ?: data_get($normalized, 'metadata.placeId') ?: ($known['place_id'] ?? null);
         preg_match('/[?&]cid=(\d+)/', (string) data_get($normalized, 'metadata.mapsUri'), $matches);
         $cid = ($matches[1] ?? null) ?: ($known['cid'] ?? null);
-        $country = strtoupper((string) (data_get($normalized, 'address.regionCode') ?: data_get($normalized, 'service_area.regionCode') ?: 'US'));
+        // An unknown country stays unknown: a European business is never searched for in the United States.
+        $country = strtoupper((string) (data_get($normalized, 'address.regionCode') ?: data_get($normalized, 'service_area.regionCode')));
         $name = $this->observations->dataForSeoLocationName(
             (string) data_get($normalized, 'address.locality'),
             (string) data_get($normalized, 'address.administrativeArea'),
@@ -150,7 +158,7 @@ class BusinessTwinSync
             'place_id' => $placeId,
             'cid' => $cid,
             // A service-area business has no street address, so the country is the search area.
-            'location_name' => $name ?: ($known['location_name'] ?? ($country === 'US' ? 'United States' : $country)),
+            'location_name' => $name ?: ($known['location_name'] ?? ($country === '' ? null : $this->observations->countryName($country))),
             'language' => Str::of((string) data_get($normalized, 'metadata.languageCode', data_get($normalized, 'language_code', 'en')))->before('-')->lower()->toString() ?: 'en',
             'match_method' => $method,
         ];
@@ -166,6 +174,12 @@ class BusinessTwinSync
 
         if ($context['place_id'] === null && $context['cid'] === null) {
             $this->close($run, 'failed', 'identity_unresolved');
+
+            return [];
+        }
+
+        if ($context['location_name'] === null) {
+            $this->close($run, 'failed', 'geography_unknown');
 
             return [];
         }
@@ -223,8 +237,14 @@ class BusinessTwinSync
             return;
         }
 
+        if ($context['location_name'] === null) {
+            $this->close($run, 'failed', 'geography_unknown');
+
+            return;
+        }
+
         try {
-            $purchase = $this->client->startReviews($context['location_name'], $context['place_id'], $context['cid'], $context['language'], self::REVIEW_DEPTH);
+            $purchase = $this->client->startReviews($context['location_name'], $context['place_id'], $context['cid'], $context['language'], self::REVIEW_DEPTH, $run->uuid);
         } catch (ProfileOptimizationException $e) {
             $this->close($run, $this->failureStatus($e->category), $e->category);
 
@@ -248,6 +268,12 @@ class BusinessTwinSync
                 return $this->close($run, 'failed', 'identity_mismatch');
             }
         }
+        $latest = $this->twin->latest($location);
+
+        // "No results" for a listing that shows no reviews is a complete answer of none.
+        if ($wrapper === [] && $latest?->public_profile !== null && ! data_get($latest->public_profile, 'reputation.review_total')) {
+            $wrapper = ['reviews_count' => 0];
+        }
         $saved = $this->twin->recordReviews($location, $wrapper, self::REVIEW_DEPTH, $observedAt);
         $run->forceFill(['returned_count' => $saved['returned'], 'persisted_count' => $saved['distinct'], 'version' => $saved['version'], 'changed' => $saved['changed']]);
 
@@ -266,12 +292,51 @@ class BusinessTwinSync
 
             return;
         }
+        $this->recordImport($location, $run, $import);
+    }
+
+    /** An import that is still running is waited for, not reported as a partial result. */
+    private function recordImport(Location $location, BusinessTwinRun $run, BusinessReviewImport $import): BusinessTwinRun
+    {
         $run->persisted_count = $location->businessReviews()->count();
-        $this->close($run, match ($import->status) {
-            'completed' => 'completed',
-            'failed' => 'failed',
-            default => 'partial',
-        }, $import->isFinished() ? null : 'The import is still running at the provider.');
+
+        if ($import->isFinished()) {
+            return $this->close($run, $import->status);
+        }
+        if ($run->requested_at->lt(now()->subDay())) {
+            return $this->close($run, 'partial', 'The provider did not finish the review import.');
+        }
+
+        return $this->wait($run, 'processing');
+    }
+
+    private function readImport(Location $location, BusinessTwinRun $run): BusinessTwinRun
+    {
+        $import = $location->businessReviewImports()->latest('id')->first();
+
+        if ($import === null) {
+            return $this->close($run, 'failed', 'The connected reviews could not be read.');
+        }
+
+        try {
+            return $this->recordImport($location, $run, $this->reviews->poll($import));
+        } catch (Throwable) {
+            return $run->requested_at->lt(now()->subDay())
+                ? $this->close($run, 'failed', 'The connected reviews could not be read.')
+                : $this->wait($run, 'retrying', 'provider_unavailable');
+        }
+    }
+
+    /** A collection stopped by the spending pause starts by itself once the pause is lifted. */
+    public function resumePaused(): void
+    {
+        if (config('services.dataforseo.spending_paused') || $this->prospects->paused()) {
+            return;
+        }
+        BusinessTwinRun::query()->where('source', 'dataforseo')
+            ->whereIn('id', BusinessTwinRun::query()->selectRaw('max(id)')->where('source', 'dataforseo')->groupBy('location_id', 'operation'))
+            ->where('status', 'paused')->where('error', 'provider_paused')
+            ->pluck('location_id')->unique()->each(fn (int $id) => SyncBusinessTwin::dispatch($id));
     }
 
     private function open(Location $location, string $source, string $operation, string $trigger, string $status = 'processing'): BusinessTwinRun

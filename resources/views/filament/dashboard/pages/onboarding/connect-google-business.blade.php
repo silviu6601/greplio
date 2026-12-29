@@ -88,8 +88,7 @@
             @if ($this->hasSelectableChannels())
                 <x-onboarding.google-location-choices
                     :channels="$this->filteredChannels()"
-                    :selected-channel-id="$selectedChannelId"
-                    :connected-channel-ids="$connectedChannelIds"
+                        :connected-channel-ids="$connectedChannelIds"
                     :long-list="$this->usesLongChannelList()"
                 />
 
@@ -174,35 +173,7 @@
                             {{ __('Reconnect Google') }}
                         </x-filament::button>
                     @endif
-                @elseif ($this->isSelectionStep() && $this->hasSelectableChannels())
-                    <x-filament::button
-                        wire:click="addSelectedLocation"
-                        wire:loading.attr="disabled"
-                        wire:target="addSelectedLocation"
-                        :disabled="blank($selectedChannelId)"
-                        icon="heroicon-o-check"
-                        class="min-h-11 w-full sm:w-auto"
-                        aria-label="{{ __('Add business') }}"
-                    >
-                        <span wire:loading.remove wire:target="addSelectedLocation">{{ __('Add business') }}</span>
-                        <span wire:loading wire:target="addSelectedLocation">{{ __("I'm connecting your selected location...") }}</span>
-                    </x-filament::button>
-
-                    <x-filament::button
-                        wire:click="useDifferentGoogleAccount"
-                        wire:loading.attr="disabled"
-                        wire:target="useDifferentGoogleAccount"
-                        color="gray"
-                        icon="heroicon-o-arrow-path"
-                        class="min-h-11 w-full sm:w-auto"
-                    >
-                        {{ __('Use a different Google account') }}
-                    </x-filament::button>
                 @elseif ($this->isSelectionStep())
-                    <x-filament::button tag="a" :href="$this->dashboardUrl()" icon="heroicon-o-map-pin" class="min-h-11 w-full sm:w-auto">
-                        {{ __('Go to your locations') }}
-                    </x-filament::button>
-
                     <x-filament::button
                         wire:click="useDifferentGoogleAccount"
                         wire:loading.attr="disabled"

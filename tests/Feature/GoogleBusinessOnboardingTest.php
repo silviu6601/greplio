@@ -266,7 +266,7 @@ class GoogleBusinessOnboardingTest extends FeatureTest
             ->set('selectedChannelId', 'google_1')
             ->call('addSelectedLocation')
             ->assertHasNoErrors()
-            ->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
+            ->assertRedirect(Overview::getUrl(['location' => $location->id], true, 'dashboard', $tenant));
 
         $location->refresh();
         $this->assertSame('google_1', $location->google_location_id);
@@ -387,5 +387,23 @@ class GoogleBusinessOnboardingTest extends FeatureTest
 
         Livewire::test(ConnectGoogleBusiness::class, ['location' => $location->id])
             ->call('disconnect');
+    }
+
+    public function test_add_business_goes_to_google_and_an_approved_setup_goes_to_the_choice(): void
+    {
+        [$tenant, $user] = $this->tenantContext();
+        $this->configureBundleSocial();
+        Http::fake([
+            'https://bundle.test/api/v1/team*' => Http::response(['id' => 'team_direct']),
+            'https://bundle.test/api/v1/social-account/connect' => Http::response(['url' => 'https://accounts.google.com/o/oauth2/v2/auth?client_id=greplio']),
+        ]);
+
+        Livewire::withQueryParams(['start' => 1])->test(AddLocation::class)
+            ->assertRedirect('https://accounts.google.com/o/oauth2/v2/auth?client_id=greplio');
+
+        LocationOnboarding::query()->where('tenant_id', $tenant->id)->update(['status' => LocationOnboardingStatus::READY->value]);
+
+        Livewire::test(Dashboard::class)->call('connectGoogleBusiness')
+            ->assertRedirect(AddLocation::getUrl([], true, 'dashboard', $tenant));
     }
 }

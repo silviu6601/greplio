@@ -21,9 +21,8 @@
     $canAdd = app(\App\Services\LocationAccessService::class)->canCreate(auth()->user(), $tenant);
 @endphp
 
-@if ($current || $canAdd)
+@if ($current)
 <div class="relative {{ $class }}" role="region" aria-label="{{ __('Business selector') }}" x-data="{ open: false, term: '' }" x-on:keydown.escape.window="if (open) { open = false; if ($el.contains(document.activeElement)) $refs.trigger.focus() }" x-on:click.outside="open = false" x-on:focusout="if ($event.relatedTarget && ! $el.contains($event.relatedTarget)) open = false">
-    @if ($current)
         <button type="button" x-ref="trigger" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-controls="{{ $id }}"
             class="flex min-h-11 w-full items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1 text-start dark:border-white/10 dark:bg-gray-900">
             <span class="min-w-0 flex-1">
@@ -55,11 +54,8 @@
                 @endforeach
             </ul>
             @if ($canAdd)
-                <x-filament::button tag="a" color="gray" :href="AddLocation::getUrl()" icon="heroicon-o-plus" class="min-h-11 w-full">{{ __('Add business') }}</x-filament::button>
+                <x-filament::button tag="a" color="gray" :href="AddLocation::getUrl(['start' => 1])" icon="heroicon-o-plus" class="min-h-11 w-full">{{ __('Add business') }}</x-filament::button>
             @endif
         </div>
-    @else
-        <x-filament::button tag="a" color="gray" :href="AddLocation::getUrl()" icon="heroicon-o-plus" class="min-h-11 w-full">{{ __('Add business') }}</x-filament::button>
-    @endif
 </div>
 @endif

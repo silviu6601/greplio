@@ -61,6 +61,17 @@ Every feature that needs business facts reads them through `BusinessTwinService`
 again per feature. Design, limits, official provider documentation and evidence:
 `docs/ai-gbp-manager/BUSINESS-TWIN.md`. Recurring paid collection stays off until the owner approves it.
 
+## Onboarding and Business Twin principles (owner direction, 29 December 2026)
+
+1. Onboarding is KISS, mobile first, with the fewest possible customer decisions.
+2. Connect Google, choose a location only when there is more than one, then open its Home.
+3. Every connected location starts its Business Twin automatically; there is one Twin per location.
+4. DataForSEO is the primary public evidence; bundle.social is authorized profile management. Keep them apart.
+5. Collect the whole available public profile and the latest 100 reviews, with source provenance and acquisition history.
+6. Technical detail stays in Advanced. Future AI features read the shared Twin.
+7. Nothing is live-verified because faked provider tests pass.
+8. Before the first business there is no feature navigation, only the connect screen and account management.
+
 ## Customer dashboard
 
 The permanent sidebar, business selector and acceptance list are in

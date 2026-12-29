@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Pages;
 
+use App\Constants\LocationOnboardingStatus;
 use App\Filament\Dashboard\Pages\Location\Overview;
 use App\Filament\Dashboard\Pages\Onboarding\AddLocation;
 use App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness;
@@ -94,20 +95,16 @@ class Dashboard extends Page implements HasTable
         return __('Welcome to Greplio!');
     }
 
-    /** The first visit has a normal page heading; the list of businesses brings its own with its button. */
+    /** Both screens bring their own heading. */
     public function getHeading(): ?string
     {
-        return $this->isFirstVisit() ? $this->getTitle() : null;
+        return null;
     }
 
-    public function getSubheading(): ?string
-    {
-        return $this->isFirstVisit() ? __("I'm your AI growth manager for Google Business Profile.") : null;
-    }
-
+    /** No business yet, whether or not a setup was started earlier. */
     public function isFirstVisit(): bool
     {
-        return $this->locations()->isEmpty() && $this->pendingOnboardings()->isEmpty();
+        return $this->locations()->isEmpty();
     }
 
     public function table(Table $table): Table
@@ -191,6 +188,13 @@ class Dashboard extends Page implements HasTable
 
         $onboardingService = app(LocationOnboardingService::class);
         $onboarding = $onboardingService->start(auth()->user(), $tenant);
+
+        // Google already said yes: only the choice of business is left.
+        if ($onboarding->statusEnum() === LocationOnboardingStatus::READY) {
+            $this->redirect(AddLocation::getUrl([], true, 'dashboard', $tenant));
+
+            return;
+        }
 
         try {
             $url = $onboardingService->connectUrl(

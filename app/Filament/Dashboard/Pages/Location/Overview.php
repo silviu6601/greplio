@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Pages\Location;
 
+use App\Services\BusinessTwin\BusinessTwinService;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use App\Services\MonthlyManager\MonthlyPerformanceReportService;
 use App\Services\OwnerAttention;
@@ -21,6 +22,12 @@ class Overview extends LocationPage
     public function getSubheading(): ?string
     {
         return $this->location()->name;
+    }
+
+    /** @return ?array{state: string, rows: array<int, array{label: string, state: string, count: ?int}>} */
+    public function progress(): ?array
+    {
+        return app(BusinessTwinService::class)->progress($this->location());
     }
 
     /** @return ?array{value: int, at: ?string} the public profile score from the linked report */

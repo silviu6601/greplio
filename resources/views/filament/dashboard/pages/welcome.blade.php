@@ -31,41 +31,42 @@
     @endif
 
     @if ($this->isFirstVisit())
-        <x-greplio.section :title="__('Connect your business')">
-            <p class="greplio-body">{{ __("I'll help you rank higher on Google, get more genuine reviews and grow your business while you focus on what you do best.") }}</p>
+        <section class="greplio-card mx-auto w-full max-w-xl space-y-4" aria-labelledby="welcome-heading">
+            <h1 id="welcome-heading" class="greplio-page-title">{{ __("Let's grow your business.") }}</h1>
 
             @if ($canCreateLocation)
-                <p class="greplio-supporting">{{ __('Connect the Google account you use to manage your business. I use bundle.social to connect securely to Google.') }}</p>
+                <p class="greplio-body">{{ __('Connect your Google Business Profile so Greplio can discover opportunities to help you attract more customers.') }}</p>
                 <x-filament::button
                     wire:click="connectGoogleBusiness"
                     wire:loading.attr="disabled"
                     wire:target="connectGoogleBusiness"
                     icon="heroicon-o-link"
+                    size="lg"
                     class="min-h-11 w-full sm:w-auto"
                 >
                     <span wire:loading.remove wire:target="connectGoogleBusiness">{{ __('Connect Google Business Profile') }}</span>
                     <span wire:loading wire:target="connectGoogleBusiness">{{ __("I'm taking you to Google...") }}</span>
                 </x-filament::button>
+                <p class="greplio-supporting">{{ __("You'll securely authorize access through our connection partner, bundle.social.") }}</p>
             @else
                 <p class="greplio-body">{{ __('No locations have been assigned to you yet. Please ask a workspace administrator for access.') }}</p>
             @endif
-        </x-greplio.section>
+        </section>
     @else
         <div class="greplio-locations-flow">
             <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h1 class="greplio-page-title">{{ __('Businesses & Locations') }}</h1>
 
                 @if ($canCreateLocation)
-                    @php($addAction = $pendingOnboardings->isEmpty() ? 'connectGoogleBusiness' : 'resumeOnboarding')
                     <x-filament::button
-                        wire:click="{{ $addAction }}"
+                        wire:click="connectGoogleBusiness"
                         wire:loading.attr="disabled"
-                        wire:target="{{ $addAction }}"
+                        wire:target="connectGoogleBusiness"
                         icon="heroicon-o-plus"
                         class="min-h-11 w-full sm:w-auto"
                     >
-                        <span wire:loading.remove wire:target="{{ $addAction }}">{{ __('Add business') }}</span>
-                        <span wire:loading wire:target="{{ $addAction }}">{{ __('One moment...') }}</span>
+                        <span wire:loading.remove wire:target="connectGoogleBusiness">{{ __('Add business') }}</span>
+                        <span wire:loading wire:target="connectGoogleBusiness">{{ __('One moment...') }}</span>
                     </x-filament::button>
                 @endif
             </header>

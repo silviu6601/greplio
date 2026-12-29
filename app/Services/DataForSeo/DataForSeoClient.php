@@ -135,7 +135,7 @@ class DataForSeoClient
      * Queue the newest reviews without waiting for them. The ledger answers an identical
      * request from its record, so a task is never bought twice.
      */
-    public function startReviews(string $locationName, ?string $placeId, ?string $cid, string $languageCode = 'en', int $depth = 100): ProviderPurchase
+    public function startReviews(string $locationName, ?string $placeId, ?string $cid, string $languageCode = 'en', int $depth = 100, ?string $runId = null): ProviderPurchase
     {
         if (blank($placeId) && blank($cid)) {
             throw new ProfileOptimizationException('identity_missing', 'An exact public place identifier is required.');
@@ -146,7 +146,7 @@ class DataForSeoClient
         $this->assertSpendingAllowed();
 
         $path = 'v3/business_data/google/reviews/task_post';
-        $payload = ['keyword' => filled($placeId) ? 'place_id:'.$placeId : 'cid:'.$cid, 'language_code' => $languageCode, 'depth' => $depth, 'sort_by' => 'newest'];
+        $payload = (filled($placeId) ? ['place_id' => $placeId] : ['cid' => $cid]) + ['language_code' => $languageCode, 'depth' => $depth, 'sort_by' => 'newest'];
         $locationCode = $this->resolveLocationCode($locationName);
         $payload += $locationCode !== null ? ['location_code' => $locationCode] : ['location_name' => $locationName];
         // Billed per ten reviews requested.
@@ -157,7 +157,7 @@ class DataForSeoClient
         }
 
         try {
-            $json = $this->request('post', $path, [$payload + ['tag' => $this->ledger->tag()]]);
+            $json = $this->request('post', $path, [$payload + ['tag' => mb_substr($this->ledger->tag().($runId === null ? '' : ':'.$runId), 0, 255)]]);
         } catch (ProfileOptimizationException $e) {
             if ($e->category === 'provider_unavailable') {
                 $this->ledger->ambiguous($purchase, $e->getMessage());

@@ -16,7 +16,12 @@
     @endphp
 
     <div class="greplio-page">
-        @include('filament.dashboard.location.partials.connected')
+        @php($progress = $this->progress())
+        @if ($progress)
+            @include('filament.dashboard.location.partials.progress')
+        @else
+            @include('filament.dashboard.location.partials.connected')
+        @endif
         @include('filament.dashboard.location.partials.simulated')
         @livewire(\App\Livewire\LocationAnalysisStatus::class, ['locationId' => (int) $this->locationId], key('analysis-status'))
 

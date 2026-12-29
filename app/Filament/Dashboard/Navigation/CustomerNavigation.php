@@ -58,7 +58,6 @@ class CustomerNavigation
         $tenant = Filament::getTenant();
         $location = $tenant ? app(LocationContext::class)->current(auth()->user(), $tenant) : null;
 
-        // With no business yet, every item still shows and explains what it will hold.
         $page = fn (string $class, string $label, string $icon): array => [
             NavigationItem::make(__($label))
                 ->icon($icon)
@@ -87,8 +86,7 @@ class CustomerNavigation
             ->isActiveWhen(fn (): bool => request()->routeIs(Dashboard::getRouteName()))];
 
         $groups = [
-            // Filament opens a workspace on the first item, so the welcome screen leads until a business exists.
-            'Main' => $location === null ? [...$businesses, ...$home] : [...$home, ...$businesses],
+            'Main' => [...$home, ...$businesses],
             'Growth' => [
                 ...$page(GrowthOpportunities::class, 'Growth Opportunities', 'heroicon-o-light-bulb'),
                 ...$page(KeywordResearch::class, 'Keyword Research', 'heroicon-o-magnifying-glass'),
@@ -135,6 +133,13 @@ class CustomerNavigation
                 ...$owned(ReferralResource::class),
             ],
         ];
+
+        // Until a business is connected there is one thing to do, plus the account itself.
+        if ($location === null) {
+            $groups = ['Main' => [NavigationItem::make(__('Home'))->icon('heroicon-o-home')
+                ->url(fn (): string => Dashboard::getUrl())
+                ->isActiveWhen(fn (): bool => request()->routeIs(Dashboard::getRouteName()))]] + array_intersect_key($groups, ['Management' => true]);
+        }
 
         foreach ($groups as $label => $items) {
             if ($items === []) {

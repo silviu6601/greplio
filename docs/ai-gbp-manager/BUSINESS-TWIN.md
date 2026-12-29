@@ -7,7 +7,9 @@ One versioned representation per location. Future features read it from
 Google connected → `PrepareConnectedLocation` → `SyncBusinessTwin` → `BusinessTwinSync`:
 connected profile (bundle.social), public profile (exact Place ID, else CID, else corroborated name and
 address), newest 100 reviews (queued task), connected review import. `business-twin:reconcile` (every minute)
-reads queued tasks. It buys nothing. Manual refresh: Advanced → Business Twin → Refresh now.
+reads queued tasks. It reads queued tasks and unfinished
+connected review imports, and starts a collection again when it was stopped only by the spending pause.
+Manual refresh: Advanced → Business Twin → Refresh now.
 Daily and weekly paid schedules are **not** active; they will call the same `sync()` with trigger `schedule`.
 
 ## Storage
@@ -24,7 +26,8 @@ so a reconnect keeps them; removing the location deletes them. **Open:** DataFor
 reviewed for a retention period. Owner decision needed before customer launch.
 
 ## Known limits
-- Paused runs are not resumed automatically; use Refresh now after unpausing.
+- Runs stopped by the spending pause resume by themselves once it is lifted; other failures need Refresh now.
+- A business with no country in its Google profile is reported as `geography_unknown`; nothing is bought.
 - DataForSEO Tasks Ready is not used; known task IDs are read directly.
 - Edits or replies on reviews older than the newest 100 are not detected.
 - A crash between submission and recording the task ID leaves `submit_unknown`.
@@ -79,3 +82,31 @@ Tests are in `tests/Feature/BusinessTwinTest.php` unless named. "Fixture" means 
 
 Not covered by a dedicated test: duplicate callbacks, expired sessions (existing onboarding tests),
 simultaneous processing (guarded by locks and the unique job).
+
+## GREPLIO-ONBOARDING-02 & BUSINESS-TWIN-02 (29 December 2026)
+
+Tested: affected PHPUnit files and the full suite (faked providers); DEV Playwright for what is marked DEV.
+"Render" means a local render of the real view with invented, labelled businesses.
+
+| ID | Status | Proof |
+|---|---|---|
+| ONB-01, 02 | DEV | One button; one click reached Google's consent screen |
+| ONB-03 | DEV + tests | Add business link carries `start=1` and goes to Google; the redirect itself is test-proven |
+| ONB-04 | Tests | Callback and resumed setup connect the only eligible business and open Home |
+| ONB-05, 06 | Render + tests | One Connect per business; connected ones have none, across workspaces |
+| ONB-07, 08 | Tests | Every successful path opens that location's Home |
+| ONB-09 | Existing tests | Not exercised live |
+| ONB-10 | Partial | DEV: returned without authorizing, then cancelled the setup. Reconnect test-proven only |
+| DATA-01, 02, 04, 06 | Tests | Not verified live. Unknown country is never searched as the United States |
+| DATA-03, 05 | **Not verified** | DEV spending is paused and no real business is connected |
+| REV-01, 02 | Tests | `place_id`, depth 100, newest, run identifier in the tag |
+| REV-03 to 07 | Tests | Not verified live. A running connected import now waits instead of reading partial |
+| TWIN-01 to 05 | Tests | No real populated JSON exists yet |
+| TASK-01 to 04 | Tests | Pause resumes by itself |
+| ADV-01 | DEV (previous package) | Unchanged |
+| ADV-02 to 06 | DEV empty states only | Every tab opened; no live data |
+| SEC-01 to 03 | Tests | |
+| SEC-04 | **Open** | DataForSEO retention terms not reviewed |
+| UI-01, 02 | DEV (welcome, Home card) + render (selection, none found) | 320, 390, 768, 1440 |
+| Home status card | DEV with a temporary simulated connection on a QA practice clinic, restored afterwards | Not a real connection |
+

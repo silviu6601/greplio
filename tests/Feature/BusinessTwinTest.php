@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Constants\GoogleConnectionStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Location\BusinessTwin;
+use App\Jobs\SyncBusinessTwin;
 use App\Models\BusinessPublicReview;
+use App\Models\BusinessReviewImport;
 use App\Models\BusinessTwinRun;
 use App\Models\BusinessTwinVersion;
 use App\Models\Location;
@@ -13,11 +15,14 @@ use App\Models\ProfileSnapshot;
 use App\Models\ProviderPurchase;
 use App\Services\BusinessTwin\BusinessTwinService;
 use App\Services\BusinessTwin\BusinessTwinSync;
+use App\Services\ReviewManager\ReviewIngestionService;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 class BusinessTwinTest extends FeatureTest
@@ -103,7 +108,7 @@ class BusinessTwinTest extends FeatureTest
         $this->assertSame('completed', $this->collect($location)->status);
 
         Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'reviews/task_post')
-            && $request[0]['depth'] === 100 && $request[0]['sort_by'] === 'newest' && $request[0]['keyword'] === 'place_id:PLACE-1');
+            && $request[0]['depth'] === 100 && $request[0]['sort_by'] === 'newest' && $request[0]['place_id'] === 'PLACE-1' && ! isset($request[0]['keyword']));
         $twin = app(BusinessTwinService::class)->json($location);
         $this->assertSame('ready', $twin['state']);
         $this->assertSame('matched', $twin['identity']['match_status']);
@@ -232,5 +237,85 @@ class BusinessTwinTest extends FeatureTest
         $other = $this->location();
         $this->expectException(ModelNotFoundException::class);
         Livewire::test(BusinessTwin::class, ['location' => $other->id]);
+    }
+
+    public function test_home_reports_only_the_recorded_state_of_the_first_collection(): void
+    {
+        $location = $this->location();
+        $location->forceFill(['google_connected_at' => now()])->save();
+        $service = app(BusinessTwinService::class);
+
+        $this->assertSame('importing', $service->progress($location)['state']);
+        $this->reviewsReady = false;
+        $this->sync($location);
+        $this->assertSame(['completed', 'importing'], array_column($service->progress($location)['rows'], 'state'));
+
+        $this->reviewsReady = true;
+        $this->collect($location);
+        $this->assertSame('ready', $service->progress($location)['state']);
+        $this->assertSame(3, $service->progress($location)['rows'][1]['count']);
+
+        $this->travel(2)->days();
+        $this->assertNull($service->progress($location));
+    }
+
+    public function test_a_european_business_is_never_searched_for_in_the_united_states(): void
+    {
+        $location = $this->location();
+        ProfileSnapshot::query()->where('location_id', $location->id)->update(['normalized' => ['address' => ['regionCode' => 'RO']]]);
+
+        $this->sync($location);
+
+        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'my_business_info') && $request[0]['location_name'] === 'Romania');
+    }
+
+    public function test_an_unknown_country_is_reported_and_nothing_is_bought(): void
+    {
+        $location = $this->location();
+        ProfileSnapshot::query()->where('location_id', $location->id)->update(['normalized' => []]);
+
+        $this->sync($location);
+
+        $this->assertSame(['geography_unknown'], BusinessTwinRun::query()->where('source', 'dataforseo')->pluck('error')->unique()->values()->all());
+        $this->assertSame(0, $this->posts('my_business_info') + $this->posts('reviews/task_post'));
+    }
+
+    public function test_a_paused_first_collection_resumes_by_itself(): void
+    {
+        $location = $this->location();
+        config()->set('services.dataforseo.spending_paused', true);
+        $this->sync($location);
+        Queue::fake();
+
+        app(BusinessTwinSync::class)->resumePaused();
+        Queue::assertNothingPushed();
+
+        config()->set('services.dataforseo.spending_paused', false);
+        app(BusinessTwinSync::class)->resumePaused();
+        Queue::assertPushed(SyncBusinessTwin::class, 1);
+    }
+
+    public function test_a_running_review_import_is_waited_for_instead_of_being_called_partial(): void
+    {
+        $location = $this->location();
+        $location->forceFill(['bundle_team_id' => 'team-running-'.$location->id])->save();
+        $import = BusinessReviewImport::query()->create([
+            'uuid' => (string) Str::uuid(), 'tenant_id' => $location->tenant_id, 'location_id' => $location->id, 'provider_import_id' => 'imp-1', 'status' => 'processing',
+        ]);
+        $this->mock(ReviewIngestionService::class, function ($mock) use ($import): void {
+            $mock->shouldReceive('synchronize')->andReturn($import);
+            $mock->shouldReceive('poll')->andReturnUsing(function () use ($import): BusinessReviewImport {
+                $import->forceFill(['status' => 'completed'])->save();
+
+                return $import;
+            });
+        });
+
+        $this->sync($location);
+        $run = BusinessTwinRun::query()->where('location_id', $location->id)->where('operation', 'authorized_reviews')->sole();
+        $this->assertSame('processing', $run->status);
+
+        $this->travel(2)->minutes();
+        $this->assertSame('completed', app(BusinessTwinSync::class)->reconcile($run)->status);
     }
 }
