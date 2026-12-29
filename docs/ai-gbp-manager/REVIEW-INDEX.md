@@ -6,6 +6,13 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Package 01 business onboarding and Google integration (2026-12-29)
+
+- Status: on DEV, awaiting independent and owner acceptance. Package 02 not started.
+- Notes, requirement table and provider capabilities: `PACKAGE-01-ONBOARDING-GOOGLE.md`.
+- Screens: https://dev.greplio.com/ui-review/package-01-2026-12-29/index.html
+- Not proven: real Google sign-in and a real new analysis (paid collection paused).
+
 ## Simple vertical layout and typography (2026-12-29)
 
 - Permanent rule, see "Layout and typography" in `docs/ai-gbp-manager/UI-UX-PRINCIPLES.md`. On DEV,
