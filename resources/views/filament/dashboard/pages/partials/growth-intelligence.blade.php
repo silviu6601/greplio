@@ -22,7 +22,7 @@
     @endif
 
     <section class="{{ $card }}" aria-labelledby="next-actions">
-        <h2 id="next-actions" class="text-lg font-bold text-gray-950 dark:text-white">{{ __('Your next actions') }}</h2>
+        <h2 id="next-actions" class="greplio-section-title">{{ __('Your next actions') }}</h2>
         @forelse ($next as $row)
             <p class="text-sm text-gray-800 dark:text-gray-200">
                 <strong>{{ $loop->iteration }}.</strong>
@@ -35,7 +35,7 @@
     </section>
 
     <section class="space-y-3" aria-labelledby="opportunities">
-        <h2 id="opportunities" class="text-lg font-bold text-gray-950 dark:text-white">{{ __('Your growth opportunities') }}</h2>
+        <h2 id="opportunities" class="greplio-section-title">{{ __('Your growth opportunities') }}</h2>
         {{ $this->table }}
     </section>
 
@@ -44,8 +44,9 @@
         <x-filament::button tag="a" color="gray" :href="\App\Filament\Dashboard\Pages\Location\Competitors::getUrl(['location' => $location->id])" icon="heroicon-o-users" class="min-h-11">{{ __('Comparable businesses') }}</x-filament::button>
     </div>
 
-    <section class="{{ $card }}" aria-labelledby="changes">
-        <h2 id="changes" class="text-lg font-bold text-gray-950 dark:text-white">{{ __('What changed since the previous check') }}</h2>
+    <div class="greplio-card greplio-list">
+    <section class="space-y-3" aria-labelledby="changes">
+        <h2 id="changes" class="greplio-section-title">{{ __('What changed since the previous check') }}</h2>
         @if ($check['changes']['baseline'])
             <p class="{{ $muted }}">{{ __('This is the first check, so there is nothing earlier to compare with.') }}</p>
         @else
@@ -59,8 +60,8 @@
         @endif
     </section>
 
-    <section class="{{ $card }}" aria-labelledby="working">
-        <h2 id="working" class="text-lg font-bold text-gray-950 dark:text-white">{{ __('What I am working on') }}</h2>
+    <section class="space-y-3" aria-labelledby="working">
+        <h2 id="working" class="greplio-section-title">{{ __('What I am working on') }}</h2>
         <ul class="space-y-1 text-sm text-gray-800 dark:text-gray-200">
             <li>{{ __('Last check: :date. Next weekly check: :next, when your subscription and Google connection are active.', ['date' => $date($check['checked_at']), 'next' => $date($check['next_check_at'])]) }}</li>
             @foreach (['ranking' => __('Map positions'), 'demand' => __('Search demand'), 'profile' => __('Profile details')] as $kind => $label)
@@ -80,4 +81,5 @@
             <li>{{ trans_choice(':count opportunity analyzed|:count opportunities analyzed', $rows->count()) }} · {{ trans_choice(':count waiting for you|:count waiting for you', $rows->filter($open)->count()) }} · {{ trans_choice(':count approved by you|:count approved by you', $rows->filter(fn ($row) => $row['status']['state'] === 'approved')->count()) }}</li>
         </ul>
     </section>
+    </div>
 @endif

@@ -24,6 +24,28 @@
         @apply bg-white dark:bg-gray-900;
     }
 
+    /* Related items share one card and are separated by dividers, not boxed one by one. */
+    .greplio-list {
+        @apply divide-y divide-gray-200 dark:divide-white/10;
+    }
+
+    .greplio-list > * {
+        @apply py-4 first:pt-0 last:pb-0;
+    }
+
+    .greplio-item-title {
+        @apply text-base font-semibold text-gray-950 dark:text-white;
+    }
+
+    /* One column: a section's title sits above its content, never beside it. */
+    .fi-panel-dashboard .fi-section.fi-aside {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-panel-dashboard .fi-section.fi-aside > .fi-section-content-ctn {
+        grid-column: auto;
+    }
+
     .greplio-card {
         @apply rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-gray-900;
     }

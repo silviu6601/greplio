@@ -12,12 +12,13 @@
 </p>
 
 @if ($canManage && $questions->isNotEmpty())
-    <section class="space-y-3" aria-labelledby="manager-questions">
+    <section class="greplio-card space-y-3" aria-labelledby="manager-questions">
         <h2 id="manager-questions" class="greplio-section-title">{{ __('What I need from you') }}</h2>
         <p class="greplio-supporting">{{ __('Short answers only. I remember them, and I never guess them.') }}</p>
+        <div class="greplio-list">
         @foreach ($questions->take(\App\Services\ProfileOptimization\ProfileQuestionService::LIMIT) as $question)
-            <div wire:key="question-{{ md5($question['key']) }}" class="space-y-2 greplio-card">
-                <p class="font-bold text-gray-950 dark:text-white">{{ __($question['question']) }}</p>
+            <div wire:key="question-{{ md5($question['key']) }}" class="space-y-2">
+                <p class="greplio-item-title">{{ __($question['question']) }}</p>
                 @if ($question['current'] !== [])
                     <p class="break-words text-sm text-gray-700 dark:text-gray-300">@foreach ($question['current'] as $line)<span class="block">{{ $line }}</span>@endforeach</p>
                 @endif
@@ -28,6 +29,7 @@
                 </div>
             </div>
         @endforeach
+        </div>
         @if ($questions->count() > \App\Services\ProfileOptimization\ProfileQuestionService::LIMIT)
             <p class="greplio-supporting">{{ __(':count more after these.', ['count' => $questions->count() - \App\Services\ProfileOptimization\ProfileQuestionService::LIMIT]) }}</p>
         @endif
@@ -35,17 +37,18 @@
     </section>
 @endif
 
-<section class="space-y-3" aria-labelledby="manager-areas">
+<section class="greplio-card space-y-3" aria-labelledby="manager-areas">
     <h2 id="manager-areas" class="greplio-section-title">{{ __('Your profile, area by area') }}</h2>
     <p class="greplio-supporting">{{ __('Anything ready for your decision comes first. Nothing changes on Google without your approval of the exact text.') }}</p>
     @if ($canManage)
         <x-filament::button wire:click="checkGoogle" wire:loading.attr="disabled" color="gray" icon="heroicon-o-arrow-path" class="min-h-11">{{ __('Check Google again') }}</x-filament::button>
     @endif
 
+    <div class="greplio-list">
     @foreach ($cards as $card)
-        <article wire:key="area-{{ $card['uid'] }}" class="space-y-3 greplio-card" aria-labelledby="area-{{ $card['uid'] }}">
+        <article wire:key="area-{{ $card['uid'] }}" class="space-y-3" aria-labelledby="area-{{ $card['uid'] }}">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 id="area-{{ $card['uid'] }}" class="font-bold text-gray-950 dark:text-white">{{ __($card['label']) }}</h3>
+                <h3 id="area-{{ $card['uid'] }}" class="greplio-item-title">{{ __($card['label']) }}</h3>
                 <x-filament::badge color="{{ $badge[$card['state']] ?? 'gray' }}">{{ __($card['state_label']) }}</x-filament::badge>
             </div>
             <p class="text-sm text-gray-700 dark:text-gray-300">{{ __($card['discovered']) }} {{ __($card['why']) }}</p>
@@ -198,4 +201,5 @@
             @endif
         </article>
     @endforeach
+    </div>
 </section>

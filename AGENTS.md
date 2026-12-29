@@ -112,6 +112,9 @@ Never guarantee new customers, rankings or revenue.
   Greplio's voice. Internal admin diagnostics remain factual.
 
 ## UI design consistency
+- **Permanent owner rule (29 December 2026): simple, vertical, mobile first.** One column, few containers
+  (related items share one card with dividers), no box per item, shared typography roles only, SaaSykit and
+  Filament defaults first. Follow "Layout and typography" in `docs/ai-gbp-manager/UI-UX-PRINCIPLES.md`.
 - **Permanent owner rule (29 December 2026): white content surfaces.** The page is `#F7F7F8`; every card,
   container, table, form and dialog is white, using a Filament section, `x-greplio.section` or
   `.greplio-card`. No transparent or grey boxes, no form directly on the page, no nested boxes. Follow

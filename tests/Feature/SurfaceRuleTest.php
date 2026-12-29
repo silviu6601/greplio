@@ -44,4 +44,28 @@ class SurfaceRuleTest extends TestCase
 
         $this->assertSame([], $unfilled, 'Use .greplio-card, x-greplio.section or a Filament section.');
     }
+
+    /** Layout and typography rule: one column, shared heading styles. */
+    public function test_dashboard_views_keep_one_column_and_the_shared_heading_styles(): void
+    {
+        $broken = [];
+
+        foreach (File::allFiles(resource_path('views/filament/dashboard')) as $file) {
+            $view = $file->getContents();
+
+            if (preg_match('/(md|lg|xl):grid-cols-2/', $view) === 1) {
+                $broken[] = $file->getRelativePathname().': side-by-side layout';
+            }
+
+            preg_match_all('/<h[23][^>]*class="([^"]*)"/', $view, $headings);
+
+            foreach ($headings[1] as $classes) {
+                if (preg_match('/greplio-(section|item)-title|card-title/', $classes) !== 1) {
+                    $broken[] = $file->getRelativePathname().': '.$classes;
+                }
+            }
+        }
+
+        $this->assertSame([], $broken);
+    }
 }

@@ -18,20 +18,20 @@
         @if ($syncedAt === null && $overview['total_imported'] === 0)
             <p class="greplio-card greplio-supporting" role="status">{{ $location->isGoogleConnected() ? __('Review figures are not available yet: reviews have not been synchronized.') : __('Review figures are not available until Google is connected.') }}</p>
         @else
-        <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="{{ __('Review overview') }}">
-            <div class="greplio-card">
+        <section class="greplio-card grid grid-cols-2 gap-4 sm:grid-cols-4" aria-label="{{ __('Review overview') }}">
+            <div>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Imported reviews') }}</p>
                 <p class="mt-1 text-2xl font-semibold text-gray-950 dark:text-white">{{ $overview['total_imported'] }}</p>
             </div>
-            <div class="greplio-card">
+            <div>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Needing a reply') }}</p>
                 <p class="mt-1 text-2xl font-semibold text-gray-950 dark:text-white">{{ $overview['unanswered'] }}</p>
             </div>
-            <div class="greplio-card">
+            <div>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Waiting for approval') }}</p>
                 <p class="mt-1 text-2xl font-semibold text-gray-950 dark:text-white">{{ $overview['awaiting_approval'] }}</p>
             </div>
-            <div class="greplio-card">
+            <div>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Need your attention') }}</p>
                 <p class="mt-1 text-2xl font-semibold text-amber-600 dark:text-amber-400">{{ $overview['needs_attention'] }}</p>
             </div>
@@ -60,11 +60,11 @@
         @endif
 
         @if (filled($themes['themes'] ?? []))
-            <section class="space-y-3" aria-labelledby="review-themes">
+            <section class="greplio-card space-y-3" aria-labelledby="review-themes">
                 <h2 id="review-themes" class="greplio-section-title">{{ __('What customers keep mentioning') }}</h2>
-                <div class="grid gap-3">
+                <div class="greplio-list">
                     @foreach ($themes['themes'] as $theme)
-                        <article wire:key="theme-{{ $loop->index }}" class="greplio-card">
+                        <article wire:key="theme-{{ $loop->index }}">
                             <div class="flex flex-wrap items-center gap-2">
                                 <x-filament::badge color="{{ $theme['sentiment'] === 'positive' ? 'success' : 'warning' }}">
                                     {{ $theme['sentiment'] === 'positive' ? __('Strength') : __('Complaint') }}
@@ -84,11 +84,11 @@
         @endif
 
         @if ($this->canManage($location) && $suggestions->isNotEmpty())
-            <section class="space-y-3" aria-labelledby="review-content">
+            <section class="greplio-card space-y-3" aria-labelledby="review-content">
                 <h2 id="review-content" class="greplio-section-title">{{ __('Useful posts from review themes') }}</h2>
-                <div class="grid gap-3">
+                <div class="greplio-list">
                     @foreach ($suggestions as $suggestion)
-                        <article wire:key="suggestion-{{ $suggestion['key'] }}" class="greplio-card">
+                        <article wire:key="suggestion-{{ $suggestion['key'] }}">
                             <p class="font-semibold text-gray-950 dark:text-white">{{ $suggestion['topic'] }}</p>
                             <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ $suggestion['source_evidence'] }}</p>
                             <x-filament::button wire:click="generateContent('{{ $suggestion['key'] }}')" color="gray" size="sm" class="mt-3 min-h-11">

@@ -6,6 +6,12 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Simple vertical layout and typography (2026-12-29)
+
+- Permanent rule, see "Layout and typography" in `docs/ai-gbp-manager/UI-UX-PRINCIPLES.md`. On DEV,
+  awaiting independent review. Not accepted.
+- Before and after: https://dev.greplio.com/ui-review/simple-layout-2026-12-29/index.html
+
 ## White content surfaces (2026-12-29)
 
 - Permanent rule, see "Surfaces" in `docs/ai-gbp-manager/UI-UX-PRINCIPLES.md`. On DEV, awaiting independent

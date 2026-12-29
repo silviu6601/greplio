@@ -20,6 +20,15 @@ Every current and future customer dashboard and onboarding screen:
 
 The shared definitions are in `resources/css/greplio-ui.css`. `tests/Feature/SurfaceRuleTest.php` fails on an unfilled box, and `node scripts/qa-surfaces.mjs` checks the computed colours on DEV at 320, 390, 768 and 1440 px. This rule supersedes the earlier direction to keep the original surface palettes, for the dashboard only.
 
+## Layout and typography — permanent owner rule (29 December 2026)
+
+- One column, read top to bottom, on phone and desktop. A section's title sits above its content. Figures may share a compact row, and a table has columns; page content does not.
+- Keep it simple: few containers. Related items share one card with dividers (`.greplio-list`), never one box per item. No box inside a box.
+- Put what needs the owner first. One primary action per group.
+- Easy to read and follow at 320 and 390 px: short lines of text, 44 px touch targets, no sideways scroll.
+- Typography is SaaSykit/Filament native: one font family, and only these roles: `.greplio-page-title`, `.greplio-section-title`, `.greplio-item-title`, `.greplio-body`, `.greplio-supporting`. Text contrast meets WCAG AA.
+- Prefer SaaSykit and Filament components and their defaults over custom markup.
+
 ## Visual system and responsive design
 Preserve the original installed SaaSykit surface palettes, with a narrowly scoped customer-dashboard teal action accent, consistent typography, spacing, hierarchy, native components and semantic status colors. Avoid decorative gradients, excessive cards, icon-only ambiguous controls, unnecessary animations and overly dense metrics. Use one primary button, clear labels and familiar patterns; keep reports readable and actionable. Mobile-first at 320/390 CSS px; verify tablet 768 and desktop 1440. No horizontal overflow except genuinely two-dimensional content with accessible alternatives; responsive tables use native layout options or concise cards where appropriate. Touch-friendly controls, target 44x44 CSS px where practical; WCAG 2.2 AA target including minimum target size with permitted exceptions, keyboard access, visible focus, contrast, semantic labels, text resizing and reflow. Do not convey state by color alone. Optimize loading and avoid unnecessary network calls/polling; use existing assets. Test at browser zoom and with keyboard.
 

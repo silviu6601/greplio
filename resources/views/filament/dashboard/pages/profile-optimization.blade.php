@@ -78,14 +78,14 @@
             </section>
 
             @if ($actionOpportunities->isNotEmpty())
-                <section class="space-y-3" aria-labelledby="action-center">
+                <section class="greplio-card space-y-3" aria-labelledby="action-center">
                     <h2 id="action-center" class="greplio-section-title">{{ __('Recommended improvements') }}</h2>
                     <p class="text-sm text-gray-600 dark:text-gray-400">
                         {{ __('These are the qualified growth opportunities Greplio found. I only prepare changes for services the business actually provides.') }}
                     </p>
-                    <div class="grid gap-3">
+                    <div class="greplio-list">
                         @foreach ($actionOpportunities as $opportunity)
-                            <article wire:key="action-opportunity-{{ $opportunity->id }}" class="greplio-card">
+                            <article wire:key="action-opportunity-{{ $opportunity->id }}">
                                 <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                     <div class="min-w-0">
                                         <div class="flex flex-wrap items-center gap-2">
@@ -191,14 +191,14 @@
             @endif
 
             @if ($audit->section_analysis)
-                <section class="space-y-3" aria-labelledby="profile-section-coverage">
+                <section class="greplio-card space-y-3" aria-labelledby="profile-section-coverage">
                     <h2 id="profile-section-coverage" class="greplio-section-title">{{ __('What I reviewed') }}</h2>
                     <p class="greplio-supporting">
                         {{ __('I checked :assessed applicable profile definitions. Unknown or unavailable information stays visible instead of becoming a guessed change.', ['assessed' => data_get($audit->coverage_summary, 'assessed_definitions', 0)]) }}
                     </p>
-                    <div class="space-y-2">
+                    <div class="greplio-list">
                         @foreach ($audit->section_analysis as $section)
-                            <details wire:key="profile-section-{{ md5($section['section']) }}" class="greplio-card p-3">
+                            <details wire:key="profile-section-{{ md5($section['section']) }}" >
                                 <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">
                                     <span>{{ $section['section'] }}</span>
                                     <span class="text-xs text-gray-500 dark:text-gray-400">{{ $section['assessed'] }} {{ __('checked') }}</span>

@@ -48,7 +48,7 @@ class InvitationResource extends Resource
     {
         return $schema
             ->components([
-                Section::make()->columnSpanFull()->columns(2)->schema([
+                Section::make()->columnSpanFull()->schema([
                     Textarea::make('email')
                         ->label(__('Emails'))
                         ->placeholder(__('email1@example.com, email2@example.com'))

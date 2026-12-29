@@ -15,7 +15,7 @@
 
         @if ($this->hasIntelligence())
             @include('filament.dashboard.pages.partials.growth-intelligence', ['location' => $location])
-            <h2 class="text-lg font-bold text-gray-950 dark:text-white">{{ __('Weekly summary') }}</h2>
+            <h2 class="greplio-section-title">{{ __('Weekly summary') }}</h2>
         @endif
 
         @if ($this->cycles()->isEmpty())
@@ -24,7 +24,7 @@
             @foreach ($this->cycles()->take(1) as $cycle)
                 <section wire:key="cycle-{{ $cycle->id }}" class="space-y-3 greplio-card" aria-labelledby="cycle-{{ $cycle->id }}">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h2 id="cycle-{{ $cycle->id }}" class="font-bold text-gray-950 dark:text-white">{{ $cycle->finished_at?->isoFormat('LLL') }}</h2>
+                        <h2 id="cycle-{{ $cycle->id }}" class="greplio-section-title">{{ $cycle->finished_at?->isoFormat('LLL') }}</h2>
                         <x-filament::badge color="{{ $cycle->summary['quiet'] ? 'success' : 'warning' }}">{{ $cycle->summary['quiet'] ? __('All clear') : __('Needs attention') }}</x-filament::badge>
                     </div>
 

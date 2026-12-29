@@ -21,9 +21,9 @@
                     {{ __('I do not have a confident content topic for this business yet. I will keep collecting evidence before I write anything.') }}
                 </p>
             @else
-                <div class="grid gap-3">
+                <div class="greplio-card greplio-list">
                     @foreach ($topics as $topic)
-                        <article wire:key="topic-{{ $topic['opportunity_id'] ?? $topic['related_service'] }}-{{ $loop->index }}" class="greplio-card">
+                        <article wire:key="topic-{{ $topic['opportunity_id'] ?? $topic['related_service'] }}-{{ $loop->index }}">
                             <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                 <div class="min-w-0">
                                     <p class="font-semibold text-gray-950 dark:text-white">{{ $topic['topic'] }}</p>
