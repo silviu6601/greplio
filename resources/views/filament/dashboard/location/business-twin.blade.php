@@ -1,0 +1,164 @@
+<x-filament-panels::page>
+    @php
+        $twin = $this->twin();
+        $sync = $twin['synchronization'];
+        $admin = auth()->user()->isAdmin();
+        $when = fn (?string $value): string => $value ? \Illuminate\Support\Carbon::parse($value)->isoFormat('lll').' UTC' : __('Not yet');
+        $list = 'divide-y divide-gray-200 dark:divide-white/10';
+    @endphp
+
+    <div class="greplio-page" @if ($sync['pending_tasks'] !== []) wire:poll.15s @endif>
+        <x-filament::tabs :label="__('Business Twin views')">
+            @foreach (\App\Filament\Dashboard\Pages\Location\BusinessTwin::TABS as $key => $label)
+                <x-filament::tabs.item :active="$tab === $key" wire:click="$set('tab', '{{ $key }}')">{{ __($label) }}</x-filament::tabs.item>
+            @endforeach
+        </x-filament::tabs>
+
+        @if ($tab === 'overview')
+            <x-greplio.section :title="$this->business()->google_location_name ?: $this->business()->name">
+                <dl class="{{ $list }}">
+                    @foreach ([
+                        __('Verified identity') => $twin['identity']['match_status'] === 'matched' ? __('Matched by :method', ['method' => str_replace('_', ' ', (string) $twin['identity']['match_method'])]) : __('Not verified yet'),
+                        __('Google connection') => $this->status($twin['authorized_management']['connection_status']),
+                        __('Business Twin') => $this->status($twin['state']),
+                        __('Version') => $twin['revision'] ?? __('None yet'),
+                        __('Last profile update') => $when($sync['latest_successes']['public_profile']['completed_at'] ?? null),
+                        __('Last review update') => $when($sync['latest_successes']['public_reviews']['completed_at'] ?? null),
+                        __('Reviews collected') => isset($twin['public_reviews']['distinct_count']) ? __(':count of up to :requested (:coverage)', ['count' => $twin['public_reviews']['distinct_count'], 'requested' => $twin['public_reviews']['requested_count'], 'coverage' => $twin['public_reviews']['coverage']]) : __('Not yet'),
+                        __('Outstanding tasks') => count($sync['pending_tasks']),
+                    ] as $label => $value)
+                        <div class="flex flex-wrap justify-between gap-x-4 py-2">
+                            <dt class="greplio-supporting">{{ $label }}</dt>
+                            <dd class="greplio-body break-words">{{ $value }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            </x-greplio.section>
+            <x-greplio.section :title="__('Latest attempts')">
+                <ul class="{{ $list }}">
+                    @forelse ($sync['latest_attempts'] as $operation => $attempt)
+                        <li class="flex flex-wrap justify-between gap-x-4 py-2 greplio-body"><span>{{ $this->operation($operation) }}</span><span>{{ $this->status($attempt['status']) }}, {{ $when($attempt['requested_at']) }}</span></li>
+                    @empty
+                        <li class="greplio-body py-2">{{ __('I have not collected anything for this business yet.') }}</li>
+                    @endforelse
+                </ul>
+            </x-greplio.section>
+        @elseif ($tab === 'json')
+            @php
+                // Decoding turned empty objects into lists; the contract has them as objects.
+                $export = $twin;
+                $export['owner_confirmed'] = (object) $export['owner_confirmed'];
+                foreach (['latest_attempts', 'latest_successes'] as $key) {
+                    $export['synchronization'][$key] = (object) $export['synchronization'][$key];
+                }
+                $json = json_encode($export, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            @endphp
+            <x-greplio.section :title="__('Normalized data')">
+                <div x-data="{ copied: false }">
+                    <x-filament::button color="gray" icon="heroicon-o-clipboard" x-on:click="navigator.clipboard.writeText($refs.json.textContent).then(() => copied = true)">
+                        <span x-show="! copied">{{ __('Copy JSON') }}</span><span x-show="copied" x-cloak>{{ __('Copied') }}</span>
+                    </x-filament::button>
+                    <pre x-ref="json" tabindex="0" aria-label="{{ __('Business Twin JSON') }}" class="mt-3 max-h-[32rem] overflow-auto whitespace-pre-wrap break-words text-xs text-gray-800 dark:text-gray-200">{{ $json }}</pre>
+                </div>
+            </x-greplio.section>
+        @elseif ($tab === 'public')
+            <x-greplio.section :title="__('Public listing')" :note="__('Observed: :when', ['when' => $when($twin['public_profile']['observed_at'])])">
+                <dl class="{{ $list }}">
+                    @forelse ($twin['field_provenance'] as $field => $provenance)
+                        <div class="py-2">
+                            <dt class="greplio-supporting">{{ str_replace(['.', '_'], ' ', $field) }}</dt>
+                            <dd class="greplio-body break-words">{{ \Illuminate\Support\Str::limit($this->show(data_get($twin['public_profile'], $field)), 300) }}</dd>
+                        </div>
+                    @empty
+                        <div class="greplio-body py-2">{{ __('No public listing collected yet.') }}</div>
+                    @endforelse
+                </dl>
+            </x-greplio.section>
+            <x-greplio.section :title="__('Changes between versions')">
+                <ul class="{{ $list }}">
+                    @forelse ($this->versions() as $version)
+                        <li class="py-2 greplio-body break-words">
+                            <p class="font-semibold">{{ __('Version :number', ['number' => $version->version]) }}, {{ $when($version->created_at->toIso8601String()) }}</p>
+                            @forelse (array_slice((array) $version->changes, 0, 20) as $change)
+                                <p class="greplio-supporting">{{ str_replace(['.', '_'], ' ', $change['type']) }}@isset($change['observed']): {{ \Illuminate\Support\Str::limit($this->show($change['previous']), 80) }} → {{ \Illuminate\Support\Str::limit($this->show($change['observed']), 80) }}@endisset</p>
+                            @empty
+                                <p class="greplio-supporting">{{ __('First collection') }}</p>
+                            @endforelse
+                        </li>
+                    @empty
+                        <li class="greplio-body py-2">{{ __('No versions yet.') }}</li>
+                    @endforelse
+                </ul>
+            </x-greplio.section>
+        @elseif ($tab === 'authorized')
+            @php($profile = $this->authorized())
+            <x-greplio.section :title="__('Connected profile')" :note="__('Read from your own Google Business Profile. Configured services are yours; category suggestions are not.')">
+                <dl class="{{ $list }}">
+                    @forelse ($profile === [] ? [] : [
+                        __('Name') => $profile['business_name'] ?? null,
+                        __('Description') => $profile['description'] ?? null,
+                        __('Primary category') => data_get($profile, 'primary_category.displayName'),
+                        __('Other categories') => collect($profile['secondary_categories'] ?? [])->pluck('displayName')->implode(', '),
+                        __('Configured services') => count($profile['service_items'] ?? []),
+                        __('Services suggested for the category') => count(data_get($profile, 'primary_category.serviceTypes', [])),
+                        __('Opening hours') => $profile['regular_hours'] ?? null,
+                        __('Attributes') => count($profile['current_attributes'] ?? []),
+                        __('Photos and videos') => $profile['media_count'] ?? null,
+                        __('Action links') => count($profile['place_actions'] ?? []),
+                        __('Search keywords') => count($profile['search_keywords'] ?? []),
+                    ] as $label => $value)
+                        <div class="py-2">
+                            <dt class="greplio-supporting">{{ $label }}</dt>
+                            <dd class="greplio-body break-words">{{ \Illuminate\Support\Str::limit($this->show($value), 300) }}</dd>
+                        </div>
+                    @empty
+                        <div class="greplio-body py-2">{{ __('I am not holding a connected profile right now.') }}</div>
+                    @endforelse
+                </dl>
+            </x-greplio.section>
+        @elseif ($tab === 'reviews')
+            @php($reviews = $this->latestReviews())
+            <x-greplio.section :title="__('Latest reviews')" :note="__(':count held. Reply to reviews from the Reviews screen.', ['count' => $reviews->count()])">
+                <ul class="{{ $list }}">
+                    @forelse ($reviews as $review)
+                        <li class="py-2" wire:key="review-{{ $review->id }}">
+                            <p class="greplio-body font-semibold">{{ $review->rating === null ? __('No rating') : __(':stars of 5', ['stars' => $review->rating]) }}, {{ $review->published_at?->isoFormat('ll') ?? __('Date not returned') }}</p>
+                            <p class="greplio-body break-words">{{ $review->review_text ?: __('Rating only') }}</p>
+                            @if ($review->owner_reply)
+                                <p class="greplio-supporting break-words">{{ __('Your reply (:date): :reply', ['date' => $review->owner_replied_at?->isoFormat('ll') ?? __('date not returned'), 'reply' => $review->owner_reply]) }}</p>
+                            @endif
+                            <p class="greplio-supporting">{{ __('Public listing, collected :when', ['when' => $when($review->observed_at->toIso8601String())]) }}</p>
+                        </li>
+                    @empty
+                        <li class="greplio-body py-2">{{ __('No public reviews collected yet.') }}</li>
+                    @endforelse
+                </ul>
+            </x-greplio.section>
+        @else
+            @php($runs = $tab === 'tasks' ? $this->runs()->where('source', 'dataforseo') : $this->runs())
+            <x-greplio.section :title="$tab === 'tasks' ? __('Provider tasks') : __('Pull history')">
+                <ul class="{{ $list }}">
+                    @forelse ($runs as $run)
+                        <li class="py-2" wire:key="run-{{ $run->id }}">
+                            <p class="greplio-body font-semibold">{{ $this->operation($run->operation) }}: {{ $this->status($run->status) }}</p>
+                            <p class="greplio-supporting">{{ __('Started :start, finished :end', ['start' => $when($run->requested_at->toIso8601String()), 'end' => $when($run->completed_at?->toIso8601String())]) }}</p>
+                            @if ($tab === 'history')
+                                <p class="greplio-supporting">{{ __(':trigger pull. Records: :count. Version: :version. Changed: :changed', ['trigger' => ucfirst($run->trigger), 'count' => $run->persisted_count ?? __('none'), 'version' => $run->version ?? __('none'), 'changed' => $run->changed === null ? __('not applicable') : ($run->changed ? __('yes') : __('no'))]) }}</p>
+                            @else
+                                <p class="greplio-supporting break-words">{{ __('Attempts: :attempts. Returned: :returned. Next check: :next', ['attempts' => $run->attempts, 'returned' => $run->returned_count ?? __('none'), 'next' => $when($run->next_retry_at?->toIso8601String())]) }}</p>
+                                @if ($admin && $run->provider_task_id)
+                                    <p class="greplio-supporting break-words">{{ __('Task :id, status :code', ['id' => $run->provider_task_id, 'code' => $run->provider_status_code ?? '-']) }}</p>
+                                @endif
+                            @endif
+                            @if ($run->error)
+                                <p class="greplio-supporting break-words">{{ ['provider_paused' => __('Collection is paused by the Greplio administrator.'), 'identity_unresolved' => __('I could not verify which public listing is yours.'), 'identity_mismatch' => __('The listing returned did not match your business, so I did not use it.'), 'provider_not_configured' => __('Public collection is not set up yet.')][$run->error] ?? str_replace('_', ' ', $run->error) }}</p>
+                            @endif
+                        </li>
+                    @empty
+                        <li class="greplio-body py-2">{{ __('Nothing here yet.') }}</li>
+                    @endforelse
+                </ul>
+            </x-greplio.section>
+        @endif
+    </div>
+</x-filament-panels::page>

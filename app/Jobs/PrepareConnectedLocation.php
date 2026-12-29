@@ -43,6 +43,7 @@ class PrepareConnectedLocation implements ShouldBeUnique, ShouldQueue
         }
 
         $profiles->freshSnapshot($location);
+        SyncBusinessTwin::dispatch($location->id);
         $user = User::query()->find($this->userId);
 
         if ($user !== null) {

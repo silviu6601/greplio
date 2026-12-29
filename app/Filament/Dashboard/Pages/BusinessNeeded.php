@@ -30,6 +30,7 @@ class BusinessNeeded extends Page
         'profile-protection' => ['Profile Protection', 'Changes made to your Google Business Profile that you should know about.'],
         'performance' => ['Performance', 'Calls, website clicks and direction requests reported by Google.'],
         'reports' => ['Reports', 'Your business growth reports.'],
+        'business-twin' => ['Business Twin', 'What I know about your business and when I last updated it.'],
     ];
 
     protected static ?string $slug = 'start/{feature}';

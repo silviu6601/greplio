@@ -55,6 +55,12 @@ earlier six-delivery roadmap in that file is retained as the accepted baseline
 for already-delivered work. This file (`AGENTS.md`) is the canonical
 instruction source; `CLAUDE.md` and `CLAUDE.MD` are symlinks to it.
 
+## Business Twin
+
+Every feature that needs business facts reads them through `BusinessTwinService`; do not fetch the profile
+again per feature. Design, limits, official provider documentation and evidence:
+`docs/ai-gbp-manager/BUSINESS-TWIN.md`. Recurring paid collection stays off until the owner approves it.
+
 ## Customer dashboard
 
 The permanent sidebar, business selector and acceptance list are in

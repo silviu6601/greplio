@@ -80,6 +80,12 @@ Schedule::command('greplio:dispatch-weekly-cycles')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Free reads of tasks already bought; no new paid collection is scheduled.
+Schedule::command('business-twin:reconcile')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::command('horizon:snapshot')->everyFiveMinutes();
 
 Schedule::command('maintenance:monitor-tmp-space')

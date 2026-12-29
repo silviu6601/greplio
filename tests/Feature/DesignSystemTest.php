@@ -252,7 +252,8 @@ class DesignSystemTest extends FeatureTest
     public function test_locations_use_one_primary_action_and_contextual_manage_menu(): void
     {
         // The list is a table: its row actions live in the page class.
-        $welcome = File::get(resource_path('views/filament/dashboard/pages/welcome.blade.php')).File::get(app_path('Filament/Dashboard/Pages/Dashboard.php'));
+        $welcome = File::get(resource_path('views/filament/dashboard/pages/welcome.blade.php')).File::get(app_path('Filament/Dashboard/Pages/Dashboard.php'))
+            .File::get(resource_path('views/filament/dashboard/location/partials/connected.blade.php'));
 
         $this->assertStringContainsString("{{ __('Add business') }}", $welcome);
         $this->assertStringContainsString("{{ __('Connect Google Business Profile') }}", $welcome);

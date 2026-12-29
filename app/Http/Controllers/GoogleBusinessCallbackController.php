@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Filament\Dashboard\Pages\Dashboard;
+use App\Filament\Dashboard\Pages\Location\Overview;
 use App\Filament\Dashboard\Pages\Onboarding\AddLocation;
 use App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness;
 use App\Models\Location;
@@ -64,13 +65,13 @@ class GoogleBusinessCallbackController extends Controller
             try {
                 $selection = $onboardingService->channelSelection($onboarding, $user);
 
-                if ($selection['selected_channel'] !== null) {
+                $only = $this->onlyEligibleChannel($tenant, $selection['channels']);
+
+                if ($selection['selected_channel'] !== null || $only !== null) {
                     try {
-                        $location = $onboardingService->completeSelected(
-                            $onboarding,
-                            $user,
-                            $selection['selected_channel'],
-                        );
+                        $location = $selection['selected_channel'] !== null
+                            ? $onboardingService->completeSelected($onboarding, $user, $selection['selected_channel'])
+                            : $onboardingService->complete($onboarding, $user, $only['id']);
                     } catch (ModelNotFoundException) {
                         session()->flash('location_connection_notice', __('This Google connection is already complete.'));
 
@@ -88,7 +89,7 @@ class GoogleBusinessCallbackController extends Controller
 
                     $this->flashConnectionSuccess($location);
 
-                    return redirect()->to(Dashboard::getUrl([], true, 'dashboard', $tenant));
+                    return redirect()->to(Overview::getUrl(['location' => $location->getKey()], true, 'dashboard', $tenant));
                 }
 
                 session()->flash(
@@ -155,11 +156,15 @@ class GoogleBusinessCallbackController extends Controller
         try {
             $selection = $service->locationChannelSelection($location);
 
-            if ($selection['selected_channel'] !== null) {
-                $service->assignChannel($location, $selection['selected_channel']);
+            $only = $this->onlyEligibleChannel($tenant, $selection['channels'], $location);
+
+            if ($selection['selected_channel'] !== null || $only !== null) {
+                $selection['selected_channel'] !== null
+                    ? $service->assignChannel($location, $selection['selected_channel'])
+                    : $service->connectLocation($location, $only['id']);
                 $this->flashConnectionSuccess($location->refresh());
 
-                return redirect()->to(Dashboard::getUrl([], true, 'dashboard', $tenant));
+                return redirect()->to(Overview::getUrl(['location' => $location->getKey()], true, 'dashboard', $tenant));
             }
 
             session()->flash('google_business_channels', $selection['channels']);
@@ -189,6 +194,24 @@ class GoogleBusinessCallbackController extends Controller
             'dashboard',
             $tenant,
         ));
+    }
+
+    /**
+     * The one business that can be connected, when Google returned exactly one. A reconnect
+     * may only take the business it already is.
+     *
+     * @param  array<int, array{id: string}>  $channels
+     * @return array{id: string}|null
+     */
+    private function onlyEligibleChannel(Tenant $tenant, array $channels, ?Location $location = null): ?array
+    {
+        $taken = Location::query()->whereIn('google_location_id', array_column($channels, 'id'))
+            ->when($location, fn ($query) => $query->whereKeyNot($location->getKey()))
+            ->pluck('google_location_id')->all();
+        $eligible = array_values(array_filter($channels, fn (array $channel): bool => ! in_array($channel['id'], $taken, true)
+            && (blank($location?->google_location_id) || $channel['id'] === $location->google_location_id)));
+
+        return count($eligible) === 1 ? $eligible[0] : null;
     }
 
     private function errorMessage(string $error): string

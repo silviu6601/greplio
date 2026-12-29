@@ -6,6 +6,7 @@ use App\Constants\LocationAccessLevel;
 use App\Constants\LocationOnboardingStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Dashboard;
+use App\Filament\Dashboard\Pages\Location\Overview;
 use App\Filament\Dashboard\Pages\Onboarding\AddLocation;
 use App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness;
 use App\Models\Location;
@@ -17,6 +18,7 @@ use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -170,6 +172,28 @@ class GoogleBusinessOnboardingTest extends FeatureTest
             ->assertDontSee(__('Check Google again'));
     }
 
+    public function test_the_only_eligible_business_is_connected_without_asking(): void
+    {
+        Queue::fake();
+        [$tenant, $user] = $this->tenantContext();
+        $this->configureBundleSocial();
+        $account = [
+            'id' => 'account_1', 'type' => 'GOOGLE_BUSINESS', 'teamId' => 'team_single',
+            'channels' => [['id' => 'google_single', 'name' => 'Only Business', 'address' => '1 Main Road']],
+        ];
+        Http::fake([
+            'https://bundle.test/api/v1/social-account/by-type*' => Http::response($account),
+            'https://bundle.test/api/v1/social-account/set-channel' => Http::response($account + ['externalId' => 'google_single']),
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'bundle_team_id' => 'team_single']);
+        $user->locations()->attach($location, ['tenant_id' => $tenant->id, 'access_level' => 'manager']);
+
+        $this->get(app(GoogleBusinessConnectionService::class)->callbackUrl($location, $tenant))
+            ->assertRedirect(Overview::getUrl(['location' => $location->id], true, 'dashboard', $tenant));
+
+        $this->assertSame('google_single', $location->refresh()->google_location_id);
+    }
+
     public function test_callback_reconciles_google_channels_for_the_customer(): void
     {
         [$tenant, $user] = $this->tenantContext();
@@ -182,6 +206,7 @@ class GoogleBusinessOnboardingTest extends FeatureTest
                 'teamId' => 'team_callback',
                 'channels' => [
                     ['id' => 'google_1', 'name' => 'Main Street', 'address' => '1 Main Road'],
+                    ['id' => 'google_2', 'name' => 'Second Street', 'address' => '2 Main Road'],
                 ],
             ]),
         ]);
@@ -198,6 +223,7 @@ class GoogleBusinessOnboardingTest extends FeatureTest
 
         $this->assertSame([
             ['id' => 'google_1', 'name' => 'Main Street', 'address' => '1 Main Road', 'avatar_url' => null],
+            ['id' => 'google_2', 'name' => 'Second Street', 'address' => '2 Main Road', 'avatar_url' => null],
         ], session('google_business_channels'));
 
         $this->assertSame('account_1', $location->refresh()->google_account_id);

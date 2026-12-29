@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Filament\Dashboard\Pages\Location;
+
+use App\Jobs\SyncBusinessTwin;
+use App\Models\BusinessPublicReview;
+use App\Models\BusinessTwinRun;
+use App\Models\BusinessTwinVersion;
+use App\Models\Location;
+use App\Services\BusinessTwin\BusinessTwinService;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
+use Illuminate\Support\Collection;
+use Livewire\Attributes\Url;
+
+/** Diagnostics: what was collected about this business, when, and from where. */
+class BusinessTwin extends LocationPage
+{
+    public const TABS = [
+        'overview' => 'Overview', 'json' => 'Business Twin JSON', 'public' => 'Public listing', 'authorized' => 'Connected profile',
+        'reviews' => 'Latest reviews', 'history' => 'Pull history', 'tasks' => 'Provider tasks',
+    ];
+
+    public const OPERATIONS = [
+        'authorized_profile' => 'Connected profile', 'public_profile' => 'Public listing',
+        'public_reviews' => 'Public reviews', 'authorized_reviews' => 'Connected reviews',
+    ];
+
+    protected static ?string $slug = 'locations/{location}/business-twin';
+
+    protected string $view = 'filament.dashboard.location.business-twin';
+
+    #[Url]
+    public string $tab = 'overview';
+
+    private ?array $twin = null;
+
+    public function mount(int|string|null $location = null): void
+    {
+        parent::mount($location);
+        abort_unless($this->canManage(), 403);
+    }
+
+    public function getTitle(): string
+    {
+        return __('Business Twin');
+    }
+
+    public function getSubheading(): ?string
+    {
+        return __('What I know about your business and when I last updated it.');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('refresh')->label(__('Refresh now'))->icon('heroicon-o-arrow-path')
+                ->visible(fn (): bool => $this->location()->isGoogleConnected())
+                ->action(function (): void {
+                    abort_unless($this->canManage(), 403);
+                    SyncBusinessTwin::dispatch($this->locationId, 'manual');
+                    Notification::make()->title(__('Refresh started'))->body(__('Results appear under Pull history.'))->success()->send();
+                }),
+        ];
+    }
+
+    public function business(): Location
+    {
+        return $this->location();
+    }
+
+    /** @return array<string, mixed> */
+    public function twin(): array
+    {
+        if ($this->twin === null) {
+            $this->twin = json_decode((string) json_encode(app(BusinessTwinService::class)->json($this->location())), true);
+
+            if (! auth()->user()->isAdmin()) {
+                // Customers see where data came from, not which supplier delivered it.
+                array_walk_recursive($this->twin, function (mixed &$value, int|string $key): void {
+                    if ($key === 'source') {
+                        $value = ['dataforseo' => 'public_listing', 'bundle_social' => 'connected_profile'][$value] ?? $value;
+                    }
+                });
+                unset($this->twin['identity']['bundle_social_account_id']);
+            }
+        }
+
+        return $this->twin;
+    }
+
+    /** @return Collection<int, BusinessTwinRun> */
+    public function runs(): Collection
+    {
+        return BusinessTwinRun::query()->where('location_id', $this->locationId)->latest('id')->limit(50)->get();
+    }
+
+    /** @return Collection<int, BusinessTwinVersion> */
+    public function versions(): Collection
+    {
+        return BusinessTwinVersion::query()->where('location_id', $this->locationId)->latest('version')->limit(20)->get();
+    }
+
+    /** @return Collection<int, BusinessPublicReview> */
+    public function latestReviews(): Collection
+    {
+        return BusinessPublicReview::query()->where('location_id', $this->locationId)->latest('published_at')->limit(100)->get();
+    }
+
+    /** @return array<string, mixed> */
+    public function authorized(): array
+    {
+        return (array) $this->location()->profileSnapshots()->where('provider', 'bundle_social')->where('status', '!=', 'failed')
+            ->latest('captured_at')->first()?->normalized;
+    }
+
+    public function operation(string $operation): string
+    {
+        return __(self::OPERATIONS[$operation] ?? $operation);
+    }
+
+    public function status(?string $status): string
+    {
+        return $status === null ? __('Not yet') : __(ucfirst(str_replace('_', ' ', $status)));
+    }
+
+    public function show(mixed $value): string
+    {
+        if ($value === null) {
+            return __('Not returned');
+        }
+        if ($value === '' || $value === []) {
+            return __('Empty');
+        }
+
+        return is_bool($value) ? ($value ? __('Yes') : __('No')) : (is_scalar($value) ? (string) $value : (string) json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+}

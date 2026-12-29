@@ -6,6 +6,11 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Business Twin 01 (2026-12-29): not complete
+
+- On DEV with fixtures and empty-state browser proof. Live Google and DataForSEO verification blocked.
+- `evidence/business-twin-01/README.md`
+
 ## Welcome screen and sidebar before the first business (2026-12-29)
 
 - Status: on DEV, awaiting owner acceptance.

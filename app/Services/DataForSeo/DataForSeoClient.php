@@ -132,6 +132,86 @@ class DataForSeoClient
     }
 
     /**
+     * Queue the newest reviews without waiting for them. The ledger answers an identical
+     * request from its record, so a task is never bought twice.
+     */
+    public function startReviews(string $locationName, ?string $placeId, ?string $cid, string $languageCode = 'en', int $depth = 100): ProviderPurchase
+    {
+        if (blank($placeId) && blank($cid)) {
+            throw new ProfileOptimizationException('identity_missing', 'An exact public place identifier is required.');
+        }
+        if (! $this->isConfigured()) {
+            throw new ProfileOptimizationException('provider_not_configured', 'Public business observation is not configured.');
+        }
+        $this->assertSpendingAllowed();
+
+        $path = 'v3/business_data/google/reviews/task_post';
+        $payload = ['keyword' => filled($placeId) ? 'place_id:'.$placeId : 'cid:'.$cid, 'language_code' => $languageCode, 'depth' => $depth, 'sort_by' => 'newest'];
+        $locationCode = $this->resolveLocationCode($locationName);
+        $payload += $locationCode !== null ? ['location_code' => $locationCode] : ['location_name' => $locationName];
+        // Billed per ten reviews requested.
+        $purchase = $this->ledger->claim($path, $payload, (int) ceil($depth / 10) * 0.00075);
+
+        if (in_array($purchase->status, ['completed', 'submitted'], true)) {
+            return $purchase;
+        }
+
+        try {
+            $json = $this->request('post', $path, [$payload + ['tag' => $this->ledger->tag()]]);
+        } catch (ProfileOptimizationException $e) {
+            if ($e->category === 'provider_unavailable') {
+                $this->ledger->ambiguous($purchase, $e->getMessage());
+            } else {
+                $this->ledger->failed($purchase, $e->getMessage());
+            }
+
+            throw $e;
+        }
+        $task = (array) data_get($json, 'tasks.0', []);
+        $status = (int) ($task['status_code'] ?? 0);
+        $cost = is_numeric($task['cost'] ?? null) ? (float) $task['cost'] : null;
+
+        if (blank($task['id'] ?? null) || $status >= 40000) {
+            $this->ledger->failed($purchase, (string) ($task['status_message'] ?? ''), $cost ?? 0.0);
+            $this->noteRefusal($status);
+
+            throw new ProfileOptimizationException('provider_task_error', 'The provider did not accept the review request.');
+        }
+        $this->ledger->submitted($purchase, (string) $task['id'], $cost);
+
+        return $purchase;
+    }
+
+    /**
+     * One free read of a queued review task.
+     *
+     * @return array{state: string, code: int, items: array<int, mixed>}
+     */
+    public function readReviews(ProviderPurchase $purchase): array
+    {
+        if ($purchase->status === 'completed') {
+            return ['state' => 'completed', 'code' => 20000, 'items' => $purchase->items()];
+        }
+        $json = $this->request('get', 'v3/business_data/google/reviews/task_get/'.rawurlencode((string) $purchase->task_id));
+        $task = (array) data_get($json, 'tasks.0', []);
+        $status = (int) ($task['status_code'] ?? 0);
+
+        if (in_array($status, [20000, 40102], true)) {
+            $items = $status === 40102 ? [] : array_values((array) ($task['result'] ?? []));
+            $this->ledger->completed($purchase, $items, null);
+
+            return ['state' => 'completed', 'code' => $status, 'items' => $items];
+        }
+        if ($status >= 40000 && ! in_array($status, [40201, 40202, 40601, 40602], true)) {
+            $this->ledger->failed($purchase, (string) ($task['status_message'] ?? ''));
+
+            return ['state' => 'failed', 'code' => $status, 'items' => []];
+        }
+
+        return ['state' => $this->ledger->abandonIfStale($purchase) ? 'abandoned' : 'pending', 'code' => $status, 'items' => []];
+    }
+
+    /**
      * Re-read a finished review task. Reading a result is not billed again.
      *
      * @return array{items: array<int, array<string, mixed>>, cost_usd: float, raw_status: int, task_id: string}

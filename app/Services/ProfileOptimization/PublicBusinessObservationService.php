@@ -268,7 +268,7 @@ class PublicBusinessObservationService
         ])->filter()->implode(' ');
     }
 
-    private function dataForSeoLocationName(string $locality, string $region, string $country): string
+    public function dataForSeoLocationName(string $locality, string $region, string $country): string
     {
         if ($locality === '' || $region === '' || $country === '') {
             return '';

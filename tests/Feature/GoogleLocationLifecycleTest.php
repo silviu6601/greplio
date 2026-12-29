@@ -6,6 +6,7 @@ use App\Constants\LocationAccessLevel;
 use App\Constants\LocationOnboardingStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Dashboard;
+use App\Filament\Dashboard\Pages\Location\Overview;
 use App\Filament\Dashboard\Pages\Onboarding\AddLocation;
 use App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness;
 use App\Models\Location;
@@ -409,7 +410,7 @@ class GoogleLocationLifecycleTest extends FeatureTest
 
         $callbackUrl = $this->callbackUrl($onboarding, $tenant);
         $response = $this->get($callbackUrl)
-            ->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant));
+            ->assertRedirect(Overview::getUrl(['location' => $tenant->locations()->firstOrFail()->id], true, 'dashboard', $tenant));
 
         $location = $tenant->locations()->firstOrFail();
         $response->assertSessionHas('location_connection_success');
@@ -677,7 +678,7 @@ class GoogleLocationLifecycleTest extends FeatureTest
         ]);
 
         $this->get($this->callbackUrl($location, $tenant))
-            ->assertRedirect(Dashboard::getUrl([], true, 'dashboard', $tenant))
+            ->assertRedirect(Overview::getUrl(['location' => $tenant->locations()->firstOrFail()->id], true, 'dashboard', $tenant))
             ->assertSessionHas('location_connection_success');
 
         $location->refresh();

@@ -6,6 +6,7 @@ use App\Filament\Dashboard\Pages\BusinessNeeded;
 use App\Filament\Dashboard\Pages\ContentManager;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\Location\BusinessProfile;
+use App\Filament\Dashboard\Pages\Location\BusinessTwin;
 use App\Filament\Dashboard\Pages\Location\Categories;
 use App\Filament\Dashboard\Pages\Location\Competitors;
 use App\Filament\Dashboard\Pages\Location\GrowthOpportunities;
@@ -29,6 +30,7 @@ use App\Filament\Dashboard\Resources\Roles\RoleResource;
 use App\Filament\Dashboard\Resources\Subscriptions\SubscriptionResource;
 use App\Filament\Dashboard\Resources\Teams\TeamResource;
 use App\Filament\Dashboard\Resources\Transactions\TransactionResource;
+use App\Services\LocationAccessService;
 use App\Services\LocationContext;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationBuilder;
@@ -112,6 +114,9 @@ class CustomerNavigation
                 ...$page(Performance::class, 'Performance', 'heroicon-o-chart-bar'),
                 ...$page(Reports::class, 'Reports', 'heroicon-o-document-text'),
             ],
+            // Asked once per request: the sidebar is built more than once.
+            'Advanced' => $location === null || once(fn (): bool => app(LocationAccessService::class)->canManage(auth()->user(), $location->setRelation('tenant', $tenant)))
+                ? $page(BusinessTwin::class, 'Business Twin', 'heroicon-o-circle-stack') : [],
             'Management' => [
                 ...$owned(Users::class, 'Members'),
                 ...$owned(InvitationResource::class),
@@ -136,8 +141,8 @@ class CustomerNavigation
                 continue;
             }
             $builder = $builder->group(NavigationGroup::make(__($label))->items($items)
-                // Only account management folds away; it also starts folded.
-                ->collapsed($label === 'Management'));
+                // Only diagnostics and account management start folded.
+                ->collapsed(in_array($label, ['Advanced', 'Management'], true)));
         }
 
         return $builder;
