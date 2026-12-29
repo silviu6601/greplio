@@ -19,10 +19,10 @@
         @endif
 
         @if ($this->cycles()->isEmpty())
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No weekly summary yet.') }}</p>
+            <p class="greplio-card greplio-supporting">{{ __('No weekly summary yet.') }}</p>
         @else
             @foreach ($this->cycles()->take(1) as $cycle)
-                <section wire:key="cycle-{{ $cycle->id }}" class="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-white/10" aria-labelledby="cycle-{{ $cycle->id }}">
+                <section wire:key="cycle-{{ $cycle->id }}" class="space-y-3 greplio-card" aria-labelledby="cycle-{{ $cycle->id }}">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h2 id="cycle-{{ $cycle->id }}" class="font-bold text-gray-950 dark:text-white">{{ $cycle->finished_at?->isoFormat('LLL') }}</h2>
                         <x-filament::badge color="{{ $cycle->summary['quiet'] ? 'success' : 'warning' }}">{{ $cycle->summary['quiet'] ? __('All clear') : __('Needs attention') }}</x-filament::badge>

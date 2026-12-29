@@ -6,16 +6,16 @@
 
     <div class="greplio-page">
         @if ($destination === null)
-            <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300" role="status">
+            <div class="greplio-card border-warning-500 p-3 text-sm text-gray-800 dark:text-gray-200" role="status">
                 {{ __('Greplio does not have a verified Google review destination for this location yet.') }}
             </div>
         @else
-            <section class="space-y-3" aria-labelledby="review-destination">
+            <section class="greplio-card space-y-3" aria-labelledby="review-destination">
                 <h2 id="review-destination" class="greplio-section-title">{{ __('Official review destination') }}</h2>
-                <a class="break-all text-sm text-primary-600 dark:text-primary-400" href="{{ $destination }}" target="_blank" rel="noopener">{{ $destination }}</a>
+                <a class="break-all text-sm text-primary-700 dark:text-primary-400" href="{{ $destination }}" target="_blank" rel="noopener">{{ $destination }}</a>
             </section>
 
-            <section class="space-y-3" aria-labelledby="review-materials">
+            <section class="greplio-card space-y-3" aria-labelledby="review-materials">
                 <h2 id="review-materials" class="greplio-section-title">{{ __('Printable materials') }}</h2>
                 <p class="greplio-supporting">{{ __('Every material uses the same neutral invitation: “Tell us about your experience.”') }}</p>
                 @if ($this->canManage($location))
@@ -29,7 +29,7 @@
                 @if ($this->materials()->isEmpty())
                     <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No materials yet.') }}</p>
                 @else
-                    <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
+                    <ul class="divide-y divide-gray-200 dark:divide-white/10">
                         @foreach ($this->materials() as $material)
                             <li wire:key="material-{{ $material->id }}" class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div class="min-w-0">
@@ -38,7 +38,7 @@
                                 </div>
                                 <div class="flex flex-wrap gap-2">
                                     <a class="filament-button inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white" href="{{ $this->downloadUrl($material, 'pdf') }}" target="_blank" rel="noopener">{{ __('Download PDF') }}</a>
-                                    <a class="filament-button inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 dark:border-white/10 dark:text-gray-300" href="{{ $this->downloadUrl($material, 'png') }}" target="_blank" rel="noopener">{{ __('Download QR') }}</a>
+                                    <a class="filament-button inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 dark:border-white/10 dark:bg-gray-900 dark:text-gray-300" href="{{ $this->downloadUrl($material, 'png') }}" target="_blank" rel="noopener">{{ __('Download QR') }}</a>
                                 </div>
                             </li>
                         @endforeach
@@ -46,7 +46,7 @@
                 @endif
             </section>
 
-            <section class="space-y-3" aria-labelledby="review-reminders">
+            <section class="greplio-card space-y-3" aria-labelledby="review-reminders">
                 <h2 id="review-reminders" class="greplio-section-title">{{ __('Staff reminders') }}</h2>
                 @if ($this->canManage($location))
                     <form wire:submit="createReminder" class="flex flex-col gap-2 sm:flex-row">
@@ -57,7 +57,7 @@
                 @if ($this->reminders()->isEmpty())
                     <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No reminders yet.') }}</p>
                 @else
-                    <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
+                    <ul class="divide-y divide-gray-200 dark:divide-white/10">
                         @foreach ($this->reminders() as $reminder)
                             <li wire:key="reminder-{{ $reminder->id }}" class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div class="min-w-0">

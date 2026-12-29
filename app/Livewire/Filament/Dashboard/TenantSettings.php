@@ -62,10 +62,12 @@ class TenantSettings extends Component implements HasForms
     {
         return $schema
             ->components([
-                TextInput::make('tenant_name')
-                    ->label(__('Workspace Name'))
-                    ->helperText(__('Edit the name of your workspace'))
-                    ->required(),
+                Section::make([
+                    TextInput::make('tenant_name')
+                        ->label(__('Workspace Name'))
+                        ->helperText(__('Edit the name of your workspace'))
+                        ->required(),
+                ]),
 
                 Section::make([
                     TextInput::make('address_line_1')

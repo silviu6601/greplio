@@ -13,7 +13,7 @@
         @endphp
 
         @if ($profile !== [] && ($this->profileReadFailed() || $this->profileReadStale() || $location->google_connection_status !== 'connected'))
-            <div class="rounded-lg border border-warning-500 p-3 text-sm text-gray-800 dark:text-gray-200" role="status">
+            <div class="greplio-card border-warning-500 p-3 text-sm text-gray-800 dark:text-gray-200" role="status">
                 <p class="font-semibold">{{ __('This may not be what Google shows today.') }}</p>
                 <p>{{ $read ? __('I last read this profile on :date.', ['date' => $read->captured_at?->isoFormat('LL')]) : __('I could not read this profile recently.') }}</p>
             </div>

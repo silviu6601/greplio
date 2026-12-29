@@ -14,7 +14,7 @@
 
     <div class="greplio-page">
         @if (in_array($location->google_connection_status, ['connecting', 'error'], true) || $this->profileReadFailed())
-            <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300" role="status">
+            <div class="greplio-card border-warning-500 p-3 text-sm text-gray-800 dark:text-gray-200" role="status">
                 @if (in_array($location->google_connection_status, ['connecting', 'error'], true))
                     <p class="font-semibold">{{ __('Your Google authorization is saved.') }}</p>
                     <p class="mt-1">{{ __("I couldn't read the current profile yet, so I will not present or change stale information. I'll keep your authorization and you can retry the read here.") }}</p>
@@ -37,7 +37,7 @@
         @endif
 
         @if (in_array($auditAttempt?->status, ['queued', 'running'], true))
-            <p role="status" class="greplio-supporting">
+            <p role="status" class="greplio-card greplio-supporting">
                 {{ __("I'm reviewing your Google Business Profile now.") }}
             </p>
         @elseif ($auditAttempt?->status === 'failed')
@@ -67,7 +67,7 @@
                 </section>
             @endif
         @elseif ($audit && $plan && ! in_array($location->google_connection_status, ['connecting', 'error'], true) && ! $this->profileReadFailed())
-            <section class="space-y-4" aria-labelledby="manager-overview">
+            <section class="greplio-card space-y-4" aria-labelledby="manager-overview">
                 <h2 id="manager-overview" class="greplio-section-title">{{ __('Your profile at a glance') }}</h2>
                 <p class="text-gray-700 dark:text-gray-300">{{ $this->atAGlanceSummary() }}</p>
                 @if ($this->profileReadStale() && ($lastSuccessful = $this->lastSuccessfulProfileRead()))
@@ -85,7 +85,7 @@
                     </p>
                     <div class="grid gap-3">
                         @foreach ($actionOpportunities as $opportunity)
-                            <article wire:key="action-opportunity-{{ $opportunity->id }}" class="rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-gray-900">
+                            <article wire:key="action-opportunity-{{ $opportunity->id }}" class="greplio-card">
                                 <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                     <div class="min-w-0">
                                         <div class="flex flex-wrap items-center gap-2">
@@ -122,9 +122,9 @@
             @include('filament.dashboard.pages.partials.profile-cards')
 
             @if ($openHistory->isNotEmpty())
-                <section class="space-y-3" aria-labelledby="manager-history">
+                <section class="greplio-card space-y-3" aria-labelledby="manager-history">
                     <h2 id="manager-history" class="greplio-section-title">{{ __('Your decisions so far') }}</h2>
-                    <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
+                    <ul class="divide-y divide-gray-200 dark:divide-white/10">
                         @foreach ($openHistory as $action)
                             <li wire:key="history-{{ $action->id }}" class="py-3">
                                 <p class="font-semibold text-gray-950 dark:text-white">{{ $action->title }}</p>
@@ -137,9 +137,9 @@
             @endif
 
             @if ($serviceDecisions->isNotEmpty())
-                <section class="space-y-3" aria-labelledby="manager-service-decisions">
+                <section class="greplio-card space-y-3" aria-labelledby="manager-service-decisions">
                     <h2 id="manager-service-decisions" class="greplio-section-title">{{ __('Your service answers') }}</h2>
-                    <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
+                    <ul class="divide-y divide-gray-200 dark:divide-white/10">
                         @foreach ($serviceDecisions as $decision)
                             <li wire:key="service-decision-{{ $decision->id }}" class="py-3">
                                 <p class="font-semibold text-gray-950 dark:text-white">{{ $decision->subject_key }}</p>
@@ -162,9 +162,9 @@
             @endif
 
             @if ($completed->isNotEmpty())
-                <section class="space-y-3" aria-labelledby="manager-completed">
+                <section class="greplio-card space-y-3" aria-labelledby="manager-completed">
                     <h2 id="manager-completed" class="greplio-section-title">{{ __('What I have completed') }}</h2>
-                    <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
+                    <ul class="divide-y divide-gray-200 dark:divide-white/10">
                         @foreach ($completed as $action)
                             <li wire:key="completed-{{ $action->id }}" class="flex items-start gap-3 py-3">
                                 <x-filament::icon icon="heroicon-o-check-badge" class="greplio-action-icon mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
@@ -179,7 +179,7 @@
             @endif
 
             @if ($monitoring)
-                <section class="space-y-2" aria-labelledby="manager-monitoring">
+                <section class="greplio-card space-y-2" aria-labelledby="manager-monitoring">
                     <h2 id="manager-monitoring" class="greplio-section-title">{{ __('What I am monitoring') }}</h2>
                     <p class="text-gray-700 dark:text-gray-300">{{ $monitoring->summary }}</p>
                     @if ($monitoring->risk_level)
@@ -198,7 +198,7 @@
                     </p>
                     <div class="space-y-2">
                         @foreach ($audit->section_analysis as $section)
-                            <details wire:key="profile-section-{{ md5($section['section']) }}" class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                            <details wire:key="profile-section-{{ md5($section['section']) }}" class="greplio-card p-3">
                                 <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">
                                     <span>{{ $section['section'] }}</span>
                                     <span class="text-xs text-gray-500 dark:text-gray-400">{{ $section['assessed'] }} {{ __('checked') }}</span>
@@ -215,17 +215,17 @@
                 </section>
             @endif
         @elseif ($audit && $plan)
-            <p class="greplio-supporting">
+            <p class="greplio-card greplio-supporting">
                 {{ __('I have a saved review, but my latest profile read did not succeed. I will not present it as the current Google profile until a fresh read succeeds.') }}
             </p>
         @else
-            <p class="greplio-supporting">
+            <p class="greplio-card greplio-supporting">
                 {{ __("I'll show what I've discovered, prepared and need from you here after my first review.") }}
             </p>
         @endif
 
         @if ($audit?->limitations)
-            <section class="space-y-2" aria-labelledby="profile-limitations">
+            <section class="greplio-card space-y-2" aria-labelledby="profile-limitations">
                 <h2 id="profile-limitations" class="greplio-section-title">{{ __('What I could not verify') }}</h2>
                 <ul class="list-disc space-y-1 pl-5 text-sm text-gray-700 dark:text-gray-300">
                     @foreach ($audit->limitations as $limitation)

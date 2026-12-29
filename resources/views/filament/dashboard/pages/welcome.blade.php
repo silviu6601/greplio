@@ -30,7 +30,7 @@
             x-data="{ visible: true }"
             x-show="visible"
             role="status"
-            class="mb-4 flex items-start justify-between gap-3 rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:bg-white/5 dark:text-gray-300"
+            class="mb-4 flex items-start justify-between gap-3 greplio-card text-sm text-gray-700 dark:text-gray-300"
         >
             <p>{{ $connectionNotice }}</p>
             <x-filament::icon-button
@@ -112,12 +112,12 @@
             </header>
 
             @if ($pendingOnboardings->isNotEmpty())
-                <section aria-labelledby="pending-setup-heading" class="space-y-3">
+                <section aria-labelledby="pending-setup-heading" class="greplio-card space-y-3">
                     <div>
                         <h2 id="pending-setup-heading" class="greplio-section-title">{{ __('Setup in progress') }}</h2>
                     </div>
 
-                    <ul class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">
+                    <ul class="divide-y divide-gray-200 dark:divide-white/10">
                         @foreach ($pendingOnboardings as $onboarding)
                             <li wire:key="pending-onboarding-{{ $onboarding->getKey() }}" class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div class="flex min-w-0 items-start gap-3">
@@ -168,7 +168,7 @@
 
             <section aria-label="{{ __('Your locations') }}" class="space-y-3">
                 @if ($locations->isEmpty())
-                    <p class="greplio-supporting">{{ __('No locations have been added yet.') }}</p>
+                    <p class="greplio-card greplio-supporting">{{ __('No locations have been added yet.') }}</p>
                 @else
                     {{ $this->table }}
                 @endif

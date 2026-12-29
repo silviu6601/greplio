@@ -16,7 +16,7 @@
         <h2 id="manager-questions" class="greplio-section-title">{{ __('What I need from you') }}</h2>
         <p class="greplio-supporting">{{ __('Short answers only. I remember them, and I never guess them.') }}</p>
         @foreach ($questions->take(\App\Services\ProfileOptimization\ProfileQuestionService::LIMIT) as $question)
-            <div wire:key="question-{{ md5($question['key']) }}" class="space-y-2 rounded-lg border border-gray-200 p-4 dark:border-white/10">
+            <div wire:key="question-{{ md5($question['key']) }}" class="space-y-2 greplio-card">
                 <p class="font-bold text-gray-950 dark:text-white">{{ __($question['question']) }}</p>
                 @if ($question['current'] !== [])
                     <p class="break-words text-sm text-gray-700 dark:text-gray-300">@foreach ($question['current'] as $line)<span class="block">{{ $line }}</span>@endforeach</p>
@@ -43,7 +43,7 @@
     @endif
 
     @foreach ($cards as $card)
-        <article wire:key="area-{{ $card['uid'] }}" class="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-white/10" aria-labelledby="area-{{ $card['uid'] }}">
+        <article wire:key="area-{{ $card['uid'] }}" class="space-y-3 greplio-card" aria-labelledby="area-{{ $card['uid'] }}">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 id="area-{{ $card['uid'] }}" class="font-bold text-gray-950 dark:text-white">{{ __($card['label']) }}</h3>
                 <x-filament::badge color="{{ $badge[$card['state']] ?? 'gray' }}">{{ __($card['state_label']) }}</x-filament::badge>
@@ -78,7 +78,7 @@
             @if ($card['verification'])<p class="text-sm text-gray-600 dark:text-gray-400">{{ $card['verification'] }}</p>@endif
 
             @if ($card['state'] === 'approved' && $card['proposed'] !== [])
-                <details class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                <details class="border-t border-gray-200 pt-3 dark:border-white/10">
                     <summary class="cursor-pointer font-semibold text-gray-950 dark:text-white">{{ __('Manual handoff steps') }}</summary>
                     <div class="mt-3 space-y-2 text-sm text-gray-700 dark:text-gray-300">
                         <p>{{ __('Open Google Business Profile for') }} <span class="font-semibold">{{ $location->name }}</span>.</p>

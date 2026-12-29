@@ -112,6 +112,10 @@ Never guarantee new customers, rankings or revenue.
   Greplio's voice. Internal admin diagnostics remain factual.
 
 ## UI design consistency
+- **Permanent owner rule (29 December 2026): white content surfaces.** The page is `#F7F7F8`; every card,
+  container, table, form and dialog is white, using a Filament section, `x-greplio.section` or
+  `.greplio-card`. No transparent or grey boxes, no form directly on the page, no nested boxes. Follow
+  "Surfaces" in `docs/ai-gbp-manager/UI-UX-PRINCIPLES.md` and run `node scripts/qa-surfaces.mjs`.
 - Every customer and admin screen must follow
   `docs/ai-gbp-manager/UI-UX-PRINCIPLES.md` as part of its Definition of Done.
   The canonical specification covers typography, colour tokens, sizing,

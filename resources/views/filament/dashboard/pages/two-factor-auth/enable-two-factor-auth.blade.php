@@ -1,4 +1,6 @@
 <x-filament-panels::page>
+    <x-filament::section>
+    <div class="flex flex-col gap-4">
     <div class="flex gap-4 flex-col">
         <div>
             {!! $qrCode !!}
@@ -10,7 +12,7 @@
                 <br/>
                 {{ __('If you can\'t use a QR code, you can enter the code below.') }}
             </div>
-            <div class="mt-4 p-3 border border-dashed border-black max-w-fit rounded font-bold">
+            <div class="mt-4 p-3 border border-dashed border-black bg-white text-gray-950 max-w-fit rounded font-bold">
                 {{ $stringCode }}
             </div>
         </div>
@@ -23,4 +25,6 @@
     <x-filament::button wire:click="confirmEnableTwoFactorAuth" size="md" class="max-w-fit">
         {{ __('Confirm Two-Factor Authentication Code') }}
     </x-filament::button>
+    </div>
+    </x-filament::section>
 </x-filament-panels::page>

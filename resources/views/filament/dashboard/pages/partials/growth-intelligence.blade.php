@@ -6,19 +6,19 @@
     $next = $rows->filter($open)->take(config('continuous_intelligence.rules.next_actions'));
     $labels = ['new_opportunity' => __('New'), 'resolved' => __('Resolved'), 'measurement' => __('Changed'), 'competitor' => __('Competitor'), 'new_information' => __('Newly observed'), 'unavailable' => __('Unavailable'), 'not_comparable' => __('Not comparable'), 'new_search' => __('New search')];
     $date = fn (?string $at): string => $at ? \Illuminate\Support\Carbon::parse($at)->isoFormat('LL') : __('never');
-    $card = 'space-y-3 rounded-lg border border-gray-200 p-4 dark:border-white/10';
+    $card = 'space-y-3 greplio-card';
     $muted = 'text-sm text-gray-600 dark:text-gray-400';
 @endphp
 
 @if (! $check)
-    <p class="{{ $muted }}" role="status">{{ $this->monitoringPaused() ? __('Checks are paused.') : __('No check has run yet. Choose “Check my opportunities now”. It uses information I already hold.') }}</p>
+    <p class="greplio-card {{ $muted }}" role="status">{{ $this->monitoringPaused() ? __('Checks are paused.') : __('No check has run yet. Choose “Check my opportunities now”. It uses information I already hold.') }}</p>
 @else
     @if ($this->monitoringPaused())
         <p class="{{ $muted }}" role="status">{{ __('New measurements are paused. Your answers still update the recommendations.') }}</p>
     @endif
 
     @if ($check['simulated'] ?? false)
-        <p class="rounded-lg border border-warning-500 p-3 text-sm font-semibold text-gray-800 dark:text-gray-200" role="note">{{ __('Test record: some competitor details on this page are simulated, not observed.') }}</p>
+        <p class="greplio-card border-warning-500 p-3 text-sm font-semibold text-gray-800 dark:text-gray-200" role="note">{{ __('Test record: some competitor details on this page are simulated, not observed.') }}</p>
     @endif
 
     <section class="{{ $card }}" aria-labelledby="next-actions">

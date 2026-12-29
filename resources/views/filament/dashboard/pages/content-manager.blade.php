@@ -17,13 +17,13 @@
             </div>
 
             @if ($topics->isEmpty())
-                <p class="rounded-lg border border-gray-200 p-4 text-sm text-gray-600 dark:border-white/10 dark:text-gray-400">
+                <p class="greplio-card text-sm text-gray-600 dark:text-gray-400">
                     {{ __('I do not have a confident content topic for this business yet. I will keep collecting evidence before I write anything.') }}
                 </p>
             @else
                 <div class="grid gap-3">
                     @foreach ($topics as $topic)
-                        <article wire:key="topic-{{ $topic['opportunity_id'] ?? $topic['related_service'] }}-{{ $loop->index }}" class="rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-gray-900">
+                        <article wire:key="topic-{{ $topic['opportunity_id'] ?? $topic['related_service'] }}-{{ $loop->index }}" class="greplio-card">
                             <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                 <div class="min-w-0">
                                     <p class="font-semibold text-gray-950 dark:text-white">{{ $topic['topic'] }}</p>
@@ -58,7 +58,7 @@
         </section>
 
         @if ($this->dryRun)
-            <section class="space-y-2 rounded-xl border border-gray-200 p-4 dark:border-white/10" aria-labelledby="dry-run">
+            <section class="space-y-2 greplio-card" aria-labelledby="dry-run">
                 <h2 id="dry-run" class="greplio-section-title">{{ __('Publishing preview') }}</h2>
                 <p class="text-sm text-gray-600 dark:text-gray-400">{{ __('This is the exact payload Greplio would submit if a publishing provider were available. Nothing was sent.') }}</p>
                 <pre class="overflow-x-auto rounded-lg bg-gray-100 p-3 text-xs text-gray-700 dark:bg-white/5 dark:text-gray-300">{{ json_encode($this->dryRun, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}</pre>
@@ -69,7 +69,7 @@
             <section class="space-y-3" aria-labelledby="photo-requests">
                 <h2 id="photo-requests" class="greplio-section-title">{{ __('Photograph requests') }}</h2>
                 @foreach ($this->photoRequests() as $photoRequest)
-                    <div wire:key="photo-{{ $photoRequest->id }}" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                    <div wire:key="photo-{{ $photoRequest->id }}" class="flex flex-wrap items-center justify-between gap-3 greplio-card p-3">
                         <div class="min-w-0">
                             <p class="font-semibold text-gray-950 dark:text-white">{{ $photoRequest->request_text }}</p>
                             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">

@@ -14,7 +14,7 @@
                 @if ($periods[0]['start'] && $periods[0]['end'])<p class="greplio-supporting">{{ __(':from to :to', ['from' => \Illuminate\Support\Carbon::parse($periods[0]['start'])->isoFormat('LL'), 'to' => \Illuminate\Support\Carbon::parse($periods[0]['end'])->isoFormat('LL')]) }}</p>@endif
                 <dl class="grid grid-cols-2 gap-3">
                     @foreach (\App\Filament\Dashboard\Pages\Location\Performance::FIGURES as $key => $label)
-                        <div class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                        <div>
                             <dt class="greplio-supporting">{{ __($label) }}</dt>
                             <dd class="text-2xl font-bold text-gray-950 dark:text-white">{{ isset($periods[0][$key]) ? number_format((int) $periods[0][$key]) : __('Not reported') }}</dd>
                             @if (isset($periods[0][$key], $periods[1][$key]))

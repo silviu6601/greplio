@@ -7,6 +7,19 @@ Before creating any UI, inspect the existing repository's components, panel prov
 ## Customer UX
 Done-for-you, not a complex management dashboard. Default view answers: what Greplio accomplished, what improved, what needs my input. One obvious primary action per task. Use plain business language, no SEO/AI technical jargon. Show location context and only authorized locations. One-location customers should not need unnecessary selectors. Multi-location customers get a simple switcher and useful aggregate overview. Keep optional customer navigation shallow: Overview, Locations, Actions, Reports, Settings (proposed). Hide advanced operations and internal AI tools. Reuse existing SaaSykit settings/billing/invite flows rather than rebuilding. Ask only necessary questions; prefill verified facts, never assume unknown facts. Email-first requests/reports and secure mobile action pages; no full dashboard login for routine low-risk actions; enforce authorization and stronger authentication as required. Provide clear loading, empty, success, error, expired-link and permission-denied states, retry safely, preserve input on recoverable error. Use appropriate confirmations for destructive or consequential actions.
 
+## Surfaces — permanent owner rule (29 December 2026)
+
+Every current and future customer dashboard and onboarding screen:
+
+- Page background: light neutral `#F7F7F8`.
+- Everything that holds content is white `#FFFFFF`: cards, containers, tables and their phone sort bar, forms, dialogs, empty states and notices about what needs attention.
+- One look for a box: subtle border, rounded corners, the same inner spacing. Use a Filament `Section`, `x-greplio.section` or `.greplio-card`. Never a transparent or grey box, and never a page-specific copy of those classes.
+- A form is never placed directly on the page. Do not nest a bordered box inside a box; separate with spacing or a divider.
+- Teal primary actions. Dark mode uses the shared equivalents (`gray-950` page, `gray-900` surfaces).
+- Semantic tints stay only for short success, warning-banner and error messages.
+
+The shared definitions are in `resources/css/greplio-ui.css`. `tests/Feature/SurfaceRuleTest.php` fails on an unfilled box, and `node scripts/qa-surfaces.mjs` checks the computed colours on DEV at 320, 390, 768 and 1440 px. This rule supersedes the earlier direction to keep the original surface palettes, for the dashboard only.
+
 ## Visual system and responsive design
 Preserve the original installed SaaSykit surface palettes, with a narrowly scoped customer-dashboard teal action accent, consistent typography, spacing, hierarchy, native components and semantic status colors. Avoid decorative gradients, excessive cards, icon-only ambiguous controls, unnecessary animations and overly dense metrics. Use one primary button, clear labels and familiar patterns; keep reports readable and actionable. Mobile-first at 320/390 CSS px; verify tablet 768 and desktop 1440. No horizontal overflow except genuinely two-dimensional content with accessible alternatives; responsive tables use native layout options or concise cards where appropriate. Touch-friendly controls, target 44x44 CSS px where practical; WCAG 2.2 AA target including minimum target size with permitted exceptions, keyboard access, visible focus, contrast, semantic labels, text resizing and reflow. Do not convey state by color alone. Optimize loading and avoid unnecessary network calls/polling; use existing assets. Test at browser zoom and with keyboard.
 

@@ -6,6 +6,15 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## White content surfaces (2026-12-29)
+
+- Permanent rule, see "Surfaces" in `docs/ai-gbp-manager/UI-UX-PRINCIPLES.md`. On DEV, awaiting independent
+  visual and functional review. Not accepted.
+- Before and after: https://dev.greplio.com/ui-review/white-surfaces-2026-12-29/index.html
+- Computed colours at 320/390/768/1440: page `#F7F7F8`, no unfilled box or field. Kept tinted: the ranking
+  map cells and status messages. 100 of 100 interaction checks, 1389 tests.
+- Not reachable with the QA account (403, not inspected): roles, teams, referrals, referral rewards, create workspace.
+
 ## UI table standard (2026-12-29)
 
 - On DEV, awaiting owner and independent acceptance. `docs/ai-gbp-manager/UI-TABLE-STANDARD.md`,

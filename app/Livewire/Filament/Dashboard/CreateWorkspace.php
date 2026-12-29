@@ -7,6 +7,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Livewire\Component;
 
@@ -29,11 +30,13 @@ class CreateWorkspace extends Component implements HasForms
     {
         return $schema
             ->components([
-                TextInput::make('name')
-                    ->label(__('Workspace Name'))
-                    ->required()
-                    ->maxLength(255)
-                    ->placeholder(__('Acme Inc.')),
+                Section::make([
+                    TextInput::make('name')
+                        ->label(__('Workspace Name'))
+                        ->required()
+                        ->maxLength(255)
+                        ->placeholder(__('Acme Inc.')),
+                ]),
             ])
             ->statePath('data');
     }

@@ -7,6 +7,27 @@
  */
 
 @layer components {
+    /*
+     * Surfaces (permanent owner rule, 29 December 2026): the page is light neutral, everything that holds
+     * content is white. Use .greplio-card (or x-greplio.section / a Filament section) for any box.
+     */
+    .fi-body.fi-panel-dashboard {
+        background-color: #f7f7f8;
+    }
+
+    .dark .fi-body.fi-panel-dashboard {
+        @apply bg-gray-950;
+    }
+
+    /* The sort bar tables show on phones is part of the table, not a tinted band. */
+    .fi-panel-dashboard .fi-ta-table-stacked-on-mobile :is(.fi-ta-table-stacked-header-row, .fi-ta-table-stacked-header-cell) {
+        @apply bg-white dark:bg-gray-900;
+    }
+
+    .greplio-card {
+        @apply rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-gray-900;
+    }
+
     .fi-panel-admin .fi-btn,
     .fi-panel-dashboard .fi-btn,
     .fi-panel-admin button,

@@ -44,7 +44,7 @@
                     x-model="referralLink"
                     readonly
                     x-ref="referralInput"
-                    class="flex-1 block w-full rounded-lg border border-gray-200 px-3 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white sm:text-sm"
+                    class="flex-1 block w-full rounded-lg border border-gray-200 bg-white px-3 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white sm:text-sm"
                 />
                 <x-filament::button
                     type="button"

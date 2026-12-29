@@ -23,6 +23,7 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -47,67 +48,69 @@ class InvitationResource extends Resource
     {
         return $schema
             ->components([
-                Textarea::make('email')
-                    ->label(__('Emails'))
-                    ->placeholder(__('email1@example.com, email2@example.com'))
-                    ->required()
-                    ->helperText(__('Enter email addresses separated by commas or new lines.'))
-                    ->rules([
-                        fn (): Closure => function (string $attribute, $value, Closure $fail) {
-                            $emails = preg_split('/[\s,]+/', $value, -1, PREG_SPLIT_NO_EMPTY);
+                Section::make()->columnSpanFull()->columns(2)->schema([
+                    Textarea::make('email')
+                        ->label(__('Emails'))
+                        ->placeholder(__('email1@example.com, email2@example.com'))
+                        ->required()
+                        ->helperText(__('Enter email addresses separated by commas or new lines.'))
+                        ->rules([
+                            fn (): Closure => function (string $attribute, $value, Closure $fail) {
+                                $emails = preg_split('/[\s,]+/', $value, -1, PREG_SPLIT_NO_EMPTY);
 
-                            if (empty($emails)) {
-                                $fail(__('Please enter at least one email address.'));
+                                if (empty($emails)) {
+                                    $fail(__('Please enter at least one email address.'));
 
-                                return;
-                            }
-
-                            foreach ($emails as $email) {
-                                $email = trim($email);
-                                if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                                    $fail(__('The email :email is invalid.', ['email' => $email]));
-
-                                    continue;
+                                    return;
                                 }
 
-                                // if there is a user with this email address in the tenant and status is pending and expires_at is greater than now, fail
-                                if (
-                                    Filament::getTenant()->invitations()
-                                        ->where('email', $email)
-                                        ->where('status', InvitationStatus::PENDING->value)
-                                        ->where('expires_at', '>', now())
-                                        ->exists()
-                                ) {
-                                    $fail(__('The email :email has already been invited.', ['email' => $email]));
+                                foreach ($emails as $email) {
+                                    $email = trim($email);
+                                    if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                                        $fail(__('The email :email is invalid.', ['email' => $email]));
+
+                                        continue;
+                                    }
+
+                                    // if there is a user with this email address in the tenant and status is pending and expires_at is greater than now, fail
+                                    if (
+                                        Filament::getTenant()->invitations()
+                                            ->where('email', $email)
+                                            ->where('status', InvitationStatus::PENDING->value)
+                                            ->where('expires_at', '>', now())
+                                            ->exists()
+                                    ) {
+                                        $fail(__('The email :email has already been invited.', ['email' => $email]));
+                                    }
+
+                                    if (Filament::getTenant()->users()->where('email', $email)->exists()) {
+                                        $fail(__('The user with email :email is already in the team.', ['email' => $email]));
+                                    }
                                 }
 
-                                if (Filament::getTenant()->users()->where('email', $email)->exists()) {
-                                    $fail(__('The user with email :email is already in the team.', ['email' => $email]));
+                                /** @var TenantService $tenantService */
+                                $tenantService = app(TenantService::class);
+
+                                if (! $tenantService->canInviteUsers(Filament::getTenant(), count($emails))) {
+                                    $fail(__('You have reached the maximum number of users allowed for your subscription.'));
                                 }
-                            }
-
-                            /** @var TenantService $tenantService */
-                            $tenantService = app(TenantService::class);
-
-                            if (! $tenantService->canInviteUsers(Filament::getTenant(), count($emails))) {
-                                $fail(__('You have reached the maximum number of users allowed for your subscription.'));
-                            }
-                        },
-                    ]),
-                Select::make('role')
-                    ->options(function (TenantPermissionService $tenantPermissionService) {
-                        return $tenantPermissionService->getAllAvailableTenantRolesForDisplay(Filament::getTenant());
-                    })
-                    ->default(TenancyPermissionConstants::ROLE_USER)
-                    ->label(__('Workspace role'))
-                    ->helperText(__('Controls what this user can do in your workspace.')),
-                Select::make('team_id')
-                    ->label(__('Team'))
-                    ->visible(fn (): bool => config('app.teams_enabled', false))
-                    ->helperText(__('Select the team to which the user will be invited.'))
-                    ->options(function () {
-                        return Filament::getTenant()->teams()->pluck('name', 'id')->toArray();
-                    }),
+                            },
+                        ]),
+                    Select::make('role')
+                        ->options(function (TenantPermissionService $tenantPermissionService) {
+                            return $tenantPermissionService->getAllAvailableTenantRolesForDisplay(Filament::getTenant());
+                        })
+                        ->default(TenancyPermissionConstants::ROLE_USER)
+                        ->label(__('Workspace role'))
+                        ->helperText(__('Controls what this user can do in your workspace.')),
+                    Select::make('team_id')
+                        ->label(__('Team'))
+                        ->visible(fn (): bool => config('app.teams_enabled', false))
+                        ->helperText(__('Select the team to which the user will be invited.'))
+                        ->options(function () {
+                            return Filament::getTenant()->teams()->pluck('name', 'id')->toArray();
+                        }),
+                ]),
             ]);
     }
 
