@@ -7,6 +7,7 @@ use App\Constants\TransactionStatus;
 use App\Filament\Dashboard\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Dashboard\Resources\Subscriptions\Pages\ViewSubscription;
 use App\Filament\Dashboard\Resources\Transactions\Pages\ListTransactions;
+use App\Filament\Dashboard\Support\TableStandard;
 use App\Mapper\TransactionStatusMapper;
 use App\Models\Transaction;
 use App\Services\AddressService;
@@ -18,6 +19,7 @@ use Filament\Facades\Filament;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -37,10 +39,11 @@ class TransactionResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table
+        return TableStandard::apply($table)
             ->columns([
                 TextColumn::make('amount')
                     ->label(__('Amount'))
+                    ->sortable()
                     ->formatStateUsing(function (string $state, $record) {
                         return money($state, $record->currency->code);
                     }),
@@ -63,10 +66,13 @@ class TransactionResource extends Resource
                     }),
                 TextColumn::make('created_at')
                     ->label(__('Date'))
-                    ->dateTime(),
+                    ->dateTime()
+                    ->sortable(),
             ])
             ->filters([
-                //
+                SelectFilter::make('status')->label(__('Status'))->options(fn (TransactionStatusMapper $mapper): array => collect(TransactionStatus::cases())
+                    ->reject(fn (TransactionStatus $status): bool => $status === TransactionStatus::NOT_STARTED)
+                    ->mapWithKeys(fn (TransactionStatus $status): array => [$status->value => $mapper->mapForDisplay($status->value)])->all()),
             ])
             ->recordActions([
                 Action::make('see-invoice')

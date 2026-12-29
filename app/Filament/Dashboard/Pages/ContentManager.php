@@ -2,19 +2,37 @@
 
 namespace App\Filament\Dashboard\Pages;
 
+use App\Filament\Dashboard\Support\TableStandard;
 use App\Models\BusinessContentItem;
 use App\Models\Location;
 use App\Models\PhotoRequest;
 use App\Services\ContentManager\ContentManagerService;
 use App\Services\ContentManager\PhotoRequestService;
 use App\Services\LocationAccessService;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection as Records;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
-class ContentManager extends Page
+class ContentManager extends Page implements HasTable
 {
+    use InteractsWithTable;
+
     protected string $view = 'filament.dashboard.pages.content-manager';
 
     protected static ?string $slug = 'locations/{location}/content';
@@ -80,6 +98,142 @@ class ContentManager extends Page
     public function photoRequests(): Collection
     {
         return $this->location()->photoRequests()->latest('updated_at')->limit(25)->get();
+    }
+
+    public function table(Table $table): Table
+    {
+        $statuses = collect(['draft', 'ready_for_review', 'awaiting_approval', 'approved', 'scheduled', 'deferred', 'rejected', 'cancelled', 'failed', 'published', 'verified'])
+            ->mapWithKeys(fn (string $status): array => [$status => __($this->statusLabel($status))])->all();
+        $types = collect(['gbp_post', 'educational_post', 'website_brief', 'website_article', 'offer', 'event', 'photo_request'])
+            ->mapWithKeys(fn (string $type): array => [$type => $this->contentTypeLabel($type)])->all();
+        $manages = fn (): bool => $this->canManage($this->location());
+        $is = fn (BusinessContentItem $record, array $in): bool => $manages() && in_array($record->status, $in, true);
+        $open = ['draft', 'awaiting_approval', 'ready_for_review'];
+
+        return TableStandard::apply($table)
+            ->query(fn () => $this->location()->businessContentItems()->getQuery())
+            ->defaultSort('updated_at', 'desc')
+            ->columns([
+                TextColumn::make('title')->label(__('Title'))->weight('semibold')->wrap()->searchable()->sortable()
+                    ->description(fn (BusinessContentItem $record): string => Str::limit((string) ($record->body ?: $record->summary), 90)),
+                TextColumn::make('content_type')->label(__('Type'))->badge()->color('info')->sortable()->formatStateUsing(fn (string $state): string => $this->contentTypeLabel($state)),
+                TextColumn::make('status')->label(__('Status'))->badge()->sortable()
+                    ->formatStateUsing(fn (string $state): string => $statuses[$state] ?? $this->statusLabel($state))
+                    ->color(fn (string $state): string => in_array($state, ['approved', 'scheduled', 'published', 'verified'], true) ? 'success' : (in_array($state, ['rejected', 'failed'], true) ? 'danger' : 'gray')),
+                TextColumn::make('related_service')->label(__('Service'))->searchable()->sortable()->placeholder('—'),
+                TextColumn::make('scheduled_for')->label(__('Calendar date'))->dateTime('M j, Y g:i A')->sortable()->placeholder(__('Not scheduled')),
+            ])
+            ->filters([
+                SelectFilter::make('status')->label(__('Status'))
+                    ->options(fn (): array => $this->location()->businessContentItems()->distinct()->pluck('status')
+                        ->mapWithKeys(fn (string $status): array => [$status => $statuses[$status] ?? $this->statusLabel($status)])->all()),
+                SelectFilter::make('content_type')->label(__('Type'))->options($types),
+            ])
+            ->recordActions([
+                Action::make('approve')->label(__('Approve'))->icon('heroicon-o-check-circle')->link()
+                    ->visible(fn (BusinessContentItem $record): bool => $is($record, $open))
+                    ->requiresConfirmation()->modalHeading(__('Approve this exact text?'))
+                    ->modalDescription(fn (BusinessContentItem $record): string => (string) ($record->body ?: $record->title))
+                    ->action(fn (BusinessContentItem $record) => $this->approve($record->id)),
+                Action::make('open')->label(__('Open'))->icon('heroicon-o-eye')->link()->color('gray')
+                    ->slideOver()->modalSubmitAction(false)->modalCancelActionLabel(__('Close'))
+                    ->modalHeading(fn (BusinessContentItem $record): string => (string) $record->title)
+                    ->modalContent(fn (BusinessContentItem $record): View => view('filament.dashboard.pages.partials.content-details', ['item' => $record])),
+                ActionGroup::make([
+                    Action::make('schedule')->label(__('Schedule'))->icon('heroicon-o-calendar')
+                        ->visible(fn (BusinessContentItem $record): bool => $is($record, ['approved']))
+                        ->schema([DateTimePicker::make('at')->label(__('Date and time'))->required()->seconds(false)])
+                        ->modalSubmitActionLabel(__('Save'))
+                        ->action(function (BusinessContentItem $record, array $data, Action $action): void {
+                            $this->scheduleFor = (string) $data['at'];
+                            $this->schedule($record->id);
+                            $record->refresh()->status === 'scheduled' || $action->halt();
+                        }),
+                    Action::make('preview')->label(__('Preview publish'))->icon('heroicon-o-document-magnifying-glass')
+                        ->visible(fn (BusinessContentItem $record): bool => $is($record, ['approved']))
+                        ->action(fn (BusinessContentItem $record) => $this->showDryRun($record->id)),
+                    Action::make('photo')->label(__('Request photo'))->icon('heroicon-o-camera')
+                        ->visible(fn (BusinessContentItem $record): bool => $manages() && in_array($record->content_type, ['gbp_post', 'educational_post', 'offer', 'event'], true))
+                        ->schema([TextInput::make('request')->label(__('What should the photo show?'))->maxLength(255)])
+                        ->modalSubmitActionLabel(__('Save'))
+                        ->action(function (BusinessContentItem $record, array $data): void {
+                            $this->photoRequestText = (string) ($data['request'] ?? '');
+                            $this->requestPhoto($record->id);
+                        }),
+                    Action::make('later')->label(__('Later'))->icon('heroicon-o-clock')
+                        ->visible(fn (BusinessContentItem $record): bool => $is($record, ['awaiting_approval', 'approved', 'scheduled']))
+                        ->action(fn (BusinessContentItem $record) => $this->defer($record->id)),
+                    Action::make('reject')->label(__('Reject'))->icon('heroicon-o-x-mark')->color('danger')->requiresConfirmation()
+                        ->visible(fn (BusinessContentItem $record): bool => $is($record, $open))
+                        ->action(fn (BusinessContentItem $record) => $this->reject($record->id)),
+                    Action::make('cancel')->label(__('Cancel item'))->icon('heroicon-o-trash')->color('danger')->requiresConfirmation()
+                        ->visible(fn (BusinessContentItem $record): bool => $manages() && ! in_array($record->status, ['cancelled', 'published', 'verified'], true))
+                        ->action(fn (BusinessContentItem $record) => $this->cancel($record->id)),
+                ])->label(__('More actions')),
+            ])
+            ->toolbarActions([
+                BulkAction::make('cancelSelected')->label(__('Cancel selected'))->icon('heroicon-o-trash')->color('danger')->requiresConfirmation()
+                    ->visible($manages)->deselectRecordsAfterCompletion()
+                    ->action(function (Records $records): void {
+                        $records->reject(fn (BusinessContentItem $record): bool => in_array($record->status, ['cancelled', 'published', 'verified'], true))
+                            ->each(fn (BusinessContentItem $record) => app(ContentManagerService::class)->cancel($this->location(), auth()->user(), $record->id));
+                        Notification::make()->title(__('Cancelled.'))->success()->send();
+                    }),
+            ])
+            ->checkIfRecordIsSelectableUsing(fn (BusinessContentItem $record): bool => ! in_array($record->status, ['cancelled', 'published', 'verified'], true))
+            ->emptyStateHeading(__('Nothing is here yet'))
+            ->emptyStateDescription(__('Prepare a suggested post, or add an offer, event or article.'));
+    }
+
+    /** @return array<int, Action> */
+    protected function getHeaderActions(): array
+    {
+        $manages = fn (): bool => $this->canManage($this->location());
+
+        return [
+            Action::make('addOffer')->label(__('Add offer'))->icon('heroicon-o-tag')->visible($manages)
+                ->modalHeading(__('A real offer'))->modalSubmitActionLabel(__('Save for review'))
+                ->schema([
+                    TextInput::make('title')->label(__('Offer title'))->required(),
+                    Textarea::make('description')->label(__('Description'))->rows(3)->required(),
+                    DatePicker::make('start_date')->label(__('Starts'))->required(),
+                    DatePicker::make('end_date')->label(__('Ends'))->required()->afterOrEqual('start_date'),
+                    TextInput::make('terms')->label(__('Terms and conditions'))->required(),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $this->offerInput = array_filter($data, filled(...));
+                    $this->prepareOffer();
+                    // The input stays when it could not be saved.
+                    $this->offerInput === [] || $action->halt();
+                }),
+            Action::make('addEvent')->label(__('Add event'))->icon('heroicon-o-calendar-days')->color('gray')->visible($manages)
+                ->modalHeading(__('A real event'))->modalSubmitActionLabel(__('Save for review'))
+                ->schema([
+                    TextInput::make('title')->label(__('Event name'))->required(),
+                    Textarea::make('description')->label(__('Description'))->rows(3)->required(),
+                    DateTimePicker::make('start_at')->label(__('Starts'))->required()->seconds(false),
+                    DateTimePicker::make('end_at')->label(__('Ends'))->required()->seconds(false)->after('start_at'),
+                    TextInput::make('timezone')->label(__('Time zone'))->placeholder('America/Chicago')->required(),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $this->eventInput = $data;
+                    $this->prepareEvent();
+                    $this->eventInput === [] || $action->halt();
+                }),
+            Action::make('writeArticle')->label(__('Write article'))->icon('heroicon-o-document-text')->color('gray')->visible($manages)
+                ->modalHeading(__('Website article'))->modalDescription(__('Give me a genuine customer question and I will prepare a draft you can copy to your website.'))
+                ->modalSubmitActionLabel(__('Prepare article'))
+                ->schema([
+                    TextInput::make('topic')->label(__('Article topic'))->required(),
+                    TextInput::make('service')->label(__('Related service (optional)')),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $this->articleTopic = $data['topic'];
+                    $this->articleService = (string) ($data['service'] ?? '');
+                    $this->generateArticle();
+                    $this->articleTopic === '' || $action->halt();
+                }),
+        ];
     }
 
     public function generate(?int $opportunityId = null): void

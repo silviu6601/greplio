@@ -5,23 +5,15 @@
         @if ($scan === null)
             @include('filament.dashboard.location.partials.no-check')
         @else
-            <label class="block space-y-1">
-                <span class="greplio-field-label">{{ __('Search') }}</span>
-                <x-filament::input.wrapper>
-                    <x-filament::input.select wire:model.live="keyword" class="min-h-11">
-                        @foreach ($this->keywords() as $option)
-                            <option value="{{ $option }}" @selected($option === $scan['keyword'])>{{ $option }}</option>
-                        @endforeach
-                    </x-filament::input.select>
-                </x-filament::input.wrapper>
-            </label>
+            {{ $this->table }}
 
             @php
                 $rows = collect($scan['points'])->sortBy([['row', 'asc'], ['column', 'asc']])->groupBy('row');
                 $columns = (int) ($scan['grid']['columns'] ?? 3);
                 $radius = (float) ($scan['radius_meters'] ?? 0) / 1609.344;
             @endphp
-            <x-greplio.section :title="__('Your position across the area')" :note="__('Each square is one place a customer could search from, arranged north to south, within about :miles miles of you. Measured :date.', ['miles' => number_format($radius, 1), 'date' => \Illuminate\Support\Carbon::parse($scan['observed_at'])->isoFormat('LL')])">
+            <div id="map-grid" class="scroll-mt-24">
+            <x-greplio.section :title="__('Your position for “:search”', ['search' => $scan['keyword']])" :note="__('Each square is one place a customer could search from, arranged north to south, within about :miles miles of you. Measured :date.', ['miles' => number_format($radius, 1), 'date' => \Illuminate\Support\Carbon::parse($scan['observed_at'])->isoFormat('LL')])">
                 <div class="grid gap-1" style="grid-template-columns: repeat({{ $columns }}, minmax(0, 1fr))">
                     @foreach ($rows->flatten(1) as $point)
                         @php
@@ -36,6 +28,7 @@
                     @endforeach
                 </div>
             </x-greplio.section>
+            </div>
 
             <x-greplio.section :title="__('Change over time')">
                 @php $history = $this->history(); @endphp

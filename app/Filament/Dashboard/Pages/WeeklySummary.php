@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Pages;
 
+use App\Filament\Dashboard\Support\TableStandard;
 use App\Models\GrowthOpportunity;
 use App\Models\Location;
 use App\Models\WeeklyManagerCycle;
@@ -10,13 +11,22 @@ use App\Services\LocationAccessService;
 use App\Services\ProfileOptimization\GrowthActionBridge;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\WeeklyManager\WeeklyManagerService;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 
-class WeeklySummary extends Page
+class WeeklySummary extends Page implements HasTable
 {
+    use InteractsWithTable;
+
     protected string $view = 'filament.dashboard.pages.weekly-summary';
 
     protected static ?string $slug = 'locations/{location}/weekly';
@@ -53,6 +63,70 @@ class WeeklySummary extends Page
         // One summary per week: a second run the same week is not another week of history.
         return $this->location()->weeklyManagerCycles()->latest('finished_at')->limit(60)->get()
             ->unique(fn (WeeklyManagerCycle $cycle): string => (string) ($cycle->summary['period_start'] ?? $cycle->period_key))->take(12)->values();
+    }
+
+    public function table(Table $table): Table
+    {
+        $priorities = ['high' => [__('High'), 'warning'], 'medium' => [__('Medium'), 'info'], 'low' => [__('Low'), 'gray']];
+
+        return TableStandard::rows($table, fn (): Collection => $this->growthOpportunities()->mapWithKeys(function (array $row) use ($priorities): array {
+            $item = $row['model'];
+
+            return [(string) $item->id => [
+                'id' => $item->id, 'title' => $item->title, 'summary' => $item->summary,
+                'priority' => array_key_exists($item->priority, $priorities) ? $item->priority : 'low',
+                'rank' => ['high' => 1, 'medium' => 2][$item->priority] ?? 3,
+                'state' => $row['status']['state'], 'state_label' => $row['status']['label'], 'follow_up' => $row['status']['follow_up'],
+            ]];
+        }), ['title', 'summary', 'state_label'])
+            ->columns([
+                TextColumn::make('title')->label(__('Opportunity'))->weight('semibold')->wrap()->sortable()->description(fn (array $record): string => $record['summary']),
+                TextColumn::make('rank')->label(__('Priority'))->badge()->sortable()
+                    ->formatStateUsing(fn (array $record): string => $priorities[$record['priority']][0])
+                    ->color(fn (array $record): string => $priorities[$record['priority']][1]),
+                TextColumn::make('state_label')->label(__('Status'))->badge()->sortable()->wrap()
+                    ->color(fn (array $record): string => match ($record['state']) {
+                        'needs_confirmation', 'confirm_first', 'review', 'prepared', 'proposed' => 'primary', 'approved', 'verified' => 'success', 'failed' => 'danger', default => 'gray'
+                    }),
+                TextColumn::make('follow_up')->label(__('Check again'))->date()->sortable()->placeholder('—'),
+            ])
+            ->filters([
+                SelectFilter::make('priority')->label(__('Priority'))->options(collect($priorities)->map(fn (array $p): string => $p[0])->all()),
+                SelectFilter::make('state')->label(__('Status'))
+                    ->options(fn (): array => $this->growthOpportunities()->mapWithKeys(fn (array $row): array => [$row['status']['state'] => $row['status']['label']])->all()),
+            ])
+            ->recordActions([
+                Action::make('review')->label(__('Review'))->icon('heroicon-o-eye')->link()
+                    ->slideOver()->modalSubmitAction(false)->modalCancelActionLabel(__('Close'))
+                    ->modalHeading(fn (array $record): string => $record['title'])
+                    ->modalContent(fn (array $record): View => $this->opportunityDetails($record['id'])),
+            ])
+            ->emptyStateHeading(__('No opportunities to show'))
+            ->emptyStateDescription(fn (): string => $this->growthOpportunities()->isEmpty()
+                ? __('No opportunity is supported by the current evidence.')
+                : __('Change the search or filters.'));
+    }
+
+    /** The same details for a next action, whichever page of the table holds it. */
+    public function reviewOpportunityAction(): Action
+    {
+        return Action::make('reviewOpportunity')
+            ->slideOver()->modalSubmitAction(false)->modalCancelActionLabel(__('Close'))
+            ->modalHeading(fn (array $arguments): string => (string) $this->opportunityRow((int) $arguments['id'])['model']->title)
+            ->modalContent(fn (array $arguments): View => $this->opportunityDetails((int) $arguments['id']));
+    }
+
+    private function opportunityDetails(int $id): View
+    {
+        return view('filament.dashboard.pages.partials.opportunity-details', [
+            'row' => $this->opportunityRow($id), 'location' => $this->location(), 'manage' => $this->canManage($this->location()),
+        ]);
+    }
+
+    /** @return array{model: GrowthOpportunity, prepared: ?array, status: array} */
+    private function opportunityRow(int $id): array
+    {
+        return $this->growthOpportunities()->first(fn (array $row): bool => $row['model']->id === $id) ?? abort(404);
     }
 
     public function runCycle(): void

@@ -2,10 +2,20 @@
 
 namespace App\Filament\Dashboard\Pages\Location;
 
+use App\Filament\Dashboard\Support\TableStandard;
+use Filament\Actions\Action;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Url;
 
-class MapRankings extends LocationPage
+class MapRankings extends LocationPage implements HasTable
 {
+    use InteractsWithTable;
+
     protected static ?string $slug = 'locations/{location}/rankings';
 
     protected string $view = 'filament.dashboard.location.rankings';
@@ -62,5 +72,39 @@ class MapRankings extends LocationPage
                     'top3' => $usable->filter(fn (array $p): bool => $p['position'] !== null && $p['position'] <= 3)->count()];
             })
             ->sortByDesc('at')->values()->all();
+    }
+
+    public function table(Table $table): Table
+    {
+        return TableStandard::rows($table, fn (): Collection => collect($this->keywords())->mapWithKeys(function (string $keyword): array {
+            $held = $this->observation()['ranking'][$keyword];
+            $usable = collect($held['points'])->where('status', '!=', 'provider_failure');
+            $top = $usable->filter(fn (array $p): bool => $p['position'] !== null && $p['position'] <= 3)->count();
+
+            return [md5($keyword) => [
+                'keyword' => $keyword, 'top3' => $top, 'points' => $usable->count(), 'in_top' => $top > 0 ? 'yes' : 'no',
+                'best' => $usable->whereNotNull('position')->min('position'), 'observed_at' => $held['observed_at'] ?? null,
+            ]];
+        }), ['keyword'])
+            ->columns([
+                TextColumn::make('keyword')->label(__('Search'))->weight('semibold')->wrap()->sortable()
+                    ->description(fn (array $record): ?string => ($this->scan()['keyword'] ?? null) === $record['keyword'] ? __('Shown on the map below') : null),
+                TextColumn::make('top3')->label(__('Top three'))->sortable()
+                    ->formatStateUsing(fn (int $state, array $record): string => __(':top of :total points', ['top' => $state, 'total' => $record['points']])),
+                TextColumn::make('best')->label(__('Best position'))->sortable()->prefix('#')->placeholder(__('Not shown')),
+                TextColumn::make('observed_at')->label(__('Measured'))->date()->sortable()->placeholder(__('Not measured')),
+            ])
+            ->filters([
+                SelectFilter::make('in_top')->label(__('In the top three'))->options(['yes' => __('Yes'), 'no' => __('No')]),
+            ])
+            ->recordActions([
+                Action::make('show')->label(__('Show map'))->icon('heroicon-o-map')->link()
+                    ->action(function (array $record): void {
+                        $this->keyword = $record['keyword'];
+                        $this->js("setTimeout(() => document.getElementById('map-grid')?.scrollIntoView(), 50)");
+                    }),
+            ])
+            ->emptyStateHeading(__('No searches match'))
+            ->emptyStateDescription(__('Change the search or filters.'));
     }
 }

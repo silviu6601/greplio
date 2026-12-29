@@ -2,8 +2,13 @@
 
 namespace App\Filament\Dashboard\Pages\Location;
 
-class Products extends ProfileAreaPage
+use App\Filament\Dashboard\Pages\Concerns\ListsProfileLines;
+use Filament\Tables\Contracts\HasTable;
+
+class Products extends ProfileAreaPage implements HasTable
 {
+    use ListsProfileLines;
+
     protected const AREAS_SHOWN = ['products'];
 
     protected static ?string $slug = 'locations/{location}/products';

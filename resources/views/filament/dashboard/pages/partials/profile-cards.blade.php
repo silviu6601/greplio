@@ -50,6 +50,7 @@
             </div>
             <p class="text-sm text-gray-700 dark:text-gray-300">{{ __($card['discovered']) }} {{ __($card['why']) }}</p>
 
+            @unless ($tabled ?? false)
             <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                 <div class="min-w-0">
                     <dt class="font-semibold text-gray-500 dark:text-gray-400">{{ __('Current') }}</dt>
@@ -66,6 +67,7 @@
                     </div>
                 @endif
             </dl>
+            @endunless
 
             @if ($card['removes'] !== [])
                 <p class="break-words text-sm font-semibold text-danger-600">{{ __('No longer shown:') }} {{ implode(' · ', $card['removes']) }}</p>

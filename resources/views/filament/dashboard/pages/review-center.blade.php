@@ -2,7 +2,6 @@
     @php
         $location = $this->selectedLocation();
         $overview = $this->overview();
-        $inbox = $this->inbox();
         $themes = $this->themes();
         $suggestions = $this->suggestions();
         $syncedAt = $this->lastSyncedAt();
@@ -48,6 +47,18 @@
             </section>
         @endif
 
+        <section class="space-y-3" aria-labelledby="review-inbox">
+            <h2 id="review-inbox" class="greplio-section-title">{{ __('Reviews') }}</h2>
+            {{ $this->table }}
+        </section>
+
+        @if (($themes['status'] ?? null) === 'not_analyzed' && $this->canManage($location))
+            <section class="space-y-2" aria-label="{{ __('Review themes') }}">
+                <p class="greplio-supporting">{{ __('I can read your reviews and list what customers keep mentioning.') }}</p>
+                <x-filament::button wire:click="analyzeThemes" wire:loading.attr="disabled" wire:target="analyzeThemes" color="gray" icon="heroicon-o-sparkles" class="min-h-11">{{ __('Find recurring themes') }}</x-filament::button>
+            </section>
+        @endif
+
         @if (filled($themes['themes'] ?? []))
             <section class="space-y-3" aria-labelledby="review-themes">
                 <h2 id="review-themes" class="greplio-section-title">{{ __('What customers keep mentioning') }}</h2>
@@ -88,83 +99,6 @@
                 </div>
             </section>
         @endif
-
-        <section class="space-y-3" aria-labelledby="review-inbox">
-            <h2 id="review-inbox" class="greplio-section-title">{{ __('Reviews') }}</h2>
-
-            @if ($inbox->isEmpty())
-                <p class="rounded-lg border border-gray-200 p-4 text-sm text-gray-600 dark:border-white/10 dark:text-gray-400">
-                    {{ match (true) { $syncedAt !== null => __('Google returned no reviews when I last checked on :date.', ['date' => $syncedAt->isoFormat('LL')]), $this->importPending() => __('I am still importing your reviews from Google. Synchronize again in a few minutes.'), $location->isGoogleConnected() => __('I have not synchronized your reviews yet.'), default => __('Connect Google to see your reviews here.') } }}
-                </p>
-            @else
-                <div class="grid gap-3">
-                    @foreach ($inbox as $review)
-                        <article wire:key="review-{{ $review->id }}" class="rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-gray-900">
-                            <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                                <div class="min-w-0 flex-1">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        @if ($review->rating !== null)
-                                            <span class="font-semibold text-gray-950 dark:text-white">{{ $review->rating }}★</span>
-                                        @endif
-                                        <x-filament::badge color="{{ in_array($review->reply_status, ['approved', 'submitted', 'verified'], true) ? 'success' : ($review->attention_required ? 'warning' : 'gray') }}">
-                                            {{ $this->replyStatusLabel($review->reply_status) }}
-                                        </x-filament::badge>
-                                        @if ($review->attention_required)
-                                            <x-filament::badge color="danger">{{ $this->sensitivityLabel($review->sensitivity) }}</x-filament::badge>
-                                        @endif
-                                    </div>
-                                    @if ($review->text)
-                                        <p class="mt-2 whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{{ $review->text }}</p>
-                                    @else
-                                        <p class="mt-2 text-sm italic text-gray-500 dark:text-gray-400">{{ __('Rating only') }}</p>
-                                    @endif
-                                    @if ($review->review_created_at)
-                                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $review->review_created_at->isoFormat('LL') }}</p>
-                                    @endif
-                                    @if ($review->owner_reply)
-                                        <div class="mt-3 rounded-lg bg-gray-50 p-3 text-sm dark:bg-white/5">
-                                            <p class="font-semibold text-gray-700 dark:text-gray-200">{{ __('Existing owner reply') }}</p>
-                                            <p class="mt-1 text-gray-600 dark:text-gray-400">{{ $review->owner_reply }}</p>
-                                        </div>
-                                    @endif
-                                    @if ($review->suggested_reply)
-                                        <div class="mt-3 rounded-lg bg-primary-50 p-3 text-sm dark:bg-primary-500/10">
-                                            <p class="font-semibold text-primary-700 dark:text-primary-300">{{ __('Prepared reply') }}</p>
-                                            <p class="mt-1 text-gray-700 dark:text-gray-200">{{ $review->suggested_reply }}</p>
-                                        </div>
-                                    @endif
-                                </div>
-
-                                @if ($this->canManage($location))
-                                    <div class="flex shrink-0 flex-col gap-2">
-                                        @if (! $review->owner_reply && in_array($review->reply_status, ['unanswered', 'rejected', 'deferred', 'requires_information'], true))
-                                            <x-filament::button wire:click="draftReply({{ $review->id }})" color="primary" size="sm" class="min-h-11">{{ __('Prepare reply') }}</x-filament::button>
-                                        @endif
-                                        @if (in_array($review->reply_status, ['awaiting_approval', 'approved', 'deferred'], true) && ! $review->owner_reply)
-                                            <textarea wire:model="replyDrafts.{{ $review->id }}" rows="3" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900" placeholder="{{ __('Edit the reply…') }}">{{ $review->suggested_reply }}</textarea>
-                                            <x-filament::button wire:click="editReply({{ $review->id }})" color="gray" size="sm" class="min-h-11">{{ __('Save edit') }}</x-filament::button>
-                                        @endif
-                                        @if ($review->reply_status === 'awaiting_approval')
-                                            <x-filament::button wire:click="approveReply({{ $review->id }})" color="success" size="sm" class="min-h-11">{{ __('Approve reply') }}</x-filament::button>
-                                        @endif
-                                        @if (in_array($review->reply_status, ['awaiting_approval', 'approved'], true))
-                                            <x-filament::button wire:click="rejectReply({{ $review->id }})" color="danger" size="sm" class="min-h-11">{{ __('Reject') }}</x-filament::button>
-                                            <x-filament::button wire:click="deferReply({{ $review->id }})" color="gray" size="sm" class="min-h-11">{{ __('Later') }}</x-filament::button>
-                                        @endif
-                                        @if ($review->reply_status === 'approved')
-                                            <x-filament::button wire:click="submitReply({{ $review->id }})" color="gray" size="sm" class="min-h-11">{{ __('Preview publishing') }}</x-filament::button>
-                                        @endif
-                                        @if ($review->attention_required && $review->reply_status !== 'manual_handling')
-                                            <x-filament::button wire:click="markManual({{ $review->id }})" color="warning" size="sm" class="min-h-11">{{ __('Manual handling') }}</x-filament::button>
-                                        @endif
-                                    </div>
-                                @endif
-                            </div>
-                        </article>
-                    @endforeach
-                </div>
-            @endif
-        </section>
 
         @if ($this->submissionPreview)
             <section class="space-y-2 rounded-xl border border-gray-200 p-4 dark:border-white/10" aria-labelledby="reply-preview">

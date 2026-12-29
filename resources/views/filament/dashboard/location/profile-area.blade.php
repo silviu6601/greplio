@@ -47,7 +47,11 @@
                     </ul>
                 </x-greplio.section>
             @endif
-            @include('filament.dashboard.pages.partials.profile-cards')
+            @php $tabled = $this instanceof \Filament\Tables\Contracts\HasTable; @endphp
+            @if ($tabled)
+                {{ $this->table }}
+            @endif
+            @include('filament.dashboard.pages.partials.profile-cards', ['tabled' => $tabled])
             <x-filament::button tag="a" color="gray" :href="\App\Filament\Dashboard\Pages\ProfileOptimization::getUrl(['location' => $location->id])" icon="heroicon-o-clipboard-document-check" class="min-h-11">{{ __('Full profile review and history') }}</x-filament::button>
         @endif
     </div>

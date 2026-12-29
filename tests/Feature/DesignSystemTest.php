@@ -251,21 +251,22 @@ class DesignSystemTest extends FeatureTest
 
     public function test_locations_use_one_primary_action_and_contextual_manage_menu(): void
     {
-        $welcome = File::get(resource_path('views/filament/dashboard/pages/welcome.blade.php'));
+        // The list is a table: its row actions live in the page class.
+        $welcome = File::get(resource_path('views/filament/dashboard/pages/welcome.blade.php')).File::get(app_path('Filament/Dashboard/Pages/Dashboard.php'));
 
         $this->assertStringContainsString("{{ __('Add business') }}", $welcome);
         $this->assertStringContainsString("{{ __('Connect Google Business Profile') }}", $welcome);
         $this->assertStringContainsString('bundle.social', $welcome);
         $this->assertStringContainsString('mb-3', $welcome);
-        $this->assertStringContainsString("{{ __('Manage location') }}", $welcome);
+        $this->assertStringContainsString("__('Manage location :location'", $welcome);
         $this->assertStringContainsString("__('Dismiss connection confirmation')", $welcome);
         $this->assertStringContainsString('x-on:click="visible = false"', $welcome);
         $this->assertStringNotContainsString("{{ __('Locations I manage') }}", $welcome);
         $this->assertStringContainsString('heroicon-o-ellipsis-horizontal', $welcome);
-        $this->assertStringContainsString("{{ __('Manage access') }}", $welcome);
+        $this->assertStringContainsString("__('Manage access')", $welcome);
         $this->assertStringContainsString("__('Reconnect Google')", $welcome);
-        $this->assertStringContainsString("{{ __('Disconnect Google') }}", $welcome);
-        $this->assertStringContainsString("{{ __('Remove location') }}", $welcome);
+        $this->assertStringContainsString("__('Disconnect Google')", $welcome);
+        $this->assertStringContainsString("__('Remove location')", $welcome);
     }
 
     public function test_welcome_uses_semantic_roles_instead_of_page_specific_typography(): void
@@ -282,7 +283,7 @@ class DesignSystemTest extends FeatureTest
 
     public function test_critical_location_actions_use_meaningful_icons(): void
     {
-        $welcome = File::get(resource_path('views/filament/dashboard/pages/welcome.blade.php'));
+        $welcome = File::get(resource_path('views/filament/dashboard/pages/welcome.blade.php')).File::get(app_path('Filament/Dashboard/Pages/Dashboard.php'));
         $connect = File::get(resource_path('views/filament/dashboard/pages/onboarding/connect-google-business.blade.php'));
         $access = File::get(resource_path('views/filament/dashboard/pages/manage-location-access.blade.php'));
 

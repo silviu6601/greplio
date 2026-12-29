@@ -21,7 +21,7 @@
         @if ($this->cycles()->isEmpty())
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No weekly summary yet.') }}</p>
         @else
-            @foreach ($this->cycles() as $cycle)
+            @foreach ($this->cycles()->take(1) as $cycle)
                 <section wire:key="cycle-{{ $cycle->id }}" class="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-white/10" aria-labelledby="cycle-{{ $cycle->id }}">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h2 id="cycle-{{ $cycle->id }}" class="font-bold text-gray-950 dark:text-white">{{ $cycle->finished_at?->isoFormat('LLL') }}</h2>
@@ -67,6 +67,7 @@
                     </p>
                 </section>
             @endforeach
+            <x-filament::button tag="a" color="gray" :href="\App\Filament\Dashboard\Pages\Location\Reports::getUrl(['location' => $location->id])" icon="heroicon-o-calendar-days" class="min-h-11">{{ __('All weekly summaries') }}</x-filament::button>
         @endif
     </div>
 </x-filament-panels::page>

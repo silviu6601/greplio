@@ -2,10 +2,21 @@
 
 namespace App\Filament\Dashboard\Pages\Location;
 
+use App\Filament\Dashboard\Support\TableStandard;
 use App\Services\ContinuousIntelligence\CompetitorProfiles;
+use Filament\Actions\Action;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 
-class Competitors extends LocationPage
+class Competitors extends LocationPage implements HasTable
 {
+    use InteractsWithTable;
+
     protected static ?string $slug = 'locations/{location}/competitors';
 
     protected string $view = 'filament.dashboard.location.competitors';
@@ -24,5 +35,35 @@ class Competitors extends LocationPage
     public function competitors(): array
     {
         return array_slice(app(CompetitorProfiles::class)->ranked((array) ($this->observation()['competitors'] ?? [])), 0, 10, true);
+    }
+
+    public function table(Table $table): Table
+    {
+        return TableStandard::rows($table, fn (): Collection => collect(app(CompetitorProfiles::class)->ranked((array) ($this->observation()['competitors'] ?? [])))
+            ->map(function (array $rival): array {
+                $seen = count(array_filter($rival['visibility'] ?? []));
+
+                return [...$rival, 'rating' => $rival['rating'] ?? null, 'reviews' => $rival['reviews'] ?? null, 'seen' => $seen, 'in_top' => $seen > 0 ? 'yes' : 'no'];
+            })
+            ->keyBy(fn (array $rival): string => md5($rival['name'])), ['name'])
+            ->columns([
+                TextColumn::make('name')->label(__('Business'))->weight('semibold')->wrap()->sortable(),
+                TextColumn::make('rating')->label(__('Rating'))->sortable()->placeholder(__('Not observed'))->suffix(' ★'),
+                TextColumn::make('reviews')->label(__('Reviews'))->numeric()->sortable()->placeholder(__('Not observed')),
+                TextColumn::make('seen')->label(__('Your searches where in top three'))->numeric()->sortable(),
+                TextColumn::make('categories')->label(__('Categories'))->wrap()->placeholder(__('Not observed'))
+                    ->getStateUsing(fn (array $record): ?string => ($record['categories'] ?? []) ? implode(', ', array_slice($record['categories'], 0, 3)) : null),
+            ])
+            ->filters([
+                SelectFilter::make('in_top')->label(__('In the top three'))->options(['yes' => __('Yes'), 'no' => __('No')]),
+            ])
+            ->recordActions([
+                Action::make('details')->label(__('Details'))->icon('heroicon-o-eye')->link()
+                    ->slideOver()->modalSubmitAction(false)->modalCancelActionLabel(__('Close'))
+                    ->modalHeading(fn (array $record): string => $record['name'])
+                    ->modalContent(fn (array $record): View => view('filament.dashboard.location.partials.competitor-details', ['competitor' => $record])),
+            ])
+            ->emptyStateHeading(__('No businesses match'))
+            ->emptyStateDescription(__('Change the search or filters.'));
     }
 }

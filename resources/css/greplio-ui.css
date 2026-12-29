@@ -56,6 +56,24 @@
         color: var(--primary-300);
     }
 
+    /* Missing values in tables have to stay readable. */
+    .fi-panel-dashboard .fi-ta-placeholder {
+        @apply text-gray-500 dark:text-gray-400;
+    }
+
+    .fi-panel-dashboard .fi-ta .fi-input-wrp-prefix-has-label :is(.fi-input-wrp-label, label, span) {
+        @apply text-gray-600 dark:text-gray-300;
+    }
+
+    .fi-panel-dashboard .fi-ta .fi-input-wrp-prefix-has-label {
+        @apply text-gray-600 dark:text-gray-300;
+    }
+
+    /* An action row with nothing to show must not leave a gap above the search box on phones. */
+    .fi-panel-dashboard .fi-ta-header-toolbar > .fi-ta-actions:not(:has(> :not(template, [style*='display: none']))) {
+        display: none;
+    }
+
     .greplio-focused-flow {
         @apply mx-auto w-full max-w-3xl space-y-8;
         padding-bottom: calc(10rem + env(safe-area-inset-bottom));

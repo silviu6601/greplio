@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Filament\Dashboard;
 
+use App\Filament\Dashboard\Support\TableStandard;
 use App\Models\User;
 use App\Services\TeamService;
 use App\Services\TenantPermissionService;
@@ -18,6 +19,7 @@ use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,7 +33,7 @@ class Users extends Component implements HasActions, HasForms, HasTable
 
     public function table(Table $table): Table
     {
-        return $table
+        return TableStandard::apply($table)
             ->query(function (): Builder {
                 $tenant = Filament::getTenant();
 
@@ -42,9 +44,11 @@ class Users extends Component implements HasActions, HasForms, HasTable
             })
             ->columns([
                 TextColumn::make('name')
-                    ->searchable(),
+                    ->searchable()
+                    ->sortable(),
                 TextColumn::make('email')
-                    ->searchable(),
+                    ->searchable()
+                    ->sortable(),
                 SelectColumn::make('role')
                     ->getStateUsing(function (User $user, TenantPermissionService $tenantPermissionService) {
                         return $tenantPermissionService->getTenantUserRoles(Filament::getTenant(), $user)[0] ?? null;
@@ -89,7 +93,18 @@ class Users extends Component implements HasActions, HasForms, HasTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                //
+                SelectFilter::make('role')
+                    ->label(__('Role'))
+                    ->options(fn (TenantPermissionService $tenantPermissionService) => $tenantPermissionService->getAllAvailableTenantRolesForDisplay(Filament::getTenant()))
+                    ->query(function (Builder $query, array $data, TenantPermissionService $tenantPermissionService): Builder {
+                        if (blank($data['value'] ?? null)) {
+                            return $query;
+                        }
+
+                        return $query->whereKey(Filament::getTenant()->users
+                            ->filter(fn (User $user): bool => in_array($data['value'], (array) $tenantPermissionService->getTenantUserRoles(Filament::getTenant(), $user), true))
+                            ->modelKeys());
+                    }),
             ])
             ->recordActions([
                 Action::make('remove')

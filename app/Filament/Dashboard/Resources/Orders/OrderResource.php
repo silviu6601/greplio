@@ -3,9 +3,11 @@
 namespace App\Filament\Dashboard\Resources\Orders;
 
 use App\Constants\DiscountConstants;
+use App\Constants\OrderStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Orders\Pages\ListOrders;
 use App\Filament\Dashboard\Resources\Orders\Pages\ViewOrder;
+use App\Filament\Dashboard\Support\TableStandard;
 use App\Mapper\OrderStatusMapper;
 use App\Models\Order;
 use App\Services\TenantPermissionService;
@@ -18,6 +20,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -37,7 +40,7 @@ class OrderResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table
+        return TableStandard::apply($table)
             ->columns([
                 TextColumn::make('total_amount_after_discount')->formatStateUsing(function (string $state, $record) {
                     if ($record->transactions()->count() > 0) {
@@ -62,7 +65,8 @@ class OrderResource extends Resource
                     ->searchable()->sortable(),
             ])
             ->filters([
-                //
+                SelectFilter::make('status')->label(__('Status'))->options(fn (OrderStatusMapper $mapper): array => collect(OrderStatus::cases())
+                    ->mapWithKeys(fn (OrderStatus $status): array => [$status->value => $mapper->mapForDisplay($status->value)])->all()),
             ])
             ->recordActions([
                 ViewAction::make(),

@@ -6,6 +6,11 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## UI table standard (2026-12-29)
+
+- On DEV, awaiting owner and independent acceptance. `docs/ai-gbp-manager/UI-TABLE-STANDARD.md`,
+  screenshots in `docs/ai-gbp-manager/evidence/ui-table-standard-2026-12-29/`.
+
 ## Package 00 UI/UX foundation (2026-12-29)
 
 - Completion round done on DEV; PASS / BLOCKED / NOT VERIFIED per requirement in

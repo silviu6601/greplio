@@ -2,10 +2,20 @@
 
 namespace App\Filament\Dashboard\Pages\Location;
 
+use App\Filament\Dashboard\Support\TableStandard;
 use App\Services\ContinuousIntelligence\KeywordLifecycle;
+use Filament\Actions\Action;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Support\Collection;
 
-class KeywordResearch extends LocationPage
+class KeywordResearch extends LocationPage implements HasTable
 {
+    use InteractsWithTable;
+
     protected static ?string $slug = 'locations/{location}/keywords';
 
     protected string $view = 'filament.dashboard.location.keywords';
@@ -56,5 +66,45 @@ class KeywordResearch extends LocationPage
             'points' => $demand[$row['keyword']]['total'] ?? null,
             'mapped' => isset($observation['ranking'][$row['keyword']]),
         ])->sortByDesc(fn (array $row): int => (int) ($row['volume'] ?? -1))->groupBy(fn (array $row): string => $group($row['state']))->map->values()->map->all()->all();
+    }
+
+    public function table(Table $table): Table
+    {
+        $states = [
+            'weak' => [__('Be seen more'), __('Often outside the top three on the map.'), 'warning'],
+            'confirm' => [__('Needs your answer'), __('I work on these once you confirm you offer them.'), 'primary'],
+            'strong' => [__('Showing well'), __('I keep watching these.'), 'success'],
+            'unmeasured' => [__('Not checked yet'), __('Map position not measured.'), 'gray'],
+            'discovered' => [__('New idea'), __('Not sure about these yet.'), 'gray'],
+            'excluded' => [__('Left out'), __('Does not fit your business.'), 'gray'],
+        ];
+        $trends = ['higher lately' => __('Higher lately'), 'steady' => __('Steady'), 'lower lately' => __('Lower lately')];
+
+        return TableStandard::rows($table, fn (): Collection => collect($this->groups())
+            ->flatMap(fn (array $rows, string $group): array => collect($rows)->map(fn (array $row): array => [...$row, 'status' => $group])->all())
+            ->keyBy(fn (array $row): string => md5($row['keyword']))
+            ->sortByDesc(fn (array $row): int => (int) ($row['volume'] ?? -1)), ['keyword'])
+            ->columns([
+                TextColumn::make('keyword')->label(__('Search'))->weight('semibold')->wrap()->sortable()
+                    ->description(fn (array $record): ?string => ($record['reason'] ?? null) ? __($record['reason']) : null),
+                TextColumn::make('volume')->label(__('Searches per month'))->numeric()->sortable()->placeholder(__('Not measured')),
+                TextColumn::make('trend')->label(__('Trend'))->formatStateUsing(fn (string $state): string => $trends[$state] ?? ucfirst($state))->placeholder('—'),
+                TextColumn::make('top3')->label(__('Top three on the map'))->sortable()->placeholder(__('Not checked'))
+                    ->getStateUsing(fn (array $record): ?int => $record['mapped'] && $record['points'] ? (int) $record['top3'] : null)
+                    ->formatStateUsing(fn (int $state, array $record): string => __(':top of :total points', ['top' => $state, 'total' => $record['points']])),
+                TextColumn::make('status')->label(__('Status'))->badge()->color(fn (string $state): string => $states[$state][2])
+                    ->formatStateUsing(fn (string $state): string => $states[$state][0])->tooltip(fn (string $state): string => $states[$state][1]),
+            ])
+            ->filters([
+                SelectFilter::make('status')->label(__('Status'))->options(collect($states)->map(fn (array $s): string => $s[0])->all()),
+                SelectFilter::make('trend')->label(__('Trend'))->options($trends),
+            ])
+            ->recordActions([
+                Action::make('map')->label(__('See map'))->icon('heroicon-o-map')->link()
+                    ->visible(fn (array $record): bool => (bool) $record['mapped'])
+                    ->url(fn (array $record): string => MapRankings::getUrl(['location' => $this->locationId, 'keyword' => $record['keyword']])),
+            ])
+            ->emptyStateHeading(__('No searches match'))
+            ->emptyStateDescription(__('Change the search or filters.'));
     }
 }

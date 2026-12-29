@@ -8,12 +8,14 @@ use App\Filament\Dashboard\Resources\Invitations\Actions\ResendInvitationAction;
 use App\Filament\Dashboard\Resources\Invitations\Pages\CreateInvitation;
 use App\Filament\Dashboard\Resources\Invitations\Pages\EditInvitation;
 use App\Filament\Dashboard\Resources\Invitations\Pages\ListInvitations;
+use App\Filament\Dashboard\Support\TableStandard;
 use App\Mapper\InvitationStatusMapper;
 use App\Models\Invitation;
 use App\Services\TenantPermissionService;
 use App\Services\TenantService;
 use BackedEnum;
 use Closure;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -24,6 +26,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -110,7 +113,7 @@ class InvitationResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table
+        return TableStandard::apply($table)
             ->description(__('Send invitations to people to join your workspace.'))
             ->columns([
                 TextColumn::make('email')
@@ -153,12 +156,14 @@ class InvitationResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                //
+                SelectFilter::make('role')->label(__('Workspace role'))
+                    ->options(fn (TenantPermissionService $tenantPermissionService) => $tenantPermissionService->getAllAvailableTenantRolesForDisplay(Filament::getTenant())),
             ])
             ->recordActions([
-                DeleteAction::make(),
                 ResendInvitationAction::make(),
+                ActionGroup::make([DeleteAction::make()]),
             ])
+            ->emptyStateDescription(__('No invitation is waiting. Invite someone to work with you.'))
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),

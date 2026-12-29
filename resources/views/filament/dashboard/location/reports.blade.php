@@ -11,9 +11,11 @@
             </ul>
         </x-greplio.section>
 
-        <x-greplio.section :title="__('Weekly summaries')">
+        <section class="space-y-3" aria-labelledby="weekly-summaries">
+            <h2 id="weekly-summaries" class="greplio-section-title">{{ __('Weekly summaries') }}</h2>
+            {{ $this->table }}
             <x-filament::button tag="a" color="gray" :href="\App\Filament\Dashboard\Pages\WeeklySummary::getUrl(['location' => $this->locationId])" icon="heroicon-o-calendar-days" class="min-h-11">{{ __('Open weekly summaries') }}</x-filament::button>
-        </x-greplio.section>
+        </section>
 
         @if ($this->hasGrowthReport())
             <x-greplio.section :title="__('Business Growth Report')">

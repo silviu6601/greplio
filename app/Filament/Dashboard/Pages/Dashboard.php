@@ -2,7 +2,10 @@
 
 namespace App\Filament\Dashboard\Pages;
 
+use App\Filament\Dashboard\Pages\Location\Overview;
 use App\Filament\Dashboard\Pages\Onboarding\AddLocation;
+use App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness;
+use App\Filament\Dashboard\Support\TableStandard;
 use App\Models\BusinessAiState;
 use App\Models\BusinessGrowthPlan;
 use App\Models\BusinessRequest;
@@ -16,13 +19,21 @@ use App\Services\LocationAccessService;
 use App\Services\LocationManagementService;
 use App\Services\LocationOnboardingService;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
 use Illuminate\Support\Collection;
 
-class Dashboard extends Page
+class Dashboard extends Page implements HasTable
 {
+    use InteractsWithTable;
+
     protected string $view = 'filament.dashboard.pages.welcome';
 
     public ?string $connectionError = null;
@@ -89,6 +100,70 @@ class Dashboard extends Page
     public function getHeading(): ?string
     {
         return null;
+    }
+
+    public function table(Table $table): Table
+    {
+        $statuses = ['connected' => __('Connected'), 'connecting' => __('Setup in progress'), 'error' => __('Needs attention'), 'not_connected' => __('Not connected yet')];
+
+        return TableStandard::apply($table)
+            ->query(fn () => app(LocationAccessService::class)->visibleLocations(auth()->user(), Filament::getTenant())->reorder())
+            ->defaultSort('name')
+            ->columns([
+                TextColumn::make('name')->label(__('Business'))->weight('semibold')->wrap()->searchable()->sortable()
+                    ->description(fn (Location $record): ?string => $record->formattedGoogleAddress()),
+                TextColumn::make('google_connection_status')->label(__('Google'))->badge()->sortable()
+                    ->formatStateUsing(fn (Location $record): string => $statuses[$record->googleStatus()->value] ?? $statuses['not_connected'])
+                    ->color(fn (Location $record): string => $record->isGoogleConnected() ? 'success' : ($record->googleStatus()->value === 'error' ? 'danger' : 'gray')),
+                TextColumn::make('found')->label(__('What I found'))->wrap()->placeholder('—')->getStateUsing(fn (Location $record): ?string => $this->finding($record)),
+            ])
+            ->filters([
+                SelectFilter::make('google_connection_status')->label(__('Google'))->options($statuses),
+            ])
+            ->recordActions([
+                Action::make('openBusiness')->label(__('Open'))->icon('heroicon-o-arrow-right')->link()
+                    ->url(fn (Location $record): string => Overview::getUrl(['location' => $record->getKey()], true, 'dashboard', Filament::getTenant())),
+                Action::make('connect')->label(fn (Location $record): string => $record->bundle_team_id ? __('Reconnect Google') : __('Connect Google'))
+                    ->icon(fn (Location $record): string => $record->bundle_team_id ? 'heroicon-o-arrow-path' : 'heroicon-o-link')
+                    ->visible(fn (Location $record): bool => $this->canManageLocation($record) && ! $record->isGoogleConnected())
+                    ->link()
+                    ->url(fn (Location $record): string => ConnectGoogleBusiness::getUrl(['location' => $record->getKey()], true, 'dashboard', Filament::getTenant())),
+                ActionGroup::make([
+                    Action::make('seeReview')->label(__('See my review'))->icon('heroicon-o-sparkles')
+                        ->visible(fn (Location $record): bool => $this->hasCompletedProfileAudit($record))
+                        ->url(fn (Location $record): string => ProfileOptimization::getUrl(['location' => $record->getKey()], true, 'dashboard', Filament::getTenant())),
+                    Action::make('retryReview')->label(__('Try my review again'))->icon('heroicon-o-arrow-path')
+                        ->visible(fn (Location $record): bool => $this->canManageLocation($record)
+                            && $this->businessManagerSnapshot($record)['state']?->assessment_status === 'failed' && ! $this->hasCompletedProfileAudit($record))
+                        ->action(fn (Location $record) => $this->retryBusinessAssessment($record->getKey())),
+                    Action::make('access')->label(__('Manage access'))->icon('heroicon-o-user-group')
+                        ->visible(fn (): bool => $this->canManageAssignments())
+                        ->url(fn (Location $record): string => ManageLocationAccess::getUrl(['location' => $record->getKey()], true, 'dashboard', Filament::getTenant())),
+                    Action::make('disconnect')->label(__('Disconnect Google'))->icon('heroicon-o-link-slash')->color('danger')
+                        ->visible(fn (Location $record): bool => $this->canManageLocation($record) && $record->isGoogleConnected())
+                        ->action(fn (Location $record) => $this->replaceMountedAction('disconnectGoogle', ['locationId' => $record->getKey()])),
+                    Action::make('remove')->label(__('Remove location'))->icon('heroicon-o-trash')->color('danger')
+                        ->visible(fn (Location $record): bool => $this->canRemoveLocation($record))
+                        ->action(fn (Location $record) => $this->replaceMountedAction('removeLocation', ['locationId' => $record->getKey()])),
+                ])->icon('heroicon-o-ellipsis-horizontal')->label(fn (Location $record): string => __('Manage location :location', ['location' => $record->name])),
+            ])
+            ->emptyStateHeading(__('No businesses match'))
+            ->emptyStateDescription(__('Change the search or filters.'));
+    }
+
+    /** What the newest assessment of this business says, or null when there is nothing to say. */
+    private function finding(Location $location): ?string
+    {
+        ['state' => $state, 'plan' => $plan] = $this->businessManagerSnapshot($location);
+
+        return match (true) {
+            in_array($state?->assessment_status, ['queued', 'running'], true) => __("I'm getting to know your business and reviewing your Google Business Profile."),
+            $state?->assessment_status === 'completed' && $plan !== null => $this->customerManagerMessage($plan),
+            $state?->assessment_status === 'failed' => $this->hasCompletedProfileAudit($location)
+                ? __('Your latest review is ready. Open your profile growth plan to see what I found.')
+                : __("I couldn't finish my review yet."),
+            default => null,
+        };
     }
 
     public function connectGoogleBusiness(): void

@@ -6,6 +6,7 @@ use App\Models\BusinessReview;
 use App\Models\Location;
 use App\Services\Prospects\ReviewThemeService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class ReviewCenterService
 {
@@ -50,7 +51,7 @@ class ReviewCenterService
     /**
      * @return array<string, mixed>
      */
-    public function themes(Location $location): array
+    public function themes(Location $location, bool $analyze = false): array
     {
         $rows = $location->businessReviews()
             ->whereNotNull('text')
@@ -65,6 +66,20 @@ class ReviewCenterService
             ])
             ->all();
 
-        return $this->themes->analyze($rows, '');
+        // Analysis is a paid AI call: opening a screen only reads what an owner asked for earlier.
+        $key = 'review-themes:'.$location->getKey().':'.ReviewThemeService::PROMPT_VERSION.':'.hash('sha256', (string) json_encode($rows));
+        $stored = Cache::get($key);
+
+        if ($stored !== null || ! $analyze) {
+            return $stored ?? ['themes' => [], 'status' => $rows === [] ? 'no_review_text' : 'not_analyzed'];
+        }
+
+        $result = $this->themes->analyze($rows, '');
+
+        if (($result['status'] ?? null) === 'available') {
+            Cache::put($key, $result, now()->addDays(90));
+        }
+
+        return $result;
     }
 }
