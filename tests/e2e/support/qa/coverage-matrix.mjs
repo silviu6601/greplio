@@ -39,7 +39,7 @@ function pct(n) {
 const lines = [];
 lines.push('# Greplio feature coverage matrix');
 lines.push('');
-lines.push(`Generated ${new Date().toISOString().slice(0, 10)} from \`feature-registry.json\` (tested revision \`${registry.tested_revision.slice(0, 7)}\`).`);
+lines.push(`Generated ${registry.generated_at} from \`feature-registry.json\` (tested revision \`${registry.tested_revision.slice(0, 7)}\`).`);
 lines.push('The denominator is frozen: owner-approved mandatory customer-value and operational features. Billing (GB-01) is excluded as explicitly deferred by owner decision.');
 lines.push('');
 lines.push('## Coverage summary');

@@ -48,7 +48,11 @@ class CollectionAuthorization
         $items = [];
         $collected = fn (?string $at): bool => $this->since !== null && $at !== null && Carbon::parse($at)->gte(Carbon::parse($this->since));
 
+        $eligible = app(KeywordLifecycle::class)->refreshableDemand($observation);
         foreach ($this->keywords as $keyword) {
+            if (! in_array($keyword, $eligible, true)) {
+                continue;
+            }
             $points = count($observation['ranking'][$keyword]['points'] ?? []);
             if ($points > 0 && ! $collected($observation['ranking'][$keyword]['observed_at'] ?? null)) {
                 $items[] = ['kind' => 'ranking', 'keyword' => $keyword, 'points' => $points, 'estimated_usd' => round($points * $units['map_point'], 4)];

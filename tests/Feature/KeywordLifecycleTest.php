@@ -9,6 +9,7 @@ use App\Services\ContinuousIntelligence\DataForSeoEvidenceProvider;
 use App\Services\ContinuousIntelligence\KeywordLifecycle;
 use App\Services\ContinuousIntelligence\ObservationMerge;
 use App\Services\ContinuousIntelligence\SearchQuality;
+use App\Services\ContinuousIntelligence\SearchDiscovery;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\Prospects\GeographicRankingScanService;
 use Mockery\MockInterface;
@@ -164,6 +165,83 @@ class KeywordLifecycleTest extends FeatureTest
         app(CollectionAuthorization::class)->grant('own', ['emergency plumber'], 1, $started);
 
         $this->assertSame(['competitor_posts'], array_column(app(CollectionAuthorization::class)->items($observation), 'kind'));
+    }
+
+    public function test_periodic_demand_refresh_excludes_declined_unconfirmed_and_non_customer_searches(): void
+    {
+        $observation = $this->observation();
+        $observation['declined'] = ['water heater installation'];
+        $observation['demand_at'] = now()->subDays(100)->toIso8601String();
+        $observation['discovered'] = [
+            ['keyword' => 'drain cleaning', 'volume' => null, 'confirmed' => true, 'quality' => 'credible'],
+            ['keyword' => 'water heater installation near me', 'volume' => 80, 'confirmed' => true, 'quality' => 'credible'],
+            ['keyword' => 'sump pump installation', 'volume' => null, 'confirmed' => false, 'quality' => 'credible'],
+            ['keyword' => 'plumber jobs near me', 'volume' => 1000, 'confirmed' => true, 'quality' => 'credible'],
+        ];
+        $eligible = ['emergency plumber', 'drain cleaning'];
+        $this->assertSame($eligible, app(KeywordLifecycle::class)->refreshableDemand($observation));
+        $item = collect(app(CollectionPlanner::class)->plan($observation)['items'])->firstWhere('kind', 'demand');
+        $this->assertSame(2, $item['keywords']);
+        $this->mock(DataForSeoClient::class, fn (MockInterface $client) => $client->shouldReceive('keywordSearchVolumeLive')->once()
+            ->with($eligible, 'Chicago')->andReturn(['items' => [['keyword' => 'drain cleaning', 'search_volume' => 0]]]));
+
+        $result = app(DataForSeoEvidenceProvider::class)->collect(new ProspectReport(['uuid' => 'u']), $item, $observation);
+
+        $this->assertNull($result['demand'][0]['volume'], 'A missing refresh must not be reported as a fresh estimate.');
+        $this->assertSame(0, $result['discovered'][0]['volume']);
+        $this->assertSame(80, $result['discovered'][1]['volume'], 'A declined search was not refreshed.');
+        $this->assertArrayNotHasKey('demand_checked_at', $result['discovered'][1]);
+        $this->assertArrayNotHasKey('demand_checked_at', $result['discovered'][2]);
+        $this->assertArrayNotHasKey('demand_checked_at', $result['discovered'][3]);
+    }
+
+    public function test_measured_volume_cannot_make_an_irrelevant_search_a_recommendation(): void
+    {
+        $observation = $this->observation();
+        $observation['discovered'] = [
+            ['keyword' => 'plumber jobs near me', 'volume' => 900, 'confirmed' => true],
+            ['keyword' => 'guitar strings', 'volume' => 1000, 'confirmed' => true],
+            ['keyword' => 'emergency plumbing repair', 'volume' => 100, 'confirmed' => true],
+        ];
+
+        $classified = app(SearchDiscovery::class)->classify($observation)['discovered'];
+
+        $this->assertSame(['guitar strings', 'emergency plumbing repair'], array_column($classified, 'keyword'));
+        $this->assertSame(['uncertain', 'credible'], array_column($classified, 'quality'));
+        $this->assertSame('rejected', app(SearchQuality::class)->of('plumber jobs near me', $observation));
+    }
+
+    public function test_missing_demand_zero_and_failed_map_measurements_have_different_states(): void
+    {
+        $observation = $this->observation();
+        $now = now()->toIso8601String();
+        $observation['discovered'] = [
+            ['keyword' => 'drain cleaning', 'volume' => null, 'confirmed' => true, 'demand_checked_at' => $now],
+            ['keyword' => 'burst pipe repair', 'volume' => 0, 'confirmed' => true, 'demand_checked_at' => $now],
+            ['keyword' => 'leak detection', 'volume' => 90, 'confirmed' => true, 'demand_checked_at' => $now],
+        ];
+        $scan = $this->scan('leak detection', null);
+        $scan['points'] = array_map(fn (array $point): array => [...$point, 'status' => 'provider_failure'], $scan['points']);
+        $observation['ranking']['leak detection'] = $scan;
+
+        $states = array_column(app(KeywordLifecycle::class)->rows($observation), 'state', 'keyword');
+        $this->assertSame(['drain cleaning' => 'demand_unavailable', 'burst pipe repair' => 'measured', 'leak detection' => 'map_unavailable'], $states);
+        $this->assertSame([], app(KeywordLifecycle::class)->awaitingMap($observation));
+    }
+
+    public function test_a_declined_service_cannot_remain_actionable_after_a_previous_scan(): void
+    {
+        $observation = $this->observation();
+        $keyword = 'water heater installation near me';
+        $observation['discovered'] = [['keyword' => $keyword, 'volume' => 90, 'confirmed' => true]];
+        $observation['demand'][] = ['keyword' => $keyword, 'volume' => 90, 'group' => 'customer'];
+        $observation['ranking'][$keyword] = $this->scan($keyword, 5);
+        $observation['declined'] = ['water heater installation'];
+
+        $this->assertSame('rejected', app(KeywordLifecycle::class)->rows($observation)[0]['state']);
+        $this->assertNotContains($keyword, app(KeywordLifecycle::class)->refreshableDemand($observation));
+        $this->travel(100)->days();
+        $this->assertNotContains($keyword, array_column(app(CollectionPlanner::class)->plan($observation)['items'], 'keyword'));
     }
 
     private function scan(string $keyword, ?int $position): array

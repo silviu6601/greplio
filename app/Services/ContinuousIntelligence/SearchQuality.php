@@ -3,7 +3,7 @@
 namespace App\Services\ContinuousIntelligence;
 
 /**
- * Deterministic reading of an unmeasured search idea. Measured demand is never judged here.
+ * Deterministic reading of a search idea, independent of how much demand it has.
  * Rejected ideas are dropped; uncertain ones are kept apart and never become a recommendation.
  */
 class SearchQuality
@@ -73,7 +73,8 @@ class SearchQuality
         $keyword = mb_strtolower(trim($keyword));
         $words = preg_split('/\s+/u', $keyword, -1, PREG_SPLIT_NO_EMPTY);
 
-        if ($this->intent($keyword, $observation) === 'information') {
+        if ($this->intent($keyword, $observation) === 'information'
+            || preg_match('/\b(jobs|careers|vacancies|hiring|job openings?|job applications?|salary|salaries|apprenticeships|internships)\b/u', $keyword) === 1) {
             return self::REJECTED;
         }
 

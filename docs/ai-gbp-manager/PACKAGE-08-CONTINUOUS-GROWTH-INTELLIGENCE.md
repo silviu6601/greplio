@@ -293,3 +293,17 @@ denial as a claim; both were corrected and the runs repeated.
   check; two branches with one name are not distinguished.
 - Re-review of `1f3e95a7`: blockers one to five closed, no new blocker; minor items are in the backlog.
 
+
+## 29 December 2026 — Keyword research and opportunity discovery corrective slice
+
+Owner requested the recurring keyword feature, not a redesign of the frozen report. Baseline main `9cb4eb04b3d29a1b2b2f2db59de0561d3d7bad22`. Retain CI-01/02/03/07/08/09/13/17 and G1-03/G2-04; no release advancement. This slice changes the existing Weekly Summary / My AI Manager (selected tenant/location), no new routes or tables.
+
+| ID | Given / when | Expected result and proof |
+|---|---|---|
+| CI-01-K1 | Known customer keywords plus new suggestions, including career searches and measured but irrelevant phrases | Drop noncustomer intent even if volume is high; uncertain terms do not become growth opportunities. Test classifier and existing discovery flow. |
+| CI-02-K2 | A demand refresh is due with accepted, declined, unknown and unrelated suggestions | Only eligible customer queries are sent to the existing keyword-volume adapter; no new paid calls in test; do not buy a declined search again or renew its map. Test planner and provider argument list. |
+| CI-08-K3 | A provider returns no volume for a requested phrase or all map points fail | Distinguish unavailable from zero, low demand and actionable; no fabricated numbers or ranking opportunity. Keep the existing retry/cadence and show reason in UI; test empty/zero and failed points. |
+| CI-09-K4 | An owner answers a service question after a scan exists | Decline or unresolved question is respected before ranking state; persisted decisions used by existing run and opportunities; no new profile write. Test lifecycle and existing connected handoff. |
+| CI-17-K5 | AI discovery runs with approved knowledge available or no approved prompt | Do not activate drafts via this package; use existing configured DeepSeek Flash and deterministic eligibility safeguards. No changes to approved model/prompt. |
+
+Provider research: Google search keyword impressions are monthly location-level Search/Maps profile discovery counts or thresholds (https://developers.google.com/my-business/reference/performance/rest/v1/locations.searchkeywords.impressions.monthly/list). DataForSEO Ads volume supplies geographic estimates, grouped close variants and may omit results (https://docs.dataforseo.com/v3/keywords_data/google_ads/search_volume/live/). Never treat these as Maps volume or unique customers. The existing bundle.social GET adapter is documented and tested at request level, but not wired into the recurring discovery cycle. Next bounded slice must verify real selected profile, response schema/pagination, retention and disconnect purge before storing connected search terms; distinguish value/threshold, period and provider from public market volume. Website/competitor review terms are inputs to semantic discovery, not proof of services. GSC and autocomplete are subsequent optional providers. No added cost ceiling, paid scans, external writes, changes to frozen report or billing.

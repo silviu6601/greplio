@@ -116,11 +116,11 @@
     <section class="{{ $card }}" aria-labelledby="searches">
         <h2 id="searches" class="text-lg font-bold text-gray-950 dark:text-white">{{ __('New searches I am watching') }}</h2>
         @php($searches = collect(app(\App\Services\ContinuousIntelligence\KeywordLifecycle::class)->rows($check['observation'])))
-        @php($states = ['actionable' => __('Opportunity to act on'), 'monitoring' => __('Measured, being watched'), 'awaiting_map' => __('Waiting for a map measurement'), 'awaiting_demand' => __('Waiting for a demand measurement'), 'measured' => __('Demand measured'), 'requires_confirmation' => __('Needs your confirmation'), 'discovered' => __('Unchecked idea')])
-        <p class="{{ $muted }}">{{ __('A search is checked for demand and then for your map position, once it fits your business. Search numbers are searches, not visits or sales.') }}</p>
+        @php($states = ['actionable' => __('Opportunity to act on'), 'monitoring' => __('Measured, being watched'), 'awaiting_map' => __('Waiting for a map measurement'), 'awaiting_demand' => __('Waiting for a demand measurement'), 'measured' => __('Demand measured'), 'demand_unavailable' => __('Demand unavailable'), 'map_unavailable' => __('Map measurement unavailable'), 'requires_confirmation' => __('Needs your confirmation'), 'discovered' => __('Unchecked idea')])
+        <p class="{{ $muted }}">{{ __('A search is checked for demand and then for your map position, once it fits your business. Demand estimates are for Google Search in the measured area, not Maps-only searches, visits or sales.') }}</p>
         <ul class="space-y-1 text-sm text-gray-800 dark:text-gray-200">
             @forelse ($searches->whereNotIn('state', ['discovered', 'rejected'])->sortBy(fn (array $s): int => array_search($s['state'], array_keys($states), true))->take(config('continuous_intelligence.limits.discovered_shown')) as $search)
-                <li>“{{ $search['keyword'] }}” · <strong>{{ $states[$search['state']] }}</strong> · {{ $search['volume'] === null ? __('demand not measured yet') : __(':count monthly searches', ['count' => number_format($search['volume'])]) }}</li>
+                <li>“{{ $search['keyword'] }}” · <strong>{{ $states[$search['state']] }}</strong> · {{ $search['volume'] === null ? (($search['state'] === 'demand_unavailable') ? __('no demand data returned') : __('demand not measured yet')) : __(':count estimated monthly searches', ['count' => number_format($search['volume'])]) }} @if($search['reason']) · {{ __($search['reason']) }} @endif</li>
             @empty
                 <li class="text-gray-600 dark:text-gray-400">{{ __('No new relevant search beyond the ones already tracked.') }}</li>
             @endforelse

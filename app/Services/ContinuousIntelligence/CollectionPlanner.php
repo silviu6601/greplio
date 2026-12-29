@@ -30,18 +30,19 @@ class CollectionPlanner
             return $stale;
         };
 
+        $lifecycle = app(KeywordLifecycle::class);
+        $eligible = $lifecycle->refreshableDemand($observation);
         foreach ($observation['ranking'] as $keyword => $scan) {
-            if ($age('ranking', $scan['observed_at'] ?? null)) {
+            if (in_array($keyword, $eligible, true) && $age('ranking', $scan['observed_at'] ?? null)) {
                 $items[] = ['kind' => 'ranking', 'keyword' => $keyword, 'points' => count($scan['points']), 'estimated_usd' => round(count($scan['points']) * $units['map_point'], 4)];
             }
         }
-        $lifecycle = app(KeywordLifecycle::class);
         // Nothing new is measured for a business that may not be operating.
         $open = ($observation['business']['operating']['eligible'] ?? true) !== false;
         $waiting = $open ? $lifecycle->awaitingDemand($observation) : [];
         $demandStale = $age('demand', $observation['demand_at'] ?? null);
-        if ($demandStale) {
-            $items[] = ['kind' => 'demand', 'keywords' => count($observation['demand']) + count((array) ($observation['discovered'] ?? [])), 'estimated_usd' => $units['volume_batch']];
+        if ($demandStale && $eligible !== []) {
+            $items[] = ['kind' => 'demand', 'keywords' => count($eligible), 'estimated_usd' => $units['volume_batch']];
         }
         // Newly found searches are measured together, at most once per discovery period.
         $lastBatch = $observation['discovered_demand_at'] ?? null;
