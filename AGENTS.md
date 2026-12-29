@@ -78,6 +78,56 @@ instruction source; `CLAUDE.md` and `CLAUDE.MD` are symlinks to it.
 - Greplio's current social platform scope is Google Business Profile only. Facebook is not implemented, not part of current customer UX, tests, reports, or readiness requirements, and may only be reconsidered if the user explicitly requests it later.
 - Greplio V1 bundle.social integration uses explicit provider reconciliation after OAuth and for state verification. Bundle.social webhooks are not required for Google Business connection, mapping, publishing readiness, or review-reply readiness unless explicitly introduced later.
 
+## KISS new-business connection and first data import
+
+Before changing enrollment, connection, first profile import, review ingestion,
+or provider diagnostics, read
+`docs/ai-gbp-manager/KISS-ONBOARDING-IMPLEMENTATION-PROMPT.md`.
+It contains the current owner scope, research, exact implementation assignment,
+provider contracts and acceptance matrix. Keep one canonical connect action;
+Google authorization, a location choice only when necessary, then the actual
+dashboard. Do not ask the owner to re-search a connected business or complete
+a keyword/category questionnaire. Verified connection and asynchronous data
+availability are different states. Use exact verified public listing identity
+for DataForSEO; preserve separate provenance and never guess a matching listing.
+Retrieve up to the latest 100 distinct public reviews and reconcile connected
+reviews using the documented import status and pagination, subject to actual
+provider availability. Every location has one versioned Greplio Business Twin:
+an internal JSON projection of verified DataForSEO profile observations and
+review evidence, with separate authorized management references, provenance,
+coverage and freshness. Reuse existing snapshots/review rows and task ledger,
+not a parallel profile or duplicate data store. Reconcile old and new pulls
+by exact identity, show latest attempts versus latest successes, preserve
+last-good data and distinguish window departure from deleted reviews.
+Record existing owner replies, not automatic reply publishing. Build reusable
+refresh operations now; daily review/reply observation and weekly full
+profile collection are a subsequent scheduler package, not enabled here.
+Advanced JSON diagnostics must be collapsed by default, location-scoped,
+authorized and sanitized. Customer-visible JSON must be a permitted normalized
+projection, not a raw onward provider feed/dump. Internal raw evidence
+requires adequate license and access/retention rights. No LLM is needed for connection or
+deterministic data retrieval. Keep existing scope, provider policy and
+permission controls; do not introduce new spending caps.
+
+Primary documentation (verify endpoint schema at time of implementation):
+- https://docs.dataforseo.com/v3/
+- https://docs.dataforseo.com/v3/business_data/google/my_business_info/live/
+- https://docs.dataforseo.com/v3/business_data/google/reviews/task_post/
+- https://docs.dataforseo.com/v3/business_data/google/reviews/task_get/
+- https://info.bundle.social/welcome
+- https://github.com/bundleglobal
+- https://info.bundle.social/api-reference/introduction
+- https://info.bundle.social/knowledge
+- https://info.bundle.social/knowledge/social-accounts/google-business
+- https://docs.dataforseo.com/v3/business_data-google-reviews-tasks_ready/
+- https://docs.dataforseo.com/v3/appendix/errors/
+- https://dataforseo.com/terms-of-service
+- https://dataforseo.com/help-center/quick-answers-to-frequently-asked-legal-questions
+- https://developers.google.com/my-business/content/policies
+
+Do not claim completed provider imports or live connection based on fixtures;
+apply the existing independent DEV acceptance and evidence rules.
+
 ## Permanent product principle: customer outcomes first (24 December 2026)
 Every customer-facing Greplio feature must explain the customer problem it
 addresses, why it matters and how it can help the business attract, convert or
