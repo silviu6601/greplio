@@ -1,5 +1,6 @@
 <x-filament-panels::page>
     <div class="greplio-page">
+        @livewire(\App\Livewire\LocationAnalysisStatus::class, ['locationId' => (int) $this->locationId], key('analysis-status'))
         @if ($this->groups() === [])
             @include('filament.dashboard.location.partials.no-check')
         @else

@@ -2,6 +2,7 @@
     @php $scan = $this->scan(); @endphp
 
     <div class="greplio-page">
+        @livewire(\App\Livewire\LocationAnalysisStatus::class, ['locationId' => (int) $this->locationId], key('analysis-status'))
         @if ($scan === null)
             @include('filament.dashboard.location.partials.no-check')
         @else

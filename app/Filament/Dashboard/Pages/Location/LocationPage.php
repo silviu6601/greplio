@@ -52,6 +52,11 @@ abstract class LocationPage extends Page
         return app(LocationAccessService::class)->canManage(auth()->user(), $this->location());
     }
 
+    public function analysisLinked(): bool
+    {
+        return app(ContinuousIntelligenceService::class)->sourceReport($this->location()) !== null;
+    }
+
     /** @return ?array<string, mixed> the newest check's result */
     protected function check(): ?array
     {

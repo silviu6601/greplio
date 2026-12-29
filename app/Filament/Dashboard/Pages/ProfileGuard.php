@@ -111,10 +111,10 @@ class ProfileGuard extends Page implements HasTable
                     ->action(fn (Collection $records) => $records->where('status', 'open')->each(fn (array $record) => $this->snoozeFinding($record['type']))),
             ])
             ->checkIfRecordIsSelectableUsing(fn (array $record): bool => $record['status'] === 'open')
-            ->emptyStateHeading(__('Nothing to review'))
-            ->emptyStateDescription(fn (): string => $this->findings()->isEmpty()
+            ->emptyStateHeading(TableStandard::emptyHeading($table, __('Nothing to review')))
+            ->emptyStateDescription(TableStandard::emptyDescription($table, fn (): string => $this->findings()->isEmpty()
                 ? __('No current policy or profile-integrity issue requires action.')
-                : __('Change the search or filters.'));
+                : __('Change the search or filters.')));
     }
 
     /** @return Collection<string, array<string, mixed>> */

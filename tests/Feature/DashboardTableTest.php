@@ -65,9 +65,10 @@ class DashboardTableTest extends FeatureTest
     {
         [$user, $location] = $this->workspace();
 
-        Livewire::actingAs($user)->test(KeywordResearch::class, ['location' => $location->id])->assertDontSee('No searches match');
-        Livewire::actingAs($user)->test(ReviewCenter::class, ['location' => $location->id])->assertSee('No reviews to show');
-        Livewire::actingAs($user)->test(Dashboard::class)->searchTable('nothing has this name')->assertSee('No businesses match');
+        Livewire::actingAs($user)->test(KeywordResearch::class, ['location' => $location->id])->assertDontSee('No matches');
+        Livewire::actingAs($user)->test(ReviewCenter::class, ['location' => $location->id])->assertSee('No reviews to show')->assertDontSee('No matches')
+            ->searchTable('nothing has this text')->assertSee('No matches')->assertDontSee('No reviews to show');
+        Livewire::actingAs($user)->test(Dashboard::class)->searchTable('nothing has this name')->assertSee('No matches')->assertSee('Clear them to see everything');
     }
 
     public function test_opening_reviews_and_using_the_table_never_calls_the_paid_theme_analysis(): void

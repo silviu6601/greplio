@@ -181,8 +181,8 @@ class ContentManager extends Page implements HasTable
                     }),
             ])
             ->checkIfRecordIsSelectableUsing(fn (BusinessContentItem $record): bool => ! in_array($record->status, ['cancelled', 'published', 'verified'], true))
-            ->emptyStateHeading(__('Nothing is here yet'))
-            ->emptyStateDescription(__('Prepare a suggested post, or add an offer, event or article.'));
+            ->emptyStateHeading(TableStandard::emptyHeading($table, __('Nothing is here yet')))
+            ->emptyStateDescription(TableStandard::emptyDescription($table, __('Prepare a suggested post, or add an offer, event or article.')));
     }
 
     /** @return array<int, Action> */

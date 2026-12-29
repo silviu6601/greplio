@@ -6,6 +6,7 @@
 
     <div class="greplio-page">
         @include('filament.dashboard.location.partials.simulated')
+        @livewire(\App\Livewire\LocationAnalysisStatus::class, ['locationId' => (int) $this->locationId], key('analysis-status'))
 
         @if ($this->competitors() === [])
             @include('filament.dashboard.location.partials.no-check')

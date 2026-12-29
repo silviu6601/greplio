@@ -179,8 +179,8 @@ class ReviewCenter extends Page implements HasTable
                     }),
             ])
             ->checkIfRecordIsSelectableUsing(fn (BusinessReview $record): bool => in_array($record->reply_status, ['awaiting_approval', 'approved'], true))
-            ->emptyStateHeading(__('No reviews to show'))
-            ->emptyStateDescription(fn (): string => $this->emptyReason());
+            ->emptyStateHeading(TableStandard::emptyHeading($table, __('No reviews to show')))
+            ->emptyStateDescription(TableStandard::emptyDescription($table, fn (): string => $this->emptyReason()));
     }
 
     private function emptyReason(): string

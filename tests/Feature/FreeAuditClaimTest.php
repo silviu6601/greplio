@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\PrepareConnectedLocation;
 use App\Listeners\User\ClaimFreeAuditOnLogin;
 use App\Models\FreeAuditConnection;
 use App\Models\GrowthOpportunityDecision;
@@ -13,11 +14,19 @@ use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\Prospects\FreeAuditClaimService;
 use App\Services\Prospects\ProspectIntelligenceException;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Mockery;
 
 class FreeAuditClaimTest extends FeatureTest
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // What follows a connection runs on the queue and is covered by LocationAnalysisTest.
+        Queue::fake();
+    }
+
     public function test_completed_free_audit_is_claimed_into_the_users_workspace(): void
     {
         $tenant = $this->createTenant();
@@ -50,6 +59,7 @@ class FreeAuditClaimTest extends FeatureTest
         $this->assertSame($tenant->getKey(), $connection->refresh()->tenant_id);
         $this->assertSame($location->getKey(), $connection->refresh()->location_id);
         $this->assertSame($location->getKey(), (int) session('free_audit_conversion.location_id'));
+        Queue::assertPushed(PrepareConnectedLocation::class);
     }
 
     public function test_temporary_provider_read_failure_keeps_a_valid_claim_in_connecting_state(): void

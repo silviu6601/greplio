@@ -77,23 +77,7 @@ class ProspectReportService
             return $existing;
         }
 
-        $reusable = $reuseExisting
-            ? ProspectReport::query()
-                ->whereIn('status', ['completed', 'completed_partial'])
-                ->where('analysis_status', 'completed_with_ai')
-                ->whereNull('revoked_at')
-                ->where('expires_at', '>', now())
-                ->when(
-                    filled($candidate['place_id'] ?? null),
-                    fn ($query) => $query->where('place_id', $candidate['place_id']),
-                    fn ($query) => $query->where('cid', $candidate['cid'] ?? '__missing_cid__'),
-                )
-                ->latest('observed_at')
-                ->latest('id')
-                // Sort ids only: full report rows overflow the sort buffer.
-                ->value('id')
-            : null;
-        $reusable = $reusable === null ? null : ProspectReport::query()->find($reusable);
+        $reusable = $reuseExisting ? $this->reusableFor($candidate) : null;
 
         $versions = app(IntelligenceVersions::class);
 
@@ -206,6 +190,31 @@ class ProspectReportService
         }
 
         return $report;
+    }
+
+    /**
+     * The newest finished analysis of the same Google listing, when one may still be used.
+     *
+     * @param  array<string, mixed>  $candidate
+     */
+    public function reusableFor(array $candidate): ?ProspectReport
+    {
+        $id = ProspectReport::query()
+            ->whereIn('status', ['completed', 'completed_partial'])
+            ->where('analysis_status', 'completed_with_ai')
+            ->whereNull('revoked_at')
+            ->where('expires_at', '>', now())
+            ->when(
+                filled($candidate['place_id'] ?? null),
+                fn ($query) => $query->where('place_id', $candidate['place_id']),
+                fn ($query) => $query->where('cid', $candidate['cid'] ?? '__missing_cid__'),
+            )
+            ->latest('observed_at')
+            ->latest('id')
+            // Sort ids only: full report rows overflow the sort buffer.
+            ->value('id');
+
+        return $id === null ? null : ProspectReport::query()->find($id);
     }
 
     public function build(ProspectReport $report): ProspectReport

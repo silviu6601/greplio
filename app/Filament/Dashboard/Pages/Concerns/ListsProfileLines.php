@@ -34,8 +34,8 @@ trait ListsProfileLines
                     ->visible(fn (array $record): bool => $record['can_edit'] && $this->canManageLocation($this->selectedLocation()))
                     ->action(fn (array $record) => $this->edit($record['area'])),
             ])
-            ->emptyStateHeading(__('Nothing to list yet'))
-            ->emptyStateDescription(__('Google reports nothing here, and nothing is proposed.'));
+            ->emptyStateHeading(TableStandard::emptyHeading($table, __('Nothing to list yet')))
+            ->emptyStateDescription(TableStandard::emptyDescription($table, __('Google reports nothing here, and nothing is proposed.')));
     }
 
     /** @return Collection<string, array<string, mixed>> */

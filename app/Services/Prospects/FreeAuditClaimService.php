@@ -4,6 +4,7 @@ namespace App\Services\Prospects;
 
 use App\Constants\GoogleConnectionStatus;
 use App\Constants\LocationAccessLevel;
+use App\Jobs\PrepareConnectedLocation;
 use App\Models\FreeAuditConnection;
 use App\Models\Location;
 use App\Models\ProspectReport;
@@ -79,6 +80,7 @@ class FreeAuditClaimService
 
                 $this->rememberClaim($conversion, $location);
                 $this->refreshProfile($location);
+                PrepareConnectedLocation::dispatch((int) $location->getKey(), (int) $user->getKey())->afterCommit();
 
                 return $location;
             });

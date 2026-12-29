@@ -71,7 +71,8 @@ class RegisterController extends Controller
             return route('invitations');
         }
 
-        return $intended ?? route('home');
+        // A new customer with nowhere particular to go starts in the dashboard, not on the marketing page.
+        return $intended ?? url('/dashboard');
     }
 
     /**

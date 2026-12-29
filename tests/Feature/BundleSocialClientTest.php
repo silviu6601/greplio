@@ -172,4 +172,13 @@ class BundleSocialClientTest extends FeatureTest
 
         app(BundleSocialClient::class)->createTeam('Greplio location');
     }
+
+    public function test_a_category_search_names_the_field_google_filters_on(): void
+    {
+        Http::fake(['https://bundle.test/*' => Http::response(['categories' => []])]);
+
+        app(BundleSocialClient::class)->getGoogleBusinessAvailableCategories('team_1', 'US', 'en', 'Dentist');
+
+        Http::assertSent(fn (Request $request): bool => ($request->data()['filter'] ?? null) === 'displayName=Dentist');
+    }
 }

@@ -4,6 +4,7 @@ namespace App\Services\GoogleBusiness;
 
 use App\Constants\GoogleConnectionStatus;
 use App\Constants\LocationOnboardingStatus;
+use App\Jobs\PrepareConnectedLocation;
 use App\Models\BusinessAiState;
 use App\Models\Location;
 use App\Models\LocationOnboarding;
@@ -594,7 +595,14 @@ class GoogleBusinessConnectionService
                 ])->save();
 
                 $location->setRawAttributes($lockedLocation->getAttributes(), true);
-                DB::afterCommit(static function () use ($lockedLocation): void {
+                $userId = auth()->id();
+                DB::afterCommit(static function () use ($lockedLocation, $userId): void {
+                    try {
+                        PrepareConnectedLocation::dispatch((int) $lockedLocation->getKey(), $userId);
+                    } catch (Throwable $exception) {
+                        report($exception);
+                    }
+
                     try {
                         app(BusinessAssessmentService::class)->request($lockedLocation, 'initial');
                     } catch (Throwable $exception) {

@@ -63,7 +63,7 @@ class Competitors extends LocationPage implements HasTable
                     ->modalHeading(fn (array $record): string => $record['name'])
                     ->modalContent(fn (array $record): View => view('filament.dashboard.location.partials.competitor-details', ['competitor' => $record])),
             ])
-            ->emptyStateHeading(__('No businesses match'))
-            ->emptyStateDescription(__('Change the search or filters.'));
+            ->emptyStateHeading(TableStandard::emptyHeading($table, __('No competitors yet')))
+            ->emptyStateDescription(TableStandard::emptyDescription($table, __('They appear after the first analysis.')));
     }
 }

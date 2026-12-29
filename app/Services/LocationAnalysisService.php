@@ -1,0 +1,247 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\BusinessFact;
+use App\Models\Location;
+use App\Models\ProfileSnapshot;
+use App\Models\ProspectReport;
+use App\Models\ProspectSearch;
+use App\Models\User;
+use App\Services\BusinessManager\BusinessContextService;
+use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
+use App\Services\GrowthReport\GrowthReportStore;
+use App\Services\ProfileOptimization\GoogleProfileReadService;
+use App\Services\ProfileOptimization\ProfileOptimizationException;
+use App\Services\Prospects\ProspectReportAccessService;
+use App\Services\Prospects\ProspectReportService;
+use App\Services\Prospects\ProspectSettingsService;
+use App\Services\WeeklyManager\WeeklyManagerService;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+
+/**
+ * The first growth analysis of a connected business. It starts from the identity Google already
+ * confirmed, so the owner never searches for the business again, and it only ties the existing
+ * public report pipeline to the location.
+ */
+class LocationAnalysisService
+{
+    public const FACT = 'intelligence.analysis';
+
+    public const READY = 'ready';
+
+    public const PREPARING = 'preparing';
+
+    public const FAILED = 'failed';
+
+    public const PAUSED = 'paused';
+
+    public const NOT_STARTED = 'not_started';
+
+    public const NEEDS_PROFILE = 'needs_profile';
+
+    /** A build that has not moved for this long is offered again. */
+    private const STALE_HOURS = 3;
+
+    public function __construct(
+        private readonly ContinuousIntelligenceService $intelligence,
+        private readonly BusinessContextService $context,
+        private readonly GrowthReportStore $store,
+        private readonly ProspectReportService $reports,
+        private readonly ProspectReportAccessService $access,
+        private readonly ProspectSettingsService $settings,
+        private readonly GoogleProfileReadService $profiles,
+    ) {}
+
+    public function state(Location $location): string
+    {
+        if ($this->intelligence->sourceReport($location) !== null) {
+            return self::READY;
+        }
+
+        $report = $this->pending($location);
+
+        if ($report !== null && ! $this->failed($report)) {
+            return self::PREPARING;
+        }
+
+        if ($report !== null) {
+            return $this->spendingPaused() ? self::PAUSED : self::FAILED;
+        }
+
+        if ($this->identity($location) === null) {
+            return self::NEEDS_PROFILE;
+        }
+
+        return $this->spendingPaused() ? self::PAUSED : self::NOT_STARTED;
+    }
+
+    /**
+     * Reuses a matching analysis when there is one, otherwise queues a new one. Safe to repeat:
+     * a finished or running analysis is never bought twice.
+     */
+    public function start(Location $location, User $user): string
+    {
+        $lock = Cache::lock('location-analysis:'.$location->getKey(), 60);
+
+        if (! $lock->get()) {
+            return self::PREPARING;
+        }
+
+        try {
+            $pending = $this->pending($location);
+
+            if ($this->intelligence->sourceReport($location) !== null) {
+                return self::READY;
+            }
+
+            if ($pending !== null && ! $this->failed($pending)) {
+                return $this->store->has($pending, 'snapshot.json') ? $this->finish($location, $pending, $user) : self::PREPARING;
+            }
+
+            $saved = $this->intelligence->linkable($location, $user)->first();
+
+            if ($saved !== null) {
+                return $this->finish($location, $saved, $user);
+            }
+
+            $identity = $this->identity($location) ?? $this->readIdentity($location);
+
+            if ($identity === null) {
+                return self::NEEDS_PROFILE;
+            }
+
+            $reusable = $this->reports->reusableFor($identity);
+
+            if ($reusable === null && $this->spendingPaused()) {
+                return self::PAUSED;
+            }
+
+            $report = $this->reports->queue($this->search($identity), $identity['key']);
+            $this->context->putFact($location, self::FACT, ['report_id' => $report->getKey(), 'user_id' => $user->getKey()],
+                'intelligence', BusinessFact::VERIFIED_PROVIDER, 'prospect-report:'.$report->uuid, 'First growth analysis', now());
+
+            return $this->store->has($report, 'snapshot.json') ? $this->finish($location, $report, $user) : self::PREPARING;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** Finishes a built analysis whose completion was missed. */
+    public function advance(Location $location, User $user): void
+    {
+        $report = $this->pending($location);
+
+        if ($report !== null && $this->store->has($report, 'snapshot.json') && $this->intelligence->sourceReport($location) === null) {
+            $this->start($location, $user);
+        }
+    }
+
+    /** Called when a report page has been built: every location waiting for it is linked. */
+    public function reportReady(ProspectReport $report): void
+    {
+        BusinessFact::query()->current()->where('key', self::FACT)->where('value->report_id', $report->getKey())->get()
+            ->each(function (BusinessFact $fact) use ($report): void {
+                $location = Location::query()->find($fact->location_id);
+                $user = User::query()->find($fact->value['user_id'] ?? null);
+
+                if ($location !== null && $user !== null && $this->intelligence->sourceReport($location) === null) {
+                    $this->finish($location, $report, $user);
+                }
+            });
+    }
+
+    private function finish(Location $location, ProspectReport $report, User $user): string
+    {
+        if (! $this->store->has($report, 'snapshot.json')) {
+            return self::PREPARING;
+        }
+
+        $this->access->claim($user, $report->uuid);
+        $this->intelligence->link($location, $report);
+        app(WeeklyManagerService::class)->run($location, 'manual');
+
+        return self::READY;
+    }
+
+    private function pending(Location $location): ?ProspectReport
+    {
+        $id = data_get(BusinessFact::query()->whereBelongsTo($location)->where('key', self::FACT)->current()->first()?->value, 'report_id');
+
+        return $id === null ? null : ProspectReport::query()->find($id);
+    }
+
+    private function failed(ProspectReport $report): bool
+    {
+        if (in_array($report->status, ['failed', 'revoked', 'retention_expired'], true) || $report->revoked_at !== null
+            || $this->store->state($report) === 'failed') {
+            return true;
+        }
+
+        return ! $this->store->has($report, 'snapshot.json') && $report->updated_at->lt(now()->subHours(self::STALE_HOURS));
+    }
+
+    private function spendingPaused(): bool
+    {
+        return (bool) config('services.dataforseo.spending_paused') || $this->settings->paused();
+    }
+
+    /** @return ?array<string, mixed> */
+    private function readIdentity(Location $location): ?array
+    {
+        if (! $location->isGoogleConnected()) {
+            return null;
+        }
+
+        try {
+            $this->profiles->refresh($location, force: true);
+        } catch (ProfileOptimizationException $exception) {
+            report($exception);
+
+            return null;
+        }
+
+        return $this->identity($location);
+    }
+
+    /** @return ?array<string, mixed> the listing Google confirmed for this location */
+    private function identity(Location $location): ?array
+    {
+        $snapshot = $location->profileSnapshots()->where('provider', 'bundle_social')->whereIn('status', ['completed', 'partial'])
+            ->latest('captured_at')->first();
+        $profile = $snapshot instanceof ProfileSnapshot ? (array) $snapshot->normalized : [];
+        $placeId = (string) data_get($profile, 'metadata.placeId');
+
+        if ($placeId === '') {
+            return null;
+        }
+
+        $address = (array) data_get($profile, 'address', []);
+        $city = (string) ($address['locality'] ?? '');
+
+        return [
+            'key' => 'connected-'.substr(hash('sha256', $placeId), 0, 40),
+            'name' => (string) (data_get($profile, 'business_name') ?: $location->name),
+            'address' => trim(implode(', ', array_filter([...(array) ($address['addressLines'] ?? []), $city, $address['postalCode'] ?? null]))),
+            'category' => (string) data_get($profile, 'primary_category.displayName'),
+            'place_id' => $placeId,
+            'cid' => null,
+            'search_context' => ['query' => null, 'city' => $city],
+        ];
+    }
+
+    /** @param  array<string, mixed>  $identity */
+    private function search(array $identity): ProspectSearch
+    {
+        return ProspectSearch::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'query' => mb_substr($identity['name'], 0, 200),
+            'city' => mb_substr($identity['search_context']['city'], 0, 120),
+            'status' => 'completed',
+            'candidates' => [$identity],
+            'source_metadata' => ['provider' => 'bundle_social', 'operation' => 'connected_location', 'cost_usd' => 0],
+            'expires_at' => now()->addHours(1),
+        ]);
+    }
+}

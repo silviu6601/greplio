@@ -101,10 +101,10 @@ class WeeklySummary extends Page implements HasTable
                     ->modalHeading(fn (array $record): string => $record['title'])
                     ->modalContent(fn (array $record): View => $this->opportunityDetails($record['id'])),
             ])
-            ->emptyStateHeading(__('No opportunities to show'))
-            ->emptyStateDescription(fn (): string => $this->growthOpportunities()->isEmpty()
+            ->emptyStateHeading(TableStandard::emptyHeading($table, __('No opportunities to show')))
+            ->emptyStateDescription(TableStandard::emptyDescription($table, fn (): string => $this->growthOpportunities()->isEmpty()
                 ? __('No opportunity is supported by the current evidence.')
-                : __('Change the search or filters.'));
+                : __('Change the search or filters.')));
     }
 
     /** The same details for a next action, whichever page of the table holds it. */

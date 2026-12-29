@@ -104,7 +104,7 @@ class KeywordResearch extends LocationPage implements HasTable
                     ->visible(fn (array $record): bool => (bool) $record['mapped'])
                     ->url(fn (array $record): string => MapRankings::getUrl(['location' => $this->locationId, 'keyword' => $record['keyword']])),
             ])
-            ->emptyStateHeading(__('No searches match'))
-            ->emptyStateDescription(__('Change the search or filters.'));
+            ->emptyStateHeading(TableStandard::emptyHeading($table, __('No searches yet')))
+            ->emptyStateDescription(TableStandard::emptyDescription($table, __('They appear after the first analysis.')));
     }
 }

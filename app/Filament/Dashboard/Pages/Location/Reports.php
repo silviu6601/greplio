@@ -70,8 +70,8 @@ class Reports extends LocationPage implements HasTable
                     ->modalHeading(fn (array $record): string => __('Weekly summary'))
                     ->modalContent(fn (array $record): View => view('filament.dashboard.pages.partials.week-details', ['week' => $record])),
             ])
-            ->emptyStateHeading(__('No weekly summary yet'))
-            ->emptyStateDescription(__('The first one appears after a weekly check.'));
+            ->emptyStateHeading(TableStandard::emptyHeading($table, __('No weekly summary yet')))
+            ->emptyStateDescription(TableStandard::emptyDescription($table, __('The first one appears after a weekly check.')));
     }
 
     /** @return Collection<string, array<string, mixed>> one row per week, newest first */

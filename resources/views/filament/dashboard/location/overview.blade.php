@@ -17,6 +17,7 @@
 
     <div class="greplio-page">
         @include('filament.dashboard.location.partials.simulated')
+        @livewire(\App\Livewire\LocationAnalysisStatus::class, ['locationId' => (int) $this->locationId], key('analysis-status'))
 
         <x-greplio.section :title="__('What needs your attention')">
                 <ul class="space-y-1">

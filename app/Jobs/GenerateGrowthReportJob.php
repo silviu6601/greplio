@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\ProspectReport;
 use App\Services\GrowthReport\GrowthReportBuilder;
 use App\Services\GrowthReport\GrowthReportStore;
+use App\Services\LocationAnalysisService;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -93,11 +94,13 @@ class GenerateGrowthReportJob implements ShouldBeUnique, ShouldQueue
                 if ($store->has($report)) {
                     $store->adopt($report, $copy);
                     $store->mark($copy, null);
+                    $this->tellWaitingLocations($copy);
                 } else {
                     // Revoked while it was built: the waiting visitor gets a build of their own.
                     self::ensure($copy);
                 }
             }
+            $this->tellWaitingLocations($report);
         } catch (ProfileOptimizationException $exception) {
             if ($exception->category !== 'provider_pending') {
                 throw $exception;
@@ -118,6 +121,16 @@ class GenerateGrowthReportJob implements ShouldBeUnique, ShouldQueue
             foreach ($this->waiting($report) as $copy) {
                 app(GrowthReportStore::class)->mark($copy, 'failed');
             }
+        }
+    }
+
+    /** A problem on one location never undoes a finished report. */
+    private function tellWaitingLocations(ProspectReport $report): void
+    {
+        try {
+            app(LocationAnalysisService::class)->reportReady($report);
+        } catch (Throwable $exception) {
+            report($exception);
         }
     }
 

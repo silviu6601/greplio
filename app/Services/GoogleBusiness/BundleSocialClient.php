@@ -86,6 +86,9 @@ class BundleSocialClient
         ?string $filter = null,
         array $names = [],
     ): array {
+        // Google answers 400 to a bare word; its filter names the field it searches.
+        $filter = $filter !== null && ! str_contains($filter, '=') ? 'displayName='.$filter : $filter;
+
         return $this->request('get', 'misc/google-business/location/categories/available', array_filter([
             'teamId' => $teamId,
             'regionCode' => $regionCode,

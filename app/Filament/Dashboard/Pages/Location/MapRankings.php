@@ -104,7 +104,7 @@ class MapRankings extends LocationPage implements HasTable
                         $this->js("setTimeout(() => document.getElementById('map-grid')?.scrollIntoView(), 50)");
                     }),
             ])
-            ->emptyStateHeading(__('No searches match'))
-            ->emptyStateDescription(__('Change the search or filters.'));
+            ->emptyStateHeading(TableStandard::emptyHeading($table, __('No searches to map yet')))
+            ->emptyStateDescription(TableStandard::emptyDescription($table, __('They appear after the first analysis.')));
     }
 }

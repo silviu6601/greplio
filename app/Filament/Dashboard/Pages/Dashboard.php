@@ -147,8 +147,8 @@ class Dashboard extends Page implements HasTable
                         ->action(fn (Location $record) => $this->replaceMountedAction('removeLocation', ['locationId' => $record->getKey()])),
                 ])->icon('heroicon-o-ellipsis-horizontal')->label(fn (Location $record): string => __('Manage location :location', ['location' => $record->name])),
             ])
-            ->emptyStateHeading(__('No businesses match'))
-            ->emptyStateDescription(__('Change the search or filters.'));
+            ->emptyStateHeading(TableStandard::emptyHeading($table, __('No businesses yet')))
+            ->emptyStateDescription(TableStandard::emptyDescription($table, __('Add your first business to get started.')));
     }
 
     /** What the newest assessment of this business says, or null when there is nothing to say. */

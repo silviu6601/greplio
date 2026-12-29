@@ -166,7 +166,7 @@ class InvitationResource extends Resource
                 ResendInvitationAction::make(),
                 ActionGroup::make([DeleteAction::make()]),
             ])
-            ->emptyStateDescription(__('No invitation is waiting. Invite someone to work with you.'))
+            ->emptyStateDescription(TableStandard::emptyDescription($table, __('No invitation is waiting. Invite someone to work with you.')))
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
