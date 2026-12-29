@@ -14,6 +14,7 @@ use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
+use App\Services\Prospects\IntelligenceVersions;
 use App\Services\Prospects\ProspectReportAccessService;
 use App\Services\Prospects\ProspectReportService;
 use App\Services\Prospects\ProspectSettingsService;
@@ -120,13 +121,16 @@ class LocationAnalysisService
 
             // A report that is being built, or only lost its page, is never bought a second time.
             $report = $this->running($identity['place_id'])
-                ?? ($pending?->isPubliclyAvailable() ? $pending : $this->reports->reusableFor($identity));
+                ?? ($pending?->isPubliclyAvailable() ? $pending : null);
+            $held = $report ?? $this->reports->reusableFor($identity);
 
-            if ($this->spendingPaused() && ($report === null || ! $this->store->has($report, 'snapshot.json'))) {
+            if ($this->spendingPaused() && ($held === null || ! $this->store->has($held, 'snapshot.json')
+                || ($report === null && $this->outdatedWording($held)))) {
                 return self::PAUSED;
             }
 
             if ($report === null) {
+                // Reuses a matching analysis, rewrites outdated wording, or starts a new one.
                 $report = $this->reports->queue($this->search($identity), $identity['key']);
             } elseif ($report->isPubliclyAvailable()) {
                 GenerateGrowthReportJob::ensure($report);
@@ -160,10 +164,16 @@ class LocationAnalysisService
                 $location = Location::query()->find($fact->location_id);
                 $user = User::query()->find($fact->value['user_id'] ?? null);
 
-                if ($location !== null && $user !== null && $this->intelligence->sourceReport($location) === null) {
+                // A background job only finishes; a new purchase always needs the customer.
+                if ($location !== null && $user !== null && ($pending = $this->pending($location)) !== null && ! $this->failed($pending)) {
                     $this->start($location, $user);
                 }
             });
+    }
+
+    private function outdatedWording(ProspectReport $report): bool
+    {
+        return $this->settings->aiEnabled() && app(IntelligenceVersions::class)->outdatedStages($report) !== [];
     }
 
     private function finish(Location $location, ProspectReport $report, User $user): string

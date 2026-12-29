@@ -22,7 +22,9 @@ use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\LocationAccessService;
 use App\Services\LocationAnalysisService;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
+use App\Services\Prospects\IntelligenceVersions;
 use App\Services\Prospects\ProspectReportAccessService;
+use App\Services\Prospects\ProspectSettingsService;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Queue;
@@ -250,5 +252,36 @@ class LocationAnalysisTest extends FeatureTest
         $this->assertSame(LocationAnalysisService::PAUSED, $this->analysis()->start($this->location, $this->user));
 
         Queue::assertNotPushed(GenerateGrowthReportJob::class);
+    }
+
+    public function test_outdated_ai_wording_is_rewritten_rather_than_linked(): void
+    {
+        $this->importProfile();
+        $old = $this->finishedReport();
+        app(GrowthReportStore::class)->put($old, 'snapshot.json', ['business' => ['place_id' => $this->placeId]]);
+        $this->mock(IntelligenceVersions::class)->shouldReceive('outdatedStages')->andReturn(['prioritization']);
+        $this->mock(ProspectSettingsService::class, function ($settings): void {
+            $settings->shouldReceive('aiEnabled')->andReturn(true);
+            $settings->shouldReceive('paused')->andReturn(false);
+            $settings->shouldReceive('reportTtlDays')->andReturn(30);
+        });
+
+        $this->assertSame(LocationAnalysisService::PREPARING, $this->analysis()->start($this->location, $this->user));
+
+        $this->assertNull(app(ContinuousIntelligenceService::class)->sourceReport($this->location));
+        Queue::assertPushed(BuildProspectReportJob::class, 1);
+    }
+
+    public function test_a_background_completion_never_starts_a_new_analysis(): void
+    {
+        $this->importProfile();
+        $this->analysis()->start($this->location, $this->user);
+        $report = $this->reports()->firstOrFail();
+        $report->forceFill(['status' => 'revoked', 'revoked_at' => now()])->save();
+
+        $this->analysis()->reportReady($report);
+
+        $this->assertSame(1, $this->reports()->count());
+        Queue::assertPushed(BuildProspectReportJob::class, 1);
     }
 }
