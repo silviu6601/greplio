@@ -50,7 +50,7 @@ class Competitors extends LocationPage implements HasTable
                 TextColumn::make('name')->label(__('Business'))->weight('semibold')->wrap()->sortable(),
                 TextColumn::make('rating')->label(__('Rating'))->sortable()->placeholder(__('Not observed'))->suffix(' ★'),
                 TextColumn::make('reviews')->label(__('Reviews'))->numeric()->sortable()->placeholder(__('Not observed')),
-                TextColumn::make('seen')->label(__('Your searches where in top three'))->numeric()->sortable(),
+                TextColumn::make('seen')->label(__('Top 3 searches'))->numeric()->sortable(),
                 TextColumn::make('categories')->label(__('Categories'))->wrap()->placeholder(__('Not observed'))
                     ->getStateUsing(fn (array $record): ?string => ($record['categories'] ?? []) ? implode(', ', array_slice($record['categories'], 0, 3)) : null),
             ])

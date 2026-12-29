@@ -62,6 +62,11 @@ class RegisterController extends Controller
 
         $intended = Redirect::getIntendedUrl();
 
+        // The registration form remembers the page it was opened from; with none that is the home page.
+        if ($intended !== null && rtrim($intended, '/') === rtrim(route('home'), '/')) {
+            $intended = null;
+        }
+
         // Preserve invitation_uuid from the intended URL so the user lands on the highlighted invitation
         if ($intended !== null && str_contains($intended, 'invitation')) {
             return $intended;

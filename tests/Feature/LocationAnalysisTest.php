@@ -5,23 +5,28 @@ namespace Tests\Feature;
 use App\Constants\LocationAccessLevel;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Jobs\BuildProspectReportJob;
+use App\Jobs\GenerateGrowthReportJob;
 use App\Jobs\PrepareConnectedLocation;
 use App\Livewire\LocationAnalysisStatus;
+use App\Models\BusinessFact;
 use App\Models\Location;
 use App\Models\ProfileSnapshot;
 use App\Models\ProspectReport;
 use App\Models\ProspectSearch;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\BusinessManager\BusinessContextService;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
 use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\LocationAccessService;
 use App\Services\LocationAnalysisService;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
+use App\Services\Prospects\ProspectReportAccessService;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -182,5 +187,68 @@ class LocationAnalysisTest extends FeatureTest
     public function test_a_new_customer_lands_in_the_dashboard_after_registering(): void
     {
         $this->assertSame(url('/dashboard'), app(RegisterController::class)->redirectPath());
+    }
+
+    public function test_the_home_page_remembered_by_the_form_is_not_a_destination(): void
+    {
+        Redirect::setIntendedUrl(url('/'));
+
+        $this->assertSame(url('/dashboard'), app(RegisterController::class)->redirectPath());
+    }
+
+    public function test_a_saved_report_of_the_same_name_is_not_linked_without_the_owner(): void
+    {
+        $report = $this->finishedReport();
+        app(GrowthReportStore::class)->put($report, 'snapshot.json', ['business' => ['place_id' => $this->placeId]]);
+        app(ProspectReportAccessService::class)->claim($this->user, $report->uuid);
+        $this->location->forceFill(['google_connection_status' => 'not_connected'])->save();
+
+        $this->assertSame(LocationAnalysisService::NEEDS_PROFILE, $this->analysis()->start($this->location, $this->user));
+        $this->assertNull(app(ContinuousIntelligenceService::class)->sourceReport($this->location));
+    }
+
+    public function test_two_workspaces_share_one_running_analysis(): void
+    {
+        $this->importProfile();
+        $this->analysis()->start($this->location, $this->user);
+        $first = $this->location;
+        $this->location = Location::factory()->create(['tenant_id' => $this->tenant->id]);
+        $this->importProfile();
+
+        $this->assertSame(LocationAnalysisService::PREPARING, $this->analysis()->start($this->location, $this->user));
+
+        $this->assertNotSame($first->id, $this->location->id);
+        $this->assertSame(1, $this->reports()->count());
+        Queue::assertPushed(BuildProspectReportJob::class, 1);
+    }
+
+    public function test_a_report_that_only_lost_its_page_is_rebuilt_not_bought_again(): void
+    {
+        config(['growth_report.enabled' => true]);
+        $this->importProfile();
+        $report = $this->finishedReport();
+        $report->forceFill(['analysis_status' => 'deterministic'])->save();
+        app(BusinessContextService::class)->putFact($this->location, LocationAnalysisService::FACT, ['report_id' => $report->id, 'user_id' => $this->user->id],
+            'intelligence', BusinessFact::VERIFIED_PROVIDER, 'test', 'test', now());
+        app(GrowthReportStore::class)->mark($report, 'failed');
+        $this->assertSame(LocationAnalysisService::FAILED, $this->analysis()->state($this->location));
+
+        $this->assertSame(LocationAnalysisService::PREPARING, $this->analysis()->start($this->location, $this->user));
+
+        $this->assertSame(LocationAnalysisService::PREPARING, $this->analysis()->state($this->location));
+        $this->assertSame(1, $this->reports()->count());
+        Queue::assertPushed(GenerateGrowthReportJob::class, 1);
+        Queue::assertNotPushed(BuildProspectReportJob::class);
+    }
+
+    public function test_paused_collection_does_not_queue_a_page_build_either(): void
+    {
+        config(['growth_report.enabled' => true, 'services.dataforseo.spending_paused' => true]);
+        $this->importProfile();
+        $this->finishedReport();
+
+        $this->assertSame(LocationAnalysisService::PAUSED, $this->analysis()->start($this->location, $this->user));
+
+        Queue::assertNotPushed(GenerateGrowthReportJob::class);
     }
 }

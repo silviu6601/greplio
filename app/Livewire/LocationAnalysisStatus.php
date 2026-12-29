@@ -6,10 +6,13 @@ use App\Filament\Dashboard\Pages\Onboarding\ConnectGoogleBusiness;
 use App\Models\Location;
 use App\Services\LocationAccessService;
 use App\Services\LocationAnalysisService;
+use Closure;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Throwable;
 
 /** Where the first analysis of the selected business stands, shown until it is ready. */
 class LocationAnalysisStatus extends Component
@@ -25,8 +28,14 @@ class LocationAnalysisStatus extends Component
         $location = $this->location();
         abort_unless(app(LocationAccessService::class)->canManage(auth()->user(), $location), 403);
 
-        if ($analysis->start($location, auth()->user()) === LocationAnalysisService::READY) {
+        $state = $this->attempt(fn (): string => $analysis->start($location, auth()->user()));
+
+        if ($state === LocationAnalysisService::READY) {
             $this->js('window.location.reload()');
+        } elseif ($state === LocationAnalysisService::PAUSED) {
+            Notification::make()->title(__('New analyses are still paused.'))->warning()->send();
+        } elseif ($state === null) {
+            Notification::make()->title(__('I could not start the analysis. Please try again in a moment.'))->danger()->send();
         }
     }
 
@@ -35,7 +44,7 @@ class LocationAnalysisStatus extends Component
         $location = $this->location();
 
         if ($this->waiting && app(LocationAccessService::class)->canManage(auth()->user(), $location)) {
-            $analysis->advance($location, auth()->user());
+            $this->attempt(fn () => $analysis->advance($location, auth()->user()));
         }
 
         $state = $analysis->state($location);
@@ -52,6 +61,18 @@ class LocationAnalysisStatus extends Component
             'connectUrl' => $location->isGoogleConnected() ? null
                 : ConnectGoogleBusiness::getUrl(['location' => $location->getKey()], tenant: Filament::getTenant()),
         ]);
+    }
+
+    /** A failure is logged and never replaces the page the customer is reading. */
+    private function attempt(Closure $work): mixed
+    {
+        try {
+            return $work();
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return null;
+        }
     }
 
     private function location(): Location

@@ -16,7 +16,9 @@
                     default => __('I will use your Google profile to find what customers search for, who you compete with and where you appear on the map.'),
                 } }}</p>
 
-                @if ($canManage && $state !== 'preparing')
+                @if (! $canManage && $state !== 'preparing')
+                    <p class="greplio-supporting">{{ __('Ask someone who manages this business to do this.') }}</p>
+                @elseif ($state !== 'preparing')
                     @if ($connectUrl && $state === 'needs_profile')
                         <x-filament::button tag="a" :href="$connectUrl" class="min-h-11">{{ __('Connect Google') }}</x-filament::button>
                     @else

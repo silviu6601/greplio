@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\GenerateGrowthReportJob;
 use App\Models\BusinessFact;
 use App\Models\Location;
 use App\Models\ProfileSnapshot;
@@ -19,6 +20,7 @@ use App\Services\Prospects\ProspectSettingsService;
 use App\Services\WeeklyManager\WeeklyManagerService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * The first growth analysis of a connected business. It starts from the identity Google already
@@ -90,39 +92,51 @@ class LocationAnalysisService
         }
 
         try {
-            $pending = $this->pending($location);
-
             if ($this->intelligence->sourceReport($location) !== null) {
                 return self::READY;
             }
 
+            $pending = $this->pending($location);
+
             if ($pending !== null && ! $this->failed($pending)) {
-                return $this->store->has($pending, 'snapshot.json') ? $this->finish($location, $pending, $user) : self::PREPARING;
+                return $this->finish($location, $pending, $user);
             }
 
-            $saved = $this->intelligence->linkable($location, $user)->first();
-
-            if ($saved !== null) {
-                return $this->finish($location, $saved, $user);
-            }
-
+            // Google's own identity comes first: without it a saved report of the same name
+            // could belong to another business.
             $identity = $this->identity($location) ?? $this->readIdentity($location);
 
             if ($identity === null) {
                 return self::NEEDS_PROFILE;
             }
 
-            $reusable = $this->reports->reusableFor($identity);
+            $saved = $this->intelligence->linkable($location, $user)->firstWhere('place_id', $identity['place_id']);
 
-            if ($reusable === null && $this->spendingPaused()) {
+            if ($saved !== null) {
+                $this->remember($location, $user, $saved);
+
+                return $this->finish($location, $saved, $user);
+            }
+
+            // A report that is being built, or only lost its page, is never bought a second time.
+            $report = $this->running($identity['place_id'])
+                ?? ($pending?->isPubliclyAvailable() ? $pending : $this->reports->reusableFor($identity));
+
+            if ($this->spendingPaused() && ($report === null || ! $this->store->has($report, 'snapshot.json'))) {
                 return self::PAUSED;
             }
 
-            $report = $this->reports->queue($this->search($identity), $identity['key']);
-            $this->context->putFact($location, self::FACT, ['report_id' => $report->getKey(), 'user_id' => $user->getKey()],
-                'intelligence', BusinessFact::VERIFIED_PROVIDER, 'prospect-report:'.$report->uuid, 'First growth analysis', now());
+            if ($report === null) {
+                $report = $this->reports->queue($this->search($identity), $identity['key']);
+            } elseif ($report->isPubliclyAvailable()) {
+                GenerateGrowthReportJob::ensure($report);
+            }
 
-            return $this->store->has($report, 'snapshot.json') ? $this->finish($location, $report, $user) : self::PREPARING;
+            // A retry starts its own clock.
+            $report->touch();
+            $this->remember($location, $user, $report);
+
+            return $this->finish($location, $report, $user);
         } finally {
             $lock->release();
         }
@@ -142,12 +156,12 @@ class LocationAnalysisService
     public function reportReady(ProspectReport $report): void
     {
         BusinessFact::query()->current()->where('key', self::FACT)->where('value->report_id', $report->getKey())->get()
-            ->each(function (BusinessFact $fact) use ($report): void {
+            ->each(function (BusinessFact $fact): void {
                 $location = Location::query()->find($fact->location_id);
                 $user = User::query()->find($fact->value['user_id'] ?? null);
 
                 if ($location !== null && $user !== null && $this->intelligence->sourceReport($location) === null) {
-                    $this->finish($location, $report, $user);
+                    $this->start($location, $user);
                 }
             });
     }
@@ -160,9 +174,28 @@ class LocationAnalysisService
 
         $this->access->claim($user, $report->uuid);
         $this->intelligence->link($location, $report);
-        app(WeeklyManagerService::class)->run($location, 'manual');
+
+        try {
+            app(WeeklyManagerService::class)->run($location, 'manual');
+        } catch (Throwable $exception) {
+            // The report is linked; the next weekly check fills anything missing.
+            report($exception);
+        }
 
         return self::READY;
+    }
+
+    private function remember(Location $location, User $user, ProspectReport $report): void
+    {
+        $this->context->putFact($location, self::FACT, ['report_id' => $report->getKey(), 'user_id' => $user->getKey()],
+            'intelligence', BusinessFact::VERIFIED_PROVIDER, 'prospect-report:'.$report->uuid, 'First growth analysis', now());
+    }
+
+    /** The same listing being analyzed right now, for this or any other workspace. */
+    private function running(string $placeId): ?ProspectReport
+    {
+        return ProspectReport::query()->where('place_id', $placeId)->whereIn('status', ['queued', 'running'])->whereNull('revoked_at')
+            ->where('updated_at', '>=', now()->subHours(self::STALE_HOURS))->latest('id')->first();
     }
 
     private function pending(Location $location): ?ProspectReport

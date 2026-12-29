@@ -169,6 +169,8 @@
             <section aria-label="{{ __('Your locations') }}" class="space-y-3">
                 @if ($locations->isEmpty())
                     <p class="greplio-card greplio-supporting">{{ __('No locations have been added yet.') }}</p>
+                    {{-- The table normally provides the dialogs; without it "Cancel setup" needs its own. --}}
+                    <x-filament-actions::modals />
                 @else
                     {{ $this->table }}
                 @endif
