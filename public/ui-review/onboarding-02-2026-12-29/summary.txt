@@ -1,0 +1,19 @@
+GREPLIO-ONBOARDING-02 / BUSINESS-TWIN-02 - 2026-12-29 - NOT COMPLETE
+Code commit: cb7991c6 (feature/customer-dashboard)
+
+Tests: full PHPUnit suite 1424 passed, 0 failed, 8479 assertions (providers faked).
+DEV Playwright (automated browser, QA accounts): connect screen with no feature navigation at 320/390/768/1440;
+one click to accounts.google.com; return without authorizing; cancel setup; Add business link; Home status card
+(temporary simulated connection, restored); every Advanced tab (empty state). No overflow, console or HTTP errors
+in the completed runs. Two earlier runs stopped on errors in the test script (wrong URL, wrong tab selector).
+
+Not verified: real Google authorization; single or multiple business connection live; live redirect to Home;
+DataForSEO public profile; DataForSEO reviews (live count: 0); populated Business Twin JSON; populated Advanced
+tabs, pull history and provider tasks; reconnect live; DataForSEO retention terms.
+
+External writes: one bundle.social team created by clicking Connect on the QA zero-business workspace, then
+removed by Cancel setup. No paid provider request, no Google publishing, no messages. DEV database: temporary
+connected state on QA location 93, restored. Horizon restarted, assets rebuilt, compiled views cleared.
+
+Requirement table: https://github.com/silviu6601/greplio/blob/feature/customer-dashboard/docs/ai-gbp-manager/BUSINESS-TWIN.md
+Changed files: https://github.com/silviu6601/greplio/commit/cb7991c6

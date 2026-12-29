@@ -6,6 +6,12 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Onboarding 02 and Business Twin 02 (2026-12-29): not complete
+
+- On DEV. No live Google connection or DataForSEO acquisition verified; paid spending is paused on DEV.
+- Requirement table: `BUSINESS-TWIN.md`. Screens: https://dev.greplio.com/ui-review/onboarding-02-2026-12-29/index.html
+- ZIP and checksum: `onboarding-02-2026-12-29.zip` (signed DEV download).
+
 ## Business Twin 01 (2026-12-29): not complete
 
 - On DEV with fixtures and empty-state browser proof. Live Google and DataForSEO verification blocked.
