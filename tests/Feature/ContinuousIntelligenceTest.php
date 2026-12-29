@@ -377,7 +377,10 @@ class ContinuousIntelligenceTest extends FeatureTest
     {
         config(['continuous_intelligence.ai_enabled' => true, 'profile_audit.development_tier' => 'development', 'profile_audit.internal_benchmark.runtime_ai_enabled' => true]);
         $this->seed(AiBrainSeeder::class);
-        $this->mock(KeywordDiscovery::class, fn (MockInterface $m) => $m->shouldReceive('propose')->andReturn([['keyword' => 'sump pump service', 'confirmed' => false]]));
+        $this->mock(KeywordDiscovery::class, function (MockInterface $m): void {
+            $m->shouldReceive('approved')->andReturnTrue();
+            $m->shouldReceive('propose')->andReturn([['keyword' => 'sump pump service', 'confirmed' => false]]);
+        });
         $seen = [];
         $this->mock(AiProviderRouter::class, function (MockInterface $router) use (&$seen): void {
             $router->shouldReceive('run')->andReturnUsing(function (string $provider, ?string $model, array $input) use (&$seen) {
@@ -431,9 +434,9 @@ class ContinuousIntelligenceTest extends FeatureTest
         $this->mock(DataForSeoClient::class, fn (MockInterface $client) => $client->shouldReceive('keywordSearchVolumeLive')->once()
             ->withArgs(fn (array $keywords): bool => in_array('burst pipe repair', $keywords, true))
             ->andReturn(['items' => [['keyword' => 'burst pipe repair', 'search_volume' => 90, 'monthly_searches' => []]]]));
-        $observation = ['city' => 'Chicago', 'demand' => [], 'history' => [], 'discovered' => [['keyword' => 'burst pipe repair', 'volume' => null]]];
+        $observation = ['city' => 'Chicago', 'demand' => [], 'history' => [], 'discovered' => [['keyword' => 'burst pipe repair', 'volume' => null, 'confirmed' => true]]];
 
-        $result = app(DataForSeoEvidenceProvider::class)->collect($this->report, ['kind' => 'demand'], [...$observation, 'business' => ['place_id' => 'own']]);
+        $result = app(DataForSeoEvidenceProvider::class)->collect($this->report, ['kind' => 'demand'], [...$observation, 'business' => ['place_id' => 'own', 'categories' => ['Plumber']]]);
 
         $this->assertSame(90, $result['discovered'][0]['volume']);
     }

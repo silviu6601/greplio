@@ -86,3 +86,5 @@ jobs:
         run: |
           php artisan test --compact tests/Feature/DashboardAssessmentReconciliationTest.php
           php artisan test --compact --filter=GrowthOpportunityEngineTest
+          php artisan test --compact tests/Feature/KeywordLifecycleTest.php
+          php artisan test --compact tests/Feature/ContinuousIntelligenceTest.php

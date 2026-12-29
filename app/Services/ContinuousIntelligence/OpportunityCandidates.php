@@ -38,7 +38,16 @@ class OpportunityCandidates
 
         // Demand that may belong to another trade supports no recommendation.
         $observation['demand'] = array_values(array_filter($observation['demand'],
-            fn (array $row): bool => $this->quality->ambiguity((string) $row['keyword'], $observation) === null));
+            fn (array $row): bool => $this->quality->ambiguity((string) $row['keyword'], $observation) === null
+                && $this->quality->of((string) $row['keyword'], $observation) !== SearchQuality::REJECTED
+                && ! $this->declined((string) $row['keyword'], $observation)));
+
+        $observation['discovered'] = array_values(array_filter((array) ($observation['discovered'] ?? []),
+            fn (array $row): bool => $this->quality->of((string) $row['keyword'], $observation) !== SearchQuality::REJECTED
+                && $this->quality->ambiguity((string) $row['keyword'], $observation) === null));
+        $observation['unavailable'] = array_values(array_filter((array) ($observation['unavailable'] ?? []),
+            fn (string $keyword): bool => $this->quality->of($keyword, $observation) !== SearchQuality::REJECTED
+                && $this->quality->ambiguity($keyword, $observation) === null && ! $this->declined($keyword, $observation)));
 
         $rows = $this->unclaimed($observation, [
             ...$this->searches($observation),
@@ -105,6 +114,18 @@ class OpportunityCandidates
         }
 
         return $kept;
+    }
+
+    /** A declined service also covers equivalent wording, but not a different kind of work. */
+    public function declined(string $keyword, array $observation): bool
+    {
+        if (empty($observation['declined'])) {
+            return false;
+        }
+        $observation += ['listed_services' => [], 'website_services' => [], 'city' => ''];
+        [, $names] = $this->claims($observation, []);
+
+        return collect($observation['declined'])->contains(fn (string $service): bool => $names($keyword, $service, false));
     }
 
     /** @return array<int, string> Unanswered services this search names. */
@@ -322,7 +343,7 @@ class OpportunityCandidates
             if (count($rows) >= config('continuous_intelligence.limits.trend') + 1) {
                 break;
             }
-            if (! $row['confirmed'] || ! $this->credible($row) || isset($observation['ranking'][$row['keyword']])) {
+            if (! in_array(app(KeywordLifecycle::class)->state($row, $observation)['state'], [KeywordLifecycle::AWAITING_DEMAND, KeywordLifecycle::AWAITING_MAP], true)) {
                 continue;
             }
             $rows[] = $this->candidate(Engine::TYPE_UNMEASURED_OFFERING, 'discovered:'.$row['keyword'], "New search to check: \u{201C}{$row['keyword']}\u{201D}", [

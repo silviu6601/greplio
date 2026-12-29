@@ -46,6 +46,9 @@ class ObservationMerge
             $checkedLater = $newer($row['demand_checked_at'] ?? null, $held['demand_checked_at'] ?? null);
             if ($held === null || $checkedLater || ($demandIsNewer && ! $newer($held['demand_checked_at'] ?? null, $row['demand_checked_at'] ?? null))) {
                 $demand[$row['keyword']] = $row;
+                if (array_key_exists($row['keyword'], (array) ($other['history'] ?? []))) {
+                    $base['history'][$row['keyword']] = $other['history'][$row['keyword']];
+                }
             }
         }
         $base['demand'] = $demand->values()->all();
@@ -88,6 +91,9 @@ class ObservationMerge
             if ($held === null || $newer($row['measured_at'] ?? null, $held['measured_at'] ?? null)
                 || $newer($row['demand_checked_at'] ?? null, $held['demand_checked_at'] ?? null)) {
                 $discovered[$row['keyword']] = $row;
+                if (array_key_exists($row['keyword'], (array) ($other['history'] ?? []))) {
+                    $base['history'][$row['keyword']] = $other['history'][$row['keyword']];
+                }
             }
         }
         $base['discovered'] = $discovered->values()->all();
