@@ -34,9 +34,21 @@ use Filament\Navigation\NavigationBuilder;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 
-/** The customer sidebar: every feature is one click away for the selected business. */
+/** The customer sidebar, scoped to the selected business. Only account management starts folded. */
 class CustomerNavigation
 {
+    /** The selected business's Home, or the list of businesses when there is none yet. */
+    public static function homeUrl(): ?string
+    {
+        $tenant = Filament::getTenant();
+        if ($tenant === null || auth()->user() === null) {
+            return null;
+        }
+        $location = app(LocationContext::class)->current(auth()->user(), $tenant);
+
+        return $location ? Overview::getUrl(['location' => $location->id]) : Dashboard::getUrl();
+    }
+
     public static function build(NavigationBuilder $builder): NavigationBuilder
     {
         $tenant = Filament::getTenant();
@@ -60,12 +72,18 @@ class CustomerNavigation
         };
 
         $groups = [
-            null => $location === null ? [] : $page(Overview::class, 'Overview', 'heroicon-o-home'),
+            'Main' => [
+                ...$page(Overview::class, 'Home', 'heroicon-o-home'),
+                NavigationItem::make(__('Businesses & Locations'))
+                    ->icon('heroicon-o-map-pin')
+                    ->url(fn (): string => Dashboard::getUrl())
+                    ->isActiveWhen(fn (): bool => request()->routeIs(Dashboard::getRouteName())),
+            ],
             'Growth' => [
                 ...$page(GrowthOpportunities::class, 'Growth Opportunities', 'heroicon-o-light-bulb'),
                 ...$page(KeywordResearch::class, 'Keyword Research', 'heroicon-o-magnifying-glass'),
                 ...$page(MapRankings::class, 'Google Maps Rankings', 'heroicon-o-map'),
-                ...$page(Competitors::class, 'Competitors', 'heroicon-o-building-storefront'),
+                ...$page(Competitors::class, 'Competitor Intelligence', 'heroicon-o-building-storefront'),
             ],
             'Google Profile' => [
                 ...$page(BusinessProfile::class, 'Business Profile', 'heroicon-o-identification'),
@@ -87,18 +105,20 @@ class CustomerNavigation
                 ...$page(Reports::class, 'Reports', 'heroicon-o-document-text'),
             ],
             'Management' => [
-                NavigationItem::make(__('Businesses & Locations'))
-                    ->icon('heroicon-o-map-pin')
-                    ->url(fn (): string => Dashboard::getUrl())
-                    ->isActiveWhen(fn (): bool => request()->routeIs(Dashboard::getRouteName())),
-                ...$owned(TenantSettings::class, 'Settings'),
-                ...$owned(Users::class),
+                ...$owned(Users::class, 'Members'),
                 ...$owned(InvitationResource::class),
+                ...$owned(SubscriptionResource::class, 'Subscriptions'),
+                ...$owned(TransactionResource::class, 'Payments'),
+                // Settings keeps itself out of Filament's own menu, so it is added here for those allowed.
+                ...(TenantSettings::canAccess() ? [
+                    NavigationItem::make(__('Settings'))
+                        ->icon('heroicon-o-cog-6-tooth')
+                        ->url(fn (): string => TenantSettings::getUrl())
+                        ->isActiveWhen(fn (): bool => request()->routeIs(TenantSettings::getRouteName())),
+                ] : []),
                 ...$owned(TeamResource::class),
                 ...$owned(RoleResource::class),
-                ...$owned(SubscriptionResource::class, 'Subscription'),
                 ...$owned(OrderResource::class),
-                ...$owned(TransactionResource::class),
                 ...$owned(ReferralResource::class),
             ],
         ];
@@ -107,8 +127,9 @@ class CustomerNavigation
             if ($items === []) {
                 continue;
             }
-            $builder = $label === '' ? $builder->items($items)
-                : $builder->group(NavigationGroup::make(__($label))->items($items)->collapsible(false));
+            $builder = $builder->group(NavigationGroup::make(__($label))->items($items)
+                // Only account management folds away; it also starts folded.
+                ->collapsed($label === 'Management'));
         }
 
         return $builder;

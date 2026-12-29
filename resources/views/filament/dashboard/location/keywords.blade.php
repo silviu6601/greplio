@@ -11,7 +11,7 @@
         ];
     @endphp
 
-    <div class="greplio-focused-flow">
+    <div class="greplio-page">
         @if ($groups === [])
             @include('filament.dashboard.location.partials.no-check')
         @else

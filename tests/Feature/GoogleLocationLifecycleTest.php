@@ -98,7 +98,7 @@ class GoogleLocationLifecycleTest extends FeatureTest
             ->assertSee(__('Already added to Greplio'))
             ->assertSeeHtml('type="radio"')
             ->assertSeeHtml('name="selectedChannelId"')
-            ->assertSee(__('Add location'))
+            ->assertSee(__('Add business'))
             ->assertSee(__('Use a different Google account'))
             ->assertDontSee(__('Use this location'))
             ->call('addSelectedLocation')
@@ -119,7 +119,7 @@ class GoogleLocationLifecycleTest extends FeatureTest
             ->assertSee('Only Business')
             ->assertSee('1 Main Road')
             ->assertDontSeeHtml('type="radio"')
-            ->assertSee(__('Add location'));
+            ->assertSee(__('Add business'));
     }
 
     public function test_single_eligible_business_can_be_added_with_one_action(): void
@@ -194,7 +194,7 @@ class GoogleLocationLifecycleTest extends FeatureTest
             ->assertDontSee('Business 9')
             ->assertSet('selectedChannelId', 'google_2')
             ->assertDontSeeHtml('type="radio"')
-            ->assertSee(__('Add location'));
+            ->assertSee(__('Add business'));
     }
 
     public function test_empty_google_callback_result_is_explained_inline_and_keeps_the_setup(): void

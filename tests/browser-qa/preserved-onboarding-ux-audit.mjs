@@ -84,7 +84,7 @@ async function setOnboardingChannels(page, channels) {
 }
 
 async function assertAddLocationVisible(page, width, scope, report) {
-  const addButton = page.getByRole('button', { name: 'Add location' });
+  const addButton = page.getByRole('button', { name: 'Add business' });
   const geometry = await addButton.evaluate((element) => {
     const rect = element.getBoundingClientRect();
     const bar = element.closest('.greplio-action-bar')?.getBoundingClientRect();
@@ -102,7 +102,7 @@ async function assertAddLocationVisible(page, width, scope, report) {
   });
 
   if (geometry.top < 0 || geometry.bottom > geometry.viewportHeight || geometry.height < 44) {
-    report.issues.push(`${scope}: Add location is not visible or does not meet the 44px target`);
+    report.issues.push(`${scope}: Add business is not visible or does not meet the 44px target`);
   }
   if (
     width <= 390
@@ -110,7 +110,7 @@ async function assertAddLocationVisible(page, width, scope, report) {
     && geometry.barRight !== null
     && geometry.width < geometry.barRight - geometry.barLeft - 32
   ) {
-    report.issues.push(`${scope}: Add location is not full width on mobile`);
+    report.issues.push(`${scope}: Add business is not full width on mobile`);
   }
 }
 
@@ -152,10 +152,10 @@ async function main() {
     }
     await capture(page, label, 'locations', report);
 
-    await page.getByRole('button', { name: 'Add location' }).click();
+    await page.getByRole('button', { name: 'Add business' }).click();
     await page.waitForTimeout(5000);
     const oauthDestination = new URL(page.url());
-    required(oauthDestination.host === 'accounts.google.com', `Add location did not enter direct Google OAuth from ${oauthDestination.host}.`);
+    required(oauthDestination.host === 'accounts.google.com', `Add business did not enter direct Google OAuth from ${oauthDestination.host}.`);
     report.directOAuthHosts.push(oauthDestination.host);
 
     await page.goto(onboarding, { waitUntil: 'networkidle' });
@@ -210,8 +210,8 @@ async function main() {
     ]);
     required(singleSelection.ok, singleSelection.reason || 'Single business state could not be prepared.');
     required(await page.locator('input[type="radio"]').count() === 0, 'Single business unnecessarily rendered a radio.');
-    const singleAdd = page.getByRole('button', { name: 'Add location' });
-    required(await singleAdd.count() && await singleAdd.isEnabled(), 'Single eligible business is missing its explicit Add location action.');
+    const singleAdd = page.getByRole('button', { name: 'Add business' });
+    required(await singleAdd.count() && await singleAdd.isEnabled(), 'Single eligible business is missing its explicit Add business action.');
     await assertAddLocationVisible(page, width, `${label}/business-single`, report);
     await capture(page, label, 'business-single', report);
 
@@ -317,7 +317,7 @@ async function main() {
 
     report.interactions.push({
       viewport: label,
-      result: 'dashboard Add location started direct Google OAuth; recovery, finish later, resume, cancel, contextual actions and destructive confirmations verified',
+      result: 'dashboard Add business started direct Google OAuth; recovery, finish later, resume, cancel, contextual actions and destructive confirmations verified',
     });
   }
 

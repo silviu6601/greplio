@@ -3,15 +3,7 @@
         $location = $this->selectedLocation();
     @endphp
 
-    <div class="greplio-focused-flow">
-        @if (! $this->hasIntelligence())
-            <header class="space-y-2">
-                <p class="greplio-supporting">{{ $location->name }}</p>
-                <h1 class="greplio-page-title">{{ __('Weekly summary') }}</h1>
-                <p class="greplio-body">{{ __('One clear view of what I checked and what still needs you. A quiet week is a good week when nothing is broken.') }}</p>
-            </header>
-        @endif
-
+    <div class="greplio-page">
         @if ($this->canManage($location))
             <div class="flex flex-wrap gap-3">
                 <x-filament::button wire:click="runCycle" wire:loading.attr="disabled" icon="heroicon-o-arrow-path" class="min-h-11">{{ $this->hasIntelligence() ? __('Check my opportunities now') : __('Run this week’s summary') }}</x-filament::button>

@@ -7,15 +7,7 @@
         $suggestions = $this->suggestions();
     @endphp
 
-    <div class="greplio-focused-flow">
-        <header class="space-y-2">
-            <p class="greplio-supporting">{{ $location->name }}</p>
-            <h1 class="greplio-page-title">{{ __('Reviews') }}</h1>
-            <p class="greplio-body">
-                {{ __("I read your reviews, prepare replies only when they help, and flag anything that needs a human decision. Nothing is published automatically.") }}
-            </p>
-        </header>
-
+    <div class="greplio-page">
         @if (! $location->isGoogleConnected())
             <section class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                 <p class="font-semibold">{{ __('Google is not connected yet.') }}</p>
@@ -23,6 +15,7 @@
             </section>
         @endif
 
+        @if ($location->isGoogleConnected() || $overview['total_imported'] > 0)
         <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="{{ __('Review overview') }}">
             <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-gray-900">
                 <p class="text-sm text-gray-500">{{ __('Imported reviews') }}</p>
@@ -41,6 +34,7 @@
                 <p class="mt-1 text-2xl font-semibold text-amber-600 dark:text-amber-400">{{ $overview['needs_attention'] }}</p>
             </div>
         </section>
+        @endif
 
         @if ($this->canManage($location) && $location->isGoogleConnected())
             <section class="space-y-2" aria-label="{{ __('Synchronization') }}">
@@ -97,7 +91,7 @@
 
             @if ($inbox->isEmpty())
                 <p class="rounded-lg border border-gray-200 p-4 text-sm text-gray-600 dark:border-white/10 dark:text-gray-400">
-                    {{ __('No synchronized reviews yet. Connect Google and synchronize to get started.') }}
+                    {{ $location->isGoogleConnected() ? __('No reviews have arrived from Google yet. Synchronize to check again.') : __('No reviews yet. Connect Google to see them here.') }}
                 </p>
             @else
                 <div class="grid gap-3">

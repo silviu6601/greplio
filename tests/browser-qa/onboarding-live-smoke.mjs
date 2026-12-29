@@ -95,7 +95,7 @@ async function main() {
   await page.goto(dashboard, { waitUntil: 'networkidle' });
   await cancelPendingSetup(page, dashboard);
 
-  const primary = page.getByRole('button', { name: /Connect Google Business Profile|Add location/ }).first();
+  const primary = page.getByRole('button', { name: /Connect Google Business Profile|Add business/ }).first();
   required(await primary.count(), 'Dashboard Google connection action is missing.');
   await primary.click();
   await page.waitForTimeout(5000);

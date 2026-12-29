@@ -28,7 +28,12 @@ class Users extends Page
 
     public static function getNavigationLabel(): string
     {
-        return __('Users');
+        return __('Members');
+    }
+
+    public function getTitle(): string
+    {
+        return __('Members');
     }
 
     public function getSubheading(): string|Htmlable|null

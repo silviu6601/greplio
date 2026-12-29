@@ -34,10 +34,9 @@ class ProfileGuard extends Page
         return __('Profile Protection');
     }
 
-    /** The page's own header is the single visible heading. */
-    public function getHeading(): ?string
+    public function getSubheading(): ?string
     {
-        return null;
+        return __('I watch for unexpected changes and policy risks. I never change your profile automatically.');
     }
 
     public function latestScan(): ?ProfileGuardScan

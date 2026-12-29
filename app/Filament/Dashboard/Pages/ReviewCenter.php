@@ -43,10 +43,9 @@ class ReviewCenter extends Page
         return __('Reviews');
     }
 
-    /** The page's own header is the single visible heading. */
-    public function getHeading(): ?string
+    public function getSubheading(): ?string
     {
-        return null;
+        return __('I read your reviews and prepare replies for you to approve. Nothing is published automatically.');
     }
 
     /**

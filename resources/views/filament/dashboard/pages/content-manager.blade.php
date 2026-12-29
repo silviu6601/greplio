@@ -5,15 +5,7 @@
         $items = $this->items();
     @endphp
 
-    <div class="greplio-focused-flow">
-        <header class="space-y-2">
-            <p class="greplio-supporting">{{ $location->name }}</p>
-            <h1 class="greplio-page-title">{{ __('Posts & Calendar') }}</h1>
-            <p class="greplio-body">
-                {{ __("I choose useful things to communicate from what I've learned about this business. Every draft stays private until you review it.") }}
-            </p>
-        </header>
-
+    <div class="greplio-page">
         <section class="space-y-3" aria-labelledby="content-topics">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 id="content-topics" class="greplio-section-title">{{ __('Recommended next topics') }}</h2>
@@ -82,8 +74,8 @@
                         <input wire:model="offerInput.title" type="text" placeholder="{{ __('Offer title') }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900">
                         <textarea wire:model="offerInput.description" rows="3" placeholder="{{ __('Offer description') }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900"></textarea>
                         <div class="grid gap-2 sm:grid-cols-2">
-                            <input wire:model="offerInput.start_date" type="date" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900">
-                            <input wire:model="offerInput.end_date" type="date" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900">
+                            <input wire:model="offerInput.start_date" aria-label="{{ __('Offer start date') }}" type="date" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900">
+                            <input wire:model="offerInput.end_date" aria-label="{{ __('Offer end date') }}" type="date" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900">
                         </div>
                         <input wire:model="offerInput.terms" type="text" placeholder="{{ __('Terms and conditions') }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900">
                         <x-filament::button wire:click="prepareOffer" color="gray" class="min-h-11">{{ __('Save offer for review') }}</x-filament::button>
@@ -95,8 +87,8 @@
                         <input wire:model="eventInput.title" type="text" placeholder="{{ __('Event name') }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900">
                         <textarea wire:model="eventInput.description" rows="3" placeholder="{{ __('Event description') }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900"></textarea>
                         <div class="grid gap-2 sm:grid-cols-2">
-                            <input wire:model="eventInput.start_at" type="datetime-local" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900">
-                            <input wire:model="eventInput.end_at" type="datetime-local" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900">
+                            <input wire:model="eventInput.start_at" aria-label="{{ __('Event start') }}" type="datetime-local" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900">
+                            <input wire:model="eventInput.end_at" aria-label="{{ __('Event end') }}" type="datetime-local" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900">
                         </div>
                         <input wire:model="eventInput.timezone" type="text" placeholder="{{ __('Timezone, e.g. America/Chicago') }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/10 dark:bg-gray-900">
                         <x-filament::button wire:click="prepareEvent" color="gray" class="min-h-11">{{ __('Save event for review') }}</x-filament::button>
@@ -156,7 +148,7 @@
                                         @endif
                                         @if ($item->status === 'approved')
                                             <div class="grid gap-2">
-                                                <input wire:model="scheduleFor" type="datetime-local" class="rounded-lg border border-gray-300 px-2 py-1 text-sm dark:border-white/10 dark:bg-gray-900">
+                                                <input wire:model="scheduleFor" aria-label="{{ __('Publish date and time') }}" type="datetime-local" class="rounded-lg border border-gray-300 px-2 py-1 text-sm dark:border-white/10 dark:bg-gray-900">
                                                 <x-filament::button wire:click="schedule({{ $item->id }})" color="gray" size="sm" class="min-h-11">{{ __('Schedule') }}</x-filament::button>
                                             </div>
                                             <x-filament::button wire:click="showDryRun({{ $item->id }})" color="gray" size="sm" class="min-h-11">{{ __('Preview publish') }}</x-filament::button>

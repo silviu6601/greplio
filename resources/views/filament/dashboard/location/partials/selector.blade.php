@@ -21,21 +21,20 @@
     $canAdd = app(\App\Services\LocationAccessService::class)->canCreate(auth()->user(), $tenant);
 @endphp
 
-<div class="space-y-2 px-6 pt-4" x-data="{ open: false, term: '' }" x-on:keydown.escape.window="open = false">
+@if ($current || $canAdd)
+<div class="relative {{ $class }}" x-data="{ open: false, term: '' }" x-on:keydown.escape.window="if (open) { open = false; if ($el.contains(document.activeElement)) $refs.trigger.focus() }" x-on:click.outside="open = false" x-on:focusout="if ($event.relatedTarget && ! $el.contains($event.relatedTarget)) open = false">
     @if ($current)
-        <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-controls="business-list"
-            class="flex min-h-11 w-full items-center gap-2 rounded-lg border border-gray-200 p-2 text-start dark:border-white/10">
+        <button type="button" x-ref="trigger" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-controls="{{ $id }}"
+            class="flex min-h-11 w-full items-center gap-2 rounded-lg border border-gray-200 px-3 py-1 text-start dark:border-white/10">
             <span class="min-w-0 flex-1">
+                <span class="sr-only">{{ __('Business') }}:</span>
                 <span class="block truncate text-sm font-bold text-gray-950 dark:text-white">{{ $current->name }}</span>
-                @if (filled($current->google_location_address))
-                    <span class="block truncate text-xs text-gray-600 dark:text-gray-400">{{ $current->google_location_address }}</span>
-                @endif
-                <span class="block text-xs text-gray-600 dark:text-gray-400">{{ $status($current) }}</span>
+                <span class="block truncate text-xs text-gray-600 dark:text-gray-400">{{ $status($current) }}</span>
             </span>
             <x-filament::icon icon="heroicon-o-chevron-up-down" class="h-5 w-5 shrink-0 text-gray-500" aria-hidden="true" />
         </button>
 
-        <div id="business-list" x-show="open" x-cloak class="space-y-2 rounded-lg border border-gray-200 p-2 dark:border-white/10">
+        <div id="{{ $id }}" x-show="open" x-cloak class="absolute end-0 z-30 mt-1 w-full min-w-72 space-y-2 rounded-lg border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-gray-900">
             @if ($locations->count() > 5)
                 <x-filament::input.wrapper>
                     <x-filament::input type="search" x-model="term" :placeholder="__('Search businesses')" :aria-label="__('Search businesses')" />
@@ -47,15 +46,20 @@
                         <a href="{{ $link($location) }}" @if ($location->is($current)) aria-current="true" @endif
                             class="block min-h-11 rounded-md px-2 py-1.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 {{ $location->is($current) ? 'font-bold' : '' }}">
                             <span class="block break-words text-gray-950 dark:text-white">{{ $location->name }}</span>
+                            @if (filled($location->google_location_address))
+                                <span class="block break-words text-xs text-gray-600 dark:text-gray-400">{{ $location->formattedGoogleAddress() }}</span>
+                            @endif
                             <span class="block text-xs text-gray-600 dark:text-gray-400">{{ $status($location) }}</span>
                         </a>
                     </li>
                 @endforeach
             </ul>
+            @if ($canAdd)
+                <x-filament::button tag="a" color="gray" :href="AddLocation::getUrl()" icon="heroicon-o-plus" class="min-h-11 w-full">{{ __('Add business') }}</x-filament::button>
+            @endif
         </div>
-    @endif
-
-    @if ($canAdd)
+    @else
         <x-filament::button tag="a" color="gray" :href="AddLocation::getUrl()" icon="heroicon-o-plus" class="min-h-11 w-full">{{ __('Add business') }}</x-filament::button>
     @endif
 </div>
+@endif

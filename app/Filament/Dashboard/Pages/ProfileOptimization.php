@@ -133,10 +133,9 @@ class ProfileOptimization extends Page
         return __('Profile growth plan');
     }
 
-    /** The page's own header is the single visible heading. */
-    public function getHeading(): ?string
+    public function getSubheading(): ?string
     {
-        return null;
+        return __('What I found, prepared and finished, and where I need your decision.');
     }
 
     /**

@@ -12,15 +12,7 @@
         $actionOpportunities = $this->actionOpportunities();
     @endphp
 
-    <div class="greplio-focused-flow">
-        <header class="space-y-2">
-            <p class="greplio-supporting">{{ $location->name }}</p>
-            <h1 class="greplio-page-title">{{ __('My AI Manager') }}</h1>
-            <p class="greplio-body">
-                {{ __("I keep your Google Business Profile accurate and growing. Here is what I've found, prepared and finished — and where I need your one quick decision.") }}
-            </p>
-        </header>
-
+    <div class="greplio-page">
         @if (in_array($location->google_connection_status, ['connecting', 'error'], true) || $this->profileReadFailed())
             <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300" role="status">
                 @if (in_array($location->google_connection_status, ['connecting', 'error'], true))

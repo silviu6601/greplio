@@ -253,7 +253,7 @@ class DesignSystemTest extends FeatureTest
     {
         $welcome = File::get(resource_path('views/filament/dashboard/pages/welcome.blade.php'));
 
-        $this->assertStringContainsString("{{ __('Add location') }}", $welcome);
+        $this->assertStringContainsString("{{ __('Add business') }}", $welcome);
         $this->assertStringContainsString("{{ __('Connect Google Business Profile') }}", $welcome);
         $this->assertStringContainsString('bundle.social', $welcome);
         $this->assertStringContainsString('mb-3', $welcome);

@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Constants\LocationAccessLevel;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Models\Location;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\LocationAccessService;
 use App\Services\LocationContext;
+use App\Services\OwnerAttention;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
@@ -17,7 +19,7 @@ class CustomerDashboardTest extends FeatureTest
 {
     private const SCREENS = [
         'overview' => 'Where you can attract more customers', 'opportunities' => 'Growth Opportunities',
-        'keywords' => 'Keyword Research', 'rankings' => 'Google Maps Rankings', 'competitors' => 'Competitors',
+        'keywords' => 'Keyword Research', 'rankings' => 'Google Maps Rankings', 'competitors' => 'Competitor Intelligence',
         'business-profile' => 'Business Profile', 'categories' => 'Categories', 'services' => 'Services', 'products' => 'Products',
         'reviews' => 'Reviews', 'review-growth' => 'Get More Reviews', 'content' => 'Calendar', 'photos' => 'Photos',
         'guard' => 'Profile Protection', 'performance' => 'Customer actions', 'reports' => 'Weekly summaries',
@@ -36,6 +38,46 @@ class CustomerDashboardTest extends FeatureTest
         foreach (['Keyword Research', 'Google Maps Rankings', 'Get More Reviews', 'Posts &amp; Calendar', 'Profile Protection', 'Businesses &amp; Locations', 'Add business'] as $label) {
             $page->assertSee($label, false);
         }
+    }
+
+    public function test_dashboard_opens_home_for_a_business_and_the_list_without_one(): void
+    {
+        [$tenant, $user, $location] = $this->workspace();
+        $this->actingAs($user)->get('/dashboard')->assertRedirect("/dashboard/{$tenant->uuid}/locations/{$location->id}/overview");
+
+        $empty = $this->createTenant();
+        $newcomer = $this->createUser($empty);
+        $this->actingAs($newcomer)->get('/dashboard')->assertRedirect("/dashboard/{$empty->uuid}/dashboard");
+    }
+
+    public function test_the_header_lists_what_waits_on_the_owner(): void
+    {
+        [$tenant, $user, $location] = $this->workspace();
+        $url = "/dashboard/{$tenant->uuid}/locations/{$location->id}/overview";
+
+        $this->actingAs($user)->get($url)->assertOk()->assertSee('Notifications')->assertSee('Nothing needs your decision right now.')
+            ->assertSee('business-list', false)->assertSee('Competitor Intelligence');
+    }
+
+    public function test_waiting_items_include_open_protection_findings_and_only_for_managers(): void
+    {
+        [$tenant, $user, $location] = $this->workspace();
+        $location->profileGuardScans()->create([
+            'uuid' => (string) Str::uuid(), 'tenant_id' => $tenant->id, 'status' => 'completed', 'trigger_type' => 'manual', 'risk_level' => 'medium',
+            'findings' => [['type' => 'phone', 'title' => 'Phone format'], ['type' => 'hours', 'title' => 'Hours']],
+            'resolutions' => ['hours' => ['status' => 'dismissed']],
+        ]);
+
+        $this->actingAs($user);
+        Filament::setTenant($tenant);
+        $items = app(OwnerAttention::class)->items($location);
+        $this->assertContains('1 profile protection finding needs review', array_column($items, 'text'));
+
+        $viewer = $this->createUser($tenant);
+        app(LocationAccessService::class)->assign($viewer, $location, LocationAccessLevel::VIEWER);
+        $this->actingAs($viewer);
+        $this->assertFalse(app(LocationAccessService::class)->canManage($viewer, $location));
+        $this->assertSame([], app(OwnerAttention::class)->items($location));
     }
 
     public function test_the_chosen_business_is_kept_between_screens(): void

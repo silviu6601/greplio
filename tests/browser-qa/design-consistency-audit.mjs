@@ -626,7 +626,7 @@ async function main() {
       if (optionHeights.some((height) => height < 44)) {
         report.issues.push(`business-selection/${viewport}: business option below 44px`);
       }
-      const addSelected = page.locator('button').filter({ hasText: 'Add location' }).first();
+      const addSelected = page.locator('button').filter({ hasText: 'Add business' }).first();
       if (!(await addSelected.isDisabled())) {
         report.issues.push(`business-selection/${viewport}: ambiguous business is preselected`);
       }

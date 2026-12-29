@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     @php($location = $this->location())
 
-    <div class="greplio-page-stack">
+    <div class="greplio-page">
         <x-filament::section>
             <x-slot name="heading">{{ $location->name }}</x-slot>
             <x-slot name="description">{{ __('Assign a manager who can change this location, or a viewer with read-only access.') }}</x-slot>

@@ -5,7 +5,7 @@
         $changes = collect($this->check()['changes']['items'] ?? [])->where('kind', 'competitor');
     @endphp
 
-    <div class="greplio-focused-flow">
+    <div class="greplio-page">
         @include('filament.dashboard.location.partials.simulated')
 
         @if ($rivals === [])

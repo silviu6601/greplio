@@ -4,7 +4,7 @@
         $searches = $this->searches();
     @endphp
 
-    <div class="greplio-focused-flow">
+    <div class="greplio-page">
         <x-greplio.section :title="__('Customer actions')">
             @if ($periods === [])
                 <p class="greplio-body">{{ $this->location()->google_connection_status === 'connected'

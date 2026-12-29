@@ -19,8 +19,28 @@
         @apply min-h-11 min-w-11;
     }
 
-    .greplio-page-stack {
-        @apply mx-auto w-full max-w-2xl space-y-6;
+    /* Every dashboard page fills the panel's one content frame. */
+    .greplio-page {
+        @apply w-full space-y-6;
+    }
+
+    /* The brand stays top-left in the header on every screen size. */
+    .fi-panel-dashboard .fi-topbar-start {
+        @apply flex;
+    }
+
+    /* The header already carries the brand, so the phone menu does not repeat it. */
+    .fi-panel-dashboard.fi-body-has-topbar .fi-sidebar-header-ctn {
+        @apply hidden;
+    }
+
+    /* The current screen is marked in the same teal as the dashboard's actions. */
+    .fi-panel-dashboard .fi-sidebar-item.fi-active :is(.fi-sidebar-item-label, .fi-sidebar-item-icon) {
+        color: var(--primary-700);
+    }
+
+    .dark .fi-panel-dashboard .fi-sidebar-item.fi-active :is(.fi-sidebar-item-label, .fi-sidebar-item-icon) {
+        color: var(--primary-300);
     }
 
     .greplio-focused-flow {

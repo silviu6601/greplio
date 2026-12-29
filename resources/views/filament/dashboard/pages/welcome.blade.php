@@ -94,7 +94,7 @@
     @else
         <div class="greplio-locations-flow">
             <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h1 class="greplio-page-title">{{ __('Your locations') }}</h1>
+                <h1 class="greplio-page-title">{{ __('Businesses & Locations') }}</h1>
 
                 @if ($canCreateLocation && $pendingOnboardings->isEmpty())
                     <x-filament::button
@@ -104,7 +104,7 @@
                         icon="heroicon-o-plus"
                         class="min-h-11 w-full sm:w-auto"
                     >
-                        <span wire:loading.remove wire:target="connectGoogleBusiness">{{ __('Add location') }}</span>
+                        <span wire:loading.remove wire:target="connectGoogleBusiness">{{ __('Add business') }}</span>
                         <span wire:loading wire:target="connectGoogleBusiness">{{ __("I'm taking you to Google...") }}</span>
                     </x-filament::button>
                 @endif

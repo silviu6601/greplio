@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     @php $location = $this->selectedLocation(); @endphp
 
-    <div class="greplio-focused-flow">
+    <div class="greplio-page">
         @if ($this->canManage($location) && $this->hasIntelligence())
             <div class="flex flex-wrap gap-3">
                 <x-filament::button wire:click="runCycle" wire:loading.attr="disabled" icon="heroicon-o-arrow-path" class="min-h-11">{{ __('Check my opportunities now') }}</x-filament::button>

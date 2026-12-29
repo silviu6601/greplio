@@ -68,7 +68,8 @@ class DashboardPanelProvider extends PanelProvider
             ->colors([
                 'primary' => self::PRIMARY_PALETTE,
             ])
-            ->maxContentWidth(Width::Full)
+            ->maxContentWidth(Width::SevenExtraLarge)
+            ->homeUrl(fn (): ?string => CustomerNavigation::homeUrl())
             ->userMenuItems([
                 Action::make('admin-panel')
                     ->label(__('Admin Panel'))
@@ -134,9 +135,20 @@ class DashboardPanelProvider extends PanelProvider
                 return view('components.layouts.partials.analytics');
             })
             ->navigation(fn (NavigationBuilder $builder): NavigationBuilder => CustomerNavigation::build($builder))
+            // Business selector and notifications: in the header, or as a full-width row on phones.
             ->renderHook(
-                PanelsRenderHook::SIDEBAR_START,
-                fn (): string => Filament::getTenant() ? view('filament.dashboard.location.partials.selector')->render() : ''
+                PanelsRenderHook::USER_MENU_BEFORE,
+                fn (): string => Filament::getTenant() ? view('filament.dashboard.location.partials.header')->render() : ''
+            )
+            ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                fn (): string => Filament::getTenant()
+                    ? view('filament.dashboard.location.partials.selector', ['id' => 'business-list-mobile', 'class' => 'md:hidden pt-4'])->render()
+                    : ''
+            )
+            ->renderHook(
+                PanelsRenderHook::SCRIPTS_AFTER,
+                fn (): string => view('filament.dashboard.support.open-active-group')->render()
             )
             ->renderHook(
                 PanelsRenderHook::BODY_START,

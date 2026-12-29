@@ -4,59 +4,76 @@
         $opportunities = $this->opportunities();
         $waiting = $this->waiting();
         $done = $this->done();
+        $checked = $this->lastChecked();
         $changes = collect($this->check()['changes']['items'] ?? [])->take(5);
         $id = ['location' => $this->locationId];
+        $shortcuts = [
+            [__('Keyword research'), 'heroicon-o-magnifying-glass', \App\Filament\Dashboard\Pages\Location\KeywordResearch::getUrl($id)],
+            [__('Competitor intelligence'), 'heroicon-o-building-storefront', \App\Filament\Dashboard\Pages\Location\Competitors::getUrl($id)],
+            [__('Improve my profile'), 'heroicon-o-identification', \App\Filament\Dashboard\Pages\Location\BusinessProfile::getUrl($id)],
+            [__('Performance'), 'heroicon-o-chart-bar', \App\Filament\Dashboard\Pages\Location\Performance::getUrl($id)],
+        ];
     @endphp
 
-    <div class="greplio-focused-flow">
+    <div class="greplio-page">
         @include('filament.dashboard.location.partials.simulated')
 
-        <x-greplio.section :title="__('Where you can attract more customers')">
-            <ul class="divide-y divide-gray-200 dark:divide-white/10">
-                @forelse ($opportunities as $row)
-                    <li class="py-2">
-                        <p class="font-semibold text-gray-950 dark:text-white">{{ $row['title'] }}</p>
-                        <p class="greplio-supporting">{{ $row['why'] }}</p>
-                    </li>
-                @empty
-                    <li class="greplio-body">{{ $this->check() ? __('My last check found nothing new to recommend.') : __('I need a first look at this business before I can recommend anything.') }}</li>
-                @endforelse
-            </ul>
-            <x-filament::button tag="a" :href="\App\Filament\Dashboard\Pages\Location\GrowthOpportunities::getUrl($id)" icon="heroicon-o-arrow-right" class="min-h-11">{{ __('See all opportunities') }}</x-filament::button>
-        </x-greplio.section>
+        <nav aria-label="{{ __('Shortcuts') }}" class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            @foreach ($shortcuts as [$label, $icon, $url])
+                <x-filament::button tag="a" color="gray" :href="$url" :icon="$icon" class="min-h-11">{{ $label }}</x-filament::button>
+            @endforeach
+        </nav>
 
-        <x-greplio.section :title="__('Waiting on you')">
-            <ul class="space-y-1">
-                @forelse ($waiting as $item)
-                    <li class="min-h-11"><x-filament::link :href="$item['url']">{{ $item['text'] }}</x-filament::link></li>
-                @empty
-                    <li class="greplio-body">{{ __('Nothing needs your decision right now.') }}</li>
-                @endforelse
-            </ul>
-        </x-greplio.section>
-
-        @if ($score)
-            <x-greplio.section :title="__('Profile score')" :note="$score['at'] ? __('From what the public can see, measured :date.', ['date' => \Illuminate\Support\Carbon::parse($score['at'])->isoFormat('LL')]) : __('From what the public can see.')">
-                <p class="text-3xl font-bold text-gray-950 dark:text-white">{{ $score['value'] }}<span class="text-base text-gray-500">/100</span></p>
-                <x-filament::link :href="\App\Filament\Dashboard\Pages\Location\BusinessProfile::getUrl($id)">{{ __('Improve my profile') }}</x-filament::link>
-            </x-greplio.section>
-        @endif
-
-        <x-greplio.section :title="__('What I have been doing')">
-            <ul class="list-inside list-disc text-sm text-gray-700 dark:text-gray-300">
-                @forelse ($done as $line)<li>{{ $line }}</li>@empty<li>{{ __('I have not started work on this business yet.') }}</li>@endforelse
-            </ul>
-        </x-greplio.section>
-
-        <x-greplio.section :title="__('Is business improving?')">
-            @if ($changes->isNotEmpty())
-                <ul class="list-inside list-disc text-sm text-gray-700 dark:text-gray-300">
-                    @foreach ($changes as $change)<li>{{ $change['text'] }}</li>@endforeach
+        <div class="grid items-start gap-6 lg:grid-cols-2">
+            <x-greplio.section :title="__('What needs your attention')">
+                <ul class="space-y-1">
+                    @forelse ($waiting as $item)
+                        <li class="flex min-h-11 items-center"><x-filament::link :href="$item['url']">{{ $item['text'] }}</x-filament::link></li>
+                    @empty
+                        <li class="greplio-body">{{ __('Nothing needs your decision right now.') }}</li>
+                    @endforelse
                 </ul>
-            @else
-                <p class="greplio-body">{{ __('There is no measured change to report yet.') }}</p>
-            @endif
-            <x-filament::link :href="\App\Filament\Dashboard\Pages\Location\Performance::getUrl($id)">{{ __('Calls, clicks and directions') }}</x-filament::link>
-        </x-greplio.section>
+            </x-greplio.section>
+
+            <x-greplio.section :title="__('What I am doing for you')">
+                <p class="greplio-body">{{ $checked ? __('I last checked this business on :date.', ['date' => $checked]) : __('I have not checked this business yet.') }}</p>
+                <x-filament::link :href="\App\Filament\Dashboard\Pages\Location\GrowthOpportunities::getUrl($id)">{{ $this->hasOpportunityCheck() ? __('See what I checked') : __('Set up opportunity checks') }}</x-filament::link>
+            </x-greplio.section>
+
+            <x-greplio.section :title="__('Where you can attract more customers')">
+                <ul class="divide-y divide-gray-200 dark:divide-white/10">
+                    @forelse ($opportunities as $row)
+                        <li class="py-2">
+                            <p class="font-semibold text-gray-950 dark:text-white">{{ $row['title'] }}</p>
+                            <p class="greplio-supporting">{{ $row['why'] }}</p>
+                        </li>
+                    @empty
+                        <li class="greplio-body">{{ $this->hasOpportunityCheck() ? __('My last check found nothing new to recommend.') : __('I need a first look at this business before I can recommend anything.') }}</li>
+                    @endforelse
+                </ul>
+                <x-filament::button tag="a" :href="\App\Filament\Dashboard\Pages\Location\GrowthOpportunities::getUrl($id)" icon="heroicon-o-arrow-right" class="min-h-11">{{ __('See all opportunities') }}</x-filament::button>
+            </x-greplio.section>
+
+            <x-greplio.section :title="__('Work completed')">
+                <ul class="space-y-1 text-sm text-gray-700 dark:text-gray-300">
+                    @forelse ($done as $line)<li>{{ $line }}</li>@empty<li>{{ __('No completed work to show yet.') }}</li>@endforelse
+                </ul>
+            </x-greplio.section>
+
+            <x-greplio.section :title="__('Is your business more visible?')" class="lg:col-span-2">
+                @if ($score)
+                    <p class="text-3xl font-bold text-gray-950 dark:text-white">{{ $score['value'] }}<span class="text-base text-gray-500">/100</span></p>
+                    <p class="greplio-supporting">{{ $score['at'] ? __('Profile score from what the public can see, measured :date.', ['date' => \Illuminate\Support\Carbon::parse($score['at'])->isoFormat('LL')]) : __('Profile score from what the public can see.') }}</p>
+                @endif
+                @if ($changes->isNotEmpty())
+                    <ul class="list-inside list-disc text-sm text-gray-700 dark:text-gray-300">
+                        @foreach ($changes as $change)<li>{{ $change['text'] }}</li>@endforeach
+                    </ul>
+                @else
+                    <p class="greplio-body">{{ __('There is no measured change to report yet.') }}</p>
+                @endif
+                <x-filament::link :href="\App\Filament\Dashboard\Pages\Location\Performance::getUrl($id)">{{ __('Calls, clicks and directions') }}</x-filament::link>
+            </x-greplio.section>
+        </div>
     </div>
 </x-filament-panels::page>

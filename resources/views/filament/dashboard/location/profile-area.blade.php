@@ -6,7 +6,7 @@
         $media = $this instanceof \App\Filament\Dashboard\Pages\Location\PhotosMedia ? collect($profile['media_items'] ?? []) : collect();
     @endphp
 
-    <div class="greplio-focused-flow">
+    <div class="greplio-page">
         @php
             $read = $this->lastSuccessfulProfileRead();
             $retry = $this->canManageLocation($location) && filled($location->bundle_team_id) && filled($location->google_location_id);

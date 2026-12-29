@@ -38,10 +38,9 @@ class ReviewGrowth extends Page
         return __('Get More Reviews');
     }
 
-    /** The page's own header is the single visible heading. */
-    public function getHeading(): ?string
+    public function getSubheading(): ?string
     {
-        return null;
+        return __('Ask customers for genuine reviews and see how often your link is opened.');
     }
 
     /**

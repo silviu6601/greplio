@@ -53,10 +53,9 @@ class ContentManager extends Page
         return __('Posts & Calendar');
     }
 
-    /** The page's own header is the single visible heading. */
-    public function getHeading(): ?string
+    public function getSubheading(): ?string
     {
-        return null;
+        return __('Posts I suggest for this business. Every draft stays private until you review it.');
     }
 
     /**

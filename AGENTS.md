@@ -1,5 +1,12 @@
 # Greplio Codex Instructions
 
+## Real test before "complete" (permanent owner rule, 29 December 2026)
+
+Never say work is complete, done, fixed or working until it has passed a real Playwright test,
+signed in on https://dev.greplio.com/dashboard. Follow
+`.agents/skills/greplio-real-test/SKILL.md`. If the test cannot run or fails, say the work is not
+complete and why.
+
 ## Release control
 
 **Mandatory feature inventory and executable delivery control:** read

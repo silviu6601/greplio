@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     @php $scan = $this->scan(); @endphp
 
-    <div class="greplio-focused-flow">
+    <div class="greplio-page">
         @if ($scan === null)
             @include('filament.dashboard.location.partials.no-check')
         @else

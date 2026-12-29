@@ -2,11 +2,9 @@
 
 namespace App\Filament\Dashboard\Pages\Location;
 
-use App\Filament\Dashboard\Pages\ContentManager;
-use App\Filament\Dashboard\Pages\ProfileOptimization;
-use App\Filament\Dashboard\Pages\ReviewCenter;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
-use App\Services\ProfileOptimization\ProfileQuestionService;
+use App\Services\MonthlyManager\MonthlyPerformanceReportService;
+use App\Services\OwnerAttention;
 use Illuminate\Support\Carbon;
 
 class Overview extends LocationPage
@@ -17,7 +15,7 @@ class Overview extends LocationPage
 
     public function getTitle(): string
     {
-        return __('Overview');
+        return __('Home');
     }
 
     public function getSubheading(): ?string
@@ -44,38 +42,42 @@ class Overview extends LocationPage
     /** @return array<int, array{text: string, url: string}> only what is really waiting on the owner */
     public function waiting(): array
     {
-        $location = $this->location();
-        $id = ['location' => $location->id];
-        $service = app(ContinuousIntelligenceService::class);
-        $asks = $service->opportunities($location)
-            ->filter(fn ($row): bool => in_array($service->status($location, $row)['state'], ['needs_confirmation', 'prepared'], true))->count();
-        $items = [
-            [$asks, __('recommendations need your answer'), GrowthOpportunities::getUrl($id)],
-            [$location->businessActions()->where('status', 'awaiting_approval')->count(), __('profile changes need your approval'), ProfileOptimization::getUrl($id)],
-            [app(ProfileQuestionService::class)->questions($location)->count(), __('short questions about your business'), ProfileOptimization::getUrl($id)],
-            [$location->businessContentItems()->where('status', 'awaiting_approval')->count(), __('posts need your approval'), ContentManager::getUrl($id)],
-            [$location->businessReviews()->where('reply_status', 'unanswered')->count(), __('reviews have no reply'), ReviewCenter::getUrl($id)],
-        ];
-
-        return array_values(array_map(fn (array $item): array => ['text' => $item[0].' '.$item[1], 'url' => $item[2]],
-            array_filter($items, fn (array $item): bool => $item[0] > 0)));
+        return app(OwnerAttention::class)->items($this->location());
     }
 
-    /** @return array<int, string> */
+    /** When this business was last looked at: opportunities, weekly check or profile protection. */
+    public function lastChecked(): ?string
+    {
+        $location = $this->location();
+        $latest = collect([
+            $this->check()['checked_at'] ?? null,
+            $location->weeklyManagerCycles()->max('finished_at'),
+            $location->profileGuardScans()->where('status', 'completed')->max('updated_at'),
+        ])->filter()->map(fn ($at): Carbon => Carbon::parse($at))->max();
+
+        return $latest?->isoFormat('LL');
+    }
+
+    public function hasOpportunityCheck(): bool
+    {
+        return $this->check() !== null;
+    }
+
+    /** @return array<int, string> the same figures Reports shows for this month */
     public function done(): array
     {
         $location = $this->location();
-        $lines = [];
-        if ($checked = $this->check()['checked_at'] ?? null) {
-            $lines[] = __('Last checked your opportunities on :date.', ['date' => Carbon::parse($checked)->isoFormat('LL')]);
-        }
-        if ($drafts = $location->businessContentItems()->count()) {
-            $lines[] = __('Prepared :count posts and drafts.', ['count' => $drafts]);
-        }
-        if ($verified = $location->businessActions()->whereNotNull('verified_at')->where('execution_status', '!=', 'applied_verified_simulated')->count()) {
-            $lines[] = __('Completed and verified :count profile changes.', ['count' => $verified]);
-        }
+        $month = app(MonthlyPerformanceReportService::class)->report($location)['executive_summary'];
+        $counts = [
+            [$month['weekly_cycles'], ':count weekly check this month.|:count weekly checks this month.'],
+            [$month['prepared_actions'], 'Prepared :count change this month.|Prepared :count changes this month.'],
+            [$location->businessContentItems()->whereNotIn('status', ['cancelled', 'rejected'])->count(), 'Prepared :count post or draft.|Prepared :count posts and drafts.'],
+            [$location->businessActions()->whereNotNull('verified_at')->where('execution_status', '!=', 'applied_verified_simulated')->count(), 'Completed and verified :count profile change.|Completed and verified :count profile changes.'],
+        ];
 
-        return $lines;
+        return array_values(array_map(
+            fn (array $row): string => trans_choice($row[1], $row[0]),
+            array_filter($counts, fn (array $row): bool => $row[0] > 0),
+        ));
     }
 }

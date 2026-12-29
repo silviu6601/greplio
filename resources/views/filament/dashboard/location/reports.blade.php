@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     @php $summary = $this->month()['executive_summary']; @endphp
 
-    <div class="greplio-focused-flow">
+    <div class="greplio-page">
         <x-greplio.section :title="__('This month')" :note="now()->isoFormat('MMMM YYYY')">
             <ul class="space-y-1 text-sm text-gray-700 dark:text-gray-300">
                 <li>{{ __('Weekly checks: :count', ['count' => $summary['weekly_cycles']]) }}</li>

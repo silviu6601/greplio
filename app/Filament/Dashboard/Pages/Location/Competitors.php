@@ -12,7 +12,7 @@ class Competitors extends LocationPage
 
     public function getTitle(): string
     {
-        return __('Competitors');
+        return __('Competitor Intelligence');
     }
 
     public function getSubheading(): ?string

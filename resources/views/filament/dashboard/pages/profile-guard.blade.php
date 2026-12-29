@@ -4,13 +4,7 @@
         $scan = $this->latestScan();
     @endphp
 
-    <div class="greplio-focused-flow">
-        <header class="space-y-2">
-            <p class="greplio-supporting">{{ $location->name }}</p>
-            <h1 class="greplio-page-title">{{ __('Profile Protection') }}</h1>
-            <p class="greplio-body">{{ __("I monitor the authorized profile for policy risks, conflicting information and unexpected changes. I never revert or publish a change automatically.") }}</p>
-        </header>
-
+    <div class="greplio-page">
         @if (in_array($scan?->status, ['queued', 'running'], true))
             <p role="status" class="greplio-supporting">{{ __("I'm running the read-only guard check now.") }}</p>
         @elseif ($scan?->status === 'failed')

@@ -86,9 +86,9 @@
                         :disabled="blank($selectedChannelId)"
                         icon="heroicon-o-check"
                         class="min-h-11 w-full sm:w-auto"
-                        aria-label="{{ __('Add location') }}"
+                        aria-label="{{ __('Add business') }}"
                     >
-                        <span wire:loading.remove wire:target="addSelectedLocation">{{ __('Add location') }}</span>
+                        <span wire:loading.remove wire:target="addSelectedLocation">{{ __('Add business') }}</span>
                         <span wire:loading wire:target="addSelectedLocation">{{ __("I'm connecting your selected location...") }}</span>
                     </x-filament::button>
 

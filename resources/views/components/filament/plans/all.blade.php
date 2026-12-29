@@ -10,6 +10,9 @@
             </div>
         @endif
 
+        @if (collect($isGrouped ? $groupedPlans : $plans)->isEmpty())
+            <p class="text-center text-sm text-gray-600 dark:text-gray-400">{{ __('There are no plans to subscribe to right now.') }}</p>
+        @else
         <div class="plan-switcher tabs tabs-box justify-center w-full bg-neutral-200  mb-4 dark:bg-gray-800 max-w-fit m-auto">
             @foreach($groupedPlans as $interval => $plans)
                 <a class="tab dark:text-black {{$preselectedInterval == $interval ? 'tab-active': ''}}" data-target="plans-{{$interval}}" aria-selected="{{$preselectedInterval == $interval ? 'true' : 'false'}}">{{str($interval)->title()}}</a>
@@ -33,5 +36,6 @@
             </div>
         @endif
 
+        @endif
 </section>
 

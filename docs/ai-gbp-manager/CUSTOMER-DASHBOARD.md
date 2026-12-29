@@ -3,20 +3,28 @@
 Owner direction, 28 December 2026. This is the permanent structure and acceptance list for the
 customer dashboard. The Business Growth Report stays frozen.
 
-## Sidebar
+## Header and sidebar
+
+Revised by Package 00 (29 December 2026), which replaces the sidebar selector of 28 December.
+
+- Header: Greplio brand top-left; business selector, notifications and user menu top-right. On phones
+  the selector is a full-width row under the header. The workspace switcher stays in the sidebar.
+- Notifications list what already waits on the owner for the selected business. There is no stored
+  notification centre.
 
 | Group | Screens |
 | --- | --- |
-| (top) | Overview |
-| Growth | Growth Opportunities, Keyword Research, Google Maps Rankings, Competitors |
+| Main | Home, Businesses & Locations |
+| Growth | Growth Opportunities, Keyword Research, Google Maps Rankings, Competitor Intelligence |
 | Google Profile | Business Profile, Categories, Services, Products |
 | Reputation | Reviews, Get More Reviews |
 | Content | Posts & Calendar, Photos & Media |
 | Monitoring | Profile Protection, Performance, Reports |
-| Management | Businesses & Locations, Settings, team screens, Subscription |
+| Management (folded at first) | Members, Invitations, Subscriptions, Payments, Settings, Orders, team screens |
 
-Groups are never collapsed and no feature sits behind a dropdown. The business selector is above the
-sidebar: name, address, connection status, search (more than five businesses), switch, Add business.
+No feature sits behind a dropdown. `/dashboard` opens Home for the selected business, or
+Businesses & Locations when there is none. The selector shows name and connection status, searches when
+there are more than five businesses, switches keeping the same screen, and offers Add business.
 
 ## Rules
 

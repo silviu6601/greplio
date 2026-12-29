@@ -4,13 +4,7 @@
         $destination = $this->destination();
     @endphp
 
-    <div class="greplio-focused-flow">
-        <header class="space-y-2">
-            <p class="greplio-supporting">{{ $location->name }}</p>
-            <h1 class="greplio-page-title">{{ __('Get More Reviews') }}</h1>
-            <p class="greplio-body">{{ __("Genuine reviews come from a good experience and an easy way to leave one. I'll prepare neutral invitations and track scans separately from Google reviews.") }}</p>
-        </header>
-
+    <div class="greplio-page">
         @if ($destination === null)
             <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300" role="status">
                 {{ __('Greplio does not have a verified Google review destination for this location yet.') }}
