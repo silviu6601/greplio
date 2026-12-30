@@ -6,6 +6,7 @@ use App\Models\AiBrainFeature;
 use App\Models\ProspectReport;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use Throwable;
@@ -62,8 +63,9 @@ class RankingInterpretationService
             'offering_visibility' => json_encode($offering, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'geographic_patterns' => json_encode($patterns, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
-        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
-        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $maxOutputTokens = (int) config('services.ai_brain.generation_max_output_tokens', 2000);
 
         try {
@@ -83,7 +85,7 @@ class RankingInterpretationService
                 [
                     'schema' => ProspectIntelligenceSchemas::rankingInterpretation(),
                     'schema_name' => 'ranking_interpretation',
-                    'max_output_tokens' => $maxOutputTokens,
+                    'max_output_tokens' => $task->tokens($maxOutputTokens),
                     'thinking' => 'disabled',
                     'timeout' => 90,
                 ],

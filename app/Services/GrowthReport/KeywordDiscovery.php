@@ -5,6 +5,7 @@ namespace App\Services\GrowthReport;
 use App\Models\AiBrainFeature;
 use App\Models\AiExecution;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\ProfileOptimization\SimulatedExecutionGuard;
@@ -51,14 +52,15 @@ class KeywordDiscovery
             'user_template' => "Evidence:\n{{evidence}}", 'variables' => ['evidence'],
             'model_settings' => ['provider' => 'deepseek', 'model' => 'deepseek-flash'],
         ]));
-        $provider = $prompt->model_settings['provider'] ?? 'deepseek';
-        $model = $prompt->model_settings['model'] ?? 'deepseek-flash';
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $parts = $this->prompts->composeParts($prompt, ['evidence' => $evidence]);
         $reservation = $this->budgets->reserve($feature, self::KEY, $provider, $model, 4000, projectedInputTokens: 2000, operationCap: 0.02);
         try {
             $result = $this->router->run($provider, $model, ['instructions' => $parts['system'], 'prompt' => $parts['user']], [
                 'schema' => self::schema(),
-                'schema_name' => self::KEY, 'max_output_tokens' => 4000, 'reasoning_effort' => 'low', 'timeout' => 60,
+                'schema_name' => self::KEY, 'max_output_tokens' => $task->tokens(4000), 'reasoning_effort' => $task->effort('low'), 'timeout' => 60,
             ]);
             $this->budgets->settleSuccess($reservation, $result);
         } catch (\Throwable $exception) {

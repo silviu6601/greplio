@@ -4,10 +4,10 @@ namespace Tests\Feature;
 
 use App\Filament\Admin\Pages\AiBrainModule;
 use App\Models\AiBrainFeature;
-use App\Models\AiBrainPrompt;
 use App\Models\User;
 use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskConfigurationService;
 use App\Services\AiBrain\EvaluationService;
 use App\Services\AiBrain\IntelligenceLifecycleService;
 use App\Services\AiBrain\ProposalDraftService;
@@ -72,20 +72,19 @@ class WeeklyIntelligenceApprovalTest extends FeatureTest
 
         $this->actingAs($this->admin);
         Livewire::test(AiBrainModule::class, ['feature' => 'action_planning'])
-            ->assertSee('In use now')->assertSee('weekly_action_advice v1')->assertSee('deepseek-flash')->assertSee('Approved and active')
-            ->call('proposeModel', AiBrainPrompt::query()->where('key', ContextualAdvisor::PROMPT)->where('status', 'active')->value('id'), 'deepseek/deepseek-v4-pro');
-        // A proposed model changes nothing until it is approved and activated.
+            ->assertSee('In use now')->assertSee('weekly_action_advice v1')->assertSee('deepseek-flash')->assertSee('Approved and active');
+
+        // One task's model is changed on its own page: nothing changes until tested, approved and activated.
+        $tasks = app(AiTaskConfigurationService::class);
+        $current = $this->feature()->prompts()->where('key', ContextualAdvisor::PROMPT)->where('status', 'active')->firstOrFail();
+        $draft = $tasks->draft($current, ['choice' => 'deepseek/deepseek-v4-pro', 'system_template' => $current->system_template, 'user_template' => $current->user_template], $this->admin);
         $this->assertSame('deepseek-flash', $this->activeModel());
-
-        $change = $this->feature()->proposals()->latest('id')->firstOrFail();
-        $evaluations->execute($evaluations->request($change, $this->admin, dispatch: false));
-        $lifecycle->approve($change->refresh(), $this->admin);
-        // A copy of knowledge that has since been replaced must not bring the old text back.
-        $this->assertSame($this->feature()->activeKnowledgeVersion()->id, $change->knowledgeVersion->content['copy_of']);
-        $lifecycle->activate($change->refresh(), $this->admin);
+        $draft->forceFill(['status' => 'approved', 'approved_by' => $this->admin->id, 'approved_at' => now()])->save();
+        $tasks->activate($draft, $this->admin);
         $this->assertSame('deepseek-v4-pro', $this->activeModel());
+        $this->assertSame(1, $this->feature()->activeKnowledgeVersion()->version);
 
-        $lifecycle->rollback($change->refresh(), $this->admin);
+        $tasks->rollback($draft->refresh(), $this->admin);
         $this->assertSame('deepseek-flash', $this->activeModel());
 
         // The first activation can be undone too: back to no approved version.
@@ -130,16 +129,16 @@ class WeeklyIntelligenceApprovalTest extends FeatureTest
         $this->artisan('app:draft-weekly-intelligence')->assertSuccessful();
         $first = $this->feature()->prompts()->where('key', ContextualAdvisor::PROMPT)->firstOrFail();
         $this->actingAs($this->admin);
-        $page = Livewire::test(AiBrainModule::class, ['feature' => 'action_planning'])->call('proposeWording', $first->id, 'Advise briefly.');
-
-        $edited = $this->feature()->proposals()->latest('id')->firstOrFail();
-        $this->assertSame('Advise briefly.', $edited->prompt->system_template);
+        $page = Livewire::test(AiBrainModule::class, ['feature' => 'action_planning']);
+        $wording = app(AiTaskConfigurationService::class)->draft($first, ['choice' => 'deepseek/deepseek-flash', 'system_template' => 'Advise briefly.', 'user_template' => $first->user_template], $this->admin);
         $this->assertSame('Advise.', $first->refresh()->system_template);
-        $this->assertSame('proposed', $edited->status);
+        $knowledge = $this->feature()->proposals()->firstOrFail()->knowledgeVersion;
+        $edited = app(ProposalDraftService::class)->draft($this->feature(), (array) $knowledge->content, $wording, 'Edited wording.', $this->admin);
+        $this->assertSame('Advise briefly.', $edited->prompt->system_template);
 
         $this->actingAs($this->createUser());
         $calls = [['approveProposal', $edited->id], ['activateProposal', $edited->id], ['rollbackProposal', $edited->id],
-            ['rejectProposal', $edited->id], ['evaluateProposal', $edited->id], ['proposeWording', $first->id, 'Other.']];
+            ['rejectProposal', $edited->id], ['evaluateProposal', $edited->id]];
         foreach ($calls as $call) {
             try {
                 $status = $page->instance()->{$call[0]}(...array_slice($call, 1));

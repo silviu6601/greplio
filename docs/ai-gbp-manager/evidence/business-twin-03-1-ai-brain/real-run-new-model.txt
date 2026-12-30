@@ -1,0 +1,4 @@
+assessment 57 completed rejected=null
+execution 2981 deepseek/deepseek-v4-pro success 6277/3213 $0.010505
+{"task":"business_assessment","protocol":"chat_completions","thinking":"enabled","prompt_id":196,"sent_model":"deepseek-v4-pro","sent_provider":"deepseek","prompt_version":3,"prompt_checksum":"3b6703696fe7601a71acfbad730e6e0cfb61e13c3f447442dd321f1f61f1cbe1","reasoning_effort":"low","guardrail_version":1,"max_output_tokens":8000,"guardrail_conditions":["topics"],"output_schema_checksum":"2bb4b807f814e49231e369d521aa54c86ae692f0745ecc5270d6f0cca973763c"}
+The profile has strong basics (name, address, phone, website, hours, category) but is missing services, a business description, and photos, which are critical for attracting dental patients.

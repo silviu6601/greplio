@@ -5,6 +5,7 @@ namespace App\Services\ContentManager;
 use App\Models\AiBrainFeature;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use Throwable;
@@ -47,8 +48,9 @@ class ContentDrafter
             'allowed_claims' => implode(', ', (array) ($business['allowed_claims'] ?? [])),
             'recent_content' => implode("\n\n", $history),
         ]);
-        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-        $model = config('services.ai_brain.generation_model');
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $reservation = $this->budgets->reserveOperation(
             $feature,
             'gbp_post_draft',
@@ -66,8 +68,8 @@ class ContentDrafter
             ], [
                 'schema' => $this->postSchema(),
                 'schema_name' => 'gbp_post_draft',
-                'max_output_tokens' => 2500,
-                'reasoning_effort' => 'low',
+                'max_output_tokens' => $task->tokens(2500),
+                'reasoning_effort' => $task->effort('low'),
                 'timeout' => 90,
             ]);
             $this->budgets->settleSuccess($reservation, $result);
@@ -113,8 +115,9 @@ class ContentDrafter
             'related_service' => (string) ($evidence['related_service'] ?? ''),
             'audience' => (string) ($evidence['audience'] ?? 'local customers'),
         ]);
-        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-        $model = config('services.ai_brain.generation_model');
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $reservation = $this->budgets->reserveOperation(
             $feature,
             'website_article_draft',
@@ -132,8 +135,8 @@ class ContentDrafter
             ], [
                 'schema' => $this->articleSchema(),
                 'schema_name' => 'website_article_draft',
-                'max_output_tokens' => 5000,
-                'reasoning_effort' => 'low',
+                'max_output_tokens' => $task->tokens(5000),
+                'reasoning_effort' => $task->effort('low'),
                 'timeout' => 120,
             ]);
             $this->budgets->settleSuccess($reservation, $result);

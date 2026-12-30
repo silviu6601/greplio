@@ -8,6 +8,7 @@ use App\Models\ProspectOutreachDraft;
 use App\Models\ProspectReport;
 use App\Models\User;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use Illuminate\Support\Str;
@@ -52,8 +53,9 @@ class ProspectOutreachService
                     'opportunities' => $report->opportunities,
                     'approved_knowledge' => $feature->activeKnowledgeVersion()?->content ?? [],
                 ]);
-                $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-                $model = config('services.ai_brain.generation_model');
+                $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+                $provider = $task->provider;
+                $model = $task->model;
                 $prospectReference = 'outreach-ai:'.$report->uuid.':'.Str::uuid();
 
                 try {
@@ -90,8 +92,8 @@ class ProspectOutreachService
                         [
                             'schema' => ProspectIntelligenceSchemas::outreach(),
                             'schema_name' => 'prospect_outreach_draft',
-                            'max_output_tokens' => 500,
-                            'reasoning_effort' => 'low',
+                            'max_output_tokens' => $task->tokens(500),
+                            'reasoning_effort' => $task->effort('low'),
                             'timeout' => 60,
                         ],
                     );

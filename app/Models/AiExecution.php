@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\AiBrain\AiRunContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -35,6 +36,16 @@ class AiExecution extends Model
         'error_message',
         'retention_expires_at',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $execution): void {
+            $snapshot = app(AiRunContext::class)->snapshot($execution->ai_brain_prompt_id, $execution->provider, $execution->model);
+            if ($snapshot !== []) {
+                $execution->input_summary = [...(array) $execution->input_summary, 'configuration' => $snapshot];
+            }
+        });
+    }
 
     protected function casts(): array
     {

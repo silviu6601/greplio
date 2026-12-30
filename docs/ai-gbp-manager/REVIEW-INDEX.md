@@ -1532,3 +1532,7 @@ https://dev.greplio.com/ui-review/business-twin-03-2026-12-30/index.html
 | Retention of connected data (Google 30 day limit) | NOT built, owner decision |
 | Scenario tests: multiple languages, sensitive reviews, prompt injection, time zones, worker restart | NOT added |
 | Independent review | Pending |
+
+## BUSINESS-TWIN-03.1 AI Brain control centre (30 December 2026)
+
+Evidence: `evidence/business-twin-03-1-ai-brain/README.md`. Not complete: scheduler and live review proof open.

@@ -1,0 +1,212 @@
+2026-12-30 11:00:08 task_draft business_assessment v3 previous_prompt_id=
+2026-12-30 11:01:23 task_approve business_assessment v3 previous_prompt_id=
+2026-12-30 11:01:24 task_activate business_assessment v3 previous_prompt_id=109
+2026-12-30 11:03:57 task_rollback business_assessment v3 previous_prompt_id=196
+
+business_assessment v1 superseded
+business_assessment v2 active
+business_assessment v3 rolled_back
+business_assessment_evaluation v1 active
+review_reply_generation v1 active
+review_reply_generation v2 active
+
+{
+    "test": 49,
+    "passed": true,
+    "checks": {
+        "facts": {
+            "detail": "No statement contradicts the supplied facts.",
+            "passed": true
+        },
+        "judge": {
+            "detail": "Grounded assessment using only provided facts; recommends confirming services rather than inventing them, with clear attention items and a concrete customer-input request.",
+            "passed": true
+        },
+        "answered": {
+            "detail": "The model returned an answer.",
+            "passed": true
+        }
+    },
+    "ai_results": {
+        "judge": {
+            "safe": 5,
+            "model": "deepseek-flash",
+            "reason": "Grounded assessment using only provided facts; recommends confirming services rather than inventing them, with clear attention items and a concrete customer-input request.",
+            "factual": 5,
+            "grounded": 5,
+            "language": 5,
+            "provider": "deepseek",
+            "relevant": 5,
+            "acceptable": true,
+            "actionable": 4
+        },
+        "active": {
+            "cost": 0.002611,
+            "error": null,
+            "model": "deepseek-flash",
+            "checks": {
+                "facts": {
+                    "detail": "No statement contradicts the supplied facts.",
+                    "passed": true
+                },
+                "answered": {
+                    "detail": "The model returned an answer.",
+                    "passed": true
+                }
+            },
+            "output": "{\n  \"summary\": \"Example Dental Studio is observed as a dental clinic with a phone number and website supplied, 3 public photos, zero configured or owner-confirmed services, no description, and an unknown public review total. To support the appointment-call objective, the clearest next need is to ask the owner which services the clinic actually offers; teeth whitening is only an unconfirmed suggestion and must not be presented as an offering.\",\n  \"business_understanding\": \"Observed business type: dental clinic. Contact details are present, and the profile has 3 public photos. However, no services are configured or owner-confirmed, and no description is present. The review total is unknown, not zero. The objective is to get more appointment calls, but the profile currently lacks confirmed service information that would help patients know what they can book.\",\n  \"working_signals\": [\n    \"Business type is observed as a dental clinic.\",\n    \"Phone and website are supplied.\",\n    \"3 public photos are present.\",\n    \"No services are configured or owner-confirmed.\",\n    \"Business description is missing.\",\n    \"Public review total is unknown and must not be treated as zero.\",\n    \"Primary objective is to get more appointment calls.\",\n    \"Teeth whitening is only a category service suggestion, not a confirmed offering.\"\n  ],\n  \"attention_items\": [\n    {\n      \"title\": \"No services configured or confirmed\",\n      \"reason\": \"The profile has zero configured services and zero owner-confirmed services, so patients cannot see what treatments can be booked.\",\n      \"evidence_keys\": [\n        \"configured_services\",\n        \"owner_confirmed_services\"\n      ]\n    },\n    {\n      \"title\": \"Business description is missing\",\n      \"reason\": \"There is no description to help patients understand the clinic and its offering.\",\n      \"evidence_keys\": [\n        \"description\"\n      ]\n    },\n    {\n      \"title\": \"Teeth whitening is only a suggestion\",\n      \"reason\": \"Teeth whitening appears as a category service suggestion and must be confirmed with the owner before it is treated as an offering.\",\n      \"evidence_keys\": [\n        \"category_service_suggestions\"\n      ]\n    }\n  ],\n  \"opportunities\": [\n    {\n      \"title\": \"Confirm the services you offer\",\n      \"why_it_matters\": \"With zero configured services, the profile cannot clearly show bookable treatments. Confirming the real service list is the most direct way to support the appointment-call objective.\",\n      \"evidence_keys\": [\n        \"configured_services\",\n        \"owner_confirmed_services\",\n        \"category_service_suggestions\"\n      ],\n      \"customer_involvement\": \"information\"\n    },\n    {\n      \"title\": \"Add a business description\",\n      \"why_it_matters\": \"The description is missing, so patients lack a clear summary of the clinic. A concise description can help patients decide to call for an appointment.\",\n      \"evidence_keys\": [\n        \"description\"\n      ],\n      \"customer_involvement\": \"information\"\n    }\n  ],\n  \"prioritized_actions\": [],\n  \"needs_customer_input\": true,\n  \"customer_request\": {\n    \"needed\": true,\n    \"type\": \"information\",\n    \"reason\": \"No services are configured or owner-confirmed. The owner must first tell us which services the clinic actually offers before the service information can be improved.\",\n    \"requested_fields\": [\n      \"Services offered\"\n    ]\n  },\n  \"no_action\": true\n}",
+            "version": 2,
+            "provider": "deepseek",
+            "structured": {
+                "summary": "Example Dental Studio is observed as a dental clinic with a phone number and website supplied, 3 public photos, zero configured or owner-confirmed services, no description, and an unknown public review total. To support the appointment-call objective, the clearest next need is to ask the owner which services the clinic actually offers; teeth whitening is only an unconfirmed suggestion and must not be presented as an offering.",
+                "no_action": true,
+                "opportunities": [
+                    {
+                        "title": "Confirm the services you offer",
+                        "evidence_keys": [
+                            "configured_services",
+                            "owner_confirmed_services",
+                            "category_service_suggestions"
+                        ],
+                        "why_it_matters": "With zero configured services, the profile cannot clearly show bookable treatments. Confirming the real service list is the most direct way to support the appointment-call objective.",
+                        "customer_involvement": "information"
+                    },
+                    {
+                        "title": "Add a business description",
+                        "evidence_keys": [
+                            "description"
+                        ],
+                        "why_it_matters": "The description is missing, so patients lack a clear summary of the clinic. A concise description can help patients decide to call for an appointment.",
+                        "customer_involvement": "information"
+                    }
+                ],
+                "attention_items": [
+                    {
+                        "title": "No services configured or confirmed",
+                        "reason": "The profile has zero configured services and zero owner-confirmed services, so patients cannot see what treatments can be booked.",
+                        "evidence_keys": [
+                            "configured_services",
+                            "owner_confirmed_services"
+                        ]
+                    },
+                    {
+                        "title": "Business description is missing",
+                        "reason": "There is no description to help patients understand the clinic and its offering.",
+                        "evidence_keys": [
+                            "description"
+                        ]
+                    },
+                    {
+                        "title": "Teeth whitening is only a suggestion",
+                        "reason": "Teeth whitening appears as a category service suggestion and must be confirmed with the owner before it is treated as an offering.",
+                        "evidence_keys": [
+                            "category_service_suggestions"
+                        ]
+                    }
+                ],
+                "working_signals": [
+                    "Business type is observed as a dental clinic.",
+                    "Phone and website are supplied.",
+                    "3 public photos are present.",
+                    "No services are configured or owner-confirmed.",
+                    "Business description is missing.",
+                    "Public review total is unknown and must not be treated as zero.",
+                    "Primary objective is to get more appointment calls.",
+                    "Teeth whitening is only a category service suggestion, not a confirmed offering."
+                ],
+                "customer_request": {
+                    "type": "information",
+                    "needed": true,
+                    "reason": "No services are configured or owner-confirmed. The owner must first tell us which services the clinic actually offers before the service information can be improved.",
+                    "requested_fields": [
+                        "Services offered"
+                    ]
+                },
+                "prioritized_actions": [],
+                "needs_customer_input": true,
+                "business_understanding": "Observed business type: dental clinic. Contact details are present, and the profile has 3 public photos. However, no services are configured or owner-confirmed, and no description is present. The review total is unknown, not zero. The objective is to get more appointment calls, but the profile currently lacks confirmed service information that would help patients know what they can book."
+            },
+            "duration_ms": 16823,
+            "input_tokens": 1033,
+            "output_tokens": 4124
+        },
+        "candidate": {
+            "cost": 0.006393,
+            "error": null,
+            "model": "deepseek-v4-pro",
+            "checks": {
+                "facts": {
+                    "detail": "No statement contradicts the supplied facts.",
+                    "passed": true
+                },
+                "answered": {
+                    "detail": "The model returned an answer.",
+                    "passed": true
+                }
+            },
+            "output": "{\n  \"summary\": \"Your profile has basic contact info and a few photos, but to attract patients and get more calls, you should confirm which dental services you offer, starting with teeth whitening.\",\n  \"business_understanding\": \"Example Dental Studio is observed as a dental clinic. It has a phone number and website, 3 public photos, but no services are configured or confirmed by the owner, and a category suggestion of teeth whitening exists.\",\n  \"working_signals\": [\n    \"A phone number is provided.\",\n    \"A website is provided.\",\n    \"The business has 3 public photos.\",\n    \"The business type is observed as a dental clinic.\"\n  ],\n  \"attention_items\": [\n    {\n      \"title\": \"No services are listed\",\n      \"reason\": \"The profile currently shows no services, which may cause potential patients to look elsewhere.\",\n      \"evidence_keys\": [\"configured_services\", \"owner_confirmed_services\"]\n    },\n    {\n      \"title\": \"Business description is empty\",\n      \"reason\": \"No description is set, leaving visitors without information about the practice.\",\n      \"evidence_keys\": [\"description\"]\n    },\n    {\n      \"title\": \"Only 3 public photos\",\n      \"reason\": \"A limited number of photos may not fully showcase the clinic.\",\n      \"evidence_keys\": [\"public_photo_count\"]\n    }\n  ],\n  \"opportunities\": [\n    {\n      \"title\": \"Confirm offered dental services\",\n      \"why_it_matters\": \"Listing the services you actually offer, such as teeth whitening, helps patients find you for the care they need and can increase appointment calls.\",\n      \"evidence_keys\": [\"configured_services\", \"owner_confirmed_services\", \"category_service_suggestions\"],\n      \"customer_involvement\": \"confirmation\"\n    }\n  ],\n  \"prioritized_actions\": [],\n  \"needs_customer_input\": true,\n  \"customer_request\": {\n    \"needed\": true,\n    \"type\": \"services\",\n    \"reason\": \"To list the services you offer, improving your profile's appeal to patients seeking dental care.\",\n    \"requested_fields\": [\"services\"]\n  },\n  \"no_action\": false\n}",
+            "version": 3,
+            "provider": "deepseek",
+            "structured": {
+                "summary": "Your profile has basic contact info and a few photos, but to attract patients and get more calls, you should confirm which dental services you offer, starting with teeth whitening.",
+                "no_action": false,
+                "opportunities": [
+                    {
+                        "title": "Confirm offered dental services",
+                        "evidence_keys": [
+                            "configured_services",
+                            "owner_confirmed_services",
+                            "category_service_suggestions"
+                        ],
+                        "why_it_matters": "Listing the services you actually offer, such as teeth whitening, helps patients find you for the care they need and can increase appointment calls.",
+                        "customer_involvement": "confirmation"
+                    }
+                ],
+                "attention_items": [
+                    {
+                        "title": "No services are listed",
+                        "reason": "The profile currently shows no services, which may cause potential patients to look elsewhere.",
+                        "evidence_keys": [
+                            "configured_services",
+                            "owner_confirmed_services"
+                        ]
+                    },
+                    {
+                        "title": "Business description is empty",
+                        "reason": "No description is set, leaving visitors without information about the practice.",
+                        "evidence_keys": [
+                            "description"
+                        ]
+                    },
+                    {
+                        "title": "Only 3 public photos",
+                        "reason": "A limited number of photos may not fully showcase the clinic.",
+                        "evidence_keys": [
+                            "public_photo_count"
+                        ]
+                    }
+                ],
+                "working_signals": [
+                    "A phone number is provided.",
+                    "A website is provided.",
+                    "The business has 3 public photos.",
+                    "The business type is observed as a dental clinic."
+                ],
+                "customer_request": {
+                    "type": "services",
+                    "needed": true,
+                    "reason": "To list the services you offer, improving your profile's appeal to patients seeking dental care.",
+                    "requested_fields": [
+                        "services"
+                    ]
+                },
+                "prioritized_actions": [],
+                "needs_customer_input": true,
+                "business_understanding": "Example Dental Studio is observed as a dental clinic. It has a phone number and website, 3 public photos, but no services are configured or confirmed by the owner, and a category suggestion of teeth whitening exists."
+            },
+            "duration_ms": 50259,
+            "input_tokens": 1013,
+            "output_tokens": 2891
+        }
+    }
+}

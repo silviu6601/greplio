@@ -5,6 +5,7 @@ namespace App\Services\ProfileOptimization\Score;
 use App\Models\AiBrainFeature;
 use App\Models\AiExecution;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 
@@ -93,11 +94,12 @@ class ProfileScoreAiAssessor
                 'owner_confirmation' => ['type' => 'boolean'],
             ],
         ]]]];
-        $reservation = $this->budgets->reserve($feature, self::KEY, 'deepseek', 'deepseek-flash', 4000, projectedInputTokens: 8000, operationCap: 0.05);
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $reservation = $this->budgets->reserve($feature, self::KEY, $task->provider, $task->model, 4000, projectedInputTokens: 8000, operationCap: 0.05);
 
         try {
-            $result = $this->router->run('deepseek', 'deepseek-flash', ['instructions' => $parts['system'], 'prompt' => $parts['user']], [
-                'schema' => $schema, 'schema_name' => self::KEY, 'max_output_tokens' => 4000, 'reasoning_effort' => 'low', 'timeout' => 120,
+            $result = $this->router->run($task->provider, $task->model, ['instructions' => $parts['system'], 'prompt' => $parts['user']], [
+                'schema' => $schema, 'schema_name' => self::KEY, 'max_output_tokens' => $task->tokens(4000), 'reasoning_effort' => $task->effort('low'), 'timeout' => 120,
             ]);
         } catch (\Throwable $exception) {
             $this->budgets->settleFailure($reservation, $exception);

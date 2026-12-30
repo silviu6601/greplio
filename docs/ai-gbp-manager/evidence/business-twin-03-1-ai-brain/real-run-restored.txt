@@ -1,0 +1,4 @@
+assessment 59 completed rejected=null
+execution 2984 deepseek/deepseek-flash success 6297/3476 $0.002861
+{"task":"business_assessment","protocol":"chat_completions","thinking":"enabled","prompt_id":109,"sent_model":"deepseek-flash","sent_provider":"deepseek","prompt_version":2,"prompt_checksum":"a0c910cb88f7d4340b84b2387c3417869b14c943e95ae26bb803e9502a85c1a4","reasoning_effort":"low","guardrail_version":1,"max_output_tokens":8000,"guardrail_conditions":["topics"],"output_schema_checksum":"2bb4b807f814e49231e369d521aa54c86ae692f0745ecc5270d6f0cca973763c"}
+The profile has a verified dental clinic category, address, phone, website and daily 9:00–17:00 hours. The main gaps are that no services are listed, no business description is available, and the connected media count conflicts with the single public photo observation. Review totals and review coverage are unknown, not zero.

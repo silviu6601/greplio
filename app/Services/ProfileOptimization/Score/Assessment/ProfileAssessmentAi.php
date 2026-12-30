@@ -6,6 +6,7 @@ use App\Models\AiBrainFeature;
 use App\Models\AiExecution;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use InvalidArgumentException;
@@ -223,11 +224,12 @@ class ProfileAssessmentAi
         $catalogue = (new ProfileAssessment)->catalogue();
         $checks = array_map(fn (string $id): array => ['check_id' => $id, 'PASS_means' => $catalogue[$id]['label']], $definition['checks']);
         $parts = $this->prompts->composeParts($prompt, ['task' => $definition['instruction'], 'checks' => $checks, 'evidence' => $evidence]);
-        $reservation = $this->budgets->reserve($feature, $key, 'deepseek', 'deepseek-flash', 6000, projectedInputTokens: 8000, operationCap: 0.05);
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $reservation = $this->budgets->reserve($feature, $key, $task->provider, $task->model, 6000, projectedInputTokens: 8000, operationCap: 0.05);
 
         try {
-            $result = $this->router->run('deepseek', 'deepseek-flash', ['instructions' => $parts['system'], 'prompt' => $parts['user']], [
-                'schema' => $this->schema($definition['checks']), 'schema_name' => $key, 'max_output_tokens' => 6000, 'reasoning_effort' => 'low', 'timeout' => 120,
+            $result = $this->router->run($task->provider, $task->model, ['instructions' => $parts['system'], 'prompt' => $parts['user']], [
+                'schema' => $this->schema($definition['checks']), 'schema_name' => $key, 'max_output_tokens' => $task->tokens(6000), 'reasoning_effort' => $task->effort('low'), 'timeout' => 120,
             ]);
         } catch (\Throwable $exception) {
             $this->budgets->settleFailure($reservation, $exception);

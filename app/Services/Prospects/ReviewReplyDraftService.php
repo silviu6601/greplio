@@ -4,6 +4,7 @@ namespace App\Services\Prospects;
 
 use App\Models\AiBrainFeature;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use Throwable;
@@ -83,10 +84,19 @@ class ReviewReplyDraftService
             return ['status' => $reviews === [] ? 'no_review_text' : 'unavailable', 'items' => []];
         }
 
-        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-        $model = config('services.ai_brain.generation_model');
-        $instructions = (string) $prompt->system_template
-            ."\n\nYou receive several reviews at once. Write one reply per review id. Also give a faithful English translation of each reply. These are drafts the owner edits and approves before anything is published.";
+        $task = app(AiTaskResolver::class)->resolve('review_reply_drafts', $this->prompts->ensure($feature, 'review_reply_drafts', [
+            'title' => 'Review replies for the free audit', 'system_template' => (string) $prompt->system_template,
+            'user_template' => "Business: {{business_name}}\nCategory: {{category}}\n\nReviews (JSON):\n{{reviews}}",
+            'variables' => ['business_name', 'category', 'reviews'],
+        ]));
+        $prompt = $this->prompts->activeFor($feature, 'review_reply_drafts');
+        $provider = $task->provider;
+        $model = $task->model;
+        $parts = $this->prompts->composeParts($prompt, [
+            'business_name' => $businessName,
+            'category' => $category,
+            'reviews' => array_map(fn (array $row): array => ['rating' => $row['rating'] ?? null, 'text' => mb_substr((string) $row['text'], 0, self::REVIEW_CHARACTERS)], $reviews),
+        ]);
         $reservation = null;
 
         try {
@@ -95,13 +105,10 @@ class ReviewReplyDraftService
                 $provider,
                 is_string($model) ? $model : null,
                 [
-                    'instructions' => $instructions,
-                    'prompt' => "Business: {$businessName}\nCategory: {$category}\n\nReviews (JSON):\n".json_encode(array_map(
-                        fn (array $row): array => ['rating' => $row['rating'] ?? null, 'text' => mb_substr((string) $row['text'], 0, self::REVIEW_CHARACTERS)],
-                        $reviews,
-                    ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    'instructions' => $parts['system'],
+                    'prompt' => $parts['user'],
                 ],
-                ['schema' => $this->schema(), 'schema_name' => 'review_reply_drafts', 'max_output_tokens' => 3000, 'reasoning_effort' => 'low', 'timeout' => 90],
+                ['schema' => $this->schema(), 'schema_name' => 'review_reply_drafts', 'max_output_tokens' => $task->tokens(3000), 'reasoning_effort' => $task->effort('low'), 'timeout' => 90],
             );
             $this->aiBudgets->settleSuccess($reservation, $result);
         } catch (Throwable $exception) {

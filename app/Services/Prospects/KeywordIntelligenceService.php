@@ -6,6 +6,7 @@ use App\Models\AiBrainFeature;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\DataForSeo\DataForSeoClient;
@@ -49,16 +50,6 @@ class KeywordIntelligenceService
 
     /** Bumped when the classification rules below change. */
     public const RULES_VERSION = 3;
-
-    private const RULES = <<<'TXT'
-
-Additional rules:
-- A search naming the business category together with this business's city, street, neighbourhood or "near me" wording is a relevant acquisition search, supported by the category and address facts. The place narrows the search; it is not a separate service and needs no confirmation. A neighbourhood or street variant is not a duplicate of the city-wide search.
-- Category and city in either order are the same category search.
-- A search naming the category plus a specific offering or venue type that the facts do not show (a kind of drink, food, entertainment or style of venue) is candidate_service with requires_confirmation true, not unrelated.
-- A search for a different trade that only shares a word (furniture, a dessert buffet, a person's name, a clinic, equipment or mobile hire) is unrelated.
-- In why_it_matters write one plain English sentence about what this customer wants and where they are searching from. Do not repeat the search phrase.
-TXT;
 
     /**
      * Actual seeds, parameters, result counts and provider costs of the current
@@ -1022,9 +1013,10 @@ TXT;
         }
 
         $businessJson = json_encode($this->businessSummary($business), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
-        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
-        $maxOutputTokens = (int) config('services.prospect_intelligence.keyword_classification_max_output_tokens', 6000);
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
+        $maxOutputTokens = $task->tokens((int) config('services.prospect_intelligence.keyword_classification_max_output_tokens', 6000));
         $batches = array_chunk(array_values($candidates), self::CLASSIFICATION_BATCH_SIZE);
         $ids = [];
         $classifications = [];
@@ -1072,7 +1064,7 @@ TXT;
                 'language' => $language,
                 'candidates' => json_encode($descriptors, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             ]);
-            [$result, $failure] = $this->runClassificationBatch($feature, $batchParts, $provider, $model, $maxOutputTokens);
+            [$result, $failure] = $this->runClassificationBatch($feature, $batchParts, $provider, $model, $maxOutputTokens, $task->effort('low'));
 
             if ($result === null) {
                 $failedBatches[] = $failure;
@@ -1138,6 +1130,7 @@ TXT;
         string $provider,
         ?string $model,
         int $maxOutputTokens,
+        ?string $effort = null,
     ): array {
         $retryable = ['empty_response', 'invalid_response', 'network_error'];
 
@@ -1157,7 +1150,7 @@ TXT;
                 $result = $this->router->run(
                     $provider,
                     is_string($model) ? $model : null,
-                    ['instructions' => $batchParts['system'].self::RULES, 'prompt' => $batchParts['user']],
+                    ['instructions' => $batchParts['system'], 'prompt' => $batchParts['user']],
                     [
                         'schema' => ProspectIntelligenceSchemas::keywordClassification(),
                         'schema_name' => 'search_keyword_classification',
@@ -2158,8 +2151,8 @@ TXT;
             'country' => $country,
             'language' => $language,
             'generated' => $aiGeneratedQueries,
-            'provider' => (string) config('services.ai_brain.generation_provider', 'deepseek'),
-            'model' => (string) config('services.ai_brain.generation_model', 'deepseek-flash'),
+            'provider' => app(AiTaskResolver::class)->resolve('keyword_classification')->provider,
+            'model' => (string) app(AiTaskResolver::class)->resolve('keyword_classification')->model,
             'prompt_version' => $this->classificationPromptVersion(),
             'knowledge_version' => $this->localSearchKnowledgeVersion(),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));

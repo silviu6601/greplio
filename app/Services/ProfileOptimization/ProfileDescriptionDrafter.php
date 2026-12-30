@@ -5,6 +5,7 @@ namespace App\Services\ProfileOptimization;
 use App\Models\AiBrainFeature;
 use App\Models\ProfileSnapshot;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use Throwable;
@@ -46,8 +47,9 @@ class ProfileDescriptionDrafter
         }
 
         $profile = (array) $snapshot->normalized;
-        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-        $model = config('services.ai_brain.generation_model');
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $reservation = null;
         $parts = $this->prompts->composeParts($prompt, [
             'language' => data_get($profile, 'address.regionCode') === 'RO' ? 'Romanian' : 'American English',
@@ -67,7 +69,7 @@ class ProfileDescriptionDrafter
                 'prompt' => $parts['user'],
             ], [
                 'schema' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['description'], 'properties' => ['description' => ['type' => 'string']]],
-                'schema_name' => 'profile_description_draft', 'max_output_tokens' => 4000, 'reasoning_effort' => 'low', 'timeout' => 60,
+                'schema_name' => 'profile_description_draft', 'max_output_tokens' => $task->tokens(4000), 'reasoning_effort' => $task->effort('low'), 'timeout' => 60,
             ]);
             $this->budgets->settleSuccess($reservation, $result);
         } catch (Throwable $exception) {

@@ -6,6 +6,7 @@ use App\Models\AiBrainFeature;
 use App\Models\ProspectReport;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\DataForSeo\DataForSeoClient;
@@ -869,8 +870,9 @@ class CompetitorIntelligenceService
             'keyword_comparisons' => '[]',
             'profile_comparisons' => '[]',
         ]);
-        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
-        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $maxOutputTokens = (int) config('services.prospect_intelligence.competitor_ai_max_output_tokens', 3600);
 
         try {
@@ -894,7 +896,7 @@ class CompetitorIntelligenceService
                         [
                             'schema' => ProspectIntelligenceSchemas::competitorInterpretation(),
                             'schema_name' => self::PROMPT,
-                            'max_output_tokens' => $maxOutputTokens,
+                            'max_output_tokens' => $task->tokens($maxOutputTokens),
                             'thinking' => 'disabled',
                             'timeout' => 90,
                         ],

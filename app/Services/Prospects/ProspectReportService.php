@@ -13,6 +13,7 @@ use App\Models\ProspectSearch;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\DataForSeo\DataForSeoClient;
@@ -2492,7 +2493,7 @@ class ProspectReportService
         }
 
         $promptAudit = $this->comprehensiveAudit->promptPayload($comprehensive);
-        $parts = $this->prompts->composeParts($prompt, [
+        $variables = [
             'business_name' => $business['business_name'],
             'public_observation' => $this->compactPublicObservation($business),
             'deterministic_comparison' => [...$sharedComparison, ...$comparison, 'review_count' => $comparison['review_count']],
@@ -2507,9 +2508,11 @@ class ProspectReportService
             'section_analysis' => $comprehensive['section_analysis'] ?? [],
             'website_evidence' => $promptAudit['website_evidence'] ?? [],
             'report_language' => 'English',
-        ]);
-        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
-        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        ];
+        $parts = $this->prompts->composeParts($prompt, $variables);
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $prospectAiReference = 'report-ai-prioritization:'.$report->uuid;
 
         try {
@@ -2559,8 +2562,8 @@ class ProspectReportService
                 [
                     'schema' => ProspectIntelligenceSchemas::prioritization(),
                     'schema_name' => 'prospect_opportunity_prioritization',
-                    'max_output_tokens' => $tokens,
-                    'reasoning_effort' => 'low',
+                    'max_output_tokens' => $task->tokens($tokens),
+                    'reasoning_effort' => $task->effort('low'),
                     'timeout' => 120,
                 ],
             );
@@ -2606,7 +2609,7 @@ class ProspectReportService
                     projectedInputTokens: 14000,
                     operationCap: (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02),
                 );
-                $result = $runPrioritization($parts['user']."\n\nYour previous answer was rejected by validation: {$rejection}. Return the corrected JSON. Keep every sentence qualitative unless each number in it appears in that opportunity's own evidence keys.");
+                $result = $runPrioritization($this->prompts->composeParts($prompt, $variables, ['retry' => '1', 'rejection' => $rejection])['user']);
                 $this->aiBudgets->settleSuccess($reservation, $result);
                 $this->budgets->settle($prospectAiReference, $result->estimatedCost);
                 $output = (array) $result->structured;

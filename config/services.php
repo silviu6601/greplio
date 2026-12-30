@@ -144,6 +144,11 @@ return [
                 'structured_protocol' => 'chat_completions',
                 'chat_max_tokens_parameter' => 'max_completion_tokens',
                 'chat_supports_temperature' => false,
+                // What the admin may select. Limits are null where the provider's page was not verified.
+                'models' => [
+                    'gpt-6.2-astra' => ['name' => 'GPT-6.2 Astra', 'supports' => ['json', 'web_search', 'reasoning'], 'context' => null, 'max_output' => null, 'verified_at' => null],
+                    'gpt-5.2' => ['name' => 'GPT-5.2', 'supports' => ['json', 'reasoning'], 'context' => null, 'max_output' => null, 'verified_at' => null],
+                ],
                 'input_price_per_1m' => env('AI_BRAIN_OPENAI_INPUT_PRICE_PER_1M', 8.00),
                 'output_price_per_1m' => env('AI_BRAIN_OPENAI_OUTPUT_PRICE_PER_1M', 40.00),
                 'pricing_status' => 'configured_estimate',
@@ -160,6 +165,11 @@ return [
                 'model' => env('DEEPSEEK_MODEL', 'deepseek-flash'),
                 'native_json_schema' => false,
                 'thinking_default_enabled' => (bool) env('AI_BRAIN_DEEPSEEK_THINKING_ENABLED', true),
+                // Verified on 2026-12-30: https://api-docs.deepseek.com/quick_start/pricing/
+                'models' => [
+                    'deepseek-flash' => ['name' => 'DeepSeek V4.1 Flash', 'supports' => ['json', 'vision', 'reasoning'], 'context' => 1000000, 'max_output' => 384000, 'verified_at' => '2026-12-30'],
+                    'deepseek-v4-pro' => ['name' => 'DeepSeek V4 Pro', 'supports' => ['json', 'reasoning'], 'context' => 1000000, 'max_output' => 384000, 'verified_at' => '2026-12-30'],
+                ],
                 'model_pricing' => [
                     'deepseek-flash' => [
                         'pricing_version' => 'deepseek-v4.1-flash-1017',

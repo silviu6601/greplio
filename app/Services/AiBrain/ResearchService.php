@@ -107,9 +107,10 @@ class ResearchService
                 'current_knowledge' => $activeKnowledge?->content ?? [],
             ]);
             $allowedDomains = $this->allowedDomains($feature);
-            $provider = (string) config('services.ai_brain.research_provider', 'openai');
-            $model = (string) config('services.ai_brain.research_model', '');
-            $maxOutputTokens = (int) config('services.ai_brain.research_max_output_tokens', 7000);
+            $task = app(AiTaskResolver::class)->resolve('research', $run->prompt);
+            $provider = $task->provider;
+            $model = (string) $task->model;
+            $maxOutputTokens = $task->tokens((int) config('services.ai_brain.research_max_output_tokens', 7000));
             $reservation = $this->budgets->reserve($feature, 'research', $provider, $model, $maxOutputTokens);
 
             try {
@@ -130,7 +131,7 @@ class ResearchService
                         ]],
                         'max_tool_calls' => (int) config('services.ai_brain.max_search_calls', 6),
                         'max_output_tokens' => $maxOutputTokens,
-                        'reasoning_effort' => (string) config('services.ai_brain.research_reasoning_effort', 'low'),
+                        'reasoning_effort' => $task->effort((string) config('services.ai_brain.research_reasoning_effort', 'low')),
                         'timeout' => (int) config('services.ai_brain.research_timeout', 300),
                     ],
                 );
@@ -679,8 +680,8 @@ class ResearchService
             'ai_research_run_id' => $run->getKey(),
             'ai_brain_prompt_id' => $run->ai_brain_prompt_id,
             'operation' => $operation,
-            'provider' => (string) config('services.ai_brain.research_provider', 'openai'),
-            'model' => (string) config('services.ai_brain.research_model', ''),
+            'provider' => app(AiTaskResolver::class)->resolve('research')->provider,
+            'model' => (string) app(AiTaskResolver::class)->resolve('research')->model,
             'status' => 'failed',
             'ai_cost_reservation_id' => $reservation?->getKey(),
             'input_tokens' => $result?->inputTokens,

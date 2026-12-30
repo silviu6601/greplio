@@ -5,6 +5,7 @@ namespace App\Services\ProfileOptimization;
 use App\Models\AiBrainFeature;
 use App\Models\ProfileSnapshot;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use Throwable;
@@ -32,8 +33,9 @@ class ServiceDescriptionDrafter
             return null;
         }
 
-        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-        $model = config('services.ai_brain.generation_model');
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $reservation = null;
         $parts = $this->prompts->composeParts($prompt, [
             'language' => data_get($snapshot->normalized, 'address.regionCode') === 'RO' ? 'Romanian' : 'American English',
@@ -64,8 +66,8 @@ class ServiceDescriptionDrafter
             ], [
                 'schema' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['description'], 'properties' => ['description' => ['type' => 'string']]],
                 'schema_name' => 'service_description_draft',
-                'max_output_tokens' => 3000,
-                'reasoning_effort' => 'low',
+                'max_output_tokens' => $task->tokens(3000),
+                'reasoning_effort' => $task->effort('low'),
                 'timeout' => 60,
             ]);
             $this->budgets->settleSuccess($reservation, $result);

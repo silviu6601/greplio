@@ -81,12 +81,7 @@
                     <li class="text-sm">
                         <span class="font-semibold">{{ $row['key'] }} v{{ $row['prompt']->version }}</span>
                         · {{ $row['provider'] }} / {{ $row['model'] }} · {{ $row['state'] }}
-                        @if ($row['changeable'])
-                            <x-filament::button size="xs" color="gray" class="ms-2" wire:click="mountAction('changeModel', { promptId: {{ $row['prompt']->id }} })">{{ __('Propose another model') }}</x-filament::button>
-                        @endif
-                        @if ($row['editable'])
-                            <x-filament::button size="xs" color="gray" class="ms-2" wire:click="mountAction('editWording', { promptId: {{ $row['prompt']->id }} })">{{ __('Edit wording') }}</x-filament::button>
-                        @endif
+                        <x-filament::link :href="$row['url']" class="ms-2">{{ __('Configure') }}</x-filament::link>
                     </li>
                 @empty
                     <li class="greplio-supporting">{{ __('No prompt of this module is running.') }}</li>

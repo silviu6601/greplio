@@ -7,6 +7,8 @@ use App\Models\BusinessPublicReview;
 use App\Models\BusinessTwinRun;
 use App\Models\Location;
 use App\Services\AiBrain\AiBrainException;
+use App\Services\AiBrain\AiTaskGuardrails;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\BusinessManager\BusinessAssessmentService;
 use App\Services\ReviewManager\ReviewReplyService;
@@ -101,6 +103,8 @@ class BusinessTwinIntelligence
     {
         $state = $location->businessAiState()->first();
         $feature = AiBrainFeature::query()->where('key', 'business_manager')->first();
+        $prompt = $feature === null ? null : $this->prompts->activeFor($feature, 'business_assessment');
+        $task = app(AiTaskResolver::class)->resolve('business_assessment', $prompt);
 
         // Everything the analysis depends on, so a new answer from the owner is analysed even if Google is unchanged.
         return hash('sha256', (string) json_encode([
@@ -113,7 +117,8 @@ class BusinessTwinIntelligence
             $this->context->offeredServices($location),
             $state?->objectives,
             $state?->operational_constraints,
-            $feature === null ? null : $this->prompts->activeFor($feature, 'business_assessment')?->version,
+            $prompt?->version,
+            [$task->provider, $task->model, AiTaskGuardrails::VERSION],
             $feature?->activeKnowledgeVersion()?->version,
         ]));
     }

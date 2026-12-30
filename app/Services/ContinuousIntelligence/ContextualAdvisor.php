@@ -7,6 +7,7 @@ use App\Models\AiBrainPrompt;
 use App\Models\AiExecution;
 use App\Models\GrowthOpportunity;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\ProfileOptimization\SimulatedExecutionGuard;
@@ -80,14 +81,15 @@ class ContextualAdvisor
                 }
             }
 
-            $provider = (string) data_get($prompt->model_settings, 'provider', 'deepseek');
-            $model = (string) data_get($prompt->model_settings, 'model', 'deepseek-flash');
+            $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+            $provider = $task->provider;
+            $model = $task->model;
             $parts = $this->prompts->composeParts($prompt, $input);
             $reservation = $this->budgets->reserveOperation($feature, self::PROMPT, $provider, $model, 10000, projectedInputTokens: 5000, operationCap: 0.06);
 
             try {
                 $result = $this->router->run($provider, $model, ['instructions' => $parts['system'], 'prompt' => $parts['user']],
-                    ['schema' => self::schema(), 'schema_name' => self::PROMPT, 'max_output_tokens' => 10000, 'reasoning_effort' => 'low', 'timeout' => 120]);
+                    ['schema' => self::schema(), 'schema_name' => self::PROMPT, 'max_output_tokens' => $task->tokens(10000), 'reasoning_effort' => $task->effort('low'), 'timeout' => 120]);
                 $this->budgets->settleSuccess($reservation, $result);
             } catch (Throwable $exception) {
                 $this->budgets->settleFailure($reservation, $exception, recordResearch: false);

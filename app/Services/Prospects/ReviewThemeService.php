@@ -4,6 +4,7 @@ namespace App\Services\Prospects;
 
 use App\Models\AiBrainFeature;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use Illuminate\Support\Carbon;
@@ -48,8 +49,9 @@ class ReviewThemeService
             return [...$base, 'status' => $reviews === [] ? 'no_review_text' : 'unavailable'];
         }
 
-        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-        $model = config('services.ai_brain.generation_model');
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $reservation = null;
         $parts = $this->prompts->composeParts($prompt, [
             'category' => $category,
@@ -73,7 +75,7 @@ class ReviewThemeService
                     'instructions' => $parts['system'],
                     'prompt' => $parts['user'],
                 ],
-                ['schema' => $this->schema(), 'schema_name' => 'review_theme_extraction', 'max_output_tokens' => 8000, 'reasoning_effort' => 'low', 'timeout' => 120],
+                ['schema' => $this->schema(), 'schema_name' => 'review_theme_extraction', 'max_output_tokens' => $task->tokens(8000), 'reasoning_effort' => $task->effort('low'), 'timeout' => 120],
             );
             $this->aiBudgets->settleSuccess($reservation, $result);
         } catch (Throwable $exception) {

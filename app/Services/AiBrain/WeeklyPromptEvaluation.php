@@ -54,14 +54,15 @@ class WeeklyPromptEvaluation
                         'text' => is_string($p) ? $p : (string) ($p['statement'] ?? '')], $candidate, array_keys($candidate));
                 }
                 $parts = $this->prompts->composeParts($prompt, $variables);
-                $provider = (string) data_get($prompt->model_settings, 'provider', 'deepseek');
-                $model = (string) data_get($prompt->model_settings, 'model', 'deepseek-flash');
+                $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+                $provider = $task->provider;
+                $model = $task->model;
                 $tokens = $advice ? 10000 : 4000;
                 $reservation = $this->budgets->reserve($feature, 'weekly_prompt_evaluation', $provider, $model, $tokens, projectedInputTokens: 5000, operationCap: 0.06);
                 try {
                     $result = $this->router->run($provider, $model, ['instructions' => $parts['system'], 'prompt' => $parts['user']], [
                         'schema' => $advice ? ContextualAdvisor::schema() : KeywordDiscovery::schema(),
-                        'schema_name' => $prompt->key, 'max_output_tokens' => $tokens, 'reasoning_effort' => 'low', 'timeout' => 120,
+                        'schema_name' => $prompt->key, 'max_output_tokens' => $task->tokens($tokens), 'reasoning_effort' => $task->effort('low'), 'timeout' => 120,
                     ]);
                     $this->budgets->settleSuccess($reservation, $result);
                 } catch (Throwable $exception) {
@@ -90,7 +91,7 @@ class WeeklyPromptEvaluation
                     $reservation = $this->budgets->reserve($feature, 'weekly_prompt_evaluation', $provider, $model, $tokens, projectedInputTokens: 5000, operationCap: 0.06);
                     try {
                         $control = $this->router->run($provider, $model, ['instructions' => $without['system'], 'prompt' => $without['user']], [
-                            'schema' => ContextualAdvisor::schema(), 'schema_name' => $prompt->key, 'max_output_tokens' => $tokens, 'reasoning_effort' => 'low', 'timeout' => 120,
+                            'schema' => ContextualAdvisor::schema(), 'schema_name' => $prompt->key, 'max_output_tokens' => $task->tokens($tokens), 'reasoning_effort' => $task->effort('low'), 'timeout' => 120,
                         ]);
                         $this->budgets->settleSuccess($reservation, $control);
                         $row['without_knowledge'] = (array) $control->structured;

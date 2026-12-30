@@ -128,3 +128,23 @@ policy, entitlement, attribute-catalogue and deprecation changes; evaluate
 additions, changes and removals against representative fixtures, record no-change
 runs, require approval for new action contracts and block retired operations.
 See [PROFILE-AUDIT-INDEPENDENT-REVIEW.md](PROFILE-AUDIT-INDEPENDENT-REVIEW.md).
+
+## AI task control (BUSINESS-TWIN-03.1, 30 December 2026)
+
+Admin > AI: **AI tasks** (every operation and what it runs), a page per task, **AI providers & models**, **AI history**.
+Modules, knowledge and research stay on the existing AI Brain pages.
+
+- Operation key = prompt key (`AiTaskRegistry`). Operations are listed in `AI-OPERATIONS.md`.
+- Resolution: provider and model saved on the active prompt version, else the default of the task's role
+  (generation, evaluation, research). No fallback policy exists: a failure never switches model. A role stored
+  in an old prompt's `route` setting is ignored.
+- Change flow: draft, test (candidate and active answer the same invented input, then `task_judge`), approve,
+  activate, roll back. One task only; knowledge and other tasks are untouched. Reseeding keeps the choice.
+- The preview is composed by the same code as the request, including every protected rule.
+- Snapshot: `ai_executions.input_summary.configuration` (prompt id, version, checksum, rules version, provider,
+  model, protocol, limits, reasoning, output schema checksum). Older rows have none. No migration.
+- A queued job uses the configuration active when it runs.
+
+Limits: only business assessment and review reply have fact or policy checks in a task test; other tasks are
+judged on format and by the judge, which by default is the same model family as the generator. Several callers
+record only successful executions. Model context limits for OpenAI are not verified.

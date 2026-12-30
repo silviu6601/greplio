@@ -5,6 +5,7 @@ namespace App\Services\ProfileOptimization\Score\Assessment;
 use App\Models\AiBrainFeature;
 use App\Models\AiExecution;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use Illuminate\Support\Facades\Cache;
@@ -74,10 +75,11 @@ class ServiceEntryCheck
                     'model_settings' => ['provider' => 'deepseek', 'model' => 'deepseek-flash'],
                 ]));
             $parts = $this->prompts->composeParts($prompt, ['business' => $context, 'entry' => $entry]);
-            $reservation = $this->budgets->reserve($feature, self::KEY, 'deepseek', 'deepseek-flash', 2000, projectedInputTokens: 800, operationCap: 0.01);
-            $result = $this->router->run('deepseek', 'deepseek-flash', ['instructions' => $parts['system'], 'prompt' => $parts['user']], [
+            $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+            $reservation = $this->budgets->reserve($feature, self::KEY, $task->provider, $task->model, 2000, projectedInputTokens: 800, operationCap: 0.01);
+            $result = $this->router->run($task->provider, $task->model, ['instructions' => $parts['system'], 'prompt' => $parts['user']], [
                 'schema' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['type'], 'properties' => ['type' => ['type' => 'string', 'enum' => self::TYPES]]],
-                'schema_name' => self::KEY, 'max_output_tokens' => 2000, 'reasoning_effort' => 'low', 'timeout' => 30,
+                'schema_name' => self::KEY, 'max_output_tokens' => $task->tokens(2000), 'reasoning_effort' => $task->effort('low'), 'timeout' => 30,
             ]);
             $this->budgets->settleSuccess($reservation, $result);
         } catch (\Throwable $exception) {

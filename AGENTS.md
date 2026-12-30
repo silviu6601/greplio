@@ -66,6 +66,15 @@ AI features that state business facts read `BusinessIntelligenceContext` (BUSINE
 services are never configured services, a null review total is never zero, and recommendations keep the
 owner's decision.
 
+## Every AI operation is controlled from the Admin AI Brain (owner, BUSINESS-TWIN-03.1)
+
+Every implemented AI operation is registered in `AiTaskRegistry`. Its provider and model come only from
+`AiTaskResolver`; application-appended text lives only in `AiTaskGuardrails`; no service names a model, appends
+hidden instructions or ignores the active admin configuration. Every execution keeps its configuration snapshot.
+Intelligence features use `BusinessIntelligenceContext` where relevant. A new AI feature is not complete until
+its mapping, prompt, model configuration, evaluation, execution history and admin controls are verified.
+See `docs/ai-gbp-manager/ADMIN-AI-BRAIN.md`, "AI task control".
+
 ## Onboarding and Business Twin principles (owner direction, 29 December 2026)
 
 1. Onboarding is KISS, mobile first, with the fewest possible customer decisions.

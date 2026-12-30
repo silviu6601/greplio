@@ -4,6 +4,7 @@ namespace App\Services\Prospects;
 
 use App\Models\AiBrainFeature;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use Illuminate\Support\Facades\Cache;
@@ -105,8 +106,9 @@ class ReportLocalizer
             'target_language' => 'Romanian',
             'sentences' => json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
-        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
-        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $tokens = 6000;
 
         try {
@@ -131,8 +133,8 @@ class ReportLocalizer
                 [
                     'schema' => (array) $prompt->output_schema,
                     'schema_name' => 'report_translation',
-                    'max_output_tokens' => $tokens,
-                    'reasoning_effort' => 'low',
+                    'max_output_tokens' => $task->tokens($tokens),
+                    'reasoning_effort' => $task->effort('low'),
                     'timeout' => 60,
                 ],
             );

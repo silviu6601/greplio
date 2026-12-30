@@ -8,6 +8,7 @@ use App\Models\AiKnowledgeVersion;
 use App\Models\BusinessAction;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\Prospects\PhoneNormalizer;
@@ -51,8 +52,9 @@ class ProfileAnalysisEngine
             ...$context->additionalVariables,
         ];
         $parts = $this->prompts->composeParts($prompt, $variables);
-        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
-        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $reservation = $this->budgets->reserve(
             $feature,
             $context->operation,
@@ -71,8 +73,8 @@ class ProfileAnalysisEngine
                 [
                     'schema' => ProfileOptimizationSchemas::audit(),
                     'schema_name' => 'profile_analysis',
-                    'max_output_tokens' => $context->maxOutputTokens,
-                    'reasoning_effort' => 'low',
+                    'max_output_tokens' => $task->tokens($context->maxOutputTokens),
+                    'reasoning_effort' => $task->effort('low'),
                     'timeout' => 120,
                 ],
             );

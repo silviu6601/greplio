@@ -206,3 +206,14 @@ Connected review rows not re-read for 30 days are now deleted by `profile-optimi
 Facts, assessments, plans and snapshots already expired. **Not settled:** DataForSEO's terms for keeping public
 review content, the bundle.social agreement, and what the AI processor keeps. These are launch blockers for the
 owner; expiring a provider response envelope does not delete the reviews and profile derived from it.
+
+### Rules behind the coverage table
+
+- **Normalisation:** deterministic, in `BusinessIntelligenceContext`; names trimmed and de-duplicated, hours to day and clock strings, phone and website compared by digits and host.
+- **Conflicts:** an unexpired owner answer wins, then the connected profile, then the public listing. Name, phone, website, primary category and hours that differ are listed in `source_discrepancies`.
+- **Freshness:** `freshness` carries the observation time of each source; there is no per-field age.
+- **Provenance:** by source document (`evidence`, `freshness`) and `BusinessFact` rows, not per context field.
+
+**Not mapped or only partly mapped:** email, social profile links as their own fields, ordering links, language,
+time zone, review topics, owner reply text, public images, business closure status (only `open_status`) and
+website-supported services. Applicability by business type is not modelled. This part of the field matrix is open.

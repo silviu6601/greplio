@@ -6,6 +6,7 @@ use App\Models\AiBrainFeature;
 use App\Models\AiExecution;
 use App\Models\ProspectReport;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use Illuminate\Support\Arr;
@@ -64,8 +65,9 @@ class GrowthIntelligence
         }
 
         $parts = $this->prompts->composeParts($prompt, $this->promptInput($report, $signals, $feature));
-        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
-        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $model = is_string($model) ? $model : null;
         $reference = 'report-growth-intelligence:'.$report->uuid;
         $reservation = null;
@@ -82,7 +84,7 @@ class GrowthIntelligence
                 $provider,
                 $model,
                 ['instructions' => $parts['system'], 'prompt' => $parts['user']],
-                ['schema' => self::schema(), 'schema_name' => 'business_growth_intelligence', 'max_output_tokens' => self::MAX_OUTPUT_TOKENS, 'reasoning_effort' => 'low', 'timeout' => 90],
+                ['schema' => self::schema(), 'schema_name' => 'business_growth_intelligence', 'max_output_tokens' => $task->tokens(self::MAX_OUTPUT_TOKENS), 'reasoning_effort' => $task->effort('low'), 'timeout' => 90],
             );
             $this->aiBudgets->settleSuccess($reservation, $result);
             $this->budgets->settle($reference, $result->estimatedCost);

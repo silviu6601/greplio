@@ -8,6 +8,7 @@ use App\Models\ProspectReport;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use Illuminate\Support\Arr;
@@ -78,8 +79,9 @@ class BusinessUnderstandingService
             'visibility' => $enrichment['visibility'] ?? [],
             'approved_knowledge' => $feature->activeKnowledgeVersion()?->content ?? [],
         ]);
-        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
-        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $operation = $mode === 'connected' ? 'connected_business_understanding' : 'prospect_business_understanding';
         $reference = 'report-business-understanding:'.($report?->uuid ?? 'no-report');
         $operationCap = (float) config('services.prospect_intelligence.ai_cost_limit_usd', 0.02);
@@ -128,8 +130,8 @@ class BusinessUnderstandingService
                     [
                         'schema' => ProspectIntelligenceSchemas::businessUnderstanding(),
                         'schema_name' => 'prospect_business_understanding',
-                        'max_output_tokens' => $tokens,
-                        'reasoning_effort' => 'low',
+                        'max_output_tokens' => $task->tokens($tokens),
+                        'reasoning_effort' => $task->effort('low'),
                         'timeout' => 120,
                     ],
                 ),

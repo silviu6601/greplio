@@ -1,0 +1,13 @@
+{
+  "problems": [],
+  "results": {
+    "preview-1440": {
+      "candidateWording": true,
+      "stillRuns": true
+    },
+    "preview-390": {
+      "candidateWording": true,
+      "stillRuns": true
+    }
+  }
+}

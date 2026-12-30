@@ -18,6 +18,7 @@ use App\Models\ProfileAudit;
 use App\Models\ProfileSnapshot;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderResult;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\BusinessManager\BusinessActionRegistry;
@@ -1064,8 +1065,8 @@ class ProfileOptimizationService
             'ai_knowledge_version_id' => $knowledge?->getKey(),
             'ai_cost_reservation_id' => $reservation?->getKey(),
             'operation' => 'profile_optimization_audit',
-            'provider' => $result?->provider ?? (string) config('services.ai_brain.generation_provider', 'deepseek'),
-            'model' => $result?->model ?? (string) config('services.ai_brain.generation_model', ''),
+            'provider' => $result?->provider ?? app(AiTaskResolver::class)->resolve('profile_optimization_audit')->provider,
+            'model' => $result?->model ?? (string) app(AiTaskResolver::class)->resolve('profile_optimization_audit')->model,
             'status' => $status,
             'input_summary' => [
                 'location_id' => $audit->location_id,

@@ -2,6 +2,7 @@
 
 namespace App\Services\AiBrain;
 
+use App\Models\AiBrainPrompt;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -52,6 +53,13 @@ class AiProviderRouter
             (bool) ($config['chat_supports_temperature'] ?? true),
         );
         $startedAt = microtime(true);
+        app(AiRunContext::class)->requested($provider, $model, array_filter([
+            'protocol' => $protocol,
+            'max_output_tokens' => $options['max_output_tokens'] ?? null,
+            'reasoning_effort' => $options['reasoning_effort'] ?? null,
+            'thinking' => $options['thinking'],
+            'output_schema_checksum' => is_array($options['schema'] ?? null) ? AiBrainPrompt::checksumFor($options['schema']) : null,
+        ], fn (mixed $value): bool => $value !== null));
 
         try {
             $response = Http::baseUrl(rtrim((string) ($config['base_url'] ?? ''), '/'))

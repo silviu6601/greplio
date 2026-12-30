@@ -4,6 +4,7 @@ namespace App\Services\Prospects;
 
 use App\Models\AiBrainFeature;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use Illuminate\Support\Facades\Log;
@@ -88,8 +89,9 @@ class ManagementPlanService
             'business_facts' => json_encode($facts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'opportunities' => json_encode($supplied, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
-        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
-        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $reservation = null;
 
         try {
@@ -98,7 +100,7 @@ class ManagementPlanService
                 $provider,
                 is_string($model) ? $model : null,
                 ['instructions' => $parts['system'], 'prompt' => $parts['user']],
-                ['schema' => ProspectIntelligenceSchemas::growthPlan(), 'schema_name' => 'audit_growth_plan', 'max_output_tokens' => 2500, 'reasoning_effort' => 'low', 'timeout' => 90],
+                ['schema' => ProspectIntelligenceSchemas::growthPlan(), 'schema_name' => 'audit_growth_plan', 'max_output_tokens' => $task->tokens(2500), 'reasoning_effort' => $task->effort('low'), 'timeout' => 90],
             );
             $this->aiBudgets->settleSuccess($reservation, $result);
             $plan = $this->validatedPlan((array) $result->structured, $supplied, $refs);

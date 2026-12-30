@@ -40,18 +40,20 @@ class PromptRegistryService
     /**
      * @param  array<string, mixed>  $variables
      */
-    public function compose(AiBrainPrompt $prompt, array $variables): string
+    public function compose(AiBrainPrompt $prompt, array $variables, array $conditions = []): string
     {
-        $parts = $this->composeParts($prompt, $variables);
+        $parts = $this->composeParts($prompt, $variables, $conditions);
 
         return trim("SYSTEM\n".$parts['system']."\n\nUSER\n".$parts['user']);
     }
 
     /**
      * @param  array<string, mixed>  $variables
+     * @param  array<string, string|array<string, string>>  $conditions  guardrail placeholder values, keyed by name;
+     *                                                                   a condition is on when its name is present
      * @return array{system: string, user: string}
      */
-    public function composeParts(AiBrainPrompt $prompt, array $variables): array
+    public function composeParts(AiBrainPrompt $prompt, array $variables, array $conditions = []): array
     {
         foreach ((array) $prompt->variables as $name) {
             if (! is_string($name) || ! array_key_exists($name, $variables)) {
@@ -75,10 +77,34 @@ class PromptRegistryService
             }, $template);
         };
 
-        return [
+        $parts = [
             'system' => trim($replace((string) ($prompt->system_template ?: $prompt->body))),
             'user' => trim($replace((string) ($prompt->user_template ?: '{{prompt}}'))),
         ];
+
+        foreach (app(AiTaskGuardrails::class)->for($prompt->key) as $guardrail) {
+            if ($guardrail['when'] !== null && ! array_key_exists($guardrail['when'], $conditions)) {
+                continue;
+            }
+            $parts[$guardrail['part']] .= "\n\n".preg_replace_callback('/\{([a-z_]+)\}/', fn (array $match): string => (string) ($conditions[$match[1]] ?? $match[0]), $guardrail['text']);
+        }
+        if ($prompt->exists) {
+            app(AiRunContext::class)->composed($prompt, array_keys($conditions));
+        }
+
+        return $parts;
+    }
+
+    /** A task that ships with the application and has no stored version yet gets one; a stored one is never changed. */
+    public function ensure(AiBrainFeature $feature, string $key, array $attributes): AiBrainPrompt
+    {
+        return $this->activeFor($feature, $key) ?? $feature->prompts()->firstOrCreate(['key' => $key, 'version' => 1], [
+            'body' => (string) ($attributes['user_template'] ?? ''),
+            'title' => $attributes['title'], 'purpose' => $attributes['purpose'] ?? null,
+            'system_template' => $attributes['system_template'], 'user_template' => $attributes['user_template'],
+            'variables' => $attributes['variables'], 'model_settings' => [], 'output_schema' => $attributes['output_schema'] ?? null,
+            'status' => 'active', 'is_active' => true,
+        ]);
     }
 
     /**

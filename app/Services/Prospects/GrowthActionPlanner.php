@@ -4,7 +4,9 @@ namespace App\Services\Prospects;
 
 use App\Models\AiBrainFeature;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
+use App\Services\AiBrain\PromptRegistryService;
 use App\Services\ProfileOptimization\SimulatedExecutionGuard;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -57,13 +59,19 @@ TXT;
         $feature = AiBrainFeature::query()->where('key', 'prospect_intelligence')->first();
 
         if ($feature === null || ! config('services.ai_brain.enabled', true) || ! config('services.prospect_intelligence.ai_enabled', false)
-            // Its wording lives in code, not as an approved AI Brain version, so it runs on development only.
+            // Kept to development until the schedule has been accepted.
             || ! app(SimulatedExecutionGuard::class)->isDevelopmentDeployment()) {
             return $this->weeks($actions, $this->fallbackSchedule($actions), 'deterministic');
         }
 
-        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-        $model = config('services.ai_brain.generation_model');
+        $registry = app(PromptRegistryService::class);
+        $prompt = $registry->ensure($feature, 'audit_action_plan', [
+            'title' => 'Audit action schedule', 'system_template' => self::PROMPT,
+            'user_template' => '{{evidence}}', 'variables' => ['evidence'],
+        ]);
+        $task = app(AiTaskResolver::class)->resolve('audit_action_plan', $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $reservation = null;
 
         try {
@@ -72,8 +80,7 @@ TXT;
                 $provider,
                 is_string($model) ? $model : null,
                 [
-                    'instructions' => self::PROMPT,
-                    'prompt' => json_encode([
+                    'instructions' => ($parts = $registry->composeParts($prompt, ['evidence' => [
                         'business' => [
                             'name' => $business['business_name'] ?? null,
                             'category' => $business['category'] ?? null,
@@ -84,9 +91,10 @@ TXT;
                         'eligible_actions' => array_values(array_map(fn (array $action): array => [
                             'ref' => $action['ref'], 'title' => $action['title'], 'detail' => $action['detail'], 'depends_on' => $action['depends_on'],
                         ], $actions)),
-                    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    ]]))['system'],
+                    'prompt' => $parts['user'],
                 ],
-                ['schema' => $this->schema(), 'schema_name' => 'audit_action_plan', 'max_output_tokens' => 2500, 'reasoning_effort' => 'low', 'timeout' => 90],
+                ['schema' => $this->schema(), 'schema_name' => 'audit_action_plan', 'max_output_tokens' => $task->tokens(2500), 'reasoning_effort' => $task->effort('low'), 'timeout' => 90],
             );
             $this->aiBudgets->settleSuccess($reservation, $result);
             $schedule = $this->validated((array) $result->structured, $actions, $this->facts($business, $measurement));

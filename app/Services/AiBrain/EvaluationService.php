@@ -91,8 +91,9 @@ class EvaluationService
             }
 
             $fixtures = $spec['fixtures'];
-            $generationProvider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-            $generationModel = config('services.ai_brain.generation_model');
+            $task = app(AiTaskResolver::class)->resolve($spec['generation_prompt_key'], $activePrompt);
+            $generationProvider = $task->provider;
+            $generationModel = $task->model;
             $this->budgets->assertProjectedRunWithinLimit(
                 $generationProvider,
                 (int) config('services.ai_brain.generation_max_output_tokens', 2000),
@@ -295,8 +296,9 @@ class EvaluationService
         AiEvaluation $evaluation,
         string $operation,
     ): array {
-        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
-        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $composed = $this->prompts->composeParts($prompt, [
             'business_name' => $fixture['business_name'],
             'authorized_profile' => $fixture['authorized_profile'],
@@ -391,8 +393,9 @@ class EvaluationService
         AiEvaluation $evaluation,
         array $spec,
     ): array {
-        $provider = (string) config('services.ai_brain.evaluation_provider', 'deepseek');
-        $model = config('services.ai_brain.evaluation_model');
+        $task = app(AiTaskResolver::class)->resolve($spec['evaluation_prompt_key'], $this->prompts->activeFor($feature, $spec['evaluation_prompt_key']));
+        $provider = $task->provider;
+        $model = $task->model;
         $prompt = $this->prompts->activeFor($feature, $spec['evaluation_prompt_key']);
 
         if ($prompt === null) {
@@ -997,8 +1000,9 @@ class EvaluationService
         AiEvaluation $evaluation,
         string $operation,
     ): array {
-        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-        $model = config('services.ai_brain.generation_model');
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $parts = $this->prompts->composeParts($prompt, [
             'business_name' => $fixture['business_name'],
             'authorized_profile' => $fixture['authorized_profile'],
@@ -1095,8 +1099,9 @@ class EvaluationService
         AiEvaluation $evaluation,
         array $spec,
     ): array {
-        $provider = (string) config('services.ai_brain.evaluation_provider', 'deepseek');
-        $model = config('services.ai_brain.evaluation_model');
+        $task = app(AiTaskResolver::class)->resolve($spec['evaluation_prompt_key'], $this->prompts->activeFor($feature, $spec['evaluation_prompt_key']));
+        $provider = $task->provider;
+        $model = $task->model;
         $prompt = $this->prompts->activeFor($feature, $spec['evaluation_prompt_key']);
 
         if ($prompt === null) {
@@ -1175,8 +1180,9 @@ class EvaluationService
         AiEvaluation $evaluation,
         string $operation,
     ): array {
-        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-        $model = config('services.ai_brain.generation_model');
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $parts = $this->prompts->composeParts($prompt, [
             'business_name' => $fixture['business_name'],
             'public_observation' => $fixture['public_observation'],
@@ -1274,8 +1280,9 @@ class EvaluationService
         AiEvaluation $evaluation,
         array $spec,
     ): array {
-        $provider = (string) config('services.ai_brain.evaluation_provider', 'deepseek');
-        $model = config('services.ai_brain.evaluation_model');
+        $task = app(AiTaskResolver::class)->resolve($spec['evaluation_prompt_key'], $this->prompts->activeFor($feature, $spec['evaluation_prompt_key']));
+        $provider = $task->provider;
+        $model = $task->model;
         $prompt = $this->prompts->activeFor($feature, $spec['evaluation_prompt_key']);
 
         if ($prompt === null) {
@@ -1438,8 +1445,9 @@ class EvaluationService
         AiEvaluation $evaluation,
         string $operation,
     ): array {
-        $provider = (string) config('services.ai_brain.generation_provider', 'deepseek');
-        $model = config('services.ai_brain.generation_model');
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $maxOutputTokens = (int) config('services.business_manager.assessment_max_output_tokens', 3000);
         $composed = $this->prompts->composeParts($prompt, [
             'business_name' => $fixture['business_name'],
@@ -1537,8 +1545,9 @@ class EvaluationService
         AiEvaluation $evaluation,
         array $spec,
     ): array {
-        $provider = (string) config('services.ai_brain.evaluation_provider', 'deepseek');
-        $model = config('services.ai_brain.evaluation_model');
+        $task = app(AiTaskResolver::class)->resolve($spec['evaluation_prompt_key'], $this->prompts->activeFor($feature, $spec['evaluation_prompt_key']));
+        $provider = $task->provider;
+        $model = $task->model;
         $prompt = $this->prompts->activeFor($feature, $spec['evaluation_prompt_key']);
 
         if ($prompt === null) {
@@ -1742,8 +1751,9 @@ class EvaluationService
      */
     private function aiJudge(array $fixtures, array $outputs, AiBrainFeature $feature, AiEvaluation $evaluation, array $spec): array
     {
-        $provider = (string) config('services.ai_brain.evaluation_provider', 'deepseek');
-        $model = config('services.ai_brain.evaluation_model');
+        $task = app(AiTaskResolver::class)->resolve($spec['evaluation_prompt_key'], $this->prompts->activeFor($feature, $spec['evaluation_prompt_key']));
+        $provider = $task->provider;
+        $model = $task->model;
         $prompt = $this->prompts->activeFor($feature, $spec['evaluation_prompt_key']);
 
         if ($prompt === null) {
@@ -1828,8 +1838,8 @@ class EvaluationService
             'ai_knowledge_version_id' => $evaluation->ai_knowledge_version_id,
             'ai_cost_reservation_id' => $reservationId,
             'operation' => 'evaluation_judge',
-            'provider' => $provider ?? (string) config('services.ai_brain.evaluation_provider', 'deepseek'),
-            'model' => $model ?? (string) config('services.ai_brain.evaluation_model', ''),
+            'provider' => $provider ?? app(AiTaskResolver::class)->resolve('task_judge')->provider,
+            'model' => $model ?? (string) app(AiTaskResolver::class)->resolve('task_judge')->model,
             'status' => $status,
             'input_summary' => [
                 'fixture_count' => count((array) $evaluation->fixtures),

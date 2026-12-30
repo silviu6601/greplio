@@ -5,6 +5,7 @@ namespace App\Services\Prospects;
 use App\Models\AiBrainFeature;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use Illuminate\Support\Str;
@@ -49,8 +50,9 @@ class PreparedWorkService
             'business_name' => (string) ($grounding['name'] ?? ''),
             'business_facts' => json_encode($grounding, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
-        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
-        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $maxOutputTokens = max(3000, (int) config('services.ai_brain.generation_max_output_tokens', 3000));
         $reservation = null;
 
@@ -77,8 +79,8 @@ class PreparedWorkService
                         [
                             'schema' => PreparedWorkSchemas::generation(),
                             'schema_name' => 'prepared_work_generation',
-                            'max_output_tokens' => $tokens,
-                            'reasoning_effort' => 'low',
+                            'max_output_tokens' => $task->tokens($tokens),
+                            'reasoning_effort' => $task->effort('low'),
                             'timeout' => 90,
                         ],
                     );

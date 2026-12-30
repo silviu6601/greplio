@@ -5,6 +5,7 @@ namespace App\Services\Prospects;
 use App\Models\AiBrainFeature;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\DataForSeo\DataForSeoClient;
@@ -293,8 +294,9 @@ class SearchIntelligenceService
             'language' => $language,
             'fallback_queries' => implode("\n", $fallback),
         ]);
-        $provider = (string) data_get($prompt->model_settings, 'provider', config('services.ai_brain.generation_provider', 'deepseek'));
-        $model = data_get($prompt->model_settings, 'model', config('services.ai_brain.generation_model'));
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $provider = $task->provider;
+        $model = $task->model;
         $maxOutputTokens = (int) config('services.ai_brain.generation_max_output_tokens', 2000);
         $reservation = null;
 
@@ -315,8 +317,8 @@ class SearchIntelligenceService
                 [
                     'schema' => ProspectIntelligenceSchemas::keywords(),
                     'schema_name' => 'search_keyword_discovery',
-                    'max_output_tokens' => $maxOutputTokens,
-                    'reasoning_effort' => 'low',
+                    'max_output_tokens' => $task->tokens($maxOutputTokens),
+                    'reasoning_effort' => $task->effort('low'),
                     'timeout' => 90,
                 ],
             );

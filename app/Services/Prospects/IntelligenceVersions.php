@@ -4,6 +4,7 @@ namespace App\Services\Prospects;
 
 use App\Models\AiBrainFeature;
 use App\Models\ProspectReport;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\ProfileAudit\ProfileCapabilityRegistry;
 
 /**
@@ -44,10 +45,10 @@ class IntelligenceVersions
             'business_understanding' => [...$this->prompt('prospect_intelligence', 'business_understanding'), ProspectIntelligenceSchemas::businessUnderstanding()],
             'prioritization' => [...$this->prompt('prospect_intelligence', 'opportunity_prioritization'), ProspectIntelligenceSchemas::prioritization()],
             'competitor_intelligence' => [...$this->prompt(CompetitorIntelligenceService::FEATURE, CompetitorIntelligenceService::PROMPT), ProspectIntelligenceSchemas::competitorInterpretation(), CompetitorIntelligenceService::RULES_VERSION],
-            'review_themes' => [$this->model(), ReviewThemeService::PROMPT_VERSION],
+            'review_themes' => [$this->taskModel('reputation', 'review_theme_extraction'), ReviewThemeService::PROMPT_VERSION],
             'review_replies' => [...$this->prompt('review_replies', 'review_reply_generation'), ReviewReplyDraftService::RULES_VERSION],
             'prepared_work' => $this->prompt('profile_optimisation', 'prepared_work_generation'),
-            'growth_plan' => [$this->model(), GrowthActionPlanner::PROMPT_VERSION],
+            'growth_plan' => [$this->taskModel('prospect_intelligence', 'audit_action_plan'), GrowthActionPlanner::PROMPT_VERSION],
             'growth_intelligence' => [...$this->prompt(GrowthIntelligence::FEATURE, GrowthIntelligence::PROMPT), GrowthIntelligence::RULES_VERSION, GrowthIntelligence::schema()],
             default => [],
         };
@@ -126,6 +127,15 @@ class IntelligenceVersions
     private function model(): string
     {
         return config('services.ai_brain.generation_provider').'/'.config('services.ai_brain.generation_model');
+    }
+
+    /** The provider and model one task runs with, so changing them invalidates its cached results. */
+    private function taskModel(string $featureKey, string $promptKey): string
+    {
+        $feature = AiBrainFeature::query()->where('key', $featureKey)->first();
+        $task = app(AiTaskResolver::class)->resolve($promptKey, $feature?->prompts()->where('key', $promptKey)->where('status', 'active')->where('is_active', true)->latest('version')->first());
+
+        return $task->provider.'/'.$task->model;
     }
 
     private function canonical(mixed $value): mixed
