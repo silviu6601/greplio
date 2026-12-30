@@ -2,6 +2,21 @@
 
 Status: implemented on DEV, checked signed in, **awaiting independent review**. Not self-accepted.
 
+## Follow-up, 30 December 2026: owner decision "run all on deepseek"
+This replaces the "blocked" statements below and the private-data rows of `MAPPING.md`, which describe the first delivery.
+The 14 private-data operations now run on DeepSeek (`deepseek.private_data = true`). No written processor terms are
+recorded. Targeted tests: 35 passed; the full suite was not re-run. Signed in on DEV with
+`scripts/qa-ai-routing-01-private.mjs`: business assessment (execution 3008) and profile optimization audit (3010)
+succeeded on `deepseek-flash`; a website article draft was saved (content item 272, cost reservation 5499, about
+USD 0.0004) and stayed after reload, at 1440 and 390, with no console errors or sideways scroll. The script's
+"draft after reload: false" is a wrong check: it looked for the English topic, and the saved title is Romanian.
+Review reply and weekly advice were not run.
+
+Found, not fixed: a successful article draft writes no AI history row (the post drafter has the same code path), so
+last success, tokens and cost on its AI task page stay empty. The call is in the cost ledger.
+
+Screens: `screens/private-task-permitted-*.png`, `screens/private-article-draft-*.png`.
+
 ## Read this first
 - **14 live operations are blocked on DEV** because they read review text or private business facts and DeepSeek has
   no approved processor terms. They record `blocked`, send nothing and do not fall back. Customers see "This AI step

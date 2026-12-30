@@ -13,6 +13,7 @@ use App\Services\AiBrain\AiProviderPolicy;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\AiTaskCatalogue;
 use App\Services\AiBrain\AiTaskConfigurationService;
+use App\Services\AiBrain\AiTaskRegistry;
 use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\PromptRegistryService;
 use Database\Seeders\AiBrainSeeder;
@@ -82,6 +83,17 @@ class AiRoutingPolicyTest extends FeatureTest
         $this->actingAs($this->owner);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         Livewire::test(AiTasks::class)->assertOk();
+    }
+
+    public function test_the_committed_configuration_runs_private_tasks_on_deepseek_only(): void
+    {
+        $providers = (require base_path('config/services.php'))['ai_brain']['providers'];
+
+        $this->assertTrue($providers['deepseek']['private_data']);
+        config(['services.ai_brain.providers' => $providers]);
+        foreach (AiTaskRegistry::PRIVATE_DATA as $key) {
+            $this->assertSame('deepseek', app(AiTaskResolver::class)->resolve($key)->provider, $key);
+        }
     }
 
     public function test_private_data_is_blocked_recorded_and_never_sent_elsewhere(): void

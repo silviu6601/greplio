@@ -961,4 +961,5 @@ decisions, independent acceptance. GROWTH-04 not started.
 ## AI-ROUTING-01 provider policy (30 December 2026)
 
 Evidence: `evidence/ai-routing-01/README.md`. DEV only. Verdict: **Awaiting owner review**. Private-data AI
-operations are blocked on DEV until DeepSeek processor requirements are resolved. GROWTH-04 not started.
+operations were blocked at delivery; the owner then decided to run them on DeepSeek (follow-up in the evidence
+README). GROWTH-04 not started.

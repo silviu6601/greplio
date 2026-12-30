@@ -2,7 +2,7 @@
 
 Generated on 2026-12-30 from `AiTaskRegistry` and the DEV database. State: live = called by code, evaluation = admin evaluation only, not_called = a stored prompt no code runs.
 
-AI-ROUTING-01 (30 December 2026): every text operation runs on `deepseek` / `deepseek-flash`; OpenAI is reserved for future Google post images (planned, inactive). Operations that read private data are blocked until the processor requirements are resolved. Current mapping: `evidence/ai-routing-01/MAPPING.md`.
+AI-ROUTING-01 (30 December 2026): every text operation runs on `deepseek` / `deepseek-flash`; OpenAI is reserved for future Google post images (planned, inactive). By owner decision of 30 December 2026, operations that read private data run on DeepSeek too. Current mapping: `evidence/ai-routing-01/MAPPING.md`.
 
 Every operation: provider and model from `AiTaskResolver`, wording from its stored prompt, protected rules from `AiTaskGuardrails`, request through `AiProviderRouter`, snapshot on `ai_executions`.
 

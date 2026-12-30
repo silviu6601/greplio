@@ -8,7 +8,7 @@ Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
 ## AI-ROUTING-01: DeepSeek standard and owner lock (2026-12-30): awaiting review
 
-- On DEV, checked signed in. Private-data AI operations are blocked. Not independently accepted.
+- On DEV, checked signed in. Private-data AI operations run on DeepSeek since the owner's later decision (see README). Not independently accepted.
 - `evidence/ai-routing-01/README.md`. Report: https://dev.greplio.com/ui-review/ai-routing-01-2026-12-30/index.html
 - ZIP and checksum: `ai-routing-01-2026-12-30.zip` (signed DEV download).
 

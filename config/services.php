@@ -169,9 +169,10 @@ return [
                 'model' => 'deepseek-flash',
                 'native_json_schema' => false,
                 'thinking_default_enabled' => (bool) env('AI_BRAIN_DEEPSEEK_THINKING_ENABLED', true),
-                // Its Open Platform policy allows training on API data unless agreed otherwise in writing.
-                // Changing this sends private data to DeepSeek: it needs written processor terms and a code review.
-                'private_data' => false,
+                // Owner decision, 30 December 2026: run every operation on DeepSeek, private data included.
+                // Its Open Platform policy allows training on API data unless agreed otherwise in writing,
+                // and no written processor terms are recorded.
+                'private_data' => true,
                 // Verified on 2026-12-30: https://api-docs.deepseek.com/quick_start/pricing/
                 'models' => [
                     'deepseek-flash' => ['name' => 'DeepSeek V4.1 Flash', 'supports' => ['json', 'vision', 'reasoning'], 'context' => 1000000, 'max_output' => 384000, 'verified_at' => '2026-12-30'],

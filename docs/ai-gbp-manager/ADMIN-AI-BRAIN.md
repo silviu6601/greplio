@@ -152,9 +152,9 @@ Modules, knowledge and research stay on the existing AI Brain pages.
   without changing prompt wording or bypassing the owner policy. Enforce the approved route in
   the resolver and outbound provider boundary. No fallback on failure; historical settings cannot bypass it.
 - Private data: keep the `AiTaskRegistry::PRIVATE_DATA` classification and processor eligibility checks.
-  The former OpenAI exception from BUSINESS-TWIN-03.3 is superseded. Only send inputs that are
-  permitted for DeepSeek (sufficiently de-identified/minimized or otherwise covered by approved processor
-  terms); block ineligible inputs and record the reason. Public review text can also contain personal data.
+  The former OpenAI exception from BUSINESS-TWIN-03.3 is superseded. Owner decision of 30 December 2026:
+  DeepSeek is permitted for these operations; keep inputs minimized. Public review text can also contain
+  personal data.
   Invented inputs may be used for testing; keep real Google content subject to provider terms and retention.
   Non-AI collection continues even when AI is blocked.
 - Change flow: draft provider, model or prompt; preview exact composed request; evaluate with synthetic
@@ -189,8 +189,9 @@ record only successful executions. Model context limits for OpenAI are not verif
 - Owner = the administrator named in `services.ai_brain.owner_email`. Only the owner approves a model, approves,
   activates or rolls back, each with a recorded reason, previous and proposed configuration.
 - A provider failure is recorded and nothing else is tried.
-- Private data: `deepseek.private_data` is false, so private operations are blocked and recorded (`blocked`,
-  `processor_not_eligible`). Changing it needs written processor terms and a reviewed code change.
+- Private data: owner decision of 30 December 2026, `deepseek.private_data` is true, so operations that read
+  review text or private business facts run on DeepSeek. No written processor terms are recorded. A provider
+  set to false is still blocked and recorded (`blocked`, `processor_not_eligible`).
 - Thinking is off for routine operations (`AiTaskRegistry::ROUTINE`, `profile_assessment_*`); a draft may set it.
   The choice has not been measured.
 - Research has no web search tool. It reads the module's approved source pages and cites only those.
