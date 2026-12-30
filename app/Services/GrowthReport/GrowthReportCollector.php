@@ -3,6 +3,7 @@
 namespace App\Services\GrowthReport;
 
 use App\Models\ProspectReport;
+use App\Services\ContinuousIntelligence\KeywordNormalizer;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\DataForSeo\PurchaseLedger;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
@@ -314,7 +315,11 @@ class GrowthReportCollector
         if ($website !== '' && parse_url($website, PHP_URL_HOST) !== null) {
             try {
                 $answer = $this->buy($report, 'kw_for_site', 0.01, $internal, fn (): array => $this->client->keywordsForSiteLive($website, $country, $language, 'site', $city, $region));
-                $rows = [...$rows, ...$this->keywordRows($answer['items'] ?? [], 'keywords_for_site')];
+                $siteRows = array_values(array_filter(
+                    $this->keywordRows($answer['items'] ?? [], 'keywords_for_site'),
+                    fn (array $row): bool => $this->siteKeywordRelevant($row['keyword'], $business, $city, $language),
+                ));
+                $rows = [...$rows, ...$siteRows];
             } catch (Throwable $exception) {
                 report($exception);
             }
@@ -359,21 +364,23 @@ class GrowthReportCollector
 
                 continue;
             }
-            foreach ((array) ($answer['items'] ?? []) as $item) {
-                $placeId = (string) ($item['place_id'] ?? '');
-                if ($placeId === '' || $placeId === $report->place_id) {
-                    continue;
+            foreach ((array) ($answer['items'] ?? []) as $result) {
+                foreach ((array) ($result['items'] ?? []) as $item) {
+                    $placeId = (string) ($item['place_id'] ?? '');
+                    if ($placeId === '' || $placeId === $report->place_id) {
+                        continue;
+                    }
+                    $found[$placeId] ??= [
+                        'name' => (string) ($item['title'] ?? ''),
+                        'place_id' => $placeId,
+                        'category' => $item['category'] ?? null,
+                        'website' => $item['website'] ?? null,
+                        'categories' => [],
+                        'services' => [],
+                        'queries' => [],
+                    ];
+                    $found[$placeId]['queries'][] = $query;
                 }
-                $found[$placeId] ??= [
-                    'name' => (string) ($item['title'] ?? ''),
-                    'place_id' => $placeId,
-                    'category' => $item['category'] ?? null,
-                    'website' => $item['website'] ?? null,
-                    'categories' => [],
-                    'services' => [],
-                    'queries' => [],
-                ];
-                $found[$placeId]['queries'][] = $query;
             }
         }
 
@@ -426,6 +433,45 @@ class GrowthReportCollector
 
             return $keyword === '' ? [] : ['keyword' => mb_strtolower($keyword), 'confirmed' => false, 'source' => $source, 'volume' => $volume];
         }, $items)));
+    }
+
+    /**
+     * Website keyword suggestions can name the hosting or template behind a
+     * placeholder site. Only a suggestion that shares a meaningful word with the
+     * business's category, services or city is kept.
+     *
+     * @param  array<string, mixed>  $business
+     */
+    private function siteKeywordRelevant(string $keyword, array $business, string $city, string $language): bool
+    {
+        $normalizer = app(KeywordNormalizer::class);
+        $folded = $normalizer->fold($keyword);
+        $cityFolded = $normalizer->fold($city);
+
+        if ($cityFolded !== '' && str_contains($folded, $cityFolded)) {
+            return true;
+        }
+
+        $terms = [
+            ...app(SearchIntelligenceService::class)->seedTerms($business, $language),
+            ...array_map(strval(...), (array) ($business['services'] ?? [])),
+        ];
+        $words = preg_split('/\s+/u', $folded, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        foreach ($terms as $term) {
+            foreach (preg_split('/\s+/u', $normalizer->fold((string) $term), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $termWord) {
+                if (mb_strlen($termWord) < 4) {
+                    continue;
+                }
+                foreach ($words as $word) {
+                    if (mb_substr($word, 0, 6) === mb_substr($termWord, 0, 6)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

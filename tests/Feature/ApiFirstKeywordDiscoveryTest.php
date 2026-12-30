@@ -37,7 +37,7 @@ class ApiFirstKeywordDiscoveryTest extends TestCase
             'cost_usd' => 0.002,
         ]);
         $client->shouldReceive('keywordsForSiteLive')->once()->andReturn([
-            'items' => [['keyword' => 'implant dentar']],
+            'items' => [['keyword' => 'manage hosting'], ['keyword' => 'clinica stomatologica preturi']],
             'cost_usd' => 0.01,
         ]);
 
@@ -50,7 +50,8 @@ class ApiFirstKeywordDiscoveryTest extends TestCase
         $byKeyword = collect($rows)->keyBy('keyword');
         $this->assertSame('keywords_for_keywords', $byKeyword->get('cabinet stomatologic')['source']);
         $this->assertSame('autocomplete', $byKeyword->get('cabinet stomatologic iasi')['source']);
-        $this->assertSame('keywords_for_site', $byKeyword->get('implant dentar')['source']);
+        $this->assertSame('keywords_for_site', $byKeyword->get('clinica stomatologica preturi')['source']);
+        $this->assertNull($byKeyword->get('manage hosting'));
         foreach ($rows as $row) {
             $this->assertFalse($row['confirmed']);
         }
@@ -60,7 +61,7 @@ class ApiFirstKeywordDiscoveryTest extends TestCase
     {
         $client = $this->mock(DataForSeoClient::class);
         $client->shouldReceive('googleMapsLiveAdvanced')->andReturn([
-            'items' => [['title' => 'Clinica Dentara X', 'place_id' => 'p-1', 'category' => 'Dentist', 'website' => 'https://x.ro']],
+            'items' => [['items' => [['title' => 'Clinica Dentara X', 'place_id' => 'p-1', 'category' => 'Dentist', 'website' => 'https://x.ro']]]],
             'cost_usd' => 0.002,
         ]);
         $client->shouldReceive('businessInfoByIdentityLive')->andReturn([

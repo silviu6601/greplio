@@ -186,7 +186,7 @@ class DataForSeoClientTest extends TestCase
     public function test_autocomplete_resolves_its_own_location_catalogue_and_returns_suggestions(): void
     {
         Http::fake([
-            '*/v3/serp/google/autocomplete/locations' => Http::response([
+            '*/v3/serp/google/locations' => Http::response([
                 'status_code' => 20000,
                 'tasks' => [[
                     'result' => [

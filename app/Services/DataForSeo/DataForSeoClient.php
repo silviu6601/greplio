@@ -740,7 +740,6 @@ class DataForSeoClient
                 ? $this->resolveAdsLocationCode($cityName, $countryName, $regionName)
                 : $this->resolveAdsCountryLocationCode($countryName),
             'language_code' => $languageCode,
-            'sort_by' => $sortBy ?? 'relevance',
         ]];
 
         if ($payload[0]['location_code'] === null) {
@@ -803,7 +802,7 @@ class DataForSeoClient
             throw new ProfileOptimizationException('keyword_missing', 'An autocomplete seed keyword is required.');
         }
 
-        $locationCode = $this->resolveAutocompleteLocationCode($locationName);
+        $locationCode = $this->resolveLocationCode($locationName);
         if ($locationCode === null) {
             throw new ProfileOptimizationException('location_unresolved', 'The autocomplete search location could not be resolved.');
         }
@@ -878,44 +877,6 @@ class DataForSeoClient
                 });
 
             return $match === null ? null : (int) $match['location_code'];
-        });
-    }
-
-    /**
-     * Autocomplete uses its own SERP location catalogue. Codes are resolved once
-     * and cached because they are stable and shared by every suggestion request.
-     */
-    public function resolveAutocompleteLocationCode(string $locationName): ?int
-    {
-        $normalizedKey = mb_strtolower((string) Str::ascii($locationName));
-
-        return Cache::remember('dataforseo:autocomplete-location:'.hash('sha256', $normalizedKey), now()->addDays(30), function () use ($normalizedKey): ?int {
-            $response = $this->get('v3/serp/google/autocomplete/locations');
-            $matches = collect((array) data_get($response, 'tasks.0.result', []))
-                ->filter(function (mixed $location) use ($normalizedKey): bool {
-                    if (! is_array($location) || ! is_numeric($location['location_code'] ?? null)) {
-                        return false;
-                    }
-
-                    $candidate = mb_strtolower((string) Str::ascii(trim((string) ($location['location_name'] ?? ''))));
-
-                    return $candidate === $normalizedKey
-                        || ($normalizedKey !== '' && str_starts_with($candidate, $normalizedKey.','));
-                })
-                ->sortBy(function (array $location) use ($normalizedKey): int {
-                    $candidate = mb_strtolower((string) Str::ascii(trim((string) ($location['location_name'] ?? ''))));
-                    $type = mb_strtolower((string) ($location['location_type'] ?? ''));
-
-                    return match (true) {
-                        $candidate === $normalizedKey => 0,
-                        $type === 'city' => 10,
-                        in_array($type, ['neighborhood', 'borough', 'suburb'], true) => 20,
-                        default => 100,
-                    };
-                })
-                ->values();
-
-            return $matches->isEmpty() ? null : (int) $matches->first()['location_code'];
         });
     }
 
