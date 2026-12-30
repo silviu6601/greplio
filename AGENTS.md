@@ -1025,3 +1025,9 @@ code, named regression test, expected and observed result, and applicable DEV
 proof above. A passing test count alone cannot close a requirement. Mark missing
 proof as unverified. Keep scope bounded to the requested behavior, fix critical
 blockers and defer polish. No extra planning approval is required.
+
+## Business facts and AI attempts (BUSINESS-TWIN-03.2)
+
+Never fill an explicitly empty or unreadable connected value from the public listing, and never offer a service the
+owner declined. A new provider field is added to `ProviderFieldMap` (then regenerate
+`docs/ai-gbp-manager/BUSINESS-TWIN-FIELD-MAP.md`). Website findings are candidates, never confirmed facts.

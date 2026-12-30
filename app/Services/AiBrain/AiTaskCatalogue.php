@@ -36,7 +36,9 @@ class AiTaskCatalogue
                 return ["{$prompt->feature->key}.{$prompt->key}" => [
                     'module' => $prompt->feature->key, 'module_name' => $prompt->feature->name, 'task' => $prompt->key,
                     'name' => $definition['name'], 'status' => $definition['status'], 'trigger' => $definition['trigger'],
-                    'status_label' => ['live' => __('In use'), 'evaluation' => __('Evaluation only'), 'not_called' => __('Not called')][$definition['status']],
+                    // Without an approved version a live task runs its draft on development only and fails elsewhere.
+                    'status_label' => $definition['status'] === 'live' && $active === null ? __('Unconfigured: draft only')
+                        : ['live' => __('In use'), 'evaluation' => __('Evaluation only'), 'not_called' => __('Not called')][$definition['status']],
                     'configured' => $task->source === 'task' ? __('Set on this task') : __('Role default'),
                     'effective' => $task->provider.' / '.$task->model,
                     'version' => $active !== null ? 'v'.$active->version : __('No active version'),

@@ -53,7 +53,8 @@ class AiProviderRouter
             (bool) ($config['chat_supports_temperature'] ?? true),
         );
         $startedAt = microtime(true);
-        app(AiRunContext::class)->requested($provider, $model, array_filter([
+        $context = app(AiRunContext::class);
+        $attempt = $context->requested($provider, $model, array_filter([
             'protocol' => $protocol,
             'max_output_tokens' => $options['max_output_tokens'] ?? null,
             'reasoning_effort' => $options['reasoning_effort'] ?? null,
@@ -61,6 +62,26 @@ class AiProviderRouter
             'output_schema_checksum' => is_array($options['schema'] ?? null) ? AiBrainPrompt::checksumFor($options['schema']) : null,
         ], fn (mixed $value): bool => $value !== null));
 
+        try {
+            $result = $this->send($provider, $model, $protocol, $config, $apiKey, $payload, $options, $startedAt);
+        } catch (AiBrainException $exception) {
+            // Usage is not reported for a failed request, so none is recorded.
+            $context->finished($attempt, ['outcome' => 'failed', 'error_category' => $exception->category, 'error_message' => mb_substr($exception->getMessage(), 0, 500), 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000)]);
+
+            throw $exception;
+        }
+        $context->finished($attempt, ['outcome' => 'answered', 'returned_model' => $result->returnedModel, 'request_id' => $result->requestId, 'finish_reason' => $result->finishReason, 'duration_ms' => $result->durationMs]);
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     * @param  array<string, mixed>  $payload
+     * @param  array<string, mixed>  $options
+     */
+    private function send(string $provider, string $model, string $protocol, array $config, string $apiKey, array $payload, array $options, float $startedAt): AiProviderResult
+    {
         try {
             $response = Http::baseUrl(rtrim((string) ($config['base_url'] ?? ''), '/'))
                 ->withToken($apiKey)
@@ -164,6 +185,7 @@ class AiProviderRouter
             reasoningTokens: $reasoningTokens,
             finishReason: is_string($finishReason) ? $finishReason : null,
             pricingVersion: $this->pricing->pricingVersion($provider, $model),
+            returnedModel: is_string($json['model'] ?? null) ? $json['model'] : null,
         );
     }
 

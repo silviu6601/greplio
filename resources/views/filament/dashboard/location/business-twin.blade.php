@@ -77,12 +77,15 @@
                 </div>
             </x-greplio.section>
             @php
-                $originals = $this->originals();
                 // Supplier responses as received are internal diagnostics.
+                $originals = $admin ? $this->originals() : [];
                 $sections = ($admin ? [
                     __('Original public listing response') => $originals['public_profile'],
                     __('Original public review response') => $originals['public_reviews'],
+                    __('Field mapping coverage') => $this->mapping() ?: null,
                 ] : []) + [
+                    __('Effective business context used by AI') => $twin['business_context'],
+                    __('Evidence, source and state of each fact') => $twin['business_context']['provenance'],
                     __('Connected profile response (normalized copy)') => $this->authorized() ?: null,
                     __('AI analysis output') => ($twin['intelligence']['state'] ?? null) === 'completed' ? $twin['intelligence'] : null,
                     __('Source and freshness') => ['field_provenance' => $twin['field_provenance'], 'data_quality' => $twin['data_quality'], 'synchronization' => $twin['synchronization']],

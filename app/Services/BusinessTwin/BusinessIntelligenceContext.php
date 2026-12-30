@@ -4,8 +4,11 @@ namespace App\Services\BusinessTwin;
 
 use App\Models\BusinessFact;
 use App\Models\BusinessPublicReview;
+use App\Models\BusinessTwinVersion;
 use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
+use App\Models\ProfileSnapshot;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
 /**
@@ -16,7 +19,7 @@ use Illuminate\Support\Str;
 class BusinessIntelligenceContext
 {
     /** Changing how evidence is classified makes earlier analyses stale. */
-    public const VERSION = 2;
+    public const VERSION = 3;
 
     public function __construct(private readonly BusinessTwinService $twin) {}
 
@@ -25,62 +28,89 @@ class BusinessIntelligenceContext
     {
         $version = $this->twin->latest($location);
         $public = (array) $version?->public_profile;
-        $snapshot = $location->profileSnapshots()->where('provider', 'bundle_social')->where('status', '!=', 'failed')->latest('captured_at')->first();
+        $snapshot = $this->connectedSnapshot($location);
         $authorized = (array) $snapshot?->normalized;
         $owner = $this->ownerConfirmed($location);
         $reviews = (array) $version?->review_summary;
+        // A part of the connected read that failed is unknown, never an empty list or zero.
+        $read = fn (string $part): bool => $snapshot !== null && in_array(data_get($snapshot->capability_matrix, $part, 'available'), ['available', 'not_set'], true);
+        // What the connected profile holds is what is configured, also when it is empty.
+        $current = fn (string $ours, ?string $theirs = null): mixed => $snapshot !== null
+            ? (blank(data_get($authorized, $ours)) ? null : data_get($authorized, $ours))
+            : ($theirs === null ? null : data_get($public, $theirs));
 
-        $configured = $this->names((array) data_get($authorized, 'service_items', []));
+        $configured = $read('service_list') ? $this->names((array) data_get($authorized, 'service_items', [])) : [];
+        $website = $this->websiteEvidence($location);
         $suggested = $this->names((array) data_get($authorized, 'primary_category.serviceTypes', []));
         $observed = $this->names((array) data_get($public, 'extra_allowed_fields.services', []));
         $confirmed = $this->confirmedServices($location, $owner);
         $mentioned = $this->mentionedInReviews($location, [...$suggested, ...$observed]);
+        $onWebsite = array_values((array) data_get($website, 'services_mentioned', []));
         $known = array_map(mb_strtolower(...), [...$configured, ...$confirmed['offered'], ...$confirmed['declined']]);
+        $offered = $this->without([...$configured, ...$confirmed['offered']], $confirmed['declined']);
+        $declinedButListed = array_values(array_filter($configured, fn (string $name): bool => in_array(mb_strtolower($name), array_map(mb_strtolower(...), $confirmed['declined']), true)));
         $unconfirmed = array_values(array_filter(
-            array_unique([...$suggested, ...$observed, ...$mentioned]),
+            array_unique([...$suggested, ...$observed, ...$mentioned, ...$onWebsite]),
             fn (string $name): bool => ! in_array(mb_strtolower($name), $known, true),
         ));
 
         $contact = [
-            'phone' => data_get($authorized, 'primary_phone') ?: data_get($public, 'contact.phone'),
+            'phone' => $current('primary_phone', 'contact.phone'),
             'public_phone' => data_get($public, 'contact.phone'),
             'additional_phones' => array_values((array) data_get($authorized, 'additional_phones', [])),
-            'website' => data_get($authorized, 'website') ?: data_get($public, 'contact.website'),
-            'booking_links' => collect((array) data_get($authorized, 'place_actions', []))->pluck('uri')->filter()->values()->all()
-                ?: array_values(array_filter([data_get($public, 'contact.booking_url')])),
+            'website' => $current('website', 'contact.website'),
+            'public_website' => data_get($public, 'contact.website'),
+            'booking_links' => $snapshot !== null
+                ? collect((array) data_get($authorized, 'place_actions', []))->pluck('uri')->filter()->values()->all()
+                : array_values(array_filter([data_get($public, 'contact.booking_url')])),
+            'public_booking_link' => data_get($public, 'contact.booking_url'),
             'contact_url' => data_get($public, 'contact.contact_url'),
         ];
-
-        return [
+        $discrepancies = $this->discrepancies($authorized, $public);
+        $context = [
             'identity' => [
                 'name' => data_get($authorized, 'business_name') ?: data_get($public, 'name') ?: $location->name,
                 'place_id' => $version?->identity['place_id'] ?? null,
             ],
             'business_information' => [
-                'description' => data_get($authorized, 'description') ?: data_get($public, 'description'),
-                'address' => data_get($public, 'location.address') ?: $this->address((array) data_get($authorized, 'address', [])),
+                'description' => $current('description', 'description'),
+                'public_description' => data_get($public, 'description'),
+                'address' => $snapshot !== null ? $this->address((array) data_get($authorized, 'address', [])) : data_get($public, 'location.address'),
+                'public_address' => data_get($public, 'location.address'),
                 'coordinates' => data_get($public, 'location.latitude') === null ? null
                     : ['latitude' => data_get($public, 'location.latitude'), 'longitude' => data_get($public, 'location.longitude')],
                 'service_area' => data_get($authorized, 'service_area'),
                 'country' => data_get($authorized, 'address.regionCode') ?: data_get($public, 'location.address_info.country_code'),
+                'language' => data_get($authorized, 'address.languageCode') ?: data_get($authorized, 'field_observations.languageCode.value'),
+                'open_status' => data_get($authorized, 'open_status'),
+                'publicly_claimed' => data_get($public, 'operations.is_claimed'),
+                'connection_status' => $location->googleStatus()->value,
             ],
             'contact' => $contact,
             'categories' => [
-                'primary' => data_get($authorized, 'primary_category.displayName') ?: data_get($public, 'categories.primary'),
-                'additional' => $this->names((array) data_get($authorized, 'secondary_categories', [])) ?: array_values((array) data_get($public, 'categories.additional', [])),
+                'primary' => $current('primary_category.displayName', 'categories.primary'),
+                'additional' => $snapshot !== null ? $this->names((array) data_get($authorized, 'secondary_categories', [])) : array_values((array) data_get($public, 'categories.additional', [])),
+                'public_primary' => data_get($public, 'categories.primary'),
+                'public_additional' => array_values((array) data_get($public, 'categories.additional', [])),
             ],
             'services' => [
                 // Null means the connected profile has not been read; an empty list means none is set.
-                'configured' => $snapshot === null ? null : $configured,
+                'configured' => $read('service_list') ? $configured : null,
+                'offered' => $offered,
+                'declined_but_listed' => $declinedButListed,
                 'category_suggestions' => $suggested,
                 'publicly_observed' => $observed,
+                'website_supported' => $onWebsite,
                 'owner_confirmed' => $confirmed['offered'],
                 'owner_declined' => $confirmed['declined'],
                 'review_mentioned_candidates' => $mentioned,
                 'unconfirmed_candidates' => $unconfirmed,
             ],
+            'website' => $website === null ? null : Arr::only($website, ['url', 'observed_at', 'services_mentioned', 'service_page_headings', 'emails', 'booking_links', 'phones', 'languages']),
             'operations' => [
-                'regular_hours' => $this->authorizedHours((array) data_get($authorized, 'regular_hours', [])),
+                'regular_hours' => $snapshot !== null
+                    ? $this->authorizedHours((array) data_get($authorized, 'regular_hours', []))
+                    : $this->publicHours((array) data_get($public, 'operations.work_time', [])),
                 'public_hours' => $this->publicHours((array) data_get($public, 'operations.work_time', [])),
                 'special_hours' => data_get($authorized, 'special_hours'),
                 'open_status' => data_get($authorized, 'open_status'),
@@ -93,7 +123,7 @@ class BusinessIntelligenceContext
                 'available_for_category_count' => count((array) data_get($authorized, 'available_attributes', [])),
             ],
             'media' => [
-                'owner_uploaded_count' => is_numeric(data_get($authorized, 'media_count')) ? (int) data_get($authorized, 'media_count') : null,
+                'owner_uploaded_count' => $read('media') && is_numeric(data_get($authorized, 'media_count')) ? (int) data_get($authorized, 'media_count') : null,
                 'public_photo_count' => data_get($public, 'media.photo_count'),
             ],
             'reputation' => [
@@ -106,19 +136,124 @@ class BusinessIntelligenceContext
                 'reply_drafts_waiting' => $location->businessReviews()->where('reply_status', 'awaiting_approval')->count(),
             ],
             'search_intelligence' => ['google_search_terms' => array_values((array) data_get($authorized, 'search_keywords', []))],
+            'objectives' => $location->businessAiState?->objectives ?? [],
+            'operational_constraints' => $location->businessAiState?->operational_constraints ?? [],
             'owner_confirmed_facts' => (object) collect($owner)->map(fn (array $fact): array => ['value' => $fact['value'], 'confirmed_at' => $fact['confirmed_at']])->all(),
             'uncertain_facts' => array_values(array_filter([
                 data_get($reviews, 'coverage') === 'unknown' ? 'review_total' : null,
                 $unconfirmed !== [] ? 'services_offered' : null,
             ])),
-            'source_discrepancies' => $this->discrepancies($authorized, $public),
+            'source_discrepancies' => $discrepancies,
             'evidence' => ['twin_version' => $version?->version, 'connected_profile' => $snapshot?->uuid],
             'freshness' => [
                 'public_profile_observed_at' => $version?->profile_observed_at?->toIso8601String(),
                 'connected_profile_observed_at' => $snapshot?->captured_at?->toIso8601String(),
                 'public_reviews_observed_at' => data_get($reviews, 'observed_at'),
+                'website_observed_at' => data_get($website, 'observed_at'),
             ],
         ];
+        $context['provenance'] = $this->provenance($context, $version, $snapshot, $website, $owner, $read);
+        $context['fingerprint'] = $this->fingerprint($context);
+
+        return $context;
+    }
+
+    /**
+     * Source, observation time and state of each fact an AI feature may rely on.
+     * States: known, empty, zero, stale, conflicting, not_returned, unknown.
+     *
+     * @param  array<string, mixed>  $context
+     * @param  callable(string): bool  $read
+     * @return array<string, array<string, mixed>>
+     */
+    private function provenance(array $context, ?BusinessTwinVersion $version, ?ProfileSnapshot $snapshot, ?array $website, array $owner, callable $read): array
+    {
+        $conflicts = array_column($context['source_discrepancies'], 'field');
+        $public = (array) data_get($version?->public_profile, 'field_status', []);
+        $connected = ['source' => 'connected_profile', 'ref' => $snapshot?->uuid, 'observed_at' => $snapshot?->captured_at?->toIso8601String(), 'expires_at' => $snapshot?->expires_at?->toIso8601String()];
+        $listing = ['source' => 'public_listing', 'ref' => $version === null ? null : 'twin:'.$version->version, 'observed_at' => $version?->profile_observed_at?->toIso8601String(), 'expires_at' => null];
+        $rows = [];
+        // Path in the context => [connected read part, public field, owner answer key].
+        $fields = [
+            'name' => ['identity.name', 'location', 'name', 'business_name'],
+            'description' => ['business_information.description', 'location', 'description', 'business_description'],
+            'address' => ['business_information.address', 'location', 'location.address', 'address'],
+            'phone' => ['contact.phone', 'location', 'contact.phone', 'primary_phone'],
+            'website' => ['contact.website', 'location', 'contact.website', 'website'],
+            'booking_links' => ['contact.booking_links', 'place_actions', 'contact.booking_url', 'booking'],
+            'primary_category' => ['categories.primary', 'location', 'categories.primary', 'primary_category'],
+            'additional_categories' => ['categories.additional', 'location', 'categories.additional', 'additional_categories'],
+            'services' => ['services.configured', 'service_list', null, 'services'],
+            'regular_hours' => ['operations.regular_hours', 'location', 'operations.work_time', 'opening_hours'],
+            'owner_photos' => ['media.owner_uploaded_count', 'media', null, null],
+            'public_photos' => ['media.public_photo_count', null, 'media.photo_count', null],
+            'rating' => ['reputation.rating', null, 'reputation.rating', null],
+            'public_review_total' => ['reputation.public_review_total', null, 'reputation.review_total', null],
+        ];
+
+        foreach ($fields as $name => [$path, $part, $publicField, $ownerKey]) {
+            $value = data_get($context, $path);
+            $fromConnected = $snapshot !== null && $part !== null;
+            $status = match (true) {
+                $fromConnected && ! $read($part) => 'unknown',
+                $value === 0 => 'zero',
+                $value === [] || ($value === null && $fromConnected) => 'empty',
+                $value === null => ($public[$publicField] ?? null) === 'not_returned' ? 'not_returned' : 'unknown',
+                default => 'known',
+            };
+
+            if ($status !== 'unknown' && $status !== 'not_returned') {
+                $stale = $fromConnected ? (bool) $snapshot->expires_at?->isPast()
+                    : ($public[$publicField] ?? null) === 'retained';
+                $status = $stale ? 'stale' : (in_array($name === 'regular_hours' ? 'opening_hours' : $name, $conflicts, true) ? 'conflicting' : $status);
+            }
+            $rows[$name] = ($fromConnected ? $connected : $listing) + ['status' => $status]
+                + ($ownerKey !== null && isset($owner[$ownerKey]) ? ['owner_confirmed_at' => $owner[$ownerKey]['confirmed_at']] : []);
+        }
+        $rows['website_services'] = ['source' => 'business_website', 'ref' => data_get($website, 'url'), 'observed_at' => data_get($website, 'observed_at'), 'expires_at' => data_get($website, 'fresh_until'),
+            'status' => $website === null ? 'unknown' : ($context['services']['website_supported'] === [] ? 'empty' : 'known')];
+
+        return $rows;
+    }
+
+    /** Changes only when the business, the owner's answers or the state of a fact changes, never with a timestamp. */
+    private function fingerprint(array $context): string
+    {
+        $stable = Arr::except($context, ['evidence', 'freshness', 'provenance', 'fingerprint']);
+        $stable['states'] = array_map(fn (array $row): string => $row['status'], $context['provenance']);
+        $stable['website'] = Arr::except((array) $stable['website'], ['observed_at']);
+        // Preparing a draft is Greplio's own work, not a change in the business.
+        unset($stable['reputation']['reply_drafts_waiting'], $stable['reputation']['connected_reviews_unanswered']);
+        $stable['owner_confirmed_facts'] = array_map(fn (array $fact): mixed => $fact['value'], (array) $stable['owner_confirmed_facts']);
+
+        return hash('sha256', (string) json_encode($this->ordered($stable)));
+    }
+
+    private function ordered(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+        $value = array_map($this->ordered(...), $value);
+        array_is_list($value) ? sort($value) : ksort($value);
+
+        return $value;
+    }
+
+    /** Only a connected business has a configured profile. */
+    public function connectedSnapshot(Location $location): ?ProfileSnapshot
+    {
+        return $location->isGoogleConnected()
+            ? $location->profileSnapshots()->where('provider', 'bundle_social')->where('status', '!=', 'failed')->latest('captured_at')->first()
+            : null;
+    }
+
+    /** @return ?array<string, mixed> the newest website reading, while it may still be used */
+    public function websiteEvidence(Location $location): ?array
+    {
+        $fact = BusinessFact::query()->whereBelongsTo($location)->where('key', WebsiteEvidenceService::FACT)->current()->first();
+
+        return $fact === null || $fact->retention_expires_at?->isPast() ? null : (array) $fact->value + ['fresh_until' => $fact->fresh_until?->toIso8601String()];
     }
 
     /**
@@ -140,12 +275,28 @@ class BusinessIntelligenceContext
     /** Services the business can safely be said to offer. @return array<int, string> */
     public function offeredServices(Location $location): array
     {
-        $snapshot = $location->profileSnapshots()->where('provider', 'bundle_social')->where('status', '!=', 'failed')->latest('captured_at')->first();
+        $configured = $this->names((array) data_get($this->connectedSnapshot($location)?->normalized, 'service_items', []));
+        $confirmed = $this->confirmedServices($location, $this->ownerConfirmed($location));
 
-        return array_values(array_unique([
-            ...$this->names((array) data_get($snapshot?->normalized, 'service_items', [])),
-            ...$this->confirmedServices($location, $this->ownerConfirmed($location))['offered'],
-        ]));
+        return $this->without([...$configured, ...$confirmed['offered']], $confirmed['declined']);
+    }
+
+    /** @return array<int, string> services the owner said they do not offer */
+    public function declinedServices(Location $location): array
+    {
+        return $this->confirmedServices($location, $this->ownerConfirmed($location))['declined'];
+    }
+
+    /**
+     * @param  array<int, string>  $names
+     * @param  array<int, string>  $declined
+     * @return array<int, string>
+     */
+    public function without(array $names, array $declined): array
+    {
+        $declined = array_map(fn (string $name): string => mb_strtolower(trim($name)), $declined);
+
+        return array_values(array_unique(array_filter($names, fn (string $name): bool => ! in_array(mb_strtolower(trim($name)), $declined, true))));
     }
 
     /**
@@ -159,13 +310,16 @@ class BusinessIntelligenceContext
         $listed = [...(array) data_get($owner, 'owner_list:services.value.value', []), ...(array) data_get($owner, 'services.value.items', [])];
         $text = data_get($owner, 'services.value.text');
 
+        $declined = $decisions->filter->declinesService()->pluck('subject_key')->values()->all();
+
         return [
-            'offered' => array_values(array_unique(array_filter([
+            // A "no" is the later, explicit answer and wins over an earlier list.
+            'offered' => $this->without(array_values(array_filter([
                 ...$this->names($listed),
                 ...(is_string($text) ? array_map(trim(...), preg_split('/[,;\n]+/', $text)) : []),
                 ...$decisions->filter->confirmsService()->pluck('subject_key')->all(),
-            ]))),
-            'declined' => $decisions->filter->declinesService()->pluck('subject_key')->values()->all(),
+            ])), $declined),
+            'declined' => $declined,
         ];
     }
 

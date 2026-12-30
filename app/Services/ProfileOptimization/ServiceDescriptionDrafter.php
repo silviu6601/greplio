@@ -8,6 +8,7 @@ use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
+use App\Services\BusinessTwin\BusinessIntelligenceContext;
 use Throwable;
 
 /**
@@ -33,6 +34,13 @@ class ServiceDescriptionDrafter
             return null;
         }
 
+        $intelligence = app(BusinessIntelligenceContext::class);
+        $declined = $intelligence->declinedServices($snapshot->location);
+
+        // A service the owner said they do not offer is never described for marketing.
+        if ($intelligence->without([$serviceName], $declined) === []) {
+            return null;
+        }
         $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
         $provider = $task->provider;
         $model = $task->model;
@@ -43,10 +51,10 @@ class ServiceDescriptionDrafter
             'category' => (string) data_get($snapshot->normalized, 'primary_category.displayName', ''),
             'city' => (string) data_get($snapshot->normalized, 'address.locality', ''),
             'service' => $serviceName,
-            'sibling_services' => implode(', ', array_values(array_filter(array_map(
+            'sibling_services' => implode(', ', $intelligence->without(array_values(array_filter(array_map(
                 fn (mixed $item): ?string => data_get($item, 'freeFormServiceItem.label.displayName'),
                 (array) data_get($snapshot->normalized, 'service_items', []),
-            )))),
+            ))), $declined)),
             'owner_notes' => trim($notes) ?: 'None',
         ]);
 

@@ -58,6 +58,13 @@ class AssessmentFactCheck
                     return "known_{$field}_reported_missing";
                 }
             }
+            foreach ((array) data_get($context, 'services.owner_declined', []) as $name) {
+                // It may be mentioned to say it is not offered or should be removed, never to market it.
+                if (mb_stripos($sentence, $name) !== false
+                    && preg_match('/\b(?:not|no longer|never|remove|delete|do not|don\'t|declined|wrong|incorrect)\b/i', $sentence) !== 1) {
+                    return 'declined_service_promoted';
+                }
+            }
             $configured = data_get($context, 'services.configured');
             $confirmed = (array) data_get($context, 'services.owner_confirmed', []);
 

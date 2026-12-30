@@ -247,6 +247,24 @@ class BusinessTwinTest extends FeatureTest
         Livewire::test(BusinessTwin::class, ['location' => $other->id]);
     }
 
+    public function test_only_an_administrator_sees_the_original_responses_and_the_field_mapping(): void
+    {
+        $location = $this->location();
+        $this->sync($location);
+        $this->collect($location);
+        $owner = $this->createUser($location->tenant);
+        $admin = $this->createAdminUser();
+        $location->tenant->users()->attach($admin);
+        foreach ([[$owner, false], [$admin, true]] as [$user, $sees]) {
+            $this->giveTenantRole($location->tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+            $this->actingAs($user);
+            Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+            Filament::setTenant($location->tenant);
+            $page = Livewire::test(BusinessTwin::class, ['location' => $location->id])->set('tab', 'json');
+            $sees ? $page->assertSee('Field mapping coverage') : $page->assertDontSee('Field mapping coverage')->assertDontSee('Original public listing response');
+        }
+    }
+
     public function test_home_reports_only_the_recorded_state_of_the_first_collection(): void
     {
         $location = $this->location();

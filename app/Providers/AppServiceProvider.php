@@ -17,6 +17,9 @@ use App\Services\UserVerificationService;
 use App\Services\VerificationProviders\TwilioProvider;
 use Filament\Support\Assets\Js;
 use Filament\Support\Facades\FilamentAsset;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -29,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(CollectionAuthorization::class);
         $this->app->scoped(AiRunContext::class);
+        $flush = fn () => $this->app->resolved(AiRunContext::class) ? $this->app->make(AiRunContext::class)->flush() : null;
+        Event::listen([JobProcessed::class, JobExceptionOccurred::class], $flush);
+        $this->app->terminating($flush);
         $this->app->bind(EvidenceProvider::class, DataForSeoEvidenceProvider::class);
         if ($this->app->environment('local')) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);

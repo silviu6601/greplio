@@ -8,6 +8,7 @@ use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
+use App\Services\BusinessTwin\BusinessIntelligenceContext;
 use Throwable;
 
 /**
@@ -57,7 +58,10 @@ class ProfileDescriptionDrafter
             'category' => (string) data_get($profile, 'primary_category.displayName', ''),
             'additional_categories' => implode(', ', array_column((array) ($profile['secondary_categories'] ?? []), 'displayName')),
             'city' => (string) data_get($profile, 'address.locality', ''),
-            'services' => implode(', ', array_values(array_filter(array_map(fn (mixed $item): ?string => data_get($item, 'freeFormServiceItem.label.displayName'), (array) ($profile['service_items'] ?? []))))),
+            'services' => implode(', ', app(BusinessIntelligenceContext::class)->without(
+                array_values(array_filter(array_map(fn (mixed $item): ?string => data_get($item, 'freeFormServiceItem.label.displayName'), (array) ($profile['service_items'] ?? [])))),
+                app(BusinessIntelligenceContext::class)->declinedServices($snapshot->location),
+            )),
             'current_description' => (string) ($profile['description'] ?? ''),
             'owner_notes' => trim($notes) ?: 'None',
         ]);

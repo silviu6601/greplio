@@ -25,6 +25,7 @@ use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\BusinessManager\BusinessActionValidator;
 use App\Services\BusinessManager\BusinessContextService;
 use App\Services\BusinessManager\BusinessRequestService;
+use App\Services\BusinessTwin\BusinessIntelligenceContext;
 use App\Services\ProfileAudit\ComprehensiveProfileAuditService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -120,7 +121,7 @@ class ProfileOptimizationService
             }
 
             $public = $this->publicObservations->observe($location, $authorized);
-            $facts = $this->context->snapshot($location);
+            $facts = [...$this->context->snapshot($location), ...$this->ownerServiceFacts($location)];
             $comprehensive = $this->comprehensiveAudit->connected($authorized, $facts, $public);
             $compactAudit = $this->compactComprehensiveAudit($comprehensive);
             $feature = AiBrainFeature::query()->where('key', 'profile_optimisation')->firstOrFail();
@@ -260,6 +261,16 @@ class ProfileOptimizationService
         } finally {
             $lock->release();
         }
+    }
+
+    /** @return array<int, array<string, mixed>> the owner's service answers, from the shared business context */
+    private function ownerServiceFacts(Location $location): array
+    {
+        $services = app(BusinessIntelligenceContext::class)->build($location)['services'];
+
+        return collect(['owner_confirmed_services' => $services['owner_confirmed'], 'owner_declined_services' => $services['owner_declined'], 'website_supported_services' => $services['website_supported']])
+            ->filter()->map(fn (array $value, string $key): array => ['key' => $key, 'category' => 'derived', 'value' => $value, 'source_type' => 'derived', 'verification_status' => 'derived'])
+            ->values()->all();
     }
 
     /**

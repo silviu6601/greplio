@@ -8,9 +8,11 @@ use App\Models\BusinessTwinRun;
 use App\Models\Location;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiTaskGuardrails;
+use App\Services\AiBrain\AiTaskRegistry;
 use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\BusinessManager\BusinessAssessmentService;
+use App\Services\BusinessManager\BusinessManagerSchemas;
 use App\Services\ReviewManager\ReviewReplyService;
 use Illuminate\Support\Str;
 use Throwable;
@@ -105,20 +107,19 @@ class BusinessTwinIntelligence
         $feature = AiBrainFeature::query()->where('key', 'business_manager')->first();
         $prompt = $feature === null ? null : $this->prompts->activeFor($feature, 'business_assessment');
         $task = app(AiTaskResolver::class)->resolve('business_assessment', $prompt);
+        $defaults = (array) app(AiTaskRegistry::class)->find('business_assessment');
 
         // Everything the analysis depends on, so a new answer from the owner is analysed even if Google is unchanged.
         return hash('sha256', (string) json_encode([
             BusinessIntelligenceContext::VERSION,
-            $this->twin->latest($location)?->content_hash,
-            $location->profileSnapshots()->where('provider', 'bundle_social')->where('status', '!=', 'failed')->latest('captured_at')->value('content_hash'),
+            $this->context->build($location)['fingerprint'],
             BusinessPublicReview::query()->where('location_id', $location->getKey())->orderBy('review_id')->get(['review_id', 'rating', 'review_text', 'owner_reply'])->toArray(),
             $location->businessReviews()->orderBy('id')->pluck('content_hash')->all(),
-            collect($this->context->ownerConfirmed($location))->map(fn (array $fact): mixed => $fact['value'])->sortKeys()->all(),
-            $this->context->offeredServices($location),
             $state?->objectives,
             $state?->operational_constraints,
-            $prompt?->version,
-            [$task->provider, $task->model, AiTaskGuardrails::VERSION],
+            [$prompt?->version, $prompt?->checksum],
+            [$task->provider, $task->model, $task->tokens((int) $defaults['tokens']), $task->effort((string) $defaults['effort']), AiTaskGuardrails::VERSION],
+            BusinessManagerSchemas::assessment(),
             $feature?->activeKnowledgeVersion()?->version,
         ]));
     }

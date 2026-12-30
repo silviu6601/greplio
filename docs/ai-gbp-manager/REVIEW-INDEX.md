@@ -6,6 +6,11 @@ Historical package IDs below retain their original meaning.
 
 Branch: `refactor/ai-gbp-manager`. Date: 2026-12-01.
 
+## Business Twin 03.2: business intelligence foundation (2026-12-30): not complete
+
+- On DEV. Open: unattended daily run, live review reply, administrator screens, part of the task evaluations.
+- `evidence/business-twin-03-2/README.md`. Screens: https://dev.greplio.com/ui-review/business-twin-03-2-2026-12-30/index.html
+
 ## Business Twin 03.1: business intelligence accuracy (2026-12-30): not complete
 
 - On DEV. Accuracy fixes checked signed in; automatic daily run, live review drafts and the administrator view are open.

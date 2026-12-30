@@ -26,5 +26,6 @@ class AiProviderResult
         public readonly ?int $reasoningTokens = null,
         public readonly ?string $finishReason = null,
         public readonly ?string $pricingVersion = null,
+        public readonly ?string $returnedModel = null,
     ) {}
 }

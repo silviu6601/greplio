@@ -11,6 +11,7 @@ use App\Models\Location;
 use App\Models\ProviderPurchase;
 use App\Services\BusinessTwin\BusinessTwinSchedule;
 use App\Services\BusinessTwin\BusinessTwinService;
+use App\Services\BusinessTwin\ProviderFieldMap;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Carbon;
@@ -28,7 +29,7 @@ class BusinessTwin extends LocationPage
     public const OPERATIONS = [
         'authorized_profile' => 'Connected profile', 'public_profile' => 'Public listing',
         'public_reviews' => 'Public reviews', 'authorized_reviews' => 'Connected reviews',
-        'intelligence' => 'AI analysis', 'review_drafts' => 'Review reply drafts',
+        'website_evidence' => 'Website check', 'intelligence' => 'AI analysis', 'review_drafts' => 'Review reply drafts',
     ];
 
     protected static ?string $slug = 'locations/{location}/business-twin';
@@ -135,6 +136,25 @@ class BusinessTwin extends LocationPage
     public function nextCollection(): ?string
     {
         return app(BusinessTwinSchedule::class)->next($this->location())?->toIso8601String();
+    }
+
+    /**
+     * Which provider fields the newest readings used, kept or could not place.
+     *
+     * @return array<string, array<int, array{path: string, state: string, maps_to: ?string, returned: string, note: string}>>
+     */
+    public function mapping(): array
+    {
+        abort_unless(auth()->user()->isAdmin(), 403);
+        $map = app(ProviderFieldMap::class);
+        $originals = $this->originals();
+        $items = fn (string $operation): array => (array) data_get($originals[$operation], 'tasks.0.result.0.items.0', []);
+
+        return array_filter([
+            'Public listing' => $items('public_profile') === [] ? [] : $map->coverage('dataforseo:my_business_info', $items('public_profile')),
+            'Public reviews' => $items('public_reviews') === [] ? [] : $map->coverage('dataforseo:reviews', $items('public_reviews')),
+            'Connected profile' => $this->authorized() === [] ? [] : $map->coverage('bundle_social:profile', $this->authorized()),
+        ]);
     }
 
     /**

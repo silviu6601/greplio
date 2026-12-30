@@ -356,6 +356,9 @@ class BusinessAssessmentService
             'configured_service_count' => $view['services']['configured'] === null ? null : count($view['services']['configured']),
             'unconfirmed_service_candidates' => $view['services']['unconfirmed_candidates'] ?: null,
             'owner_confirmed_services' => $view['services']['owner_confirmed'] ?: null,
+            'owner_declined_services' => $view['services']['owner_declined'] ?: null,
+            'declined_services_still_on_google' => $view['services']['declined_but_listed'] ?: null,
+            'website_supported_services' => $view['services']['website_supported'] ?: null,
             'source_discrepancies' => $view['source_discrepancies'] ?: null,
             'review_coverage' => [
                 'public_review_total' => $view['reputation']['public_review_total'] ?? 'unknown',

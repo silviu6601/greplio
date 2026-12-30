@@ -9,6 +9,9 @@
             @if ($snapshot = data_get($execution->input_summary, 'configuration'))
                 <details><summary class="cursor-pointer">{{ __('Configuration used') }}</summary><pre class="whitespace-pre-wrap break-words text-xs">{{ json_encode($snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre></details>
             @endif
+            @if (! isset($snapshot['attempt_id']) && $execution->provider !== 'deterministic')
+                <p class="greplio-supporting">{{ __('Older record: the exact request configuration is incomplete.') }}</p>
+            @endif
         </li>
     @empty
         <li class="greplio-supporting">{{ __('Nothing has run.') }}</li>

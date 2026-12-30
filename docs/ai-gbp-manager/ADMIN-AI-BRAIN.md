@@ -148,3 +148,12 @@ Modules, knowledge and research stay on the existing AI Brain pages.
 Limits: only business assessment and review reply have fact or policy checks in a task test; other tasks are
 judged on format and by the judge, which by default is the same model family as the generator. Several callers
 record only successful executions. Model context limits for OpenAI are not verified.
+
+## Attempts, output checks and unconfigured tasks (BUSINESS-TWIN-03.2)
+
+- Every provider request gets an attempt id and keeps its own composition. A failed request that no caller
+  records is written to execution history at the end of the job or request, without invented usage or cost.
+- Executions without an attempt id are labelled as older, incomplete records.
+- Task tests also apply fixed checks: no promised results, no unsupplied price or link, no declined service and
+  no instruction taken from the input.
+- A live task with only draft prompts is shown as "Unconfigured: draft only". Nothing is activated automatically.

@@ -217,3 +217,40 @@ owner; expiring a provider response envelope does not delete the reviews and pro
 **Not mapped or only partly mapped:** email, social profile links as their own fields, ordering links, language,
 time zone, review topics, owner reply text, public images, business closure status (only `open_status`) and
 website-supported services. Applicability by business type is not modelled. This part of the field matrix is open.
+
+## BUSINESS-TWIN-03.2: business intelligence foundation (30 December 2026)
+
+Evidence: `evidence/business-twin-03-2/README.md` (requirement status, real runs, what is open).
+Field mapping: `BUSINESS-TWIN-FIELD-MAP.md`, generated from `ProviderFieldMap`. No database migration.
+
+### Rules
+
+- `BusinessIntelligenceContext` (version 3) is the one business context. A connected snapshot counts only while the
+  location is connected. An explicitly empty connected value stays empty and is never filled from the public
+  listing; a part that could not be read is `unknown`; an expired snapshot is `stale`.
+- `provenance` states source, reference, observed/expiry time and state for each fact.
+- An owner's "no" removes a service from offered services, drafts and posts, even while Google still lists it;
+  the listing is then reported as `declined_but_listed`.
+- `fingerprint` changes with facts, owner answers and fact states, never with timestamps or Greplio's own drafts.
+  Analysis is repeated when it, the reviews, the prompt, the model, the guardrails or the knowledge change.
+- Website evidence (`WebsiteEvidenceService`) is a candidate source only, refreshed weekly or when the website
+  changes. It never confirms a service.
+
+### Interface for Package 04 (keyword research, not started)
+
+Read `BusinessIntelligenceContext::build($location)` only: `services.offered` as seeds; `category_suggestions`,
+`website_supported` and `review_mentioned_candidates` as candidates to confirm; never `declined`; `objectives`
+and `operational_constraints`; `provenance` to skip unknown or stale facts; `fingerprint` to decide whether
+research must be repeated.
+
+### Retention and privacy: launch blockers (engineering notes, not a legal opinion)
+
+1. Google Business Profile API policies limit content storage; connected profile and review copies need an owner
+   and legal decision. Only stale connected reviews are removed automatically after 30 days.
+2. DataForSEO permits keeping retrieved data; the client is responsible for data protection and for the source's
+   terms. Public review author names are personal data with no agreed retention period.
+3. bundle.social keeps imported data for a limited time; processor terms are not recorded.
+4. AI providers receive business facts and review text. OpenAI states API data is not used for training by
+   default and keeps abuse logs up to 30 days; DeepSeek terms have not been reviewed.
+5. `ControlledWebsiteCollector` accepts a host with no DNS records and resolves names again when fetching
+   (DNS rebinding window).

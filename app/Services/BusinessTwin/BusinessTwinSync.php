@@ -37,6 +37,7 @@ class BusinessTwinSync
         private readonly ReviewIngestionService $reviews,
         private readonly ProspectSettingsService $prospects,
         private readonly BusinessTwinSchedule $schedule,
+        private readonly WebsiteEvidenceService $website,
     ) {}
 
     public function sync(Location $location, string $trigger): void
@@ -71,11 +72,29 @@ class BusinessTwinSync
             if ($owed('authorized_reviews')) {
                 $this->authorizedReviews($location, $trigger);
             }
+            $this->websiteEvidence($location, $trigger);
         } finally {
             $period === null ? Context::forget('provider_period') : Context::add('provider_period', $period);
             $lock->release();
         }
         $this->analyseWhenSettled($location, $trigger);
+    }
+
+    /** Weekly, or when the website address changes. It costs nothing and never stops the rest. */
+    private function websiteEvidence(Location $location, string $trigger): void
+    {
+        if (! $this->website->due($location)) {
+            return;
+        }
+        $run = $this->open($location, 'website', 'website_evidence', $trigger);
+
+        try {
+            $status = $this->website->refresh($location);
+        } catch (Throwable $e) {
+            report($e);
+            $status = 'failed';
+        }
+        $status === 'available' ? $this->close($run, 'completed') : $this->close($run, 'failed', $status);
     }
 
     /** Analysis follows collection: it starts once nothing is still waiting on a provider. */

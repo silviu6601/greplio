@@ -116,7 +116,7 @@ class GoogleProfileReadService
                 'normalized' => $captured['normalized'],
                 'capability_matrix' => $captured['capabilities'],
                 'provider_metadata' => $captured['provider_metadata'],
-                'content_hash' => hash('sha256', json_encode($captured['normalized'], JSON_THROW_ON_ERROR)),
+                'content_hash' => $this->contentHash($captured['normalized']),
                 'captured_at' => now(),
                 'expires_at' => now()->addHours(max(1, (int) config('services.profile_optimization.snapshot_ttl_hours', 24))),
                 'cost_usd' => 0,
@@ -186,7 +186,7 @@ class GoogleProfileReadService
             'normalized' => $normalized,
             'capability_matrix' => $captured['capabilities'],
             'provider_metadata' => $captured['provider_metadata'],
-            'content_hash' => hash('sha256', json_encode($normalized, JSON_THROW_ON_ERROR)),
+            'content_hash' => $this->contentHash($normalized),
             'captured_at' => now(),
             'expires_at' => now()->addHours(max(1, (int) config('services.profile_optimization.snapshot_ttl_hours', 24))),
             'cost_usd' => 0,
@@ -591,6 +591,16 @@ class GoogleProfileReadService
      * @param  array<string, mixed>|null  $placeActions
      * @return array<string, mixed>
      */
+    /** Changes when the profile changes, not every time it is read. */
+    private function contentHash(array $normalized): string
+    {
+        foreach (array_keys((array) ($normalized['field_observations'] ?? [])) as $field) {
+            unset($normalized['field_observations'][$field]['observed_at']);
+        }
+
+        return hash('sha256', json_encode($normalized, JSON_THROW_ON_ERROR));
+    }
+
     /**
      * Only the figures Google reported for the period; a figure that is absent is left out, never zero.
      *

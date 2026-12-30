@@ -33,7 +33,8 @@ class ProfileAnalysisEngine
         $comparison = $this->compare($context);
         $comprehensive = Arr::except(
             (array) ($context->comprehensiveAudit ?? []),
-            ['evidence_graph', 'website_evidence'],
+            // These are separate prompt variables; repeating them here only costs tokens.
+            ['evidence_graph', 'website_evidence', 'coverage_ledger', 'coverage_exceptions'],
         );
         $variables = [
             'business_name' => $context->businessName,

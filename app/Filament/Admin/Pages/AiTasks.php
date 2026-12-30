@@ -52,7 +52,7 @@ class AiTasks extends Page implements HasTable
                 TextColumn::make('name')->label(__('Task'))->description(fn (array $record): string => $record['module_name'].' · '.$record['task'])->searchable()->wrap(),
                 TextColumn::make('effective')->label(__('Runs on'))->description(fn (array $record): string => $record['configured'])->wrap(),
                 TextColumn::make('version')->label(__('Prompt'))->visibleFrom('md'),
-                TextColumn::make('status_label')->label(__('State'))->badge()->color(fn (array $record): string => ['live' => 'success', 'evaluation' => 'info', 'not_called' => 'gray'][$record['status']]),
+                TextColumn::make('status_label')->label(__('State'))->badge()->color(fn (array $record): string => $record['status'] === 'live' && $record['version'] === __('No active version') ? 'warning' : ['live' => 'success', 'evaluation' => 'info', 'not_called' => 'gray'][$record['status']]),
                 TextColumn::make('last_success')->label(__('Last success'))->placeholder(__('Never'))->visibleFrom('lg'),
                 TextColumn::make('runs')->label(__('Runs'))->visibleFrom('lg'),
                 TextColumn::make('cost')->label(__('Cost'))->visibleFrom('xl'),

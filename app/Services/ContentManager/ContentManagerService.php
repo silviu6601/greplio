@@ -612,6 +612,7 @@ class ContentManagerService
         $services = collect((array) ($snapshot?->normalized['service_items'] ?? []))
             ->map(fn (mixed $item): string => $this->formatter->serviceName($item))
             ->filter()
+            ->reject(fn (string $name): bool => $this->serviceDeclined($location, $name))
             ->unique()
             ->values()
             ->implode(', ');
