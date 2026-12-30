@@ -85,7 +85,16 @@ class AiProviderRouter
 
             throw $exception;
         }
-        $context->finished($attempt, ['outcome' => 'answered', 'returned_model' => $result->returnedModel, 'request_id' => $result->requestId, 'finish_reason' => $result->finishReason, 'duration_ms' => $result->durationMs]);
+        $context->finished($attempt, [
+            'outcome' => 'answered',
+            'returned_model' => $result->returnedModel,
+            'request_id' => $result->requestId,
+            'finish_reason' => $result->finishReason,
+            'duration_ms' => $result->durationMs,
+            'input_tokens' => $result->inputTokens,
+            'output_tokens' => $result->outputTokens,
+            'estimated_cost' => $result->estimatedCost,
+        ]);
 
         return $result;
     }

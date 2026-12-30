@@ -13,13 +13,16 @@ use App\Models\AiResearchRun;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiRunContext;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\EvaluationService;
 use App\Services\AiBrain\IntelligenceLifecycleService;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\AiBrain\ResearchService;
+use App\Services\ContentManager\ContentDrafter;
 use App\Services\ProfileAudit\ControlledWebsiteCollector;
 use Database\Seeders\AiBrainSeeder;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Mockery\MockInterface;
 
@@ -83,9 +86,10 @@ class AiBrainHardeningTest extends FeatureTest
         $this->assertSame(0, AiCostReservation::query()->count());
     }
 
-    public function test_paid_failure_and_retry_are_recorded_as_worst_case_cost(): void
+    public function test_paid_failure_without_usage_is_unknown_not_worst_case_cost(): void
     {
         $feature = AiBrainFeature::query()->where('key', 'review_replies')->firstOrFail();
+        $feature->forceFill(['research_cost_total' => 0])->save();
         $run = app(ResearchService::class)->request($feature, 'manual', $this->createAdminUser(), dispatch: false);
 
         $this->mock(AiProviderRouter::class, function (MockInterface $mock): void {
@@ -100,13 +104,14 @@ class AiBrainHardeningTest extends FeatureTest
 
         $reservation = AiCostReservation::query()->firstOrFail();
         $this->assertSame('failed', $reservation->status);
-        $this->assertGreaterThan(0, (float) $reservation->estimated_cost_usd);
+        $this->assertNull($reservation->estimated_cost_usd);
+        $this->assertSame('failed_no_usage_unknown', $reservation->cost_basis);
         $this->assertDatabaseHas('ai_executions', [
             'ai_research_run_id' => $run->id,
             'status' => 'failed',
             'ai_cost_reservation_id' => $reservation->id,
         ]);
-        $this->assertGreaterThan(0, (float) $feature->refresh()->research_cost_total);
+        $this->assertSame(0.0, (float) $feature->refresh()->research_cost_total);
     }
 
     public function test_settled_paid_operations_count_against_the_global_budget(): void
@@ -152,6 +157,43 @@ class AiBrainHardeningTest extends FeatureTest
 
             throw $exception;
         }
+    }
+
+    public function test_unrecorded_successful_draft_writes_an_execution_history_row(): void
+    {
+        config()->set('services.ai_brain.providers.deepseek.api_key', 'test-key');
+        Http::fake(['*' => Http::response([
+            'id' => 'chatcmpl-test',
+            'model' => 'deepseek-flash',
+            'choices' => [[
+                'message' => ['content' => json_encode([
+                    'headline' => 'Headline',
+                    'body' => 'Body.',
+                    'call_to_action' => 'Contact us',
+                ])],
+                'finish_reason' => 'stop',
+            ]],
+            'usage' => [
+                'input_tokens' => 100,
+                'output_tokens' => 50,
+                'prompt_cache_hit_tokens' => 0,
+                'prompt_cache_miss_tokens' => 100,
+            ],
+        ], 200)]);
+
+        $business = ['business_name' => 'Example Plumbing', 'category' => 'Plumber', 'city' => 'Chicago', 'services' => 'Drain cleaning', 'language' => 'American English', 'allowed_claims' => []];
+        $draft = app(ContentDrafter::class)->draftPost($business, ['topic' => 'Water heater maintenance', 'purpose' => 'Helpful advice', 'related_service' => 'Water heater repair', 'keyword_cluster' => ['water heater']]);
+
+        $this->assertSame('deepseek-flash', $draft['model']);
+        $this->assertSame(0, AiExecution::query()->where('operation', 'gbp_post_draft')->count());
+
+        app(AiRunContext::class)->flush();
+
+        $execution = AiExecution::query()->where('operation', 'gbp_post_draft')->firstOrFail();
+        $this->assertSame('success', $execution->status);
+        $this->assertSame(100, $execution->input_tokens);
+        $this->assertSame(50, $execution->output_tokens);
+        $this->assertNotNull($execution->estimated_cost);
     }
 
     public function test_reserve_operation_does_not_consume_the_shared_research_budget(): void

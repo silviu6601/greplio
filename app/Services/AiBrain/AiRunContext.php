@@ -76,30 +76,45 @@ class AiRunContext
         return ($this->prompts[(int) $promptId] ?? []) + $primary + ($mine === [] ? [] : ['earlier_attempts' => $mine]);
     }
 
-    /** @return array<int, array<string, mixed>> failed requests no caller recorded */
-    public function takeUnrecordedFailures(): array
-    {
-        $failed = array_filter($this->attempts, fn (array $attempt): bool => ($attempt['outcome'] ?? null) === 'failed');
-        $this->attempts = array_values(array_diff_key($this->attempts, $failed));
-
-        return array_values($failed);
-    }
-
-    /** Writes a history row for every failure its caller did not record. */
+    /**
+     * Writes a history row for every provider call its caller did not record,
+     * successes and failures alike, so no AI operation disappears from history.
+     */
     public function flush(): void
     {
-        foreach ($this->takeUnrecordedFailures() as $attempt) {
+        foreach ($this->takeUnrecordedAttempts() as $attempt) {
             try {
+                $failed = ($attempt['outcome'] ?? null) === 'failed';
                 AiExecution::query()->create([
                     'ai_brain_prompt_id' => $attempt['prompt_id'] ?? null,
                     'operation' => $attempt['task'] ?? 'unidentified_task', 'provider' => $attempt['sent_provider'], 'model' => $attempt['sent_model'],
-                    'status' => 'failed', 'input_summary' => ['configuration' => $attempt],
-                    'cost_basis' => 'unavailable', 'error_category' => $attempt['error_category'] ?? 'unknown_error',
+                    'status' => $failed ? 'failed' : 'success',
+                    'input_summary' => ['configuration' => $attempt],
+                    'duration_ms' => $attempt['duration_ms'] ?? null,
+                    'input_tokens' => $attempt['input_tokens'] ?? null,
+                    'output_tokens' => $attempt['output_tokens'] ?? null,
+                    'estimated_cost' => $attempt['estimated_cost'] ?? null,
+                    'cost_basis' => $failed
+                        ? 'unavailable'
+                        : ($attempt['estimated_cost'] !== null ? 'estimated_from_usage_tokens' : 'unavailable'),
+                    'error_category' => $attempt['error_category'] ?? null,
                     'error_message' => $attempt['error_message'] ?? null,
                 ]);
             } catch (Throwable $exception) {
                 report($exception);
             }
         }
+    }
+
+    /** @return array<int, array<string, mixed>> provider calls no caller recorded */
+    private function takeUnrecordedAttempts(): array
+    {
+        $unrecorded = array_filter(
+            $this->attempts,
+            fn (array $attempt): bool => in_array($attempt['outcome'] ?? null, ['answered', 'failed'], true),
+        );
+        $this->attempts = array_values(array_diff_key($this->attempts, $unrecorded));
+
+        return array_values($unrecorded);
     }
 }

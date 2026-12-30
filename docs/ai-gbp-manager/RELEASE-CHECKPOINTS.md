@@ -984,3 +984,15 @@ evaluation arms (`gpt-6-luna`, `gpt-6.1-terra`) are historical OpenAI runs from 
 `deepseek-flash` re-evaluation of the OC-06 arms remains open, as do the missing AI-history row for successful
 post/article drafts, the 31 December 05:22 Bucharest unattended daily run, live reviews, the retention/processor
 owner decisions and independent acceptance. GROWTH-04 remains gated on independent acceptance of BUSINESS-TWIN-03.3.
+
+## AI-BRAIN-CLOSURE-02.1 independent work (30 December 2026)
+
+Implemented and tested on DEV (not independently accepted). Corrected AI cost accounting so the USD 64.91 of
+worst-case failed-request reservations no longer counts as spend; total recorded spend fell USD 120.98 to 56.07
+and `business_manager`/`scoring_intelligence` became eligible again. Fixed the execution-history root cause so
+unrecorded successful drafts now appear in AI History. Prepared (not activated) `research` prompt drafts for
+`local_ranking` and `competitor_intelligence`. Re-ran OC-06 on DeepSeek Flash: advice A 23/26, B 23/26, C 24/26;
+replies 8/12 with a language-handling finding. Verified the hourly scheduler skips modules independently.
+Full report: `evidence/business-twin-03-3/closure/AI-BRAIN-CLOSURE-02.1.md`. Open: owner decisions on
+`policy_guard`/`ui_ux_accessibility` limits, prompt-draft approval, proposal activation, processor/retention
+terms, and GROWTH-04 gate revision. Unattended Twin run not yet due (31 Dec 05:22 Bucharest).
