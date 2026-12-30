@@ -1,8 +1,7 @@
 # GREPLIO BUSINESS-TWIN-03.2 (30 December 2026): not complete
 
 On DEV. Start revision `3b151478`, branch `feature/customer-dashboard`. No database migration.
-Open: the unattended daily run, the live review reply, the administrator screens in a browser, and part of the
-task evaluations. No independent acceptance yet.
+Open: the unattended daily run, the live review reply and part of the task evaluations. No independent acceptance yet.
 
 ## Fixed, reproduced first (6 tests failed before the change)
 
@@ -23,13 +22,13 @@ Tests: `BusinessFoundationTest` (F), `BusinessTwinTest` (T), `BusinessIntelligen
 
 | ID | Requirement | Proof | Status |
 |---|---|---|---|
-| BT32-01 | Field mapping | `BUSINESS-TWIN-FIELD-MAP.md`, F | Done; admin view of it tested by T only |
+| BT32-01 | Field mapping | `BUSINESS-TWIN-FIELD-MAP.md`, F, DEV | Done |
 | BT32-02 | Empty, null, false, zero, unknown | F, A, DEV provenance | Done |
 | BT32-03 | Provenance | DEV Business Twin JSON | Done |
 | BT32-04 | Owner confirmed and declined persist | F, A | Tests only; no owner answer on DEV |
 | BT32-05 | One shared context | F, A | Assessment, drafts, posts, audit facts, replies. Not every AI feature reads it in full (weekly advice, review themes) |
 | BT32-06 | Website evidence | F, DEV run | Done; started by hand on DEV. The site is a hosting placeholder, so no services were found |
-| BT32-07 | Originals for administrators | T | Test only; **not browser checked** |
+| BT32-07 | Originals for administrators | T, DEV | Done. The browser check found the listing response hidden behind a reused purchase; fixed and rechecked |
 | BT32-08 | Review strategy | A, T | Unchanged and tested; no live reviews |
 | BT32-09 | Daily collection and recovery | T, A | Tests only since 03 |
 | BT32-10 | Unattended scheduled run | Schedule list | **Pending**: first due 31 December 05:22 Europe/Bucharest |
@@ -44,7 +43,7 @@ Tests: `BusinessFoundationTest` (F), `BusinessTwinTest` (T), `BusinessIntelligen
 | BT32-19 | Consistent Home, Opportunities, Locations | DEV screens | Home and Opportunities checked; Locations not captured |
 | BT32-20 | Retention and launch blockers | `BUSINESS-TWIN.md` | Documented, not solved |
 | BT32-21 | Tenant isolation | DEV 404 and 403, T | Done |
-| BT32-22 | Responsive browser check | DEV | Owner screens: data tab at 1440, 768, 390, 320, others at 1440 and 390. Admin screens not checked |
+| BT32-22 | Responsive browser check | DEV | Data tab at 1440, 768, 390, 320; other owner screens, AI tasks and one task at 1440 and 390; AI history at 1440 |
 | BT32-23 | Existing behaviour preserved | full suite | Done |
 | BT32-24 | Ready for Keyword Research | interface in `BUSINESS-TWIN.md` | Documented; Package 04 not started |
 
@@ -69,6 +68,8 @@ cannot show whether the smaller input or model variation caused it.
 
 ## Checks
 
-Full suite: 1462 passed, 8694 assertions. SURFACES Browser: `node scripts/qa-business-twin-032.mjs`, no console or HTTP errors,
-no sideways scroll, another workspace 404, admin URL 403. Screens showing identifiers are left out.
-"Before" screens: `../business-twin-03-1/`.
+Full suite: 1463 passed, 8695 assertions. `qa-surfaces`: 112 page loads, 0 problems. Browser:
+`node scripts/qa-business-twin-032.mjs`, no console or HTTP errors, no sideways scroll, another workspace 404,
+admin URL 403 for the owner. Admin screens were checked with a temporary administrator account, deleted
+afterwards. For `admin-originals-*.png` it was briefly a member of the business's workspace. Screens showing
+identifiers are left out. "Before" screens: `../business-twin-03-1/`.
