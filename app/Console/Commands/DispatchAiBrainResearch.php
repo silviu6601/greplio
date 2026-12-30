@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\AiBrainFeature;
+use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\ResearchService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -22,8 +23,13 @@ class DispatchAiBrainResearch extends Command
             ->where(fn ($query) => $query->whereNull('next_research_at')->orWhere('next_research_at', '<=', now()))
             ->orderBy('sort')
             ->each(function (AiBrainFeature $feature) use ($service, &$dispatched): void {
-                $service->request($feature, 'scheduled');
-                $dispatched++;
+                // One blocked module (cost limit, missing prompt) must not stop the ones after it.
+                try {
+                    $service->request($feature, 'scheduled');
+                    $dispatched++;
+                } catch (AiBrainException $exception) {
+                    $this->warn("Skipped {$feature->key}: {$exception->getMessage()}");
+                }
             });
 
         $this->info("Dispatched {$dispatched} AI research module(s).");

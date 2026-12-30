@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\RunAiResearchJob;
 use App\Models\AiBrainFeature;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderResult;
@@ -10,6 +11,7 @@ use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\ResearchService;
 use App\Services\ProfileAudit\ControlledWebsiteCollector;
 use Database\Seeders\AiBrainSeeder;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -44,6 +46,21 @@ class AiSpendSafetyTest extends FeatureTest
         }
 
         Http::assertSentCount(1);
+    }
+
+    public function test_a_module_over_its_limit_does_not_stop_the_modules_after_it(): void
+    {
+        $this->seed(AiBrainSeeder::class);
+        Queue::fake();
+        AiBrainFeature::query()->update(['next_research_at' => now()->addWeek(), 'research_cost_total' => 0, 'research_status' => 'idle']);
+        [$blocked, $healthy] = AiBrainFeature::query()->where('research_enabled', true)->orderBy('sort')->take(2)->get()->all();
+        $blocked->forceFill(['next_research_at' => null, 'research_cost_limit' => 0.5, 'research_cost_total' => 1])->save();
+        $healthy->forceFill(['next_research_at' => null])->save();
+
+        $this->assertSame(0, Artisan::call('ai-brain:dispatch-research'));
+
+        Queue::assertPushed(RunAiResearchJob::class, 1);
+        $this->assertSame(1, $healthy->researchRuns()->where('status', 'queued')->count());
     }
 
     public function test_scheduled_research_on_unchanged_sources_makes_no_second_ai_call(): void
