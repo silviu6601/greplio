@@ -2,6 +2,8 @@
 
 Skills live under `.agents/skills/` and are discovered by Codex through the project skill
 root. Each skill is concise and references permanent documents instead of duplicating them.
+`.claude/skills/` symlinks to the same `.agents/skills/` entries, so Claude Code reads the identical
+current skills (see `AGENT-INDEPENDENCE.md`).
 
 | Skill | Activate when | Key references |
 | --- | --- | --- |

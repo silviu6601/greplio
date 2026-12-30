@@ -963,3 +963,15 @@ decisions, independent acceptance. GROWTH-04 not started.
 Evidence: `evidence/ai-routing-01/README.md`. DEV only. Verdict: **Awaiting owner review**. Private-data AI
 operations were blocked at delivery; the owner then decided to run them on DeepSeek (follow-up in the evidence
 README). GROWTH-04 not started.
+
+## Development agent independence (30 December 2026)
+
+Established Claude Code / Codex interchangeability. `AGENTS.md` is now agent-neutral with a new
+"Development agent independence" section; `CLAUDE.md` and `CLAUDE.MD` remain Git-tracked symlinks to it.
+`.claude/skills/` now symlinks to the canonical `.agents/skills/` source, so Claude Code sees every
+`greplio-*`, `playwright-cli` and Laravel-family skill. Decision recorded in `AGENT-INDEPENDENCE.md` and
+`DECISIONS.md`. Verified file-level handoff: `CLAUDE.md` resolves to `AGENTS.md` and every `.claude/skills/`
+entry resolves to the matching `.agents/skills/` entry. No runtime AI routing changed.
+
+Next step: close the remaining BUSINESS-TWIN-03.3 items that are not owner/future-blocked, then GROWTH-04
+after independent acceptance of BUSINESS-TWIN-03.3.

@@ -1,4 +1,24 @@
-# Greplio Codex Instructions
+# Greplio Instructions
+
+## Development agent independence (owner rule, 30 December 2026)
+
+Greplio is agent-independent: it can be developed, maintained, debugged, tested and extended with
+Claude Code (Claude models or DeepSeek V4 Pro) or Codex (DeepSeek V4 Pro) without losing progress
+or changing the application architecture.
+
+- One authoritative `AGENTS.md`; `CLAUDE.md` and `CLAUDE.MD` are symlinks to it.
+- One master implementation plan: `docs/ai-gbp-manager/MASTER-ROADMAP.md`.
+- One checkpoint register: `docs/ai-gbp-manager/RELEASE-CHECKPOINTS.md`.
+- One canonical skill source: `.agents/skills/`. `.claude/skills/` symlinks to the same skills so
+  both coding agents see identical, current instructions.
+- MCP integrations are declared per agent (`.mcp.json`, `.claude/settings.local.json`,
+  `.codex/config.toml`). They expose only the shared Laravel Boost MCP and never Greplio runtime AI
+  settings.
+- Development-agent AI configuration (the model Claude Code or Codex runs on) is separate from
+  Greplio's runtime AI policy (DeepSeek V4.1 Flash for application AI).
+- Architectural decisions are recorded in `docs/ai-gbp-manager/DECISIONS.md` and
+  `docs/ai-gbp-manager/AGENT-INDEPENDENCE.md`. Never store project state in a development agent's
+  private conversation history; everything needed to continue is committed in the repository.
 
 ## Real test before "complete" (permanent owner rule, 29 December 2026)
 
@@ -215,13 +235,14 @@ Never guarantee new customers, rankings or revenue.
   including `https://`, as visible text. Never hide a URL behind a text label.
 
 ## Development environment and visual acceptance rules
-- Greplio is developed with Codex using DeepSeek as the underlying model. DeepSeek
-  cannot directly inspect the Paige/Merchynt screenshots visually in this
-  environment. Do not treat missing visual inspection as an implementation
-  blocker and do not repeatedly request the Paige screenshots.
-- ChatGPT performs visual analysis, competitive evaluation and independent
-  UI/UX acceptance. Codex is responsible for implementation, functional
-  testing and evidence generation.
+- Greplio can be developed with either Claude Code or Codex, using DeepSeek V4 Pro as the
+  development model. The two agents are interchangeable; see
+  `docs/ai-gbp-manager/AGENT-INDEPENDENCE.md`.
+- When the development model cannot visually inspect a screenshot in this environment, do not
+  treat missing visual inspection as an implementation blocker and do not repeatedly request
+  the competitor screenshots.
+- ChatGPT performs visual analysis, competitive evaluation and independent UI/UX acceptance.
+  The coding agent is responsible for implementation, functional testing and evidence generation.
 - Use `docs/ai-gbp-manager/COMPETITOR-REFERENCE.md`,
   `docs/ai-gbp-manager/COMPETITIVE-MATRIX.md` and the detailed textual
   specifications supplied by ChatGPT as the competitive reference.
@@ -921,14 +942,16 @@ When reviewing findings, classify them as:
 Only BLOCKER items should delay integration.
 
 
-## Mandatory Greplio Codex Completion Workflow
+## Mandatory Greplio completion workflow
 
-For every completed Greplio development task, Codex must automatically create a latest review report. This is mandatory even when the user does not repeat the instruction.
+For every completed Greplio development task, the coding agent (Claude Code or Codex) must
+automatically create a latest review report. This is mandatory even when the user does not repeat
+the instruction.
 
 The canonical delivery and independent-review requirements are defined in
 `docs/DELIVERY.md` and apply to every stage.
 
-Phase 1 removed the legacy review-bundle commands. Codex must:
+Phase 1 removed the legacy review-bundle commands. The coding agent must:
 1. Include task result, tests, build, cache clear, external-write safety,
    commit hash and remaining issues in the task handoff.
 2. Keep sanitized evidence under `docs/ai-gbp-manager/` and reference it from
@@ -936,7 +959,8 @@ Phase 1 removed the legacy review-bundle commands. Codex must:
 3. Never include credentials, database dumps or customer data in evidence
    archives.
 
-Never use `/tmp/codex-final-report.md` or other generic temp files. Use project-specific unique temp files only.
+Never use a generic temp file such as `/tmp/codex-final-report.md`. Use project-specific unique
+temp files only.
 
 If a prompt includes a "FINAL TERMINAL REPORT + latest.txt CONTRACT", follow that exact format. Otherwise use the default format: what changed, files changed, tests, build, cache, Google write, commit hash, remaining issues, next step.
 

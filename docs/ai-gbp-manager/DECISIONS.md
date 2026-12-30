@@ -16,3 +16,8 @@ Date: 2026-11-30.
    adapters, consolidates intelligence into one shared Admin AI Brain, and defers
    customer messaging/CRM.
 8. Billing is per subscribed location, pending final billing verification.
+9. Development agent independence (30 December 2026): one authoritative `AGENTS.md` with
+   `CLAUDE.md`/`CLAUDE.MD` symlinked to it; one canonical skill source under `.agents/skills/`
+   mirrored into `.claude/skills/` by symlink; one master plan (`MASTER-ROADMAP.md`) and one checkpoint
+   register (`RELEASE-CHECKPOINTS.md`). Development-agent AI configuration stays separate from
+   Greplio runtime AI configuration. See `AGENT-INDEPENDENCE.md`.
