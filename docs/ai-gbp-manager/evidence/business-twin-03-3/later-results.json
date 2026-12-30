@@ -1,0 +1,16 @@
+{
+  "before": {
+    "home": "4",
+    "opportunities": 4,
+    "businesses": "4"
+  },
+  "postponed_item_listed_after_reload": false,
+  "after_later": {
+    "home": "3",
+    "opportunities": 3,
+    "businesses": "3"
+  },
+  "other_workspace_status": 404,
+  "customer_admin_status": 403,
+  "problems": []
+}

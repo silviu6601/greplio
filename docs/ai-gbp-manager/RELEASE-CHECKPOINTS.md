@@ -951,3 +951,9 @@ and explicit owner approval remain required.** Do not deploy to production.
 ## Package 08 Continuous Growth Intelligence (28 December 2026)
 
 - Implemented on DEV; agent review blockers corrected. Verdict: **Awaiting owner review**. No production deployment.
+
+## BUSINESS-TWIN-03.3 reliability closure (30 December 2026)
+
+Evidence: `evidence/business-twin-03-3/README.md`. Code `9658961f`. **Not accepted.** Open: unattended daily run
+(due 31 December 05:22 Bucharest), live reviews, administrator screen check, OC-06, retention and AI processor
+decisions, independent acceptance. GROWTH-04 not started.

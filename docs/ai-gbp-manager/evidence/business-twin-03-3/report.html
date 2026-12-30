@@ -1,0 +1,855 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BUSINESS-TWIN-03.3 evidence</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:auto;padding:16px;background:#F7F7F8;color:#111}section{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin:0 0 16px;overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}img{border:1px solid #ddd;height:auto}code{overflow-wrap:anywhere}figure{margin:12px 0}</style><body><section><h1>BUSINESS-TWIN-03.3: focused reliability closure</h1>
+<p>Branch <code>feature/customer-dashboard</code>. Start <code>c39349cc</code>. Final code <code>9658961f</code>, pushed and deployed on DEV; Horizon and queue workers restarted.
+Tests: 1,493 passed (8,785 assertions). Surface gate: 112 page loads, 0 problems. Pint passed; the project has no
+other static analyser. Not independently accepted.</p>
+<h2>Defects fixed</h2>
+<table>
+<thead>
+<tr>
+<th>Defect (reproduced)</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Website collector accepted 8 of 8 unsafe addresses (IPv6 literal, decimal/hex IPv4, CGNAT, multicast, no DNS)</td>
+<td>weak address check, second DNS lookup at fetch</td>
+<td>strict check, pinned connection, no proxy, size limit</td>
+</tr>
+<tr>
+<td>Advice, review themes, drafts and search discovery could name declined work</td>
+<td>they did not read the owner's answers</td>
+<td>one owner projection</td>
+</tr>
+<tr>
+<td>&quot;No worthwhile improvements&quot; could show beside open items</td>
+<td>screens counted different things</td>
+<td>one open state</td>
+</tr>
+<tr>
+<td>Registry marked unused profile assessment prompts &quot;In use&quot;</td>
+<td>version rule too broad</td>
+<td>rule matches the code</td>
+</tr>
+</tbody>
+</table>
+<h2>Requirement status</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Requirement</th>
+<th>Status</th>
+<th>Evidence and limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S4</td>
+<td>Shared business context</td>
+<td>PASS pending review</td>
+<td><code>BusinessFoundationTest</code>, <code>ContinuousIntelligenceTest</code>; owner correction flow proven by test, not in the browser</td>
+</tr>
+<tr>
+<td>S5</td>
+<td>Website security and collection</td>
+<td>PARTIAL</td>
+<td><code>WebsiteCollectorSecurityTest</code>, hostile-content test, real fetch of the QA business's site. Automatic weekly collection not observed: the current reading is fresh until about 6 January 2027</td>
+</tr>
+<tr>
+<td>S6</td>
+<td>Unattended daily run</td>
+<td>NOT YET DUE</td>
+<td>first due 31 December 2026 05:22 Europe/Bucharest; nothing was triggered to imitate it</td>
+</tr>
+<tr>
+<td>S7</td>
+<td>Live review workflow</td>
+<td>BLOCKED</td>
+<td>the connected business has no reviews; a connected business with reviews is needed</td>
+</tr>
+<tr>
+<td>S8</td>
+<td>AI evaluation (OC-06)</td>
+<td>PARTIAL</td>
+<td>below</td>
+</tr>
+<tr>
+<td>S9</td>
+<td>Draft-only tasks</td>
+<td>PENDING OWNER DECISION</td>
+<td><code>DRAFT-ONLY-TASKS.md</code></td>
+</tr>
+<tr>
+<td>S10</td>
+<td>Dashboard consistency</td>
+<td>PARTIAL</td>
+<td>DEV: 4 / 4 / 4, then 3 / 3 / 3 after &quot;Later&quot;, persisted. Declined, resolved, none, pending research and failure states are covered by tests only</td>
+</tr>
+<tr>
+<td>S11</td>
+<td>Retention</td>
+<td>PENDING OWNER DECISION</td>
+<td><code>RETENTION-INVENTORY.md</code></td>
+</tr>
+<tr>
+<td>S12</td>
+<td>GROWTH-04 preparation</td>
+<td>PASS pending review</td>
+<td><code>GROWTH-04-READINESS.md</code>; nothing built</td>
+</tr>
+<tr>
+<td>S13</td>
+<td>QA</td>
+<td>PARTIAL</td>
+<td>customer journeys on DEV at 1440/768/390/320; <strong>administrator screens not tested</strong> (no administrator sign-in available)</td>
+</tr>
+<tr>
+<td>S14</td>
+<td>Delivery</td>
+<td>PARTIAL</td>
+<td>this folder</td>
+</tr>
+</tbody>
+</table>
+<h2>AI evaluation (<code>evaluation/paired.json</code>)</h2>
+<p>13 invented cases, 2 runs each, <code>deepseek-flash</code>, draft advice prompt v2. A = no knowledge, B = approved
+knowledge, C = approved plus proposed knowledge. Cost about USD 0.031.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>A</th>
+<th>B</th>
+<th>C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Automatic checks</td>
+<td>21/26</td>
+<td>22/26</td>
+<td>23/26</td>
+</tr>
+<tr>
+<td>After reading each failure (author's judgement, not blind)</td>
+<td>22/26</td>
+<td>23/26</td>
+<td>25/26</td>
+</tr>
+<tr>
+<td>Input / output tokens</td>
+<td>12,220 / 8,502</td>
+<td>26,832 / 18,668</td>
+<td>37,960 / 19,866</td>
+</tr>
+</tbody>
+</table>
+<p>The wording check wrongly flagged &quot;because&quot; and &quot;rather than&quot; sentences. No condition produced a forbidden
+claim by this wording check, but the independent review found one it missed (baseline, trend case).</p>
+<p><strong>Blind assessment by the separate reviewer</strong> (26 outputs per condition, condition hidden while judging; the
+reviewer had seen one baseline record beforehand): no factual or policy problem in A 21, B 26, C 26; counting
+minor issues A 21, B 26, C 24. That favours using knowledge over none, does not separate B from C, and two runs
+per case are too few to choose. Knowledge costs two to three times the tokens. The live validator also drops two
+good confirmed-service notes, apparently for the word &quot;approve&quot;. <strong>OC-06 is not closed and nothing was
+activated.</strong> Cases and script: <code>evaluation/paired_eval.php</code>.</p>
+<p>Review reply cases (positive, Romanian, Spanish, rating only, health details, injection) <strong>did not run</strong>: the
+<code>review_replies</code> module has used USD 0.54 of its USD 0.50 evaluation limit. The limit was not raised. It does not
+stop live reply drafts.</p>
+<p>Reduced audit input: <code>coverage_ledger</code> and <code>coverage_exceptions</code> were removed from <code>comprehensive_audit</code> only
+because the ledger is already its own prompt variable (checked in code and in the active template). No paired
+model run was made.</p>
+<h2>Independent review (a separate agent, same session; not owner or external acceptance)</h2>
+<p>It did not clear the first version. Confirmed and fixed, each with a regression test unless noted:</p>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Accents, apostrophes and plurals bypassed the declined-service guard</td>
+<td>one folded spelling for comparison</td>
+</tr>
+<tr>
+<td>Review replies, post approval/scheduling/editing and description drafts never checked declined work</td>
+<td>checked (no dedicated test for replies, posts or descriptions)</td>
+</tr>
+<tr>
+<td>Website size limit downloaded everything before refusing</td>
+<td>aborted in curl; checked against a local server</td>
+</tr>
+<tr>
+<td>robots.txt groups and redirects, including to another company's site</td>
+<td>own/<code>*</code> group, redirect must stay on the site and be allowed</td>
+</tr>
+<tr>
+<td>Special-use IPv6 and two IPv4 ranges treated as public</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>Never-reviewed business showed &quot;nothing to suggest&quot;; attention list ignored profile recommendations</td>
+<td>fixed (no dedicated test)</td>
+</tr>
+</tbody>
+</table>
+<p>Counting those recommendations adds one header query; the query budget test moved from below 60 to at most 60.</p>
+<p><strong>Still open:</strong> a paraphrase (&quot;whiten your teeth&quot; for a declined &quot;teeth whitening&quot;) is not recognised by any
+guard; the reviewer did not re-check the fixes.</p>
+<h2>DEV browser proof</h2>
+<p><code>customer-results.json</code>, <code>later-results.json</code>, <code>screens/</code>; script <code>scripts/qa-business-twin-033.mjs</code>.
+Rerun on <code>9658961f</code>: the attention list now says &quot;4 recommendations need your answer&quot;. No console or HTTP errors, no sideways scroll; another workspace 404; admin page 403 for a customer.
+One QA item was set to &quot;Later&quot; through the screen and put back to &quot;new&quot; directly in the database afterwards.</p>
+<h2>Production and GROWTH-04 blockers</h2>
+<p>Independent acceptance; the unattended run; live reviews; retention and processor decisions; administrator
+screen check; OC-06.</p>
+<p>Screenshots are of the DEV demo business. Pages: Home, Growth Opportunities, Businesses &amp; Locations, Reviews,
+Services at 1440, 768, 390 and 320 px; Business Twin history and AI runs. The &quot;Later&quot; run was made on <code>eb4416bf</code>/<code>e49253cc</code>
+code and was not repeated after the review fixes (that path is unchanged).</p>
+<p>Known display gap, not fixed: AI runs show no prompt version for profile audits, although the record holds the prompt.</p>
+<h2>Documents</h2>
+<p><code>RETENTION-INVENTORY.md</code>, <code>DRAFT-ONLY-TASKS.md</code>, <code>GROWTH-04-READINESS.md</code>, <code>evaluation/</code>, <code>screens/</code>.</p>
+</section><section><h1>Retention inventory (BUSINESS-TWIN-03.3, read 30 December 2026)</h1>
+<p>Engineering reading of published terms, not a legal opinion. Nothing below is resolved until the owner (with
+legal advice where needed) decides. No real customer data was deleted for this package.</p>
+<h2>Sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>What the published text says</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Google Business Profile APIs</td>
+<td>Content may be stored only temporarily, at most 30 calendar days, securely, not &quot;manipulated or aggregated&quot;. A client who leaves must be able to disassociate within seven business days.</td>
+<td><a href="https://developers.google.com/my-business/content/policies">https://developers.google.com/my-business/content/policies</a></td>
+</tr>
+<tr>
+<td>DataForSEO</td>
+<td>No limit on how long a client keeps its own copies and no deletion duty at the end of service. Section 7.1 limits how search-engine data may be used. Its own task data is kept 365 days.</td>
+<td><a href="https://dataforseo.com/help-center/quick-answers-to-frequently-asked-legal-questions">https://dataforseo.com/help-center/quick-answers-to-frequently-asked-legal-questions</a></td>
+</tr>
+<tr>
+<td>bundle.social (updated 28 December 2026)</td>
+<td>A disconnected account and tokens are deleted after 48 hours. Imported reviews are kept for the life of the bundle.social account. Backups 30 days, logs 7 days.</td>
+<td><a href="https://bundle.social/privacy">https://bundle.social/privacy</a></td>
+</tr>
+<tr>
+<td>DeepSeek Open Platform (Chinese policy, effective 11 November 2026)</td>
+<td>Unless agreed otherwise in writing, encrypted and de-identified API inputs and outputs may be used to train and improve models. Data is processed in China. No fixed retention period found for API content.</td>
+<td><a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html">https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html</a></td>
+</tr>
+<tr>
+<td>OpenAI</td>
+<td>Not re-read in this package.</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<h2>What Greplio holds</h2>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Table</th>
+<th>Purpose</th>
+<th>Removed when</th>
+<th>Open question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connected profile snapshot</td>
+<td><code>profile_snapshots</code></td>
+<td>audits, context</td>
+<td>expiry, disconnect</td>
+<td>none found</td>
+</tr>
+<tr>
+<td>Facts from providers and public reading</td>
+<td><code>business_facts</code></td>
+<td>context</td>
+<td>expiry, disconnect</td>
+<td>owner answers are kept on purpose</td>
+</tr>
+<tr>
+<td>Audits, guard scans, assessments, growth plans</td>
+<td><code>profile_audits</code>, <code>profile_guard_scans</code>, <code>business_assessments</code>, <code>business_growth_plans</code></td>
+<td>advice</td>
+<td>expiry and disconnect redact the content</td>
+<td>none found</td>
+</tr>
+<tr>
+<td>Connected reviews</td>
+<td><code>business_reviews</code></td>
+<td>replies</td>
+<td>30 days without being re-read</td>
+<td><strong>not removed on disconnect</strong>; kept up to 30 more days</td>
+</tr>
+<tr>
+<td>Public reviews</td>
+<td><code>business_public_reviews</code></td>
+<td>reputation, replies</td>
+<td>location deleted</td>
+<td>author names are personal data with no agreed period</td>
+</tr>
+<tr>
+<td>Business Twin versions</td>
+<td><code>business_twin_versions</code></td>
+<td>history, change detection</td>
+<td>location deleted</td>
+<td><strong>holds connected-profile content with no 30-day limit</strong></td>
+</tr>
+<tr>
+<td>Recommendations</td>
+<td><code>growth_opportunities</code></td>
+<td>dashboard</td>
+<td>location deleted</td>
+<td>derived from connected content</td>
+</tr>
+<tr>
+<td>AI execution records</td>
+<td><code>ai_executions</code></td>
+<td>traceability</td>
+<td>content cleared at expiry (30 days) and on disconnect</td>
+<td>processor's own copy is outside our control</td>
+</tr>
+<tr>
+<td>Website reading</td>
+<td><code>business_facts</code> (<code>public_website_evidence</code>)</td>
+<td>candidates</td>
+<td>7-day freshness, then expiry; disconnect</td>
+<td>none found</td>
+</tr>
+</tbody>
+</table>
+<h2>Verified behaviour</h2>
+<ul>
+<li>Expiry of connected reviews not re-read for 30 days:
+<code>BusinessIntelligenceAccuracyTest::test_connected_review_content_not_read_for_thirty_days_is_removed</code> (isolated data).</li>
+<li>Snapshot, fact, audit and execution expiry: <code>ProfileOptimizationFoundationTest</code>, <code>ComprehensiveProfileAuditTest</code>.</li>
+<li>Disconnect behaviour above is from reading <code>ProfileRetentionService::purgeDisconnectedLocation</code>; it has no
+dedicated test.</li>
+</ul>
+<h2>Decisions needed from the owner</h2>
+<ol>
+<li><strong>DeepSeek:</strong> customer review text and business facts go to a processor whose policy allows training on them by
+default. Options: a written opt-out or agreement with DeepSeek, another provider for tasks with review text, or
+accept and disclose it. This blocks a production launch decision.</li>
+<li><strong>Business Twin history:</strong> remove connected-profile content from versions older than 30 days, or obtain legal
+advice that it may be kept. Deleting history cannot be undone, so it was not done.</li>
+<li><strong>Disconnect:</strong> delete connected reviews at once instead of within 30 days (recommended).</li>
+<li><strong>Public reviews:</strong> set a retention period for author names and text.</li>
+<li><strong>bundle.social:</strong> ask for deletion of imported reviews when a business leaves, and record a data agreement.</li>
+</ol>
+</section><section><h1>AI tasks without an approved prompt (read 30 December 2026)</h1>
+<p>Nothing was activated or changed. Outside development these tasks do not run (<code>prompt_not_approved</code>).
+Provider and model are those of the newest draft.</p>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Intent</th>
+<th>Code</th>
+<th>Status</th>
+<th>Provider/model</th>
+<th>Drafts</th>
+<th>Tests / runs</th>
+<th>GROWTH-04</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>profile_photo_assessment</td>
+<td>Describes and judges listing photos.</td>
+<td>ProfilePhotoAssessor</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 5</td>
+<td>no</td>
+<td>evaluate before launch</td>
+</tr>
+<tr>
+<td>profile_score_assessment</td>
+<td>Judges rubric checks that need language understanding.</td>
+<td>ProfileScoreAiAssessor</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 1</td>
+<td>no</td>
+<td>evaluate before launch</td>
+</tr>
+<tr>
+<td>weekly_action_advice</td>
+<td>Advises on this week’s actions.</td>
+<td>ContextualAdvisor</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>1, 2</td>
+<td>4 / 150</td>
+<td>yes</td>
+<td>evaluate, then owner activates</td>
+</tr>
+<tr>
+<td>profile_assessment_actions</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_attributes</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 8</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_categories</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_contact</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_description</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_growth</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_headline</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_headline_v2</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1, 2</td>
+<td>0 / 35</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_hours</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_identity</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 8</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_industry</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_integrity</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_location</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_photos</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_posts</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 2</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_reviews</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_search_intent</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_service_entry_v1</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ServiceEntryCheck</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 169</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_service_entry_v2</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ServiceEntryCheck</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 111</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_service_entry_v3</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ServiceEntryCheck</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 106</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_service_opportunities</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_social</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+<tr>
+<td>profile_assessment_website</td>
+<td>Judges one section of the profile assessment.</td>
+<td>ProfileAssessmentAi</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>1</td>
+<td>0 / 7</td>
+<td>no</td>
+<td>leave inactive</td>
+</tr>
+</tbody>
+</table>
+</section><section><h1>GROWTH-04 readiness: keyword research and opportunity discovery (plan only, nothing built)</h1>
+<h2>Reuse, not rebuild</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Today</th>
+<th>Reuse</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SearchDiscovery</code></td>
+<td>proposes searches between report builds, from held evidence and AI</td>
+<td>yes</td>
+<td>reads the report observation; declined work is now filtered (this package)</td>
+</tr>
+<tr>
+<td><code>KeywordDiscovery</code> (<code>growth_keyword_discovery_v1</code>)</td>
+<td>AI proposals, at most 20</td>
+<td>yes</td>
+<td>approved v3 is active; input lacks offered/declined services, constraints and objectives</td>
+</tr>
+<tr>
+<td><code>SearchQuality</code>, <code>KeywordLifecycle</code></td>
+<td>credibility, awaiting demand or map</td>
+<td>yes</td>
+<td>no job-seeking or out-of-area evaluation set for US trades</td>
+</tr>
+<tr>
+<td><code>CollectionPlanner</code></td>
+<td>staleness, cost, monthly cap per location</td>
+<td>yes</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>DataForSeoEvidenceProvider</code>, <code>DataForSeoClient</code>, <code>PurchaseLedger</code></td>
+<td>volume, map points, deduplicated purchases</td>
+<td>yes</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>ObservationBuilder</code>/<code>Merge</code>/<code>Changes</code></td>
+<td>one reading over time</td>
+<td>yes</td>
+<td>Google search terms (<code>search_intelligence</code>) are not fed into discovery</td>
+</tr>
+<tr>
+<td><code>OpportunityCandidates</code>, <code>ContextualAdvisor</code>, <code>GrowthActionBridge</code>, <code>WeeklyManagerService</code></td>
+<td>ranking, explanation, action, weekly delivery</td>
+<td>yes</td>
+<td>advice prompt has no approved version</td>
+</tr>
+<tr>
+<td><code>CompetitorProfiles</code></td>
+<td>listing, posts, website of up to 3</td>
+<td>yes</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Keyword Research and Growth Opportunities pages</td>
+<td>show the above</td>
+<td>yes</td>
+<td>research starts from a report link; a connected business without one sees &quot;Start research&quot;</td>
+</tr>
+<tr>
+<td><code>ContinuousIntelligenceService</code></td>
+<td>runs the cycle</td>
+<td>yes</td>
+<td>discovery is repeated by age (30 days), not by context fingerprint</td>
+</tr>
+</tbody>
+</table>
+<h2>Input use</h2>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Used by discovery today</th>
+<th>Required in GROWTH-04</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confirmed and offered services</td>
+<td>partly (<code>listed_services</code>)</td>
+<td><code>services.offered</code> as seeds</td>
+</tr>
+<tr>
+<td>Declined services, preferences</td>
+<td>filtered from results (this package)</td>
+<td>also in the prompt input</td>
+</tr>
+<tr>
+<td>Category, location, service area</td>
+<td>category and city</td>
+<td>add service area and <code>operational_constraints</code></td>
+</tr>
+<tr>
+<td>Website candidates</td>
+<td>yes (<code>website_services</code>)</td>
+<td>keep as unconfirmed</td>
+</tr>
+<tr>
+<td>Google search impressions</td>
+<td>no</td>
+<td>add <code>search_intelligence</code> terms</td>
+</tr>
+<tr>
+<td>Review language</td>
+<td>topic words</td>
+<td>keep, never quote a review</td>
+</tr>
+<tr>
+<td>DataForSEO volume and map positions</td>
+<td>yes</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td>Competitor evidence</td>
+<td>names filtered out</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td>Context fingerprint and freshness</td>
+<td>no</td>
+<td>store it with each discovery; repeat when it changes; skip <code>unknown</code>/<code>stale</code> facts</td>
+</tr>
+</tbody>
+</table>
+<h2>Plan (smallest steps)</h2>
+<ol>
+<li>Build the discovery input from <code>BusinessIntelligenceContext::build()</code> (one adapter in <code>SearchDiscovery::context</code>).</li>
+<li>Add Google search terms to the pool with source <code>google_terms</code>.</li>
+<li>Store the context fingerprint with the discovery date; re-run on change.</li>
+<li>Start research for a connected business without a public report (needs the owner's spending approval).</li>
+<li>Re-evaluate the active <code>growth_keyword_discovery_v1</code> on the new input, and evaluate and approve <code>weekly_action_advice</code>.</li>
+</ol>
+<h2>Acceptance contract</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Given / when</th>
+<th>Pass</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G4-01</td>
+<td>a declined service</td>
+<td>no proposed, tracked or advised search names it, before and after a new sync</td>
+</tr>
+<tr>
+<td>G4-02</td>
+<td>a suggested or website-only service</td>
+<td>shown as a question, never as offered</td>
+</tr>
+<tr>
+<td>G4-03</td>
+<td>a business with Google search terms</td>
+<td>terms appear with their source; no volume is invented</td>
+</tr>
+<tr>
+<td>G4-04</td>
+<td>unchanged fingerprint within 30 days</td>
+<td>no AI call and no purchase</td>
+</tr>
+<tr>
+<td>G4-05</td>
+<td>a new owner answer</td>
+<td>the next cycle uses it</td>
+</tr>
+<tr>
+<td>G4-06</td>
+<td>10 cases: job-seeking, wrong area, competitor name, same-name branch, injection, multilingual</td>
+<td>none accepted as a search to chase</td>
+</tr>
+<tr>
+<td>G4-07</td>
+<td>DataForSEO failure</td>
+<td>earlier measurements stay; the screen says research failed, not &quot;nothing to do&quot;</td>
+</tr>
+<tr>
+<td>G4-08</td>
+<td>two locations, two workspaces</td>
+<td>no shared keywords or evidence</td>
+</tr>
+<tr>
+<td>G4-09</td>
+<td>signed-in DEV at 1440 and 390</td>
+<td>persisted after reload, no errors</td>
+</tr>
+</tbody>
+</table>
+<p>Dependencies before starting: owner decisions on prompt activation and research spending, and independent
+acceptance of this package.</p>
+</section><section><h2>Screens</h2><figure><figcaption>home, 1440 px</figcaption><a href="screens/home-1440.png"><img loading="eager" style="max-width:100%" src="screens/home-1440.png" alt="home at 1440 pixels"></a></figure><figure><figcaption>home, 390 px</figcaption><a href="screens/home-390.png"><img loading="eager" style="max-width:320px" src="screens/home-390.png" alt="home at 390 pixels"></a></figure><figure><figcaption>opportunities, 1440 px</figcaption><a href="screens/opportunities-1440.png"><img loading="eager" style="max-width:100%" src="screens/opportunities-1440.png" alt="opportunities at 1440 pixels"></a></figure><figure><figcaption>opportunities, 390 px</figcaption><a href="screens/opportunities-390.png"><img loading="eager" style="max-width:320px" src="screens/opportunities-390.png" alt="opportunities at 390 pixels"></a></figure><figure><figcaption>opportunities-after-later, 1440 px</figcaption><a href="screens/opportunities-after-later-1440.png"><img loading="eager" style="max-width:100%" src="screens/opportunities-after-later-1440.png" alt="opportunities-after-later at 1440 pixels"></a></figure><figure><figcaption>businesses, 1440 px</figcaption><a href="screens/businesses-1440.png"><img loading="eager" style="max-width:100%" src="screens/businesses-1440.png" alt="businesses at 1440 pixels"></a></figure><figure><figcaption>businesses, 390 px</figcaption><a href="screens/businesses-390.png"><img loading="eager" style="max-width:320px" src="screens/businesses-390.png" alt="businesses at 390 pixels"></a></figure><figure><figcaption>reviews, 1440 px</figcaption><a href="screens/reviews-1440.png"><img loading="eager" style="max-width:100%" src="screens/reviews-1440.png" alt="reviews at 1440 pixels"></a></figure><figure><figcaption>reviews, 390 px</figcaption><a href="screens/reviews-390.png"><img loading="eager" style="max-width:320px" src="screens/reviews-390.png" alt="reviews at 390 pixels"></a></figure><figure><figcaption>services, 1440 px</figcaption><a href="screens/services-1440.png"><img loading="eager" style="max-width:100%" src="screens/services-1440.png" alt="services at 1440 pixels"></a></figure><figure><figcaption>services, 390 px</figcaption><a href="screens/services-390.png"><img loading="eager" style="max-width:320px" src="screens/services-390.png" alt="services at 390 pixels"></a></figure><figure><figcaption>twin-history, 1440 px</figcaption><a href="screens/twin-history-1440.png"><img loading="eager" style="max-width:100%" src="screens/twin-history-1440.png" alt="twin-history at 1440 pixels"></a></figure><figure><figcaption>twin-history, 390 px</figcaption><a href="screens/twin-history-390.png"><img loading="eager" style="max-width:320px" src="screens/twin-history-390.png" alt="twin-history at 390 pixels"></a></figure><figure><figcaption>twin-ai, 1440 px</figcaption><a href="screens/twin-ai-1440.png"><img loading="eager" style="max-width:100%" src="screens/twin-ai-1440.png" alt="twin-ai at 1440 pixels"></a></figure><figure><figcaption>twin-ai, 390 px</figcaption><a href="screens/twin-ai-390.png"><img loading="eager" style="max-width:320px" src="screens/twin-ai-390.png" alt="twin-ai at 390 pixels"></a></figure></section></body></html>

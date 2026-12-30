@@ -10,7 +10,7 @@ class ReviewAccessController extends Controller
 {
     private const TYPES = [
         'html' => 'text/html; charset=UTF-8', 'json' => 'application/json', 'txt' => 'text/plain; charset=UTF-8', 'md' => 'text/plain; charset=UTF-8',
-        'png' => 'image/png', 'jpg' => 'image/jpeg', 'zip' => 'application/zip', 'css' => 'text/css', 'js' => 'text/javascript',
+        'png' => 'image/png', 'jpg' => 'image/jpeg', 'zip' => 'application/zip', 'css' => 'text/css', 'js' => 'text/javascript', 'pdf' => 'application/pdf',
     ];
 
     public function __invoke(string $set, int $expires, string $signature, string $path): BinaryFileResponse
