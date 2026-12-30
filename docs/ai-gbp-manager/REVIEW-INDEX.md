@@ -1557,3 +1557,8 @@ Evidence: `evidence/business-twin-03-3/README.md`. Awaiting independent acceptan
 Report: `evidence/business-twin-03-3/closure/README.md`. Not independently accepted. Unattended run due
 31 December 2026 05:22 Europe/Bucharest. ZIP SHA-256 `372feec7a87066f5723681416593dddbfbfc400fccd779607010271868b86232`.
 
+
+## Project investigation (30 December 2026)
+
+Report: https://dev.greplio.com/ui-review/project-investigation-2026-12-30/index.html
+Evidence: `evidence/project-investigation-2026-12-30/`. Investigation only; awaiting owner review.
