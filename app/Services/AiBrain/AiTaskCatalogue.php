@@ -41,7 +41,7 @@ class AiTaskCatalogue
                         : ['live' => __('In use'), 'evaluation' => __('Evaluation only'), 'not_called' => __('Not called')][$definition['status']],
                     'configured' => $task->source === 'task' ? __('Set on this task') : __('Role default'),
                     'effective' => $task->provider.' / '.$task->model
-                        .(in_array($prompt->key, AiTaskRegistry::PRIVATE_DATA, true) && ! $this->resolver->eligible($task->provider) ? ' · '.__('refused: private data') : ''),
+                        .(AiTaskRegistry::isPrivate($prompt->key) && ! $this->resolver->eligible($task->provider) ? ' · '.__('refused: private data') : ''),
                     'version' => $active !== null ? 'v'.$active->version : __('No active version'),
                     'knowledge' => $knowledge ? 'v'.$knowledge->version : '—',
                     'runs' => (int) ($run?->runs ?? 0), 'cost' => $run ? '$'.number_format((float) $run->cost, 4) : '—',

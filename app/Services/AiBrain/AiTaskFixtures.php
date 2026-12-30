@@ -33,6 +33,8 @@ class AiTaskFixtures
             'approved_knowledge' => ['principles' => ['Never invent services.']], 'knowledge' => 'Business category: Dental clinic.',
             'review' => 'The staff explained everything clearly and the visit was easy.', 'rating' => '5', 'language' => 'the same language as the review text',
             'service' => 'Teeth whitening',
+            'task' => 'reviews', 'checks' => [['key' => 'reply_quality', 'question' => 'Do the owner replies answer what the reviewer wrote?']],
+            'evidence' => [['id' => 'review.1', 'rating' => 5, 'text' => 'The booking was quick and the team was kind.', 'owner_reply' => 'Thank you, we are glad booking was easy.']],
             'opportunities' => [['key' => 'a', 'title' => 'Do you offer teeth whitening?', 'priority' => 'medium', 'summary' => 'Customers search for it. Not confirmed.', 'why_it_matters' => 'Customers decide from what they can see.', 'next_step' => 'Tell me whether you offer it.']],
             'principles' => [['id' => 'p1', 'text' => 'Never invent services.']], 'feature' => $prompt->feature->name, 'category' => 'Dental clinic', 'locality' => 'Bucharest',
         ];

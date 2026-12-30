@@ -18,7 +18,7 @@ class AiTaskResolver
     public function resolve(string $key, ?AiBrainPrompt $prompt = null, bool $invented = false): AiTaskConfig
     {
         $settings = (array) $prompt?->model_settings;
-        $private = in_array($key, AiTaskRegistry::PRIVATE_DATA, true);
+        $private = AiTaskRegistry::isPrivate($key);
         $route = $private ? 'private' : ($this->tasks->find($key)['route'] ?? 'generation');
         $routeProvider = (string) config("services.ai_brain.{$route}_provider", 'deepseek');
         $provider = (string) ($settings['provider'] ?? $routeProvider);

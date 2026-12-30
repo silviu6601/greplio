@@ -138,6 +138,10 @@ Modules, knowledge and research stay on the existing AI Brain pages.
 - Resolution: provider and model saved on the active prompt version, else the default of the task's role
   (generation, evaluation, research). No fallback policy exists: a failure never switches model. A role stored
   in an old prompt's `route` setting is ignored.
+- Private data (owner, BUSINESS-TWIN-03.3): tasks in `AiTaskRegistry::PRIVATE_DATA` (their input can hold
+  identifiable reviews or connected business data) use `services.ai_brain.private_provider`/`private_model`
+  (OpenAI `gpt-6-luna`) and are refused on a provider without `private_data` (DeepSeek). Invented input in
+  previews, tests and evaluations is exempt. A new task with such input is added to the list.
 - Change flow: draft, test (candidate and active answer the same invented input, then `task_judge`), approve,
   activate, roll back. One task only; knowledge and other tasks are untouched. Reseeding keeps the choice.
 - The preview is composed by the same code as the request, including every protected rule.

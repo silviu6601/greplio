@@ -15,6 +15,7 @@ use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\AiRunContext;
 use App\Services\AiBrain\AiTaskFixtures;
+use App\Services\AiBrain\AiTaskRegistry;
 use App\Services\AiBrain\AiTaskResolver;
 use App\Services\BusinessManager\AssessmentFactCheck;
 use App\Services\BusinessManager\BusinessContextService;
@@ -352,5 +353,32 @@ class BusinessFoundationTest extends FeatureTest
         $this->assertNull(app(ProfileDescriptionDrafter::class)->draft($snapshot));
         $this->assertNull(app(ServiceDescriptionDrafter::class)->draft($snapshot, 'Teeth whitening'));
         $this->assertNull(app(ServiceDescriptionDrafter::class)->draft($snapshot, 'Checkups'));
+    }
+
+    public function test_review_findings_stay_closed(): void
+    {
+        $intelligence = app(BusinessIntelligenceContext::class);
+        $this->assertFalse($intelligence->mentionsAny('The clinic is clean and friendly.', ['Cleaning']));
+        $this->assertFalse($intelligence->mentionsAny('Ready for the summer heat.', ['Heating']));
+        $this->assertTrue($intelligence->mentionsAny('Ask about cleanings.', ['Cleaning']));
+        $context = ['services' => ['declined_terms' => ['teeth whitening'], 'configured' => null]];
+        foreach (["Don't miss our teeth whitening offer.", 'Never wait: book teeth whitening.', 'Not only cleaning: promote teeth whitening.'] as $text) {
+            $this->assertSame('declined_service_promoted', app(AssessmentFactCheck::class)->contradicts($context, $text), $text);
+        }
+        $this->assertNull(app(AssessmentFactCheck::class)->contradicts($context, 'Remove teeth whitening from your Google profile.'));
+        config(['services.ai_brain.private_provider' => 'deepseek', 'services.ai_brain.providers.deepseek.private_data' => false]);
+        foreach (['prepared_work_generation', 'profile_assessment_reviews_v2'] as $key) {
+            $this->assertTrue(AiTaskRegistry::isPrivate($key), $key);
+        }
+    }
+
+    public function test_an_alias_request_is_kept_in_the_execution_history(): void
+    {
+        $location = $this->location();
+        $this->seed(AiBrainSeeder::class);
+        $this->aliasAnswer(['tooth bleaching']);
+        $this->decline($location, 'Teeth whitening');
+
+        $this->assertDatabaseHas('ai_executions', ['operation' => 'service_alias_expansion', 'status' => 'success', 'provider' => 'deepseek']);
     }
 }

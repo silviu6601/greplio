@@ -20,8 +20,14 @@ class AiTaskRegistry
         'business_assessment', 'review_reply_generation', 'review_reply_drafts', 'review_theme_extraction',
         'weekly_action_advice', 'gbp_post_draft', 'website_article_draft', 'business_description_draft',
         'service_description_draft', 'profile_optimization_audit', 'business_understanding',
-        'business_growth_intelligence', 'report_translation',
+        'business_growth_intelligence', 'report_translation', 'prepared_work_generation',
     ];
+
+    public static function isPrivate(string $key): bool
+    {
+        // The review section of the profile assessment reads review text and owner replies.
+        return in_array($key, self::PRIVATE_DATA, true) || str_starts_with($key, 'profile_assessment_reviews_');
+    }
 
     public const LIVE = 'live';
 

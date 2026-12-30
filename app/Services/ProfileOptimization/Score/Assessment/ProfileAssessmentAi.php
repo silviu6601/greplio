@@ -6,6 +6,7 @@ use App\Models\AiBrainFeature;
 use App\Models\AiExecution;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskRegistry;
 use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
@@ -216,7 +217,7 @@ class ProfileAssessmentAi
             $prompt = $this->prompts->runnable($feature, $key, fn () => $latest && (! isset($definition['guard']) || $latest->system_template === $system) ? $latest : $this->prompts->createDraft($feature, $key, [
                 'title' => 'Profile assessment: '.$definition['title'], 'system_template' => $system,
                 'user_template' => "Task:\n{{task}}\n\nChecks (leave findings empty if none):\n{{checks}}\n\nEvidence:\n{{evidence}}",
-                'variables' => ['task', 'checks', 'evidence'], 'model_settings' => ['provider' => 'deepseek', 'model' => 'deepseek-flash'],
+                'variables' => ['task', 'checks', 'evidence'], 'model_settings' => AiTaskRegistry::isPrivate($key) ? [] : ['provider' => 'deepseek', 'model' => 'deepseek-flash'],
             ]));
         } catch (AiBrainException) {
             return [...$base, 'status' => 'not_run', 'reason' => 'No approved version of this check is active.'];

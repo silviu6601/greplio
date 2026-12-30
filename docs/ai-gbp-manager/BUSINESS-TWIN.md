@@ -265,3 +265,12 @@ Evidence and open items: `evidence/business-twin-03-3/README.md`. No database mi
   (`BusinessRecommendations::open()` or `ContinuousIntelligenceService::open()`).
 - `AiTaskGuardrails` version 3: untrusted listing, website and review text; advice never names declined work.
 
+## Declined services and retention (BUSINESS-TWIN-03.3 closure)
+
+- A "no" to a service dispatches `ExpandDeclinedService` (Horizon), which stores synonyms and translations as a
+  `service_alias` fact. `declinedServices()` and `services.declined_terms` include them; `owner_declined` stays
+  the owner's own words. Aliases are matching data and are left out of the business assessment facts.
+- Disconnect removes connected reviews at once. Public observations, owner answers and the listing's identity
+  stay. `php artisan data-retention:inventory` is a dry run; `--apply` cannot be undone.
+- Twin versions hold only public DataForSEO data, not connected Google content.
+

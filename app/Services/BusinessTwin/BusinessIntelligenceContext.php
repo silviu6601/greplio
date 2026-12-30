@@ -334,9 +334,21 @@ class BusinessIntelligenceContext
     {
         $sentences = array_values(array_filter(array_map($this->folded(...), preg_split('/[.!?;\n]+/u', $text) ?: [])));
 
+        $exact = array_values(array_filter(array_map(fn (string $s): string => $this->folded($s, verbs: false), preg_split('/[.!?;\n]+/u', $text) ?: [])));
+
         foreach ($services as $service) {
             $phrase = $this->folded($service);
             $words = $this->significant($phrase);
+
+            // "Cleaning" alone is not "clean": a single word is compared without that shortcut.
+            if (count($words) === 1) {
+                $single = $this->folded($service, verbs: false);
+                if (collect($exact)->contains(fn (string $sentence): bool => str_contains(" {$sentence} ", " {$single} "))) {
+                    return true;
+                }
+
+                continue;
+            }
 
             if ($words === []) {
                 continue;
@@ -344,9 +356,6 @@ class BusinessIntelligenceContext
             foreach ($sentences as $sentence) {
                 if (str_contains(" {$sentence} ", " {$phrase} ")) {
                     return true;
-                }
-                if (count($words) < 2) {
-                    continue;
                 }
                 $tokens = explode(' ', $sentence);
                 $width = count($words) + 3;
@@ -363,15 +372,15 @@ class BusinessIntelligenceContext
     }
 
     /** One spelling for comparing service wording: accents, punctuation, plurals and "-ing" forms do not matter. */
-    public function folded(string $text): string
+    public function folded(string $text, bool $verbs = true): string
     {
         $plain = (string) preg_replace('/\p{Mn}+/u', '', (string) \Normalizer::normalize(mb_strtolower($text), \Normalizer::FORM_D));
         $words = preg_split('/[^\p{L}\p{N}]+/u', $plain, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
-        return implode(' ', array_map($this->stem(...), $words));
+        return implode(' ', array_map(fn (string $word): string => $this->stem($word, $verbs), $words));
     }
 
-    private function stem(string $word): string
+    private function stem(string $word, bool $verbs): string
     {
         $word = ['teeth' => 'tooth', 'feet' => 'foot', 'children' => 'child'][$word] ?? $word;
         $word = match (true) {
@@ -382,7 +391,7 @@ class BusinessIntelligenceContext
             default => $word,
         };
 
-        return mb_strlen($word) >= 7 && str_ends_with($word, 'ing') ? mb_substr($word, 0, -3) : $word;
+        return $verbs && mb_strlen($word) >= 7 && str_ends_with($word, 'ing') ? mb_substr($word, 0, -3) : $word;
     }
 
     /** @return array<int, string> the words that carry the meaning */

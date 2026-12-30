@@ -82,10 +82,13 @@ class OpportunityCandidates
                 continue;
             }
             $keyword = (string) data_get($candidate, 'keyword_cluster.keyword', '');
-            if ($keyword !== '' && collect($observation['declined'] ?? [])->contains(fn (string $s): bool => $names($keyword, $s, false))) {
+            // The owner projection also carries the other names of what they declined.
+            $declined = array_values(array_unique([...($observation['declined'] ?? []), ...($observation['owner']['declined_services'] ?? [])]));
+            if ($keyword !== '' && (app(BusinessIntelligenceContext::class)->mentionsAny($keyword, $declined)
+                || collect($declined)->contains(fn (string $s): bool => $names($keyword, $s, false)))) {
                 continue;
             }
-            $blocked = [...$pending, ...($observation['declined'] ?? [])];
+            $blocked = [...$pending, ...$declined];
             $held = $candidate['future_action']['prepared'] ?? null;
             // Wording is held on a loose match; the owner is only sent to a question the search itself names.
             $inWording = $held === null ? [] : array_values(array_filter($blocked, fn (string $s): bool => $names($keyword.' '.$held['text'], $s, true)));

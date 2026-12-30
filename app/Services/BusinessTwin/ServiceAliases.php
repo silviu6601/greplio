@@ -3,9 +3,15 @@
 namespace App\Services\BusinessTwin;
 
 use App\Models\AiBrainFeature;
+use App\Models\AiBrainPrompt;
+use App\Models\AiCostReservation;
+use App\Models\AiExecution;
 use App\Models\BusinessFact;
 use App\Models\Location;
+use App\Services\AiBrain\AiBrainException;
+use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
+use App\Services\AiBrain\AiTaskConfig;
 use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
@@ -70,9 +76,11 @@ class ServiceAliases
             $this->budgets->settleSuccess($reservation, $result);
         } catch (Throwable $exception) {
             $this->budgets->settleFailure($reservation, $exception, recordResearch: false);
+            $this->record($feature, $prompt, $location, $reservation, $task, null, $exception);
 
             throw $exception;
         }
+        $this->record($feature, $prompt, $location, $reservation, $task, $result);
         $aliases = $this->clean((array) ($result->structured['aliases'] ?? []), $service, $category);
         $key = $this->key($service);
         $current = BusinessFact::query()->whereBelongsTo($location)->where('key', $key);
@@ -85,6 +93,19 @@ class ServiceAliases
         ]);
 
         return $aliases;
+    }
+
+    private function record(AiBrainFeature $feature, AiBrainPrompt $prompt, Location $location, AiCostReservation $reservation, AiTaskConfig $task, ?AiProviderResult $result, ?Throwable $error = null): void
+    {
+        AiExecution::query()->create([
+            'ai_brain_feature_id' => $feature->getKey(), 'ai_brain_prompt_id' => $prompt->getKey(), 'ai_cost_reservation_id' => $reservation->getKey(),
+            'operation' => self::TASK, 'provider' => $result?->provider ?? $task->provider, 'model' => $result?->model ?? (string) $task->model,
+            'status' => $result === null ? 'failed' : 'success',
+            'input_summary' => ['location_id' => $location->getKey(), 'prompt_version' => $prompt->version],
+            'duration_ms' => $result?->durationMs, 'input_tokens' => $result?->inputTokens, 'output_tokens' => $result?->outputTokens,
+            'estimated_cost' => $result?->estimatedCost, 'cost_basis' => $reservation->cost_basis ?? 'unavailable',
+            'error_category' => $error === null ? null : ($error instanceof AiBrainException ? $error->category : 'unknown_error'),
+        ]);
     }
 
     /**

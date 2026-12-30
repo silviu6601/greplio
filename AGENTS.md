@@ -108,6 +108,8 @@ keep it out of nested dropdowns.
   configurable per feature through the Admin AI Brain; cost optimization,
   prompt caching, intelligence quality and execution speed are permanent
   requirements. (Owner decision, recorded 2026-12-09.)
+  Exception (owner, BUSINESS-TWIN-03.3): tasks that receive identifiable reviews or private business data
+  run only on a processor approved for that (OpenAI); see `AiTaskRegistry::PRIVATE_DATA`.
 - Deterministic first. Every audit check, measurement and calculation that can
   reliably be determined from structured evidence must use programming logic,
   not AI. AI is reserved for genuine semantic intelligence (business

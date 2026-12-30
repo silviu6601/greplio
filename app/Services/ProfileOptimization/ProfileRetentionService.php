@@ -121,8 +121,8 @@ class ProfileRetentionService
     }
 
     /**
-     * Connected Google content that has no reason to stay once the connection is gone. Public
-     * observations, the owner's answers and the listing's identity (kept for reconnection) are not part of it.
+     * Connected reviews, which have no reason to stay once the connection is gone. The listing's
+     * identity is kept for reconnection.
      */
     public function removeConnectedContent(Location $location): int
     {
