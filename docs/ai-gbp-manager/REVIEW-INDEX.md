@@ -1561,4 +1561,4 @@ Report: `evidence/business-twin-03-3/closure/README.md`. Not independently accep
 ## Project investigation (30 December 2026)
 
 Report: https://dev.greplio.com/ui-review/project-investigation-2026-12-30/index.html
-Evidence: `evidence/project-investigation-2026-12-30/`. Investigation only; awaiting owner review.
+Evidence: `evidence/project-investigation-2026-12-30/`. Investigation; awaiting owner review. Scheduler fix applied afterwards on owner approval (272032c7).
