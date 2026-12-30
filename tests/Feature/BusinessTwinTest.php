@@ -265,6 +265,26 @@ class BusinessTwinTest extends FeatureTest
         }
     }
 
+    public function test_a_reused_purchase_without_an_answer_does_not_hide_the_kept_original(): void
+    {
+        $location = $this->location();
+        $this->sync($location);
+        $this->collect($location);
+        $user = $this->createUser($location->tenant);
+        $this->giveTenantRole($location->tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($location->tenant);
+        $run = BusinessTwinRun::query()->where('operation', 'public_profile')->latest('id')->firstOrFail();
+        $older = ProviderPurchase::query()->where('task_id', $run->provider_task_id)->firstOrFail()->replicate();
+        $older->forceFill(['task_id' => 'older-task', 'active_key' => null, 'result' => null, 'fetched_at' => now()->subDay()])->save();
+        $run->replicate()->forceFill(['uuid' => (string) Str::uuid(), 'provider_task_id' => 'older-task'])->save();
+
+        $page = Livewire::test(BusinessTwin::class, ['location' => $location->id]);
+
+        $this->assertNotNull($page->instance()->originals()['public_profile']);
+    }
+
     public function test_home_reports_only_the_recorded_state_of_the_first_collection(): void
     {
         $location = $this->location();

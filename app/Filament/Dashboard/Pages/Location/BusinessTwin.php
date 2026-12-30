@@ -164,12 +164,15 @@ class BusinessTwin extends LocationPage
      */
     public function originals(): array
     {
-        $taskIds = $this->runs()->where('source', 'dataforseo')->whereNotNull('provider_task_id')->unique('operation')->pluck('provider_task_id', 'operation');
+        $runs = $this->runs()->where('source', 'dataforseo')->whereNotNull('provider_task_id');
 
         return collect(['public_profile', 'public_reviews'])->mapWithKeys(fn (string $operation): array => [
-            $operation => $taskIds->has($operation)
-                ? ProviderPurchase::query()->where('task_id', $taskIds[$operation])->latest('id')->first()?->envelope()
-                : null,
+            // A newer run can reuse a purchase whose answer was not kept, so take the newest answer there is.
+            $operation => ProviderPurchase::query()
+                ->whereIn('task_id', $runs->where('operation', $operation)->pluck('provider_task_id'))
+                ->latest('fetched_at')->latest('id')->get()
+                ->map(fn (ProviderPurchase $purchase): mixed => $purchase->envelope())
+                ->first(fn (mixed $envelope): bool => $envelope !== null),
         ])->all();
     }
 
