@@ -636,18 +636,10 @@ class ConnectedFreeAuditService
         $regionCode = is_array($address) ? (string) data_get($address, 'regionCode', '') : '';
         $languageCode = is_array($address) ? (string) data_get($address, 'languageCode', '') : '';
         $serviceItems = (array) data_get($normalized, 'service_items', []);
-        $serviceTypes = (array) data_get($normalized, 'primary_category.serviceTypes', []);
         $serviceNames = array_values(array_filter(array_map(
             fn (mixed $service): string => is_array($service) ? (string) ($service['name'] ?? $service['displayName'] ?? '') : (string) $service,
             $serviceItems,
         ), fn (string $service): bool => trim($service) !== ''));
-
-        if ($serviceNames === []) {
-            $serviceNames = array_values(array_filter(array_map(
-                fn (mixed $service): string => is_array($service) ? (string) ($service['displayName'] ?? '') : (string) $service,
-                $serviceTypes,
-            ), fn (string $service): bool => trim($service) !== ''));
-        }
 
         return [
             'business_name' => data_get($normalized, 'business_name', 'this business'),

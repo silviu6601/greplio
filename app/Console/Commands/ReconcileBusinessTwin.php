@@ -26,6 +26,10 @@ class ReconcileBusinessTwin extends Command
                 }
             });
 
+        // A stopped worker leaves its own analysis open; closing it lets the schedule retry.
+        BusinessTwinRun::query()->where('source', 'greplio')->where('status', 'processing')->where('requested_at', '<', now()->subMinutes(30))
+            ->update(['status' => 'failed', 'error' => 'The analysis stopped before finishing.', 'completed_at' => now()]);
+
         $sync->resumePaused();
 
         return self::SUCCESS;

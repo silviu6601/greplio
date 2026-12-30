@@ -62,6 +62,9 @@ again per feature. Design, limits, official provider documentation and evidence:
 `docs/ai-gbp-manager/BUSINESS-TWIN.md`. Daily recurring collection is approved (owner,
 BUSINESS-TWIN-03, 30 December 2026): full public listing and newest 10 reviews (20 after a gap) per connected
 business per local day, 100 reviews only at first collection. Reply drafts are never published automatically.
+AI features that state business facts read `BusinessIntelligenceContext` (BUSINESS-TWIN-03.1): suggested
+services are never configured services, a null review total is never zero, and recommendations keep the
+owner's decision.
 
 ## Onboarding and Business Twin principles (owner direction, 29 December 2026)
 

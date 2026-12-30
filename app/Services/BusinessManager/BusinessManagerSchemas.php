@@ -2,6 +2,8 @@
 
 namespace App\Services\BusinessManager;
 
+use App\Services\BusinessTwin\BusinessRecommendations;
+
 class BusinessManagerSchemas
 {
     /**
@@ -37,12 +39,13 @@ class BusinessManagerSchemas
                         'type' => 'object',
                         'additionalProperties' => false,
                         'properties' => [
+                            'topic' => ['type' => 'string', 'enum' => array_keys(BusinessRecommendations::TOPICS)],
                             'title' => ['type' => 'string'],
                             'why_it_matters' => ['type' => 'string'],
                             'evidence_keys' => ['type' => 'array', 'items' => ['type' => 'string']],
                             'customer_involvement' => ['type' => 'string', 'enum' => ['none', 'confirmation', 'information', 'approval', 'photo']],
                         ],
-                        'required' => ['title', 'why_it_matters', 'evidence_keys', 'customer_involvement'],
+                        'required' => ['topic', 'title', 'why_it_matters', 'evidence_keys', 'customer_involvement'],
                     ],
                 ],
                 'prioritized_actions' => [

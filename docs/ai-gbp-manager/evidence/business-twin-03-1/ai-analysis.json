@@ -1,0 +1,28 @@
+{
+    "input_excerpt": {
+        "services": {
+            "configured": [],
+            "category_suggestions": [
+                "Teeth whitening"
+            ],
+            "publicly_observed": [],
+            "owner_confirmed": [],
+            "owner_declined": [],
+            "review_mentioned_candidates": [],
+            "unconfirmed_candidates": [
+                "Teeth whitening"
+            ]
+        },
+        "public_review_total": null,
+        "review_coverage": "unknown",
+        "source_discrepancies": []
+    },
+    "output": {
+        "model": "deepseek-flash",
+        "prompt_version": 3,
+        "summary": "Two business-specific semantic items need customer confirmation: the profile website resolves to a hosting placeholder rather than dental clinic content, and the profile name contains placeholder-like wording. No profile change is proposed or claimed.",
+        "understanding": null,
+        "opportunities": [],
+        "rejected_statements": []
+    }
+}

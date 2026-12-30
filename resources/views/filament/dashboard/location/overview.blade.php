@@ -36,7 +36,7 @@
         </x-greplio.section>
 
         <x-greplio.section :title="__('Where you can attract more customers')">
-                @php($found = count($this->analysed()))
+                @php($found = $this->recommendations()->count())
                 @if ($found > 0)
                     <p class="greplio-supporting">{{ trans_choice("I've looked at your profile and found :count way to improve it. Check anything I have wrong.|I've looked at your profile and found :count ways to improve it. Check anything I have wrong.", $found) }}</p>
                 @endif
@@ -57,7 +57,13 @@
             <div class="greplio-list">
                 <div class="space-y-2">
                     <h3 class="greplio-item-title">{{ __('What I am doing for you') }}</h3>
-                <p class="greplio-body">{{ $checked ? __('I last checked this business on :date.', ['date' => $checked]) : __('I have not checked this business yet.') }}</p>
+                <ul class="space-y-1">
+                    @forelse ($this->progressLines() as $line)<li class="greplio-body">{{ $line }}</li>@empty<li class="greplio-body">{{ __('I have not reviewed this business yet.') }}</li>@endforelse
+                </ul>
+                @if ($checked)
+                    <p class="greplio-supporting">{{ __('I last checked this business on :date.', ['date' => $checked]) }}</p>
+                @endif
+                <p class="greplio-supporting">{{ $this->hasOpportunityCheck() ? __('Local search and competitor research is running too.') : __('Local search and competitor research is a separate check that has not started yet.') }}</p>
                 <x-filament::link :href="\App\Filament\Dashboard\Pages\Location\GrowthOpportunities::getUrl($id)" class="min-h-11">{{ $this->hasOpportunityCheck() ? __('See what I checked') : __('Set up opportunity checks') }}</x-filament::link>
                 </div>
                 <div class="space-y-2">

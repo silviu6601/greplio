@@ -47,13 +47,16 @@ class OwnerAttention
         $id = ['location' => $location->id];
         $asks = $this->intelligence->statuses($location, $this->intelligence->opportunities($location))
             ->filter(fn (array $status): bool => in_array($status['state'], ['needs_confirmation', 'prepared'], true))->count();
+        $reviews = $location->businessReviews()->whereIn('reply_status', ['awaiting_approval', 'unanswered'])
+            ->selectRaw('reply_status, count(*) as total')->groupBy('reply_status')->pluck('total', 'reply_status');
         $items = [
             [$this->openGuardFindings($location), ':count profile protection finding needs review|:count profile protection findings need review', ProfileGuard::class],
             [$asks, ':count recommendation needs your answer|:count recommendations need your answer', GrowthOpportunities::class],
             [$location->businessActions()->where('status', 'awaiting_approval')->count(), ':count profile change needs your approval|:count profile changes need your approval', ProfileOptimization::class],
             [$this->questions->questions($location)->count(), ':count short question about your business|:count short questions about your business', ProfileOptimization::class],
             [$location->businessContentItems()->where('status', 'awaiting_approval')->count(), ':count post needs your approval|:count posts need your approval', ContentManager::class],
-            [$location->businessReviews()->where('reply_status', 'unanswered')->count(), ':count review has no reply|:count reviews have no reply', ReviewCenter::class],
+            [(int) $reviews->get('awaiting_approval', 0), ':count reply is ready for your approval|:count replies are ready for your approval', ReviewCenter::class],
+            [(int) $reviews->get('unanswered', 0), ':count review has no reply|:count reviews have no reply', ReviewCenter::class],
         ];
 
         return array_values(array_map(

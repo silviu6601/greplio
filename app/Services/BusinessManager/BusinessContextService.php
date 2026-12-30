@@ -9,6 +9,7 @@ use App\Models\Location;
 use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class BusinessContextService
 {
@@ -126,10 +127,27 @@ class BusinessContextService
             $this->putFact($location, 'primary_category', ['name' => (string) $category], 'profile', BusinessFact::VERIFIED_PROVIDER, 'bundle.social:google_profile_read', 'Authorized Google Business Profile', $now, verifiedAt: $now, freshUntil: $freshUntil);
         }
 
-        $services = $this->authorizedServices($normalized);
+        $put = fn (string $key, array $value, string $category = 'profile') => $this->putFact($location, $key, $value, $category, BusinessFact::VERIFIED_PROVIDER, 'bundle.social:google_profile_read', 'Authorized Google Business Profile', $now, verifiedAt: $now, freshUntil: $freshUntil);
 
-        if ($services !== []) {
-            $this->putFact($location, 'services', ['items' => $services], 'profile', BusinessFact::VERIFIED_PROVIDER, 'bundle.social:google_profile_read', 'Authorized Google Business Profile', $now, verifiedAt: $now, freshUntil: $freshUntil);
+        // Only services set on the profile. An empty list is a known answer, not a missing one.
+        if (array_key_exists('service_items', $normalized)) {
+            $put('services', ['items' => $this->authorizedServices($normalized)]);
+        }
+        $suggestions = collect((array) data_get($normalized, 'primary_category.serviceTypes', []))->pluck('displayName')->filter()->values()->all();
+
+        if ($suggestions !== []) {
+            // Google's catalogue for the category: possibilities, never offerings.
+            $put('category_service_suggestions', ['items' => $suggestions, 'offered' => 'unconfirmed']);
+        }
+
+        foreach ([
+            'primary_phone' => 'primary_phone', 'additional_phones' => 'additional_phones', 'secondary_categories' => 'additional_categories',
+            'special_hours' => 'special_hours', 'current_attributes' => 'attributes_set', 'place_actions' => 'action_links',
+            'service_area' => 'service_area', 'search_keywords' => 'google_search_terms', 'food_menus' => 'food_menus',
+        ] as $field => $key) {
+            if (filled(data_get($normalized, $field))) {
+                $put($key, ['value' => data_get($normalized, $field)]);
+            }
         }
 
         if (filled(data_get($normalized, 'regular_hours'))) {
@@ -158,12 +176,17 @@ class BusinessContextService
      */
     private function authorizedServices(array $normalized): array
     {
-        $items = collect((array) data_get($normalized, 'service_items', []))
-            ->map(fn (mixed $service): string => is_array($service) ? (string) ($service['name'] ?? $service['displayName'] ?? '') : (string) $service);
-        $types = collect((array) data_get($normalized, 'primary_category.serviceTypes', []))
-            ->map(fn (mixed $service): string => is_array($service) ? (string) ($service['displayName'] ?? $service['name'] ?? '') : (string) $service);
+        return collect((array) data_get($normalized, 'service_items', []))
+            ->map(function (mixed $service): string {
+                if (! is_array($service)) {
+                    return (string) $service;
+                }
+                $type = (string) data_get($service, 'structuredServiceItem.serviceTypeId');
 
-        return $items->merge($types)->filter(fn (string $service): bool => trim($service) !== '')->unique()->values()->all();
+                return (string) (data_get($service, 'freeFormServiceItem.label.displayName') ?: ($service['name'] ?? $service['displayName'] ?? '')
+                    ?: Str::of($type)->after(':')->replace('_', ' ')->ucfirst());
+            })
+            ->filter(fn (string $service): bool => trim($service) !== '')->unique()->values()->all();
     }
 
     private function currentAvatar(Location $location): ?string

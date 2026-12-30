@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Constants\GoogleConnectionStatus;
+use App\Jobs\PrepareTwinIntelligence;
 use App\Jobs\SyncBusinessTwin;
 use App\Models\Location;
 use App\Services\BusinessTwin\BusinessTwinSchedule;
@@ -22,6 +23,9 @@ class DispatchDailyBusinessTwin extends Command
                 foreach ($locations as $location) {
                     if ($schedule->due($location)) {
                         SyncBusinessTwin::dispatch($location->getKey(), 'daily');
+                        $queued++;
+                    } elseif ($schedule->intelligenceDue($location)) {
+                        PrepareTwinIntelligence::dispatch($location->getKey(), 'daily')->onQueue('ai');
                         $queued++;
                     }
                 }

@@ -8,7 +8,7 @@ class SensitiveReviewGuard
 
     private const PRIVATE_DATA = '/(\b\d{3}[-.\s]?\d{2}[-.\s]?\d{4}\b)|(\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b)/u';
 
-    private const MEDICAL = '/\b(patient|diagnos|treatment|medication|prescription|surgery|dental work|doctor|nurse|medical|health|condition|injury)\b/iu';
+    private const MEDICAL = '/\b(patient|diagnos\w*|treatment|medication|prescription|surgery|dental work|doctor|nurse|medical|health|condition|injury|root canal|infection|infected|extraction|HIV|cancer|pacient\w*|infecți\w*|diagnostic\w*|tratament\w* de canal)\b/iu';
 
     private const REFUND = '/\b(refund|reimburs|money back|full refund|chargeback|dispute the charge)\b/iu';
 

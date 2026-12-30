@@ -3,6 +3,28 @@
 
     <div class="greplio-page">
         @livewire(\App\Livewire\LocationAnalysisStatus::class, ['locationId' => (int) $this->locationId], key('analysis-status'))
+        @php $recommendations = $this->recommendations(); @endphp
+        <x-greplio.section :title="__('Your business profile')">
+            <ul class="divide-y divide-gray-200 dark:divide-white/10">
+                @forelse ($recommendations as $row)
+                    <li class="space-y-1 py-3" wire:key="recommendation-{{ $row['id'] }}">
+                        <p class="font-semibold text-gray-950 dark:text-white">{{ $row['title'] }}</p>
+                        <p class="greplio-supporting">{{ $row['why'] }}</p>
+                        <p class="greplio-supporting">{{ $row['label'] }} · {{ __('Found :date', ['date' => $row['found_at']->isoFormat('LL')]) }}</p>
+                        <div class="flex flex-wrap items-center gap-x-4">
+                            <x-filament::link :href="$row['url']" class="min-h-11 content-center">{{ __('Open') }}</x-filament::link>
+                            @if ($this->canManage($location))
+                                <x-filament::link tag="button" color="gray" wire:click="decideRecommendation({{ $row['id'] }}, 'deferred')" class="min-h-11">{{ __('Later') }}</x-filament::link>
+                                <x-filament::link tag="button" color="gray" wire:click="decideRecommendation({{ $row['id'] }}, 'rejected')" class="min-h-11">{{ __('Not for me') }}</x-filament::link>
+                            @endif
+                        </div>
+                    </li>
+                @empty
+                    <li class="greplio-body py-2">{{ __('Nothing to suggest for your profile right now.') }}</li>
+                @endforelse
+            </ul>
+        </x-greplio.section>
+
         @if ($this->canManage($location) && $this->hasIntelligence())
             <div class="flex flex-wrap gap-3">
                 <x-filament::button wire:click="runCycle" wire:loading.attr="disabled" icon="heroicon-o-arrow-path" class="min-h-11">{{ __('Check my opportunities now') }}</x-filament::button>

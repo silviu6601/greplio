@@ -1,0 +1,29 @@
+{
+  "package": "business-twin-03-1",
+  "date": "2026-12-30",
+  "branch": "feature/customer-dashboard",
+  "files": [
+    "README.md",
+    "ai-1440.png",
+    "ai-390.png",
+    "ai-analysis.json",
+    "decision.json",
+    "history-1440.png",
+    "history-390.png",
+    "home-1440.png",
+    "home-320.png",
+    "home-390.png",
+    "home-768.png",
+    "opportunities-1440.png",
+    "opportunities-320.png",
+    "opportunities-390.png",
+    "opportunities-768.png",
+    "opportunities-after-later-390.png",
+    "reply-evaluation.json",
+    "results.json",
+    "reviews-1440.png",
+    "reviews-390.png",
+    "twin-1440.png",
+    "twin-390.png"
+  ]
+}

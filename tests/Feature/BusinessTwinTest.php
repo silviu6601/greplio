@@ -414,10 +414,12 @@ class BusinessTwinTest extends FeatureTest
         Queue::assertPushed(SyncBusinessTwin::class, fn (SyncBusinessTwin $job): bool => $job->locationId === $location->id && $job->trigger === 'daily');
 
         Queue::fake();
-        BusinessTwinRun::query()->create([
-            'uuid' => (string) Str::uuid(), 'tenant_id' => $location->tenant_id, 'location_id' => $location->id, 'source' => 'dataforseo', 'operation' => 'public_profile',
-            'trigger' => 'daily', 'status' => 'completed', 'google_location_id' => $location->google_location_id, 'requested_at' => now(),
-        ]);
+        foreach (['authorized_profile', 'public_profile', 'public_reviews', 'authorized_reviews'] as $operation) {
+            BusinessTwinRun::query()->create([
+                'uuid' => (string) Str::uuid(), 'tenant_id' => $location->tenant_id, 'location_id' => $location->id, 'source' => 'dataforseo', 'operation' => $operation,
+                'trigger' => 'daily', 'status' => 'completed', 'google_location_id' => $location->google_location_id, 'requested_at' => now(),
+            ]);
+        }
         $this->artisan('business-twin:dispatch-daily')->assertOk();
         Queue::assertNotPushed(SyncBusinessTwin::class, fn (SyncBusinessTwin $job): bool => $job->locationId === $location->id);
 

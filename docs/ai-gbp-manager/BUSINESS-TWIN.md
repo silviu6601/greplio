@@ -150,3 +150,59 @@ Tested: affected PHPUnit files and the full suite (faked providers); DEV Playwri
 Google's 30 day limit applies to the connected (bundle.social) data. `business_reviews`, `business_facts`
 and assessments built from it are not purged on that schedule today. DataForSEO's own terms on keeping
 public review content have not been reviewed. Neither is settled by this package.
+
+## BUSINESS-TWIN-03.1: accuracy, recovery and one business context (30 December 2026)
+
+No migration. All AI features that state business facts read `BusinessIntelligenceContext` (also in the Twin
+JSON as `business_context` and `owner_confirmed`). Business assessment and review reply drafts use it.
+
+Rules: only profile `service_items` are configured services; category `serviceTypes` are suggestions. A null or
+missing review total is unknown, never zero. The newest unexpired owner answer survives a later provider read.
+AI statements that contradict stored evidence are removed (`AssessmentFactCheck`, a conservative text check, not
+proof of every sentence). Recommendations are `growth_opportunities` rows of type `profile_analysis`, one per
+subject per business; code decides which subjects apply and the owner's "Later" or "Not for me" is kept.
+
+Daily collection: each of the four operations is owed separately; a failure waits 60 minutes and stops after 3
+tries a day; an unknown submission is never resent. Failed analysis or drafts are retried the same way.
+`BUSINESS_TWIN_REQUIRE_SUBSCRIPTION` is **off**: turning it on stops collection for unsubscribed businesses.
+
+Authorized review import size: 50 first; then expected new public reviews + 2, doubled after a full import of new
+reviews, 1 when the public listing shows nothing new, capped by 50 and the provider's remaining allowance.
+
+### Field coverage
+
+Source: P = public listing (DataForSEO), C = connected profile (bundle.social), R = reviews, O = owner.
+"Write" means Greplio has an approval-gated profile change for it; none was executed live.
+
+| Field | Source: path | In context | Evidence state | Owner confirmation | AI reads | Write |
+|---|---|---|---|---|---|---|
+| Name | C `business_name`, P `title` | `identity.name` | configured, observed | only on discrepancy | yes | no |
+| Description | C `description`, P `description` | `business_information.description` | configured | to write one | yes | yes |
+| Primary category | C `primary_category`, P `category` | `categories.primary` | configured | on discrepancy | yes | yes |
+| Additional categories | C `secondary_categories` | `categories.additional` | configured | yes | yes | yes |
+| Configured services | C `service_items` | `services.configured` | configured (`null` = not read) | no | yes | yes |
+| Suggested services | C `primary_category.serviceTypes` | `services.category_suggestions` | suggestion | yes | as unconfirmed | no |
+| Public services | P `services` | `services.publicly_observed` | observed | yes | yes | no |
+| Owner-offered services | O answers, decisions | `services.owner_confirmed` | confirmed | - | yes | via services |
+| Website-supported services | - | **not collected into the context** | - | - | no | no |
+| Review-mentioned services | R text matched to candidates | `services.review_mentioned_candidates` | candidate | yes | as unconfirmed | no |
+| AI-inferred services | - | none is produced | - | - | - | - |
+| Products | O `owner_list:products` | `operations.products_owner_supplied` | confirmed | yes | yes | no |
+| Food menus | C `food_menus` | `operations.food_menus` | configured | no | yes | no |
+| Phones | C `primary_phone`, `additional_phones`, P `phone` | `contact.*` | configured, observed | on discrepancy | yes | yes |
+| Website, links | C `website`, `place_actions`, P `url`, `book_online_url`, `contact_url` | `contact.*` | configured, observed | on discrepancy | yes | yes |
+| Email, social profiles | not supplied as fields; social links may appear as attributes | `attributes.set_on_google` | unsupported | - | as attributes | no |
+| Address, coordinates, service area | C `address`, `service_area`, P `address`, `latitude` | `business_information.*` | configured, observed | on discrepancy | yes | address only |
+| Hours, special hours | C `regular_hours`, `special_hours`, P `work_time` | `operations.*` | configured, observed | weekend or discrepancy | yes | yes |
+| Attributes, accessibility, payments, parking | C `current_attributes`, `available_attributes`, P `attributes` | `attributes.*` | configured, observed; available is not true | yes, may be "Doesn't apply" | yes | yes |
+| Media | C `media_count`, P `total_photos` | `media.*` | counted | photo from owner | yes | photo |
+| Reviews | R both sources | `reputation.*` | observed, coverage may be unknown | no | yes | replies only |
+| Search terms | C `search_keywords` | `search_intelligence` | observed by Google, no volume | no | yes | no |
+| Connection, verification | location status | Twin `authorized_management` | observed | no | no | no |
+
+### Retention (still partly open)
+
+Connected review rows not re-read for 30 days are now deleted by `profile-optimization:purge-expired`.
+Facts, assessments, plans and snapshots already expired. **Not settled:** DataForSEO's terms for keeping public
+review content, the bundle.social agreement, and what the AI processor keeps. These are launch blockers for the
+owner; expiring a provider response envelope does not delete the reviews and profile derived from it.

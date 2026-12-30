@@ -179,7 +179,7 @@ class LocationAnalysisTest extends FeatureTest
         $this->actingAs($viewer);
 
         Livewire::test(LocationAnalysisStatus::class, ['locationId' => $this->location->id])
-            ->assertDontSee('Start analysis')->call('start')->assertForbidden();
+            ->assertDontSee('Start research')->call('start')->assertForbidden();
 
         $other = Location::factory()->create(['tenant_id' => $this->createTenant()->id]);
         Livewire::test(LocationAnalysisStatus::class, ['locationId' => $other->id])->assertStatus(404);

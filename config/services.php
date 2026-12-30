@@ -66,6 +66,7 @@ return [
     'review_manager' => [
         'auto_sync_enabled' => (bool) env('REVIEW_MANAGER_AUTO_SYNC_ENABLED', false),
         'daily_import_count' => (int) env('REVIEW_MANAGER_DAILY_IMPORT_COUNT', 5),
+        'max_import_count' => (int) env('REVIEW_MANAGER_MAX_IMPORT_COUNT', 50),
     ],
 
     'free_audit' => [
@@ -188,6 +189,8 @@ return [
         'gap_review_depth' => (int) env('BUSINESS_TWIN_GAP_REVIEW_DEPTH', 20),
         // How long the provider's complete answers are kept before only the results remain.
         'raw_retention_days' => (int) env('BUSINESS_TWIN_RAW_RETENTION_DAYS', 30),
+        // Off until the owner decides: turning it on stops daily collection for unsubscribed businesses.
+        'require_subscription' => (bool) env('BUSINESS_TWIN_REQUIRE_SUBSCRIPTION', false),
     ],
 
     'business_manager' => [

@@ -2,10 +2,12 @@
 
 namespace App\Services\BusinessTwin;
 
+use App\Models\AiBrainFeature;
 use App\Models\BusinessPublicReview;
 use App\Models\BusinessTwinRun;
 use App\Models\Location;
 use App\Services\AiBrain\AiBrainException;
+use App\Services\AiBrain\PromptRegistryService;
 use App\Services\BusinessManager\BusinessAssessmentService;
 use App\Services\ReviewManager\ReviewReplyService;
 use Illuminate\Support\Str;
@@ -20,6 +22,8 @@ class BusinessTwinIntelligence
         private readonly BusinessTwinService $twin,
         private readonly BusinessAssessmentService $assessments,
         private readonly ReviewReplyService $replies,
+        private readonly BusinessIntelligenceContext $context,
+        private readonly PromptRegistryService $prompts,
     ) {}
 
     public function run(Location $location, string $trigger): void
@@ -45,7 +49,7 @@ class BusinessTwinIntelligence
         $previous = $location->businessAssessments()->where('status', 'completed')->max('id');
 
         try {
-            $assessment = $this->assessments->run($location, 'daily');
+            $assessment = $this->assessments->run($location, 'daily', $fingerprint);
         } catch (Throwable $exception) {
             report($exception);
             $this->close($run, 'failed', $exception instanceof AiBrainException ? $exception->category : 'The analysis could not be completed.');
@@ -70,9 +74,6 @@ class BusinessTwinIntelligence
             ->where(fn ($query) => $query->whereNull('owner_reply')->orWhere('owner_reply', ''))
             ->latest('review_created_at')->limit(self::DRAFTS_PER_RUN)->get();
 
-        if ($reviews->isEmpty()) {
-            return;
-        }
         $run = $this->open($location, 'review_drafts', $trigger);
         $run->requested_count = $reviews->count();
         $drafted = 0;
@@ -89,6 +90,7 @@ class BusinessTwinIntelligence
         }
         $run->forceFill(['returned_count' => $drafted, 'persisted_count' => $drafted]);
         $this->close($run, match (true) {
+            // Nothing to answer is a successful run with no drafts.
             $drafted === $reviews->count() => 'completed',
             $drafted > 0 => 'partial',
             default => 'failed',
@@ -97,11 +99,22 @@ class BusinessTwinIntelligence
 
     private function fingerprint(Location $location): string
     {
+        $state = $location->businessAiState()->first();
+        $feature = AiBrainFeature::query()->where('key', 'business_manager')->first();
+
+        // Everything the analysis depends on, so a new answer from the owner is analysed even if Google is unchanged.
         return hash('sha256', (string) json_encode([
+            BusinessIntelligenceContext::VERSION,
             $this->twin->latest($location)?->content_hash,
             $location->profileSnapshots()->where('provider', 'bundle_social')->where('status', '!=', 'failed')->latest('captured_at')->value('content_hash'),
             BusinessPublicReview::query()->where('location_id', $location->getKey())->orderBy('review_id')->get(['review_id', 'rating', 'review_text', 'owner_reply'])->toArray(),
             $location->businessReviews()->orderBy('id')->pluck('content_hash')->all(),
+            collect($this->context->ownerConfirmed($location))->map(fn (array $fact): mixed => $fact['value'])->sortKeys()->all(),
+            $this->context->offeredServices($location),
+            $state?->objectives,
+            $state?->operational_constraints,
+            $feature === null ? null : $this->prompts->activeFor($feature, 'business_assessment')?->version,
+            $feature?->activeKnowledgeVersion()?->version,
         ]));
     }
 

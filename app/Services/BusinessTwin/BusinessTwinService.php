@@ -150,8 +150,12 @@ class BusinessTwinService
         $items = collect((array) ($result['items'] ?? []))->filter(fn (mixed $row): bool => is_array($row) && filled($row['review_id'] ?? null));
         $distinct = $items->unique('review_id')->values();
         $total = is_numeric($result['reviews_count'] ?? null) ? (int) $result['reviews_count'] : null;
-        $expected = $total === null ? $requested : min($requested, $total);
-        $coverage = $distinct->count() >= $expected ? 'complete' : 'partial';
+        // Without a total, an empty or short answer does not show how many reviews exist.
+        $coverage = match (true) {
+            $total !== null => $distinct->count() >= min($requested, $total) ? 'complete' : 'partial',
+            $distinct->count() >= $requested => 'complete',
+            default => 'unknown',
+        };
         $changes = [];
         $known = BusinessPublicReview::query()->where('location_id', $location->getKey())->pluck('review_id')->all();
         $firstImport = $known === [];
@@ -289,7 +293,8 @@ class BusinessTwinService
             'generated_at' => now()->toIso8601String(),
             'identity' => ($version?->identity ?: ['place_id' => null, 'cid' => null, 'feature_id' => null, 'match_status' => 'pending', 'match_method' => null])
                 + ['greplio_location_id' => $location->getKey(), 'bundle_social_account_id' => $location->google_account_id, 'google_location_resource' => $location->google_location_id],
-            'owner_confirmed' => (object) [],
+            'owner_confirmed' => (object) app(BusinessIntelligenceContext::class)->ownerConfirmed($location),
+            'business_context' => app(BusinessIntelligenceContext::class)->build($location),
             'public_profile' => ['source' => 'dataforseo', 'snapshot_id' => $hasProfile ? $version->version : null, 'observed_at' => $observedAt] + $profile,
             'public_reviews' => ['source' => 'dataforseo', 'snapshot_id' => $summary !== [] ? $version->version : null] + $summary + [
                 'newest_review_at' => $reviews->max('published_at')?->toIso8601String(), 'oldest_review_at' => $reviews->min('published_at')?->toIso8601String(),

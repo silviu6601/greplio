@@ -6,6 +6,8 @@ use App\Models\BusinessFact;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\BusinessManager\BusinessContextService;
+use App\Services\BusinessTwin\BusinessIntelligenceContext;
+use App\Services\BusinessTwin\BusinessTwinService;
 use App\Services\LocationAccessService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
@@ -43,6 +45,8 @@ class ProfileQuestionService
         private readonly ProfileProposalService $proposals,
         private readonly BusinessContextService $context,
         private readonly LocationAccessService $access,
+        private readonly BusinessIntelligenceContext $intelligence,
+        private readonly BusinessTwinService $twin,
     ) {}
 
     /**
@@ -72,6 +76,17 @@ class ProfileQuestionService
             $questions->push(['key' => $key, 'area' => $area, 'label' => ProfileOpportunityService::AREAS[$area]['label'], 'question' => $question, 'answers' => $answers, 'current' => [], 'attribute' => null, 'hash' => null, ...$extra]);
         };
 
+        // Every screen header counts these questions, so only what they need is read.
+        $normalized = (array) $snapshot->normalized;
+
+        if ($current('services') === [] && $this->opportunities->editable('services', $snapshot) && ! $busy('services') && ! $answered('provide:services') && $this->intelligence->offeredServices($location) === []) {
+            $add('provide:services', 'services', 'Which treatments or services do you actually offer?', ['change' => 'List them', 'later' => 'Ask me later']);
+        }
+
+        if (blank($normalized['place_actions'] ?? null) && $this->opportunities->editable('links', $snapshot) && ! $busy('links') && ! $answered('provide:links')) {
+            $add('provide:links', 'links', 'How can customers book with you?', ['change' => 'Add a booking link', 'none' => 'We don’t take online bookings']);
+        }
+
         foreach (self::PROVIDE as $area => $question) {
             if ($current($area) === [] && $this->opportunities->editable($area, $snapshot) && ! $busy($area) && ! $answered('provide:'.$area)) {
                 $none = in_array($area, ['phone', 'website'], true) ? ['none' => 'We don’t have one'] : ['later' => 'Ask me later'];
@@ -79,14 +94,28 @@ class ProfileQuestionService
             }
         }
 
+        // A value the public listing also shows is already known; only a difference is worth asking about.
+        $public = (array) $this->twin->latest($location)?->public_profile;
+        $conflicts = array_column($this->intelligence->discrepancies($normalized, $public), 'field');
+        $weekend = collect((array) data_get($normalized, 'regular_hours.periods', []))->pluck('openDay')->intersect(['SATURDAY', 'SUNDAY'])->isNotEmpty();
+        $agreed = fn (string $area): bool => match ($area) {
+            'phone' => filled(data_get($public, 'contact.phone')) && ! in_array('phone', $conflicts, true),
+            'website' => filled(data_get($public, 'contact.website')) && ! in_array('website', $conflicts, true),
+            'address' => filled(data_get($public, 'location.address')),
+            'primary_category' => filled(data_get($public, 'categories.primary')) && ! in_array('primary_category', $conflicts, true),
+            // Weekend opening is unusual enough to check even when both sources show it.
+            'regular_hours' => ! $weekend && filled(data_get($public, 'operations.work_time')) && ! in_array('opening_hours', $conflicts, true),
+            default => false,
+        };
+
         $set = collect((array) data_get($snapshot->normalized, 'current_attributes', []))->pluck('name')->all();
         $proposed = $open->where('registry_key', 'update_verified_attribute')->map(fn ($action): string => (string) data_get($action->proposed_value, 'name'))->all();
         $attributes = 0;
 
         foreach (['accessibility' => true, 'attributes' => false] as $area => $accessibility) {
-            foreach ($this->opportunities->attributeOptions($snapshot, $accessibility) as $name => $label) {
+            foreach (collect($this->opportunities->attributeOptions($snapshot, $accessibility))->sortBy(fn (string $label, string $name): int => $this->attributeRank($name)) as $name => $label) {
                 if ($attributes < 3 && ! in_array($name, $set, true) && ! in_array($name, $proposed, true) && ! $answered('attribute:'.$name)) {
-                    $add('attribute:'.$name, $area, 'Is this true for your business: '.$label.'?', ['yes' => 'Yes', 'no' => 'No', 'not_sure' => 'Not sure'], ['attribute' => $name]);
+                    $add('attribute:'.$name, $area, 'Is this true for your business: '.$label.'?', ['yes' => 'Yes', 'no' => 'No', 'not_sure' => 'Not sure', 'not_applicable' => 'Doesn’t apply'], ['attribute' => $name]);
                     $attributes++;
                 }
             }
@@ -96,7 +125,11 @@ class ProfileQuestionService
             $lines = $current($area);
             $hash = $this->validator->currentValueHash($lines);
 
-            if ($lines !== [] && $this->opportunities->editable($area, $snapshot) && ! $busy($area) && ! $answered('confirm:'.$area, $hash)) {
+            if ($lines !== [] && ! $agreed($area) && $this->opportunities->editable($area, $snapshot) && ! $busy($area) && ! $answered('confirm:'.$area, $hash)) {
+                // Weekend opening is the part most often wrong, so it is asked about by name.
+                if ($area === 'regular_hours' && $weekend) {
+                    $question = 'Are your weekend opening hours correct?';
+                }
                 $add('confirm:'.$area, $area, $question, ['yes' => 'Yes, that’s right', 'change' => 'No, change it'], ['current' => $lines, 'hash' => $hash]);
             }
         }
@@ -113,7 +146,37 @@ class ProfileQuestionService
             $add('products', 'products', 'Which products do you want customers to see?', ['change' => 'List them', 'none' => 'We don’t sell products']);
         }
 
-        return $questions;
+        // What wins customers comes first. Re-checking a value Google already holds comes after the
+        // most useful attributes, unless the public listing shows something different.
+        $order = [
+            'provide:services' => 0, 'confirm:regular_hours' => 1, 'provide:regular_hours' => 1, 'provide:links' => 2, 'provide:description' => 3,
+            'photo' => 4, 'provide:phone' => 5, 'provide:website' => 6,
+        ];
+
+        return $questions->sortBy(function (array $question) use ($order, $conflicts): int {
+            if (isset($order[$question['key']])) {
+                return $order[$question['key']];
+            }
+            if ($question['attribute'] !== null) {
+                return 10 + $this->attributeRank($question['attribute']);
+            }
+
+            return in_array($question['area'], $conflicts, true) ? 5 : 30;
+        })->values();
+    }
+
+    /** Entrance access, payments and appointments decide visits far more often than specialised details. */
+    private function attributeRank(string $name): int
+    {
+        return match (true) {
+            str_contains($name, 'wheelchair_accessible_entrance') => 0,
+            str_contains($name, 'appointment') => 1,
+            str_contains($name, 'pay_') || str_contains($name, 'credit') => 2,
+            str_contains($name, 'parking') => 3,
+            str_contains($name, 'wheelchair') => 4,
+            str_contains($name, 'hearing') => 9,
+            default => 6,
+        };
     }
 
     /**
@@ -136,7 +199,7 @@ class ProfileQuestionService
             $this->proposals->propose($location, $user, $question['area'], ['attribute' => $question['attribute'], 'answer' => $answer]);
         }
 
-        $days = ['later' => 14, 'not_sure' => 90, 'none' => $key === 'holidays' ? 30 : 180][$answer] ?? 180;
+        $days = ['later' => 14, 'not_sure' => 90, 'not_applicable' => 365, 'none' => $key === 'holidays' ? 30 : 180][$answer] ?? 180;
         $this->remember($location, 'answer:'.$key, ['value' => $answer, 'hash' => $question['hash']], $days);
 
         if ($answer === 'yes' && str_starts_with($key, 'confirm:')) {

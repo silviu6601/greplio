@@ -57,11 +57,20 @@ class BusinessTwinSync
             if ($trigger === 'daily') {
                 Context::add('provider_period', 'daily:'.$this->schedule->localDate($location));
             }
-            $snapshot = $this->authorizedProfile($location, $trigger);
+            // A scheduled run repeats only what has no answer yet today.
+            $owed = fn (string $operation): bool => $trigger !== 'daily' || ! $this->schedule->done($location, $operation);
+            $snapshot = $owed('authorized_profile') ? $this->authorizedProfile($location, $trigger) : null;
             $context = $this->context($location, $snapshot);
-            $identity = $this->publicProfile($location, $trigger, $context);
-            $this->startReviews($location, $trigger, $identity + $context);
-            $this->authorizedReviews($location, $trigger);
+            $identity = $owed('public_profile')
+                ? $this->publicProfile($location, $trigger, $context)
+                : (array) ($this->twin->latest($location)?->identity ?? []);
+
+            if ($owed('public_reviews')) {
+                $this->startReviews($location, $trigger, $identity + $context);
+            }
+            if ($owed('authorized_reviews')) {
+                $this->authorizedReviews($location, $trigger);
+            }
         } finally {
             $period === null ? Context::forget('provider_period') : Context::add('provider_period', $period);
             $lock->release();
@@ -110,6 +119,13 @@ class BusinessTwinSync
             }
             $purchase = $run->provider_task_id === null ? null
                 : ProviderPurchase::query()->where('task_id', $run->provider_task_id)->latest('id')->first();
+
+            if ($purchase === null && $run->source !== 'dataforseo') {
+                // A free read that a stopped worker never finished is simply tried again.
+                return $run->requested_at->lt(now()->subMinutes(15))
+                    ? $this->close($run, 'failed', 'The collection stopped before finishing.')
+                    : $run;
+            }
 
             if ($purchase === null) {
                 // Nothing to read: the request may or may not have reached the provider.
@@ -306,14 +322,15 @@ class BusinessTwinSync
         }
         $latest = $this->twin->latest($location);
 
-        // "No results" for a listing that shows no reviews is a complete answer of none.
-        if (empty($wrapper['items']) && ! isset($wrapper['reviews_count']) && $latest?->public_profile !== null && ! data_get($latest->public_profile, 'reputation.review_total')) {
+        // Only a zero the provider states is a zero; a null or missing total stays unknown.
+        if (empty($wrapper['items']) && ! isset($wrapper['reviews_count']) && data_get($latest?->public_profile, 'reputation.review_total') === 0) {
             $wrapper['reviews_count'] = 0;
         }
         $saved = $this->twin->recordReviews($location, $wrapper, (int) ($run->requested_count ?: self::REVIEW_DEPTH), $observedAt);
         $run->forceFill(['returned_count' => $saved['returned'], 'persisted_count' => $saved['distinct'], 'version' => $saved['version'], 'changed' => $saved['changed']]);
 
-        return $this->close($run, $saved['coverage'] === 'partial' ? 'partial' : 'completed');
+        return $this->close($run, $saved['coverage'] === 'partial' ? 'partial' : 'completed',
+            $saved['coverage'] === 'unknown' ? 'review_total_unknown' : null);
     }
 
     /** The reply inbox stays the source for replying; this only brings it up to date. */
@@ -328,6 +345,15 @@ class BusinessTwinSync
 
             return;
         }
+
+        if ($import === null) {
+            $run->persisted_count = $location->businessReviews()->count();
+            $this->close($run, 'skipped', 'monthly_import_allowance_used');
+
+            return;
+        }
+        // The import this run is waiting for, never merely the newest one for the business.
+        $run->forceFill(['provider_task_id' => $import->uuid, 'requested_count' => $import->requested_count]);
         $this->recordImport($location, $run, $import);
     }
 
@@ -335,6 +361,7 @@ class BusinessTwinSync
     private function recordImport(Location $location, BusinessTwinRun $run, BusinessReviewImport $import): BusinessTwinRun
     {
         $run->persisted_count = $location->businessReviews()->count();
+        $run->returned_count = $import->imported_count;
 
         if ($import->isFinished()) {
             return $this->close($run, $import->status);
@@ -343,12 +370,19 @@ class BusinessTwinSync
             return $this->close($run, 'partial', 'The provider did not finish the review import.');
         }
 
-        return $this->wait($run, 'processing');
+        $run = $this->wait($run, 'processing', $import->status === 'rate_limited' ? 'rate_limited' : null);
+        $reset = $import->status === 'rate_limited' ? $this->reviews->rateLimitReset($import) : null;
+
+        if ($reset?->isFuture()) {
+            $run->forceFill(['next_retry_at' => $reset])->save();
+        }
+
+        return $run;
     }
 
     private function readImport(Location $location, BusinessTwinRun $run): BusinessTwinRun
     {
-        $import = $location->businessReviewImports()->latest('id')->first();
+        $import = $location->businessReviewImports()->where('uuid', $run->provider_task_id)->first();
 
         if ($import === null) {
             return $this->close($run, 'failed', 'The connected reviews could not be read.');

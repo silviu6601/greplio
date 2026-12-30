@@ -2,11 +2,15 @@
 
 namespace App\Filament\Dashboard\Pages\Location;
 
+use App\Models\BusinessTwinRun;
+use App\Services\BusinessTwin\BusinessIntelligenceContext;
+use App\Services\BusinessTwin\BusinessRecommendations;
 use App\Services\BusinessTwin\BusinessTwinService;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use App\Services\MonthlyManager\MonthlyPerformanceReportService;
 use App\Services\OwnerAttention;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 class Overview extends LocationPage
 {
@@ -42,19 +46,35 @@ class Overview extends LocationPage
     /** @return array<int, array{title: string, why: string}> */
     public function opportunities(): array
     {
-        $checked = app(ContinuousIntelligenceService::class)->opportunities($this->location())->take(3)
-            ->map(fn ($row): array => ['title' => $row->title, 'why' => $row->why_it_matters])->all();
+        $profile = $this->recommendations()->take(3)->map(fn (array $row): array => ['title' => $row['title'], 'why' => $row['why']])->all();
 
-        return $checked ?: array_map(fn (array $row): array => ['title' => (string) $row['title'], 'why' => (string) $row['why_it_matters']], array_slice($this->analysed(), 0, 3));
+        return $profile ?: app(ContinuousIntelligenceService::class)->opportunities($this->location())->take(3)
+            ->map(fn ($row): array => ['title' => $row->title, 'why' => (string) $row->why_it_matters])->all();
     }
 
-    /** @return array<int, array<string, mixed>> suggestions from the newest completed profile analysis */
-    public function analysed(): array
+    /** @return Collection<int, array<string, mixed>> */
+    public function recommendations(): Collection
     {
-        return array_values(array_filter(
-            (array) (app(BusinessTwinService::class)->intelligence($this->location())['opportunities'] ?? []),
-            fn (mixed $row): bool => is_array($row) && filled($row['title'] ?? null) && filled($row['why_it_matters'] ?? null),
-        ));
+        return app(BusinessRecommendations::class)->open($this->location());
+    }
+
+    /** @return array<int, string> what was really done, each line backed by a stored record */
+    public function progressLines(): array
+    {
+        $location = $this->location();
+        $reviewsChecked = BusinessTwinRun::query()->where('location_id', $location->getKey())->whereIn('operation', ['public_reviews', 'authorized_reviews'])
+            ->whereIn('status', ['completed', 'partial'])->where('google_location_id', $location->google_location_id)->exists();
+        $found = $this->recommendations()->count();
+        $drafts = $location->businessReviews()->where('reply_status', 'awaiting_approval')->count();
+        $services = app(BusinessIntelligenceContext::class)->build($location)['services'];
+
+        return array_values(array_filter([
+            app(BusinessTwinService::class)->intelligence($location)['state'] === 'completed' ? __("I've reviewed your Google profile.") : null,
+            $found > 0 ? trans_choice("I've found :count improvement.|I've found :count improvements.", $found) : null,
+            $reviewsChecked ? __("I've checked your latest reviews.") : null,
+            $drafts > 0 ? trans_choice("I've prepared :count reply for you to approve.|I've prepared :count replies for you to approve.", $drafts) : null,
+            $services['configured'] === [] && $services['owner_confirmed'] === [] ? __('I need you to confirm your services.') : null,
+        ]));
     }
 
     /** @return array<int, array{text: string, url: string}> only what is really waiting on the owner */
@@ -86,10 +106,9 @@ class Overview extends LocationPage
     {
         $location = $this->location();
         $month = app(MonthlyPerformanceReportService::class)->report($location)['executive_summary'];
+        // Drafts are preparation, not work completed on the business.
         $counts = [
             [$month['weekly_cycles'], ':count weekly check this month.|:count weekly checks this month.'],
-            [$month['prepared_actions'], 'Prepared :count change this month.|Prepared :count changes this month.'],
-            [$location->businessContentItems()->whereNotIn('status', ['cancelled', 'rejected'])->count(), 'Prepared :count post or draft.|Prepared :count posts and drafts.'],
             [$location->businessActions()->whereNotNull('verified_at')->where('execution_status', '!=', 'applied_verified_simulated')->count(), 'Completed and verified :count profile change.|Completed and verified :count profile changes.'],
         ];
 

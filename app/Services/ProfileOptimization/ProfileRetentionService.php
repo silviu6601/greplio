@@ -8,6 +8,7 @@ use App\Models\BusinessAssessment;
 use App\Models\BusinessFact;
 use App\Models\BusinessGrowthPlan;
 use App\Models\BusinessRequest;
+use App\Models\BusinessReview;
 use App\Models\Location;
 use App\Models\ProfileAudit;
 use App\Models\ProfileGuardScan;
@@ -110,7 +111,12 @@ class ProfileRetentionService
                     'updated_at' => now(),
                 ]);
 
-            return compact('snapshots', 'audits', 'facts', 'assessments', 'plans', 'actions', 'executions', 'guardScans', 'requests');
+            // Google content obtained through the connection may be held for 30 days. A review that is
+            // still being read is renewed daily; one that is not is removed.
+            $reviews = BusinessReview::withTrashed()->where('provider', 'bundle_social')
+                ->where('last_synced_at', '<=', now()->subDays(30))->forceDelete();
+
+            return compact('snapshots', 'audits', 'facts', 'assessments', 'plans', 'actions', 'executions', 'guardScans', 'requests', 'reviews');
         });
     }
 

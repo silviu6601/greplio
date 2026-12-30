@@ -4,7 +4,9 @@ namespace App\Filament\Dashboard\Pages\Location;
 
 use App\Filament\Dashboard\Pages\WeeklySummary;
 use App\Models\ProspectReport;
+use App\Services\BusinessTwin\BusinessRecommendations;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Collection;
 
 /** The action plan. Answers, preparation and approval are the weekly manager's own. */
@@ -14,6 +16,18 @@ class GrowthOpportunities extends WeeklySummary
     protected function reports(): Collection
     {
         return app(ContinuousIntelligenceService::class)->linkable($this->selectedLocation(), auth()->user());
+    }
+
+    /** @return Collection<int, array<string, mixed>> the same recommendations Home shows */
+    public function recommendations(): Collection
+    {
+        return app(BusinessRecommendations::class)->open($this->selectedLocation());
+    }
+
+    public function decideRecommendation(int $id, string $decision): void
+    {
+        app(BusinessRecommendations::class)->decide($this->selectedLocation(), auth()->user(), $id, $decision);
+        Notification::make()->title($decision === 'deferred' ? __('I will bring this back in two weeks.') : __('Understood. I will not suggest this again.'))->success()->send();
     }
 
     public function useReport(int $reportId): void

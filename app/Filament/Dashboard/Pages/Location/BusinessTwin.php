@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Pages\Location;
 
 use App\Jobs\SyncBusinessTwin;
+use App\Models\AiExecution;
 use App\Models\BusinessPublicReview;
 use App\Models\BusinessTwinRun;
 use App\Models\BusinessTwinVersion;
@@ -21,7 +22,7 @@ class BusinessTwin extends LocationPage
 {
     public const TABS = [
         'overview' => 'Overview', 'json' => 'Business Twin JSON', 'public' => 'Public listing', 'authorized' => 'Connected profile',
-        'reviews' => 'Latest reviews', 'history' => 'Pull history', 'tasks' => 'Provider tasks',
+        'reviews' => 'Latest reviews', 'history' => 'Pull history', 'tasks' => 'Provider tasks', 'ai' => 'AI runs',
     ];
 
     public const OPERATIONS = [
@@ -157,6 +158,28 @@ class BusinessTwin extends LocationPage
     {
         return ProviderPurchase::query()->whereIn('task_id', $this->runs()->pluck('provider_task_id')->filter())
             ->whereNotNull('cost_usd')->pluck('cost_usd', 'task_id')->map(fn (mixed $cost): float => (float) $cost)->all();
+    }
+
+    /** @return Collection<int, AiExecution> model runs for this business, newest first */
+    public function aiRuns(): Collection
+    {
+        return AiExecution::query()->where('input_summary->location_id', $this->locationId)->latest('id')->limit(30)->get();
+    }
+
+    /** @return array<string, string> opening hours as a person reads them */
+    public function hours(mixed $days): array
+    {
+        $days = (array) $days;
+
+        return collect(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'])
+            ->filter(fn (string $day): bool => isset($days[$day]))
+            ->mapWithKeys(fn (string $day): array => [__(ucfirst($day)) => implode(', ', $days[$day])])->all();
+    }
+
+    public function duration(BusinessTwinRun $run): ?string
+    {
+        return $run->completed_at === null ? null
+            : trans_choice(':count second|:count seconds', max(0, (int) $run->requested_at->diffInSeconds($run->completed_at, true)));
     }
 
     public function operation(string $operation): string

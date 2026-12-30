@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Business Twin 03.1 evidence</title><body style="font-family:sans-serif;max-width:60rem;margin:auto;padding:1rem;overflow-wrap:anywhere"><ul><li><a href="README.md">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/README.md</a></li><li><a href="ai-1440.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/ai-1440.png</a></li><li><a href="ai-390.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/ai-390.png</a></li><li><a href="ai-analysis.json">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/ai-analysis.json</a></li><li><a href="decision.json">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/decision.json</a></li><li><a href="history-1440.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/history-1440.png</a></li><li><a href="history-390.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/history-390.png</a></li><li><a href="home-1440.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/home-1440.png</a></li><li><a href="home-320.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/home-320.png</a></li><li><a href="home-390.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/home-390.png</a></li><li><a href="home-768.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/home-768.png</a></li><li><a href="opportunities-1440.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/opportunities-1440.png</a></li><li><a href="opportunities-320.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/opportunities-320.png</a></li><li><a href="opportunities-390.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/opportunities-390.png</a></li><li><a href="opportunities-768.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/opportunities-768.png</a></li><li><a href="opportunities-after-later-390.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/opportunities-after-later-390.png</a></li><li><a href="reply-evaluation.json">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/reply-evaluation.json</a></li><li><a href="results.json">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/results.json</a></li><li><a href="reviews-1440.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/reviews-1440.png</a></li><li><a href="reviews-390.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/reviews-390.png</a></li><li><a href="twin-1440.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/twin-1440.png</a></li><li><a href="twin-390.png">https://dev.greplio.com/ui-review/business-twin-03-1-2026-12-30/twin-390.png</a></li></ul><pre style="white-space:pre-wrap"># GREPLIO-BUSINESS-TWIN-03.1 (30 December 2026): not complete
+
+On DEV. The accuracy defects are fixed and checked signed in as the business owner. Three acceptance items are
+still open (below). Start revision `417e623d`, branch `feature/customer-dashboard`. No database migration.
+
+## Before and after, location 106
+
+| Defect | Before | After |
+|---|---|---|
+| Services | fact `services` = `[&quot;Teeth whitening&quot;]` (a category suggestion); AI: &quot;only one service listed (Teeth whitening)&quot; | configured 0, suggestion 1, unconfirmed; AI counts 0 |
+| Phone | `listingFromFacts()` returned `phone: null`; AI: &quot;primary phone are unknown&quot; | AI states the phone is verified and matches the public listing |
+| Review total | provider `reviews_count: null` stored as `provider_total: 0` | &quot;0 received. The total number of reviews is not known.&quot; |
+| Opportunities | Home showed four; &quot;See all&quot; showed only &quot;Start your first analysis&quot; | Home and Opportunities list the same three |
+| Questions | 12, specialised accessibility prominent | 10: services, weekend hours, booking, description, photo first |
+| AI runs | no view; drafts not recorded | AI runs tab; draft runs recorded, including zero drafts |
+
+## Requirements
+
+Tests are `tests/Feature/BusinessIntelligenceAccuracyTest.php` (A) and `BusinessTwinTest.php` (T).
+
+| ID | Requirement | Proof | Status |
+|---|---|---|---|
+| SVC | Suggested is never configured | A, DEV JSON and analysis | Done |
+| CTX | One classified context; owner answers survive | A, DEV | Done for assessment and reply drafts. Other AI features still read the profile directly (configured services only) |
+| AI | Contradicting statements removed | A | Done, text heuristic, English only. The live run had nothing to remove |
+| REV | Unknown is not zero; depth 100/10/20 | A, T, DEV | Done |
+| SCH | Per-operation retry, caps, unknown never resent, DST | A, T | Code done. **Automatic run not yet observed** |
+| SUB | Subscription eligibility | A | Setting exists, **off**: location 106 is not subscribed |
+| IMP | Exact import, 409, rate reset, allowance-aware size | A, `CustomerDashboardTest` | Tests only. No live reviews |
+| RPL | Drafts from permitted context, never published | `reply-evaluation.json`, A | Model evaluated on invented inputs. **No live connected review** |
+| REC | Stable identity, decision kept, location scoped | A, DEV `decision.json` | Done. &quot;Draft prepared&quot; state is unused; approved and verified states not exercised live |
+| UX | Profile review and local research separated | DEV screens | Done |
+| ADV | Successful observations, next run, durations, AI runs, readable hours; supplier originals for administrators only | DEV (owner) | **Administrator view not browser tested** |
+| RET | Stale connected reviews deleted after 30 days | A | Partial, see `BUSINESS-TWIN.md` |
+| ISO | Another workspace&#x27;s business | DEV 404, A | Done |
+
+## Real runs on DEV
+
+One &quot;Refresh now&quot; (trigger `manual`): six operations completed; analysis by `deepseek-flash`, 3 recommendations.
+The public listing answer was the one already bought that day; one review task was billed ($0.00075).
+The reply model was run twice on eight invented reviews inside a rolled-back transaction (about $0.0034 in all).
+The first run found three defects, now fixed: English reviews answered in Romanian, an empty answer at the token
+limit, and a healthcare reply that confirmed the treatment.
+
+Sanitized real input and output: `ai-analysis.json`.
+
+## Tests
+
+Full suite: 1445 passed, 8571 assertions. `node scripts/qa-surfaces.mjs`: 112 page loads, 0 problems.
+Browser: `scripts/qa-business-twin-031.mjs` at 1440, 768, 390 and 320; the only errors are the intended 404.
+Screens showing the clinic&#x27;s phone number are left out and the text results are redacted.
+
+## Still open
+
+1. **Automatic daily run.** First expected 31 December 2026, 05:22 Europe/Bucharest. Today&#x27;s `daily` runs
+   cannot be shown to be scheduler-started, so they are not offered as proof.
+2. **Live review ingestion and reply drafts** need an authorized business that has reviews (owner action).
+3. **Administrator diagnostics** need an administrator sign-in for QA.
+4. Owner decisions: require a subscription for daily collection; how long public review content may be kept
+   (DataForSEO, bundle.social and AI processor terms).
+</pre>

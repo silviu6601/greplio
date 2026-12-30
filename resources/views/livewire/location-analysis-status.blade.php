@@ -6,7 +6,7 @@
                 'failed' => __('The analysis did not finish'),
                 'paused' => __('New analyses are paused'),
                 'needs_profile' => __('I need your Google profile first'),
-                default => __('Start your first analysis'),
+                default => __('Local search and competitor research'),
             }">
                 <p class="greplio-body" role="status">{{ match ($state) {
                     'preparing' => __('This usually takes a few minutes. You can leave this page; the results appear here when they are ready.'),
@@ -23,7 +23,7 @@
                         <x-filament::button tag="a" :href="$connectUrl" class="min-h-11">{{ __('Connect Google') }}</x-filament::button>
                     @else
                         <x-filament::button wire:click="start" wire:loading.attr="disabled" wire:target="start" class="min-h-11">
-                            {{ $state === 'not_started' ? __('Start analysis') : __('Try again') }}
+                            {{ $state === 'not_started' ? __('Start research') : __('Try again') }}
                         </x-filament::button>
                     @endif
                 @endif
