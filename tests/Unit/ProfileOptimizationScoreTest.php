@@ -386,9 +386,9 @@ class ProfileOptimizationScoreTest extends TestCase
 
     public function test_images_are_sent_with_the_prompt(): void
     {
-        config(['services.ai_brain.providers.openai.api_key' => 'test-key']);
+        config(['services.ai_brain.providers.deepseek.api_key' => 'test-key']);
         Http::fake(['*' => Http::response(['choices' => [['message' => ['content' => '{"a":"b"}']]], 'usage' => []])]);
-        app(AiProviderRouter::class)->run('openai', 'fixture-model', ['instructions' => 'i', 'prompt' => 'p', 'images' => ['data:image/jpeg;base64,AA==']], [
+        app(AiProviderRouter::class)->run('deepseek', 'deepseek-flash', ['instructions' => 'i', 'prompt' => 'p', 'images' => ['data:image/jpeg;base64,AA==']], [
             'schema' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['a'], 'properties' => ['a' => ['type' => 'string']]],
         ]);
         Http::assertSent(fn ($request): bool => data_get($request->data(), 'messages.1.content.1.image_url.url') === 'data:image/jpeg;base64,AA==');

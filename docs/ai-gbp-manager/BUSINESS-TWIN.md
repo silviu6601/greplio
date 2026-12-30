@@ -250,8 +250,8 @@ research must be repeated.
 2. DataForSEO permits keeping retrieved data; the client is responsible for data protection and for the source's
    terms. Public review author names are personal data with no agreed retention period.
 3. bundle.social keeps imported data for a limited time; processor terms are not recorded.
-4. AI providers receive business facts and review text. OpenAI states API data is not used for training by
-   default and keeps abuse logs up to 30 days; DeepSeek terms have not been reviewed.
+4. DeepSeek terms have not been reviewed. Since AI-ROUTING-01 operations that read review text or private business
+   facts are blocked; no other provider receives them. Public-information operations still run on DeepSeek.
 5. Closed in BUSINESS-TWIN-03.3: the collector rejects unresolved and non-public addresses and connects only to
    the address it checked.
 

@@ -2151,8 +2151,8 @@ class KeywordIntelligenceService
             'country' => $country,
             'language' => $language,
             'generated' => $aiGeneratedQueries,
-            'provider' => app(AiTaskResolver::class)->resolve('keyword_classification')->provider,
-            'model' => (string) app(AiTaskResolver::class)->resolve('keyword_classification')->model,
+            'provider' => app(AiTaskResolver::class)->route('keyword_classification')->provider,
+            'model' => (string) app(AiTaskResolver::class)->route('keyword_classification')->model,
             'prompt_version' => $this->classificationPromptVersion(),
             'knowledge_version' => $this->localSearchKnowledgeVersion(),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));

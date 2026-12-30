@@ -323,7 +323,7 @@ class BusinessFoundationTest extends FeatureTest
 
     public function test_private_data_is_refused_on_a_processor_that_is_not_approved_for_it(): void
     {
-        config(['services.ai_brain.private_provider' => 'deepseek', 'services.ai_brain.providers.deepseek.private_data' => false]);
+        config(['services.ai_brain.providers.deepseek.private_data' => false]);
         $resolver = app(AiTaskResolver::class);
 
         $this->assertSame('deepseek', $resolver->resolve('keyword_classification')->provider);
@@ -332,12 +332,12 @@ class BusinessFoundationTest extends FeatureTest
         $resolver->resolve('review_reply_generation');
     }
 
-    public function test_private_tasks_take_the_private_route(): void
+    public function test_private_tasks_take_the_standard_route_and_never_openai(): void
     {
         config(['services.ai_brain.private_provider' => 'openai', 'services.ai_brain.private_model' => 'gpt-6-luna']);
         $task = app(AiTaskResolver::class)->resolve('business_assessment');
 
-        $this->assertSame(['openai', 'gpt-6-luna', 'private_default'], [$task->provider, $task->model, $task->source]);
+        $this->assertSame(['deepseek', 'deepseek-flash', 'standard'], [$task->provider, $task->model, $task->source]);
     }
 
     public function test_descriptions_that_reword_a_declined_service_are_not_returned(): void
@@ -368,7 +368,7 @@ class BusinessFoundationTest extends FeatureTest
         foreach (['Remove teeth whitening from your Google profile.', 'We do not provide teeth whitening.', "Don't advertise teeth whitening."] as $text) {
             $this->assertNull(app(AssessmentFactCheck::class)->contradicts($context, $text), $text);
         }
-        config(['services.ai_brain.private_provider' => 'deepseek', 'services.ai_brain.providers.deepseek.private_data' => false]);
+        config(['services.ai_brain.providers.deepseek.private_data' => false]);
         foreach (['prepared_work_generation', 'profile_assessment_reviews_v2'] as $key) {
             $this->assertTrue(AiTaskRegistry::isPrivate($key), $key);
         }

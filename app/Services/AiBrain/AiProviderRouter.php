@@ -18,13 +18,22 @@ class AiProviderRouter
     public function run(string $provider, ?string $model, array $input, array $options = []): AiProviderResult
     {
         $config = (array) config("services.ai_brain.providers.{$provider}", []);
+        $context = app(AiRunContext::class);
+        $composition = $context->composition();
+        $prompt = isset($composition['prompt_id']) ? AiBrainPrompt::query()->find($composition['prompt_id']) : null;
+        $requested = trim((string) ($model ?: ($config['model'] ?? '')));
+
+        // The last gate before anything leaves the server, whatever the caller resolved.
+        if (! app(AiProviderPolicy::class)->allows($provider, $requested, $prompt)) {
+            throw new AiBrainException('provider_not_approved', "'{$provider}/{$requested}' is not approved by the owner's AI routing policy. Nothing was sent.");
+        }
         $apiKey = trim((string) ($config['api_key'] ?? ''));
 
         if ($apiKey === '') {
             throw new AiBrainException('not_configured', "AI provider '{$provider}' is not configured.");
         }
 
-        $model = trim((string) ($model ?: ($config['model'] ?? '')));
+        $model = $requested;
 
         if ($model === '') {
             throw new AiBrainException('not_configured', "AI model for provider '{$provider}' is not configured.");
@@ -41,7 +50,13 @@ class AiProviderRouter
             $nativeJsonSchema = false;
         }
 
+        if (! array_key_exists('thinking', $options) && isset($composition['task'])) {
+            $options['thinking'] = data_get($prompt?->model_settings, 'thinking') ?: AiTaskRegistry::thinkingFor($composition['task']);
+        }
         $options['thinking'] = $this->resolveThinking($options, $config);
+        if ($options['thinking'] === 'disabled') {
+            unset($options['reasoning_effort']);
+        }
         $payload = $this->payload(
             $provider,
             $model,
@@ -53,7 +68,6 @@ class AiProviderRouter
             (bool) ($config['chat_supports_temperature'] ?? true),
         );
         $startedAt = microtime(true);
-        $context = app(AiRunContext::class);
         $attempt = $context->requested($provider, $model, array_filter([
             'protocol' => $protocol,
             'max_output_tokens' => $options['max_output_tokens'] ?? null,
@@ -83,7 +97,7 @@ class AiProviderRouter
     private function send(string $provider, string $model, string $protocol, array $config, string $apiKey, array $payload, array $options, float $startedAt): AiProviderResult
     {
         try {
-            $response = Http::baseUrl(rtrim((string) ($config['base_url'] ?? ''), '/'))
+            $response = Http::baseUrl(rtrim($provider === AiProviderPolicy::PROVIDER ? AiProviderPolicy::BASE_URL : (string) ($config['base_url'] ?? ''), '/'))
                 ->withToken($apiKey)
                 ->acceptJson()
                 ->asJson()

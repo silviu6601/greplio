@@ -53,7 +53,10 @@ class ProfileAnalysisEngine
             ...$context->additionalVariables,
         ];
         $parts = $this->prompts->composeParts($prompt, $variables);
-        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $task = app(AiTaskResolver::class)->resolveOrNull($prompt->key, $prompt);
+        if ($task === null) {
+            throw new ProfileOptimizationException('processor_not_eligible', 'The AI profile review is blocked until its processor may receive private data.');
+        }
         $provider = $task->provider;
         $model = $task->model;
         $reservation = $this->budgets->reserve(

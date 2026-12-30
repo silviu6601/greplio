@@ -38,9 +38,6 @@
         <env name="DEEPSEEK_API_KEY" value="" force="true"/>
         <env name="OPENAI_API_KEY" value="" force="true"/>
         <!-- Existing tests fake DeepSeek for every task; the private-data rule has its own tests. -->
-        <env name="AI_BRAIN_PRIVATE_PROVIDER" value="deepseek" force="true"/>
-        <env name="AI_BRAIN_PRIVATE_MODEL" value="deepseek-flash" force="true"/>
-        <env name="AI_BRAIN_DEEPSEEK_PRIVATE_DATA" value="true" force="true"/>
         <env name="GREPLIO_OPENAI_API_KEY" value="" force="true"/>
         <env name="DATAFORSEO_LOGIN" value="" force="true"/>
         <env name="DATAFORSEO_ENVIRONMENT" value="testing" force="true"/>

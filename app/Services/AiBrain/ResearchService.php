@@ -11,6 +11,7 @@ use App\Models\AiKnowledgeVersion;
 use App\Models\AiResearchRun;
 use App\Models\AiResearchSource;
 use App\Models\User;
+use App\Services\ProfileAudit\ControlledWebsiteCollector;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -25,6 +26,7 @@ class ResearchService
         private readonly AiProviderRouter $router,
         private readonly PromptRegistryService $prompts,
         private readonly BudgetGuard $budgets,
+        private readonly ControlledWebsiteCollector $pages,
     ) {}
 
     public function request(
@@ -100,12 +102,17 @@ class ResearchService
             $run->forceFill(['status' => 'running', 'started_at' => now()])->save();
             $feature->forceFill(['research_status' => 'researching'])->save();
             $activeKnowledge = $feature->activeKnowledgeVersion();
+            // The model cannot search: it reads the approved source pages fetched here, and may cite only those.
+            $sources = $this->readApprovedSources($feature);
+            if ($sources === []) {
+                throw new AiBrainException('not_grounded', 'None of the approved source pages could be read, so nothing was sent to the model.');
+            }
             $promptParts = $this->prompts->composeParts($run->prompt, [
                 'feature' => $feature->name,
                 'objectives' => implode("\n- ", (array) $feature->research_objectives),
-                'approved_sources' => implode("\n", array_column((array) $feature->approved_sources, 'url')),
+                'approved_sources' => implode("\n", $this->approvedUrls($feature)),
                 'current_knowledge' => $activeKnowledge?->content ?? [],
-            ]);
+            ], ['sources' => implode("\n\n", array_map(fn (array $source): string => "[{$source['id']}] {$source['url']}\n{$source['title']}\n{$source['text']}", $sources))]);
             $allowedDomains = $this->allowedDomains($feature);
             $task = app(AiTaskResolver::class)->resolve('research', $run->prompt);
             $provider = $task->provider;
@@ -124,12 +131,6 @@ class ResearchService
                     [
                         'schema' => AiBrainSchemas::research(),
                         'schema_name' => 'ai_brain_research',
-                        'tools' => [[
-                            'type' => 'web_search',
-                            'search_context_size' => 'medium',
-                            'filters' => ['allowed_domains' => $allowedDomains],
-                        ]],
-                        'max_tool_calls' => (int) config('services.ai_brain.max_search_calls', 6),
                         'max_output_tokens' => $maxOutputTokens,
                         'reasoning_effort' => $task->effort((string) config('services.ai_brain.research_reasoning_effort', 'low')),
                         'timeout' => (int) config('services.ai_brain.research_timeout', 300),
@@ -146,11 +147,11 @@ class ResearchService
             $this->budgets->assertResultWithinRunLimit($result->estimatedCost);
             $structured = $result->structured;
 
-            if ($structured === null || $result->searchCallCount < 1) {
-                throw new AiBrainException('not_grounded', 'Research response was not grounded in a live web search.');
+            if ($structured === null) {
+                throw new AiBrainException('not_grounded', 'Research response was not structured.');
             }
 
-            $citations = $this->verifiedCitations($result->citations, $allowedDomains);
+            $citations = $this->verifiedCitations(array_map(fn (array $source): array => Arr::only($source, ['id', 'url', 'title']), $sources), $allowedDomains);
 
             if ($citations === []) {
                 throw new AiBrainException('not_grounded', 'Research response contained no verified citations.');
@@ -209,7 +210,7 @@ class ResearchService
                     'summary' => (string) ($structured['summary'] ?? ''),
                     'no_change' => $noChange,
                     'source_count' => count($sourceReferences),
-                    'search_call_count' => $result->searchCallCount,
+                    'search_call_count' => 0,
                     'input_tokens' => $result->inputTokens,
                     'output_tokens' => $result->outputTokens,
                     'estimated_cost' => $result->estimatedCost,
@@ -256,21 +257,47 @@ class ResearchService
     }
 
     /**
-     * @return array<string, mixed>
+     * Approved sources are stored as addresses or as entries with a `url`.
+     *
+     * @return array<int, string>
      */
+    private function approvedUrls(AiBrainFeature $feature): array
+    {
+        return collect((array) $feature->approved_sources)
+            ->map(fn (mixed $source): mixed => is_array($source) ? ($source['url'] ?? null) : $source)
+            ->filter(fn (mixed $url): bool => is_string($url) && $url !== '')
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     /**
      * @return array<int, string>
      */
     private function allowedDomains(AiBrainFeature $feature): array
     {
-        return collect((array) $feature->approved_sources)
-            ->pluck('url')
-            ->filter()
+        return collect($this->approvedUrls($feature))
             ->map(fn (string $url): ?string => parse_url($url, PHP_URL_HOST))
             ->filter()
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * @return array<int, array{id: string, url: string, title: string, text: string}>
+     */
+    private function readApprovedSources(AiBrainFeature $feature): array
+    {
+        $sources = [];
+        foreach (array_slice($this->approvedUrls($feature), 0, (int) config('services.ai_brain.max_sources', 10)) as $url) {
+            $page = $this->pages->readPage($url, 4_000_000, 8000);
+            if ($page !== null) {
+                $sources[] = ['id' => 's'.(count($sources) + 1), 'url' => $url, 'title' => (string) $page['title'], 'text' => (string) $page['text']];
+            }
+        }
+
+        return $sources;
     }
 
     /**
@@ -680,8 +707,8 @@ class ResearchService
             'ai_research_run_id' => $run->getKey(),
             'ai_brain_prompt_id' => $run->ai_brain_prompt_id,
             'operation' => $operation,
-            'provider' => app(AiTaskResolver::class)->resolve('research')->provider,
-            'model' => (string) app(AiTaskResolver::class)->resolve('research')->model,
+            'provider' => app(AiTaskResolver::class)->route('research')->provider,
+            'model' => (string) app(AiTaskResolver::class)->route('research')->model,
             'status' => 'failed',
             'ai_cost_reservation_id' => $reservation?->getKey(),
             'input_tokens' => $result?->inputTokens,

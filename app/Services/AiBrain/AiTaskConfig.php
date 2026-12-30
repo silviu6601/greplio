@@ -11,7 +11,14 @@ class AiTaskConfig
         public readonly ?string $model,
         private readonly array $settings,
         public readonly string $source,
+        private readonly string $defaultThinking = 'enabled',
     ) {}
+
+    /** 'enabled' or 'disabled' */
+    public function thinking(): string
+    {
+        return $this->settings['thinking'] ?? $this->defaultThinking;
+    }
 
     public function tokens(int $default): int
     {

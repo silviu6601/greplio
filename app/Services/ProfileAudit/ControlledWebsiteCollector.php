@@ -24,6 +24,38 @@ class ControlledWebsiteCollector
         '3fff::/20', '192.88.99.0/24', '168.63.129.16/32',
     ];
 
+    private ?int $maxBytes = null;
+
+    private ?int $textLimit = null;
+
+    /**
+     * One page, for research on an approved source. The same address, redirect and robots rules apply.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function readPage(string $url, int $maxBytes, int $textLimit): ?array
+    {
+        if (app()->runningUnitTests() && ! config('profile_audit.website.allow_in_tests', false)) {
+            return null;
+        }
+
+        $validated = $this->validateUrl($url);
+
+        if (! $validated['valid']) {
+            return null;
+        }
+
+        [$this->maxBytes, $this->textLimit] = [$maxBytes, $textLimit];
+        try {
+            $page = $this->validatedUrl($validated);
+            $robots = $this->robotsRules($page);
+
+            return $this->disallowedByRobots($page, $robots) ? null : $this->fetchPage($page, $page, $robots);
+        } finally {
+            [$this->maxBytes, $this->textLimit] = [null, null];
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -270,7 +302,7 @@ class ControlledWebsiteCollector
             return null;
         }
 
-        if ((int) config('profile_audit.website.max_response_bytes', 200000) < strlen($response->body())) {
+        if (($this->maxBytes ?? (int) config('profile_audit.website.max_response_bytes', 200000)) < strlen($response->body())) {
             return null;
         }
 
@@ -342,7 +374,7 @@ class ControlledWebsiteCollector
      */
     private function send(array $target): Response
     {
-        $limit = (int) config('profile_audit.website.max_response_bytes', 200000);
+        $limit = $this->maxBytes ?? (int) config('profile_audit.website.max_response_bytes', 200000);
         // The connection uses the checked addresses, so a second DNS answer cannot move it elsewhere.
         $pinned = array_map(fn (string $address): string => str_contains($address, ':') ? '['.$address.']' : $address, $target['addresses']);
         $curl = [
@@ -419,7 +451,7 @@ class ControlledWebsiteCollector
         return [
             'title' => mb_substr($title, 0, 240),
             'headings' => array_values(array_unique(array_slice($headings, 0, 30))),
-            'text' => mb_substr($text, 0, max(500, (int) config('profile_audit.website.text_limit', 3500))),
+            'text' => mb_substr($text, 0, max(500, $this->textLimit ?? (int) config('profile_audit.website.text_limit', 3500))),
             'links' => array_values(array_unique(array_slice($links, 0, 200))),
         ];
     }

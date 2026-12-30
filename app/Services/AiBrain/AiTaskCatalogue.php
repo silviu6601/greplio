@@ -10,6 +10,17 @@ class AiTaskCatalogue
 {
     public function __construct(private readonly AiTaskRegistry $tasks, private readonly AiTaskResolver $resolver) {}
 
+    /** Registered so it is visible; no code calls it and the policy would refuse it. */
+    private function plannedImage(): array
+    {
+        return [
+            'module' => null, 'module_name' => __('Google posts'), 'task' => 'gbp_post_image', 'name' => __('Google post image (planned)'),
+            'status' => AiTaskRegistry::PLANNED, 'status_label' => __('Planned, inactive'), 'trigger' => __('Not built'),
+            'configured' => __('OpenAI is reserved for this only; the DeepSeek standard writes its prompts'), 'effective' => 'openai / gpt-image-2.6-flare · '.__('inactive'),
+            'version' => __('No active version'), 'knowledge' => '—', 'runs' => 0, 'cost' => '—', 'last_success' => null, 'failure' => null,
+        ];
+    }
+
     /** @return array<string, array<string, mixed>> */
     public function rows(): array
     {
@@ -28,7 +39,7 @@ class AiTaskCatalogue
                 $active = $versions->first(fn (AiBrainPrompt $p): bool => $p->status === 'active' && $p->is_active);
                 $prompt = $active ?? $versions->first();
                 $definition = $this->tasks->describe($prompt);
-                $task = $this->resolver->resolve($prompt->key, $prompt, invented: true);
+                $task = $this->resolver->route($prompt->key, $prompt);
                 $run = $runs->get($id);
                 $failure = $run?->failure_id ? $failures->get($run->failure_id) : null;
                 $knowledge = $prompt->feature->knowledgeVersions->firstWhere('status', 'active');
@@ -39,9 +50,9 @@ class AiTaskCatalogue
                     // Without an approved version a live task runs its draft on development only and fails elsewhere.
                     'status_label' => $definition['status'] === 'live' && $active === null ? __('Unconfigured: draft only')
                         : ['live' => __('In use'), 'evaluation' => __('Evaluation only'), 'not_called' => __('Not called')][$definition['status']],
-                    'configured' => $task->source === 'task' ? __('Set on this task') : __('Role default'),
-                    'effective' => $task->provider.' / '.$task->model
-                        .(AiTaskRegistry::isPrivate($prompt->key) && ! $this->resolver->eligible($task->provider) ? ' · '.__('refused: private data') : ''),
+                    'configured' => ($task->source === 'owner_exception' ? __('Owner-approved exception') : __('Standard'))
+                        .($this->resolver->blocked($prompt->key, $task->provider) ? ' · '.__('blocked: private data') : ''),
+                    'effective' => $task->provider.' / '.$task->model,
                     'version' => $active !== null ? 'v'.$active->version : __('No active version'),
                     'knowledge' => $knowledge ? 'v'.$knowledge->version : '—',
                     'runs' => (int) ($run?->runs ?? 0), 'cost' => $run ? '$'.number_format((float) $run->cost, 4) : '—',
@@ -49,6 +60,7 @@ class AiTaskCatalogue
                     'failure' => $failure ? $failure->created_at.' '.$failure->error_category : null,
                 ]];
             })
+            ->put('planned.gbp_post_image', $this->plannedImage())
             ->sortBy('name')->all();
     }
 }

@@ -15,6 +15,8 @@ class IntelligenceLifecycleService
 {
     public function approve(AiImprovementProposal $proposal, User $actor, ?string $notes = null): void
     {
+        $this->assertOwnerForPrompt($proposal, $actor);
+
         DB::transaction(function () use ($proposal, $actor, $notes): void {
             $locked = AiImprovementProposal::query()->whereKey($proposal->getKey())->lockForUpdate()->firstOrFail();
 
@@ -67,6 +69,8 @@ class IntelligenceLifecycleService
 
     public function activate(AiImprovementProposal $proposal, User $actor, ?string $notes = null): void
     {
+        $this->assertOwnerForPrompt($proposal, $actor);
+
         DB::transaction(function () use ($proposal, $actor, $notes): void {
             $locked = AiImprovementProposal::query()->whereKey($proposal->getKey())->lockForUpdate()->firstOrFail();
 
@@ -134,6 +138,8 @@ class IntelligenceLifecycleService
 
     public function rollback(AiImprovementProposal $proposal, User $actor, ?string $notes = null): void
     {
+        $this->assertOwnerForPrompt($proposal, $actor);
+
         DB::transaction(function () use ($proposal, $actor, $notes): void {
             $locked = AiImprovementProposal::query()->whereKey($proposal->getKey())->lockForUpdate()->firstOrFail();
             $feature = $locked->feature()->lockForUpdate()->firstOrFail();
@@ -211,6 +217,24 @@ class IntelligenceLifecycleService
         }
     }
 
+    /** A prompt change is an AI configuration change: only the owner makes it, on the permitted route. */
+    private function assertOwnerForPrompt(AiImprovementProposal $proposal, User $actor): void
+    {
+        if ($proposal->prompt === null) {
+            return;
+        }
+        $policy = app(AiProviderPolicy::class);
+        $policy->assertOwner($actor);
+        $versions = [$proposal->prompt, AiBrainPrompt::query()->find(AiActivationEvent::query()->where('ai_improvement_proposal_id', $proposal->getKey())
+            ->where('action', 'activate')->latest('id')->value('previous_prompt_version_id'))];
+        foreach (array_filter($versions) as $version) {
+            [$provider, $model] = app(AiTaskResolver::class)->proposed($version);
+            if (! $policy->allows($provider, $model, $version)) {
+                throw new LogicException("{$provider}/{$model} needs the owner's approval for this exact version.");
+            }
+        }
+    }
+
     private function event(
         AiImprovementProposal $proposal,
         User $actor,
@@ -228,7 +252,13 @@ class IntelligenceLifecycleService
             'action' => $action,
             'previous_knowledge_version_id' => $previousKnowledgeId,
             'previous_prompt_version_id' => $previousPromptId,
-            'notes' => $notes,
+            // For a prompt change: previous and proposed configuration and the reason, beside who and when.
+            'notes' => $proposal->prompt === null ? $notes : json_encode([
+                'policy' => AiProviderPolicy::VERSION, 'task' => $proposal->prompt->key,
+                'reason' => $notes ?: $proposal->rationale ?: $proposal->title,
+                'previous_prompt_id' => $previousPromptId, 'proposed_prompt_id' => $proposal->prompt->getKey(),
+                'proposed' => ['version' => $proposal->prompt->version, 'settings' => $proposal->prompt->model_settings, 'checksum' => $proposal->prompt->checksum],
+            ], JSON_UNESCAPED_SLASHES),
         ]);
     }
 }

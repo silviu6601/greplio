@@ -106,7 +106,10 @@ class ReportLocalizer
             'target_language' => 'Romanian',
             'sentences' => json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
-        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $task = app(AiTaskResolver::class)->resolveOrNull($prompt->key, $prompt);
+        if ($task === null) {
+            return [];
+        }
         $provider = $task->provider;
         $model = $task->model;
         $tokens = 6000;

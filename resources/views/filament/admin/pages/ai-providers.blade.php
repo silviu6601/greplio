@@ -3,7 +3,7 @@
     @foreach ($this->providers() as $key => $provider)
         <x-filament::section>
             <x-slot name="heading">{{ ucfirst($key) }}</x-slot>
-            <x-slot name="description">{{ $provider['configured'] ? __('Authentication configured') : __('Authentication missing') }}</x-slot>
+            <x-slot name="description">{{ $provider['configured'] ? __('Authentication configured') : __('Authentication missing') }} · {{ $key === \App\Services\AiBrain\AiProviderPolicy::PROVIDER ? __('Standard for all text AI') : __('Reserved for future Google post images; no text operation may use it without the owner’s approval') }}</x-slot>
             <p class="greplio-supporting">
                 {{ __('Last connection test') }}: {{ $provider['test'] ? $provider['test']['at'].' · '.($provider['test']['ok'] ? __('passed') : __('failed').' ('.$provider['test']['status'].')') : __('never') }}<br>
                 {{ __('Last successful execution') }}: {{ $provider['last_success'] ?? __('never') }}<br>

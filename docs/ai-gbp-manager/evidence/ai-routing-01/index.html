@@ -1,0 +1,1326 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>AI-ROUTING-01</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:1000px;margin:0 auto;padding:16px}table{border-collapse:collapse;display:block;overflow-x:auto;font-size:13px}td,th{border:1px solid #ddd;padding:4px 8px;text-align:left}img{max-width:100%;border:1px solid #ddd}@media print{table{display:table;font-size:9px;word-break:break-word}}</style><h1>AI-ROUTING-01: DeepSeek V4.1 Flash standard and owner lock (30 December 2026)</h1>
+<p>Status: implemented on DEV, checked signed in, <strong>awaiting independent review</strong>. Not self-accepted.</p>
+<h2>Read this first</h2>
+<ul>
+<li><strong>14 live operations are blocked on DEV</strong> because they read review text or private business facts and DeepSeek has
+no approved processor terms. They record <code>blocked</code>, send nothing and do not fall back. Customers see &quot;This AI step
+is not available yet.&quot; Nothing was de-identified automatically. Collection is unaffected.</li>
+<li>Research no longer searches the open web. It reads the module's approved pages only.</li>
+<li>Thinking on/off per task is set but not measured. No model comparison was bought.</li>
+<li>Live review data was not used; AI behaviour was checked with invented input.</li>
+</ul>
+<h2>Requirements</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Acceptance check</th>
+<th>Result</th>
+<th>Proof</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>All text operations resolve to DeepSeek Flash</td>
+<td>Pass (132 of 132; 58 were OpenAI)</td>
+<td><code>MAPPING.md</code>, <code>inventory-*.json</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Requests match what Admin shows</td>
+<td>Pass</td>
+<td><code>AiRoutingPolicyTest</code>, <code>runtime-evidence.json</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>No legacy OpenAI text bypass</td>
+<td>Pass (stored settings, env, config, router boundary)</td>
+<td><code>AiRoutingPolicyTest</code>, <code>AiProviderRouterTest</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Research and evaluation included</td>
+<td>Pass</td>
+<td>research run 264, judge executions</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Every operation visible and configurable</td>
+<td>Pass</td>
+<td>AI tasks screens</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Approved prompts and history preserved</td>
+<td>Pass (3 new versions, same wording)</td>
+<td><code>routing_migration</code> events</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Unauthorized activation rejected</td>
+<td>Pass in tests; on DEV only the owner account exists for this check</td>
+<td><code>AiTaskControlCenterTest</code>, <code>AiRoutingPolicyTest</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Unauthorized alternative test and rollback rejected</td>
+<td>Pass</td>
+<td>DEV <code>alternative-test-refused</code>, tests</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Failure cannot reach another provider</td>
+<td>Pass in tests (one request, then error)</td>
+<td><code>AiRoutingPolicyTest</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Private data safeguards</td>
+<td>Pass (blocked, recorded)</td>
+<td>DEV article draft, AI history</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Scheduled jobs follow the policy</td>
+<td>Pass for the queued research job; the unattended daily run was not observed</td>
+<td>run 264</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Image generation planned, inactive</td>
+<td>Pass</td>
+<td>AI tasks row <code>planned.gbp_post_image</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Tests</h2>
+<p>Full suite after the change: see <code>test-results.txt</code> (1,512 passed). Surface gate: 112 page loads, 0 problems.
+Browser: <code>scripts/qa-ai-routing-01.mjs</code> (admin, 1440 and 390) and <code>scripts/qa-ai-routing-01-dashboard.mjs</code>
+(customer, 25 sidebar pages at 1440 and 390, no console errors or sideways scroll).</p>
+<h2>Runtime on DEV</h2>
+<p>Five executions after the change, all DeepSeek, about USD 0.0024 recorded: two task tests, one judge, one research
+run and one blocked article draft (not sent).</p>
+<h2>Configuration migration</h2>
+<p><code>ai:apply-routing-policy</code> created new active versions for <code>profile_optimization_audit</code>, <code>weekly_action_advice</code> and
+<code>profile_assessment_reviews_v2</code>, which named <code>openai / gpt-6-luna</code>. Those OpenAI versions had been approved and
+activated earlier the same day during BUSINESS-TWIN-03.3 testing. Old versions are kept as superseded.</p>
+<h2>Left on DEV</h2>
+<p>Two QA drafts on review reply: v3 (proposes OpenAI, not permitted) and v4 (tested, not approved). Neither runs.</p>
+<h2>Decision needed from the owner</h2>
+<p>How to unblock private operations: written DeepSeek processor terms, or a de-identification design per operation.</p>
+<h1>AI-ROUTING-01 operation to model mapping</h1>
+<p>Before = effective route before the change. After = effective route read from the DEV database after it. Blocked = private data; nothing is sent.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>State</th>
+<th>Before</th>
+<th>After</th>
+<th>Thinking</th>
+<th>Private data</th>
+<th>Prompt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>product_intelligence.task_judge</td>
+<td>evaluation</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.attribute_analysis</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>prospect_intelligence.audit_growth_plan</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v2 active</td>
+</tr>
+<tr>
+<td>business_growth.business_growth_intelligence</td>
+<td>live</td>
+<td>openai/gpt-6-luna</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>blocked</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>business_manager.business_assessment</td>
+<td>live</td>
+<td>openai/gpt-6-luna</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>blocked</td>
+<td>v2 active</td>
+</tr>
+<tr>
+<td>business_manager.business_assessment_evaluation</td>
+<td>evaluation</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.business_description_draft</td>
+<td>live</td>
+<td>openai/gpt-6-luna</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>blocked</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>prospect_intelligence.business_understanding</td>
+<td>live</td>
+<td>openai/gpt-6-luna</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>blocked</td>
+<td>v6 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.capability_research</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>competitor_intelligence.competitor_interpretation</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v6 active</td>
+</tr>
+<tr>
+<td>business_manager.customer_request_wording</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.description_analysis</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.feature_discovery</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>content.gbp_post_draft</td>
+<td>live</td>
+<td>openai/gpt-6-luna</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>blocked</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>planned.gbp_post_image</td>
+<td>planned</td>
+<td>—</td>
+<td>openai/gpt-image-2.6-flare (inactive)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>business_manager.growth_planning</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>business_growth.business_growth_evaluation</td>
+<td>evaluation</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>local_search.keyword_classification</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v11 active</td>
+</tr>
+<tr>
+<td>local_search.keyword_discovery</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.growth_keyword_discovery_v1</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v3 active</td>
+</tr>
+<tr>
+<td>review_replies.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>local_search.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>competitors.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>content.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>visuals.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>review_growth.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>reputation.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>policy_guard.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>reporting.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>onboarding.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>communication_engagement.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>ui_ux_accessibility.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>messaging.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>business_manager.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>prospect_intelligence.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>scoring_intelligence.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>business_growth.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>category_intelligence.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>service_intelligence.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>product_intelligence.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>action_planning.knowledge_synthesis</td>
+<td>evaluation</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.media_opportunity_analysis</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>prospect_intelligence.opportunity_evaluation</td>
+<td>evaluation</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>prospect_intelligence.opportunity_prioritization</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v6 active</td>
+</tr>
+<tr>
+<td>service_intelligence.service_alias_expansion</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>prospect_intelligence.outreach_draft</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>prospect_intelligence.outreach_evaluation</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>visuals.profile_photo_assessment</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.prepared_work_generation</td>
+<td>live</td>
+<td>openai/gpt-6-luna</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>blocked</td>
+<td>v5 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_actions</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_actions_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_attributes</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_attributes_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_categories</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_categories_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_contact</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_contact_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_deliverables_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_description</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_description_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_growth</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_growth_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_headline_v2</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v2 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_headline</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_hours_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v2 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_hours</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_identity</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_identity_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_industry</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_industry_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_integrity</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_integrity_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_location</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_location_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_photos</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_photos_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_posts_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v2 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_posts</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_reviews_v2</td>
+<td>live</td>
+<td>openai/gpt-6-luna</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>blocked</td>
+<td>v3 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_reviews</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_search_intent</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_search_intent_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_service_entry_v1</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_service_entry_v2</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_service_entry_v3</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_service_entry_v4</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_service_opportunities</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_service_opportunities_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_social</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_social_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_website</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_assessment_website_v2</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_optimization_audit</td>
+<td>live</td>
+<td>openai/gpt-6-luna</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>blocked</td>
+<td>v5 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_optimization_evaluation</td>
+<td>evaluation</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_change_customer_wording</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>policy_guard.profile_guard_assessment</td>
+<td>evaluation</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>policy_guard.profile_guard_customer_summary</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>policy_guard.profile_guard_evaluation</td>
+<td>evaluation</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.profile_score_assessment</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 draft</td>
+</tr>
+<tr>
+<td>local_ranking.ranking_interpretation</td>
+<td>live</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v2 active</td>
+</tr>
+<tr>
+<td>prospect_intelligence.report_synthesis</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>prospect_intelligence.report_translation</td>
+<td>live</td>
+<td>openai/gpt-6-luna</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>blocked</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>reputation.reputation_summary</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>review_replies.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>local_search.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>competitors.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>content.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>visuals.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>review_growth.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>reputation.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>policy_guard.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>reporting.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>onboarding.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>communication_engagement.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>ui_ux_accessibility.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>messaging.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>business_manager.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>prospect_intelligence.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>scoring_intelligence.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>business_growth.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>category_intelligence.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>service_intelligence.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>product_intelligence.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>action_planning.research</td>
+<td>live</td>
+<td>openai/gpt-6.2-astra</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>review_replies.review_reply_generation</td>
+<td>live</td>
+<td>openai/gpt-6-luna</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>blocked</td>
+<td>v2 active</td>
+</tr>
+<tr>
+<td>review_replies.review_reply_evaluation</td>
+<td>evaluation</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>reputation.review_theme_extraction</td>
+<td>live</td>
+<td>openai/gpt-6-luna</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>blocked</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.service_description_draft</td>
+<td>live</td>
+<td>openai/gpt-6-luna</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>blocked</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>profile_optimisation.service_discovery</td>
+<td>not_called</td>
+<td>deepseek/deepseek-flash</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>—</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>content.website_article_draft</td>
+<td>live</td>
+<td>openai/gpt-6-luna</td>
+<td>deepseek/deepseek-flash</td>
+<td>disabled</td>
+<td>blocked</td>
+<td>v1 active</td>
+</tr>
+<tr>
+<td>action_planning.weekly_action_advice</td>
+<td>live</td>
+<td>openai/gpt-6-luna</td>
+<td>deepseek/deepseek-flash</td>
+<td>enabled</td>
+<td>blocked</td>
+<td>v4 active</td>
+</tr>
+</tbody>
+</table>
+<h2>DEV screenshots</h2><h3>ai-tasks-1440</h3><img src="ai-tasks-1440.png" alt="ai-tasks-1440"><h3>ai-tasks-390</h3><img src="ai-tasks-390.png" alt="ai-tasks-390"><h3>ai-providers-1440</h3><img src="ai-providers-1440.png" alt="ai-providers-1440"><h3>ai-history-1440</h3><img src="ai-history-1440.png" alt="ai-history-1440"><h3>task-review-reply-390</h3><img src="task-review-reply-390.png" alt="task-review-reply-390"><h3>alternative-test-refused-1440</h3><img src="alternative-test-refused-1440.png" alt="alternative-test-refused-1440"><h3>dash-blocked-draft-1440</h3><img src="dash-blocked-draft-1440.png" alt="dash-blocked-draft-1440"></html>

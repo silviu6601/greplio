@@ -4,6 +4,7 @@ namespace App\Filament\Admin\Pages;
 
 use App\Models\AiBrainFeature;
 use App\Models\AiBrainPrompt;
+use App\Services\AiBrain\AiProviderPolicy;
 use Filament\Pages\Page;
 
 class AiBrain extends Page
@@ -63,15 +64,15 @@ class AiBrain extends Page
      */
     public function modelConfiguration(): array
     {
-        $generationModel = (string) config('services.ai_brain.generation_model', 'deepseek-flash');
+        $generationModel = AiProviderPolicy::MODEL;
 
         return [
-            'generation_provider' => (string) config('services.ai_brain.generation_provider', 'deepseek'),
+            'generation_provider' => AiProviderPolicy::PROVIDER,
             'generation_model' => $generationModel,
-            'research_provider' => (string) config('services.ai_brain.research_provider', 'openai'),
-            'research_model' => (string) config('services.ai_brain.research_model', ''),
-            'evaluation_provider' => (string) config('services.ai_brain.evaluation_provider', 'deepseek'),
-            'evaluation_model' => (string) config('services.ai_brain.evaluation_model', 'deepseek-flash'),
+            'research_provider' => AiProviderPolicy::PROVIDER,
+            'research_model' => AiProviderPolicy::MODEL,
+            'evaluation_provider' => AiProviderPolicy::PROVIDER,
+            'evaluation_model' => AiProviderPolicy::MODEL,
             'deepseek_thinking_default' => (bool) config('services.ai_brain.providers.deepseek.thinking_default_enabled', true),
             'deepseek_pricing_version' => (string) config("services.ai_brain.providers.deepseek.model_pricing.{$generationModel}.pricing_version", ''),
             'keyword_cache_enabled' => (bool) config('services.prospect_intelligence.keyword_cache_enabled', true),

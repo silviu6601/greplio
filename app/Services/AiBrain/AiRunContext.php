@@ -33,6 +33,12 @@ class AiRunContext
         ];
     }
 
+    /** @return array<string, mixed> what the last composition used */
+    public function composition(): array
+    {
+        return $this->composition;
+    }
+
     /** @return string the attempt identifier */
     public function requested(string $provider, string $model, array $parameters): string
     {

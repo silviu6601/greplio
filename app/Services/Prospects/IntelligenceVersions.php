@@ -4,6 +4,7 @@ namespace App\Services\Prospects;
 
 use App\Models\AiBrainFeature;
 use App\Models\ProspectReport;
+use App\Services\AiBrain\AiProviderPolicy;
 use App\Services\AiBrain\AiTaskResolver;
 use App\Services\ProfileAudit\ProfileCapabilityRegistry;
 
@@ -126,16 +127,16 @@ class IntelligenceVersions
 
     private function model(): string
     {
-        return config('services.ai_brain.generation_provider').'/'.config('services.ai_brain.generation_model');
+        return AiProviderPolicy::PROVIDER.'/'.AiProviderPolicy::MODEL;
     }
 
     /** The provider and model one task runs with, so changing them invalidates its cached results. */
     private function taskModel(string $featureKey, string $promptKey): string
     {
         $feature = AiBrainFeature::query()->where('key', $featureKey)->first();
-        $task = app(AiTaskResolver::class)->resolve($promptKey, $feature?->prompts()->where('key', $promptKey)->where('status', 'active')->where('is_active', true)->latest('version')->first());
+        $task = app(AiTaskResolver::class)->route($promptKey, $feature?->prompts()->where('key', $promptKey)->where('status', 'active')->where('is_active', true)->latest('version')->first());
 
-        return $task->provider.'/'.$task->model;
+        return $task->provider.'/'.$task->model.(app(AiTaskResolver::class)->blocked($promptKey) ? '/blocked' : '');
     }
 
     private function canonical(mixed $value): mixed

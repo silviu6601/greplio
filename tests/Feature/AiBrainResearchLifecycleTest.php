@@ -20,6 +20,7 @@ use App\Services\AiBrain\EvaluationService;
 use App\Services\AiBrain\IntelligenceLifecycleService;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\AiBrain\ResearchService;
+use App\Services\ProfileAudit\ControlledWebsiteCollector;
 use Database\Seeders\AiBrainSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Artisan;
@@ -43,6 +44,9 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         AiKnowledgeVersion::query()->where('version', '>', 1)->delete();
         AiBrainPrompt::query()->where('version', '>', 1)->delete();
         AiBrainFeature::query()->update(['research_cost_total' => 0]);
+        // Research reads the approved source pages; no test fetches them.
+        $this->mock(ControlledWebsiteCollector::class, fn (MockInterface $mock) => $mock->shouldReceive('readPage')
+            ->andReturn(['title' => 'Approved page', 'text' => 'Reply to reviews politely.']));
     }
 
     public function test_manual_research_is_unique_and_queued(): void
@@ -193,8 +197,8 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         $feature = AiBrainFeature::query()->where('key', 'review_replies')->firstOrFail();
         $admin = $this->createAdminUser();
         $run = app(ResearchService::class)->request($feature, 'manual', $admin);
-        $sourceUrl = 'https://support.google.com/business/answer/3474050?hl=en';
-        $knowledgeSourceUrl = 'https://support.google.com/business/answer/3474050';
+        $sourceUrl = 'https://support.google.com/business/';
+        $knowledgeSourceUrl = 'https://support.google.com/business/';
 
         $this->mock(AiProviderRouter::class, function (MockInterface $mock) use ($sourceUrl): void {
             $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult(
@@ -260,7 +264,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         $admin = $this->createAdminUser();
         $active = $feature->activeKnowledgeVersion();
         $run = app(ResearchService::class)->request($feature, 'manual', $admin);
-        $sourceUrl = 'https://support.google.com/business/answer/3474050';
+        $sourceUrl = 'https://support.google.com/business/';
 
         $this->mock(AiProviderRouter::class, function (MockInterface $mock) use ($sourceUrl, $active): void {
             $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult(
@@ -323,7 +327,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
                     'proposed_knowledge' => ['title' => 'Bad', 'principles' => [], 'limitations' => []],
                     'prompt_addendum' => null,
                 ],
-                citations: [['id' => 's1', 'url' => 'https://support.google.com/business/answer/3474050', 'title' => 'Official']],
+                citations: [['id' => 's1', 'url' => 'https://support.google.com/business/', 'title' => 'Official']],
                 searchCallCount: 1,
             ));
         });
@@ -348,7 +352,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         Queue::fake();
         $feature = AiBrainFeature::query()->where('key', 'review_replies')->firstOrFail();
         $run = app(ResearchService::class)->request($feature, 'manual', $this->createAdminUser());
-        $verifiedUrl = 'https://support.google.com/business/answer/3474050';
+        $verifiedUrl = 'https://support.google.com/business/';
         $unverifiedUrl = 'https://support.google.com/contributionpolicy/answer/7400114';
 
         $this->mock(AiProviderRouter::class, function (MockInterface $mock) use ($verifiedUrl): void {
@@ -372,7 +376,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
                         'principles' => [[
                             'statement' => 'This citation was not returned by the provider.',
                             'classification' => 'mandatory_policy',
-                            'source_ids' => ['s2'],
+                            'source_ids' => ['s9'],
                         ]],
                         'limitations' => [],
                     ],
@@ -400,7 +404,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         Queue::fake();
         $feature = AiBrainFeature::query()->where('key', 'review_replies')->firstOrFail();
         $run = app(ResearchService::class)->request($feature, 'manual', $this->createAdminUser());
-        $verifiedUrl = 'https://support.google.com/business/answer/3474050';
+        $verifiedUrl = 'https://support.google.com/business/';
 
         $this->mock(AiProviderRouter::class, function (MockInterface $mock) use ($verifiedUrl): void {
             $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult(
@@ -424,7 +428,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
                             'classification' => 'mandatory_policy',
                             'evidence_strength' => 'strong',
                             'limitations' => '',
-                            'source_ids' => ['s2'],
+                            'source_ids' => ['s9'],
                         ],
                     ],
                     'proposed_knowledge' => ['title' => 'Bad', 'principles' => [], 'limitations' => []],
@@ -453,7 +457,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         $this->seed(AiBrainSeeder::class);
         Queue::fake();
         $feature = AiBrainFeature::query()->where('key', 'review_replies')->firstOrFail();
-        $admin = $this->createAdminUser();
+        $admin = $this->createAiOwner();
         $baseline = $feature->activeKnowledgeVersion();
         $baselinePrompt = app(PromptRegistryService::class)->activeFor($feature, 'review_reply_generation');
         $run = AiResearchRun::query()->create([
@@ -476,11 +480,11 @@ class AiBrainResearchLifecycleTest extends FeatureTest
             'content' => [
                 'title' => 'Review reply guidance v2',
                 'principles' => [
-                    ['statement' => 'Candidate knowledge marker: mention one concrete detail.', 'classification' => 'recommendation', 'source_urls' => ['https://support.google.com/business/answer/3474050']],
+                    ['statement' => 'Candidate knowledge marker: mention one concrete detail.', 'classification' => 'recommendation', 'source_urls' => ['https://support.google.com/business/']],
                 ],
                 'limitations' => ['Drafts remain human-reviewed.'],
             ],
-            'source_references' => [['url' => 'https://support.google.com/business/answer/3474050', 'title' => 'Reply to reviews']],
+            'source_references' => [['url' => 'https://support.google.com/business/', 'title' => 'Reply to reviews']],
             'ai_research_run_id' => $run->id,
             'checksum' => hash('sha256', 'candidate'),
         ]);
@@ -583,7 +587,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
         $this->seed(AiBrainSeeder::class);
         Queue::fake();
         $feature = AiBrainFeature::query()->where('key', 'review_replies')->firstOrFail();
-        $admin = $this->createAdminUser();
+        $admin = $this->createAiOwner();
         $knowledge = $feature->activeKnowledgeVersion();
         $prompt = app(PromptRegistryService::class)->activeFor($feature, 'review_reply_generation');
         $run = AiResearchRun::query()->create([
@@ -671,7 +675,7 @@ class AiBrainResearchLifecycleTest extends FeatureTest
     {
         $this->seed(AiBrainSeeder::class);
         $feature = AiBrainFeature::query()->where('key', 'review_replies')->firstOrFail();
-        $admin = $this->createAdminUser();
+        $admin = $this->createAiOwner();
         $run = AiResearchRun::query()->create([
             'uuid' => (string) Str::uuid(),
             'ai_brain_feature_id' => $feature->id,

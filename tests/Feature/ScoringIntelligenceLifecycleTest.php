@@ -47,6 +47,7 @@ class ScoringIntelligenceLifecycleTest extends FeatureTest
         Queue::fake();
         $feature = $this->feature();
         $admin = $this->admin();
+        config(['services.ai_brain.owner_email' => $admin->email]);
         $prompts = app(PromptRegistryService::class);
 
         $baseline = $feature->knowledgeVersions()->create([

@@ -1,0 +1,1921 @@
+{
+    "product_intelligence.task_judge": {
+        "operation": "AI task judge",
+        "status": "evaluation",
+        "prompt_id": 197,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": [],
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "9f3dc2deaff256285ea046d2ac4c8b4f13c29d9489488866dc308b9dae0abd54"
+    },
+    "profile_optimisation.attribute_analysis": {
+        "operation": "Attribute analysis",
+        "status": "not_called",
+        "prompt_id": 61,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "febac05480d435edd3d84b6d2a8ca0cfb164bd0db25a3fbfe14a54fde0515ea1"
+    },
+    "prospect_intelligence.audit_growth_plan": {
+        "operation": "Audit growth plan",
+        "status": "live",
+        "prompt_id": 104,
+        "version": 2,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": null
+    },
+    "business_growth.business_growth_intelligence": {
+        "operation": "Business Growth Report intelligence",
+        "status": "live",
+        "prompt_id": 129,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": true,
+        "checksum": "27276de43d6acdfba81eba4e2307386939cf5d5c26350d514ef0a2748452c4ac"
+    },
+    "business_manager.business_assessment": {
+        "operation": "Business assessment",
+        "status": "live",
+        "prompt_id": 109,
+        "version": 2,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": true,
+        "checksum": "a0c910cb88f7d4340b84b2387c3417869b14c943e95ae26bb803e9502a85c1a4"
+    },
+    "business_manager.business_assessment_evaluation": {
+        "operation": "Business assessment judge",
+        "status": "evaluation",
+        "prompt_id": 35,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "04f7a2b8f34a5a7fb440c0a623cb9554b55df9e4d39eb31a4b633ef474031ffb"
+    },
+    "profile_optimisation.business_description_draft": {
+        "operation": "Business description draft",
+        "status": "live",
+        "prompt_id": 123,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": true,
+        "checksum": "551fccbb829796cefdbe3096cae1a54a8f43c1f5e7ec42b6a72165828fb001da"
+    },
+    "prospect_intelligence.business_understanding": {
+        "operation": "Business understanding (audit)",
+        "status": "live",
+        "prompt_id": 111,
+        "version": 6,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": true,
+        "checksum": null
+    },
+    "profile_optimisation.capability_research": {
+        "operation": "Capability research",
+        "status": "not_called",
+        "prompt_id": 57,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "9c2a36c01d4aab5a7229d636389e19024da0f5730d514eebcc1dd012e9d0cdb4"
+    },
+    "competitor_intelligence.competitor_interpretation": {
+        "operation": "Competitor interpretation",
+        "status": "live",
+        "prompt_id": 121,
+        "version": 6,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "7c79ef1c31892e96fec8cbb1e097d0fadbde0fc3c18f6c5f871bfd1e466cbb52"
+    },
+    "business_manager.customer_request_wording": {
+        "operation": "Customer request wording",
+        "status": "not_called",
+        "prompt_id": 37,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "10369f62395ed42d42e9be73bd9f768f9ac8275ea80ab7a0089c10ad353b3c26"
+    },
+    "profile_optimisation.description_analysis": {
+        "operation": "Description analysis",
+        "status": "not_called",
+        "prompt_id": 60,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "7c0fe8c1498561fdd3c0cb34f42bc115e9a59a1d787883c43871ab01b2fa01db"
+    },
+    "profile_optimisation.feature_discovery": {
+        "operation": "Feature discovery",
+        "status": "not_called",
+        "prompt_id": 58,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "4a4ea8eba44d456f14feaf9202bc0cb1ca6e92353b3a7bde4f9e727e7e10197e"
+    },
+    "content.gbp_post_draft": {
+        "operation": "Google post draft",
+        "status": "live",
+        "prompt_id": 125,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": true,
+        "checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a"
+    },
+    "planned.gbp_post_image": {
+        "operation": "Google post image (planned)",
+        "status": "planned",
+        "effective": "openai/gpt-image-2.6-flare (inactive)"
+    },
+    "business_manager.growth_planning": {
+        "operation": "Growth planning",
+        "status": "not_called",
+        "prompt_id": 36,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "5e5a1a26a62a128bf7473d5578b271f2f0d8cdde2d7f409bbc3f5ffc49688a18"
+    },
+    "business_growth.business_growth_evaluation": {
+        "operation": "Growth report judge",
+        "status": "evaluation",
+        "prompt_id": 130,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "evaluation"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "0db81c3b7353e896bec0be5cbb3d760a4e86901a53cf77e312f94e3cc0b574e2"
+    },
+    "local_search.keyword_classification": {
+        "operation": "Keyword classification",
+        "status": "live",
+        "prompt_id": 113,
+        "version": 11,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": null
+    },
+    "local_search.keyword_discovery": {
+        "operation": "Keyword discovery (audit)",
+        "status": "live",
+        "prompt_id": 82,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": null
+    },
+    "profile_optimisation.growth_keyword_discovery_v1": {
+        "operation": "Keyword discovery (growth report)",
+        "status": "live",
+        "prompt_id": 182,
+        "version": 3,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "f78c8b0111b2bc28eaf07f9cc8e602b4aa165c8d18d54f6efe007447caa89401"
+    },
+    "review_replies.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 2,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "profile_optimisation.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 6,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "local_search.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 8,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "competitors.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 10,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "content.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 12,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "visuals.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 14,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "review_growth.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 16,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "reputation.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 18,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "policy_guard.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 20,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "reporting.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 22,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "onboarding.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 24,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "communication_engagement.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 26,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "ui_ux_accessibility.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 28,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "messaging.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 30,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "business_manager.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 33,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "prospect_intelligence.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 48,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "scoring_intelligence.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 80,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": null
+    },
+    "business_growth.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 128,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "category_intelligence.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 187,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "service_intelligence.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 189,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "product_intelligence.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 191,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "action_planning.knowledge_synthesis": {
+        "operation": "Knowledge synthesis",
+        "status": "evaluation",
+        "prompt_id": 193,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "bd18df42c80e142a1c98d5f45a4fc33fe5754cfc7f854ebeba859ea519d29bf5"
+    },
+    "profile_optimisation.media_opportunity_analysis": {
+        "operation": "Media opportunity analysis",
+        "status": "not_called",
+        "prompt_id": 62,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "d80b82a4c76e09943d995e560c0424f10746acf455f6c13f2c1e2a4fc532d245"
+    },
+    "prospect_intelligence.opportunity_evaluation": {
+        "operation": "Opportunity judge",
+        "status": "evaluation",
+        "prompt_id": 52,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "evaluation"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "1d32b4dcac76ca23f0475a2be3013df1000cb75f2116344a7525456f451c3c84"
+    },
+    "prospect_intelligence.opportunity_prioritization": {
+        "operation": "Opportunity prioritization",
+        "status": "live",
+        "prompt_id": 134,
+        "version": 6,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "route": "generation",
+            "provider": "deepseek",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "718b208e0e832e60052b5dba8160b04b9fd9be6778e76d25734170f9f0bdb439"
+    },
+    "service_intelligence.service_alias_expansion": {
+        "operation": "Other names for a service",
+        "status": "live",
+        "prompt_id": 201,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": [],
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "bce36a4dd564ed38130161c942cbab2a1bdd2956a1ec1f9d91001ee199eb2a06"
+    },
+    "prospect_intelligence.outreach_draft": {
+        "operation": "Outreach draft",
+        "status": "live",
+        "prompt_id": 51,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "f8143c8a265402e954f1e323799f8a3ef6ca6fe32e2fa69c0fb2fedfced269fd"
+    },
+    "prospect_intelligence.outreach_evaluation": {
+        "operation": "Outreach judge",
+        "status": "not_called",
+        "prompt_id": 53,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "evaluation"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "0fb09d0a0af75712b632f9743a7ceaf4cacd0458d9848d08e098bd4b477714b0"
+    },
+    "visuals.profile_photo_assessment": {
+        "operation": "Photo assessment",
+        "status": "live",
+        "prompt_id": 136,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5583be2c268879c2b75cef00e50e019e42cadd414e7a9617d5b58ae657c7d571"
+    },
+    "profile_optimisation.prepared_work_generation": {
+        "operation": "Prepared work",
+        "status": "live",
+        "prompt_id": 107,
+        "version": 5,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": true,
+        "checksum": null
+    },
+    "profile_optimisation.profile_assessment_actions": {
+        "operation": "Profile assessment: actions",
+        "status": "not_called",
+        "prompt_id": 148,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_actions_v2": {
+        "operation": "Profile assessment: actions",
+        "status": "live",
+        "prompt_id": 167,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_attributes": {
+        "operation": "Profile assessment: attributes",
+        "status": "not_called",
+        "prompt_id": 149,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_attributes_v2": {
+        "operation": "Profile assessment: attributes",
+        "status": "live",
+        "prompt_id": 168,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_categories": {
+        "operation": "Profile assessment: categories",
+        "status": "not_called",
+        "prompt_id": 138,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_categories_v2": {
+        "operation": "Profile assessment: categories",
+        "status": "live",
+        "prompt_id": 157,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_contact": {
+        "operation": "Profile assessment: contact",
+        "status": "not_called",
+        "prompt_id": 143,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_contact_v2": {
+        "operation": "Profile assessment: contact",
+        "status": "live",
+        "prompt_id": 162,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_deliverables_v2": {
+        "operation": "Profile assessment: deliverables",
+        "status": "live",
+        "prompt_id": 175,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_description": {
+        "operation": "Profile assessment: description",
+        "status": "not_called",
+        "prompt_id": 141,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_description_v2": {
+        "operation": "Profile assessment: description",
+        "status": "live",
+        "prompt_id": 160,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_growth": {
+        "operation": "Profile assessment: growth",
+        "status": "not_called",
+        "prompt_id": 153,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_growth_v2": {
+        "operation": "Profile assessment: growth",
+        "status": "live",
+        "prompt_id": 172,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_headline_v2": {
+        "operation": "Profile assessment: headline",
+        "status": "not_called",
+        "prompt_id": 184,
+        "version": 2,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "9da7d2c95c4acd2b039d85a80ddb3aef1a9cee993584f318ee7db5252726d852"
+    },
+    "profile_optimisation.profile_assessment_headline": {
+        "operation": "Profile assessment: headline",
+        "status": "not_called",
+        "prompt_id": 154,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_hours_v2": {
+        "operation": "Profile assessment: hours",
+        "status": "live",
+        "prompt_id": 183,
+        "version": 2,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "b16a4dae1afc18822ab7c8db92fa874c6cea65749d2bb5488b66661d87c5f392"
+    },
+    "profile_optimisation.profile_assessment_hours": {
+        "operation": "Profile assessment: hours",
+        "status": "not_called",
+        "prompt_id": 145,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_identity": {
+        "operation": "Profile assessment: identity",
+        "status": "not_called",
+        "prompt_id": 137,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_identity_v2": {
+        "operation": "Profile assessment: identity",
+        "status": "live",
+        "prompt_id": 156,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_industry": {
+        "operation": "Profile assessment: industry",
+        "status": "not_called",
+        "prompt_id": 152,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_industry_v2": {
+        "operation": "Profile assessment: industry",
+        "status": "live",
+        "prompt_id": 171,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_integrity": {
+        "operation": "Profile assessment: integrity",
+        "status": "not_called",
+        "prompt_id": 151,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_integrity_v2": {
+        "operation": "Profile assessment: integrity",
+        "status": "live",
+        "prompt_id": 170,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_location": {
+        "operation": "Profile assessment: location",
+        "status": "not_called",
+        "prompt_id": 144,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_location_v2": {
+        "operation": "Profile assessment: location",
+        "status": "live",
+        "prompt_id": 163,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_photos": {
+        "operation": "Profile assessment: photos",
+        "status": "not_called",
+        "prompt_id": 146,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_photos_v2": {
+        "operation": "Profile assessment: photos",
+        "status": "live",
+        "prompt_id": 165,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_posts_v2": {
+        "operation": "Profile assessment: posts",
+        "status": "live",
+        "prompt_id": 185,
+        "version": 2,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "7644b794c070e049b73f2413d8655b4e19f493c59304393145f02e12794aac51"
+    },
+    "profile_optimisation.profile_assessment_posts": {
+        "operation": "Profile assessment: posts",
+        "status": "not_called",
+        "prompt_id": 155,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_reviews_v2": {
+        "operation": "Profile assessment: reviews",
+        "status": "live",
+        "prompt_id": 205,
+        "version": 3,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": true,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_reviews": {
+        "operation": "Profile assessment: reviews",
+        "status": "not_called",
+        "prompt_id": 142,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_search_intent": {
+        "operation": "Profile assessment: search intent",
+        "status": "not_called",
+        "prompt_id": 140,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_search_intent_v2": {
+        "operation": "Profile assessment: search intent",
+        "status": "live",
+        "prompt_id": 159,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_service_entry_v1": {
+        "operation": "Profile assessment: service entry",
+        "status": "not_called",
+        "prompt_id": 176,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "74a75acdd2bb286dbc10db3126d9b211cac5a248c3e4a62fdff287df67fe5cf1"
+    },
+    "profile_optimisation.profile_assessment_service_entry_v2": {
+        "operation": "Profile assessment: service entry",
+        "status": "not_called",
+        "prompt_id": 177,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "4b1b4815f1c70379f97a81068afe0a81066b75690219799cab29c218cc80f9e3"
+    },
+    "profile_optimisation.profile_assessment_service_entry_v3": {
+        "operation": "Profile assessment: service entry",
+        "status": "not_called",
+        "prompt_id": 178,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "32c0f4be7781b5bb0291e3c529bd5fdcf92a5e25bf2870ba3ad07ab7b68c07ea"
+    },
+    "profile_optimisation.profile_assessment_service_entry_v4": {
+        "operation": "Profile assessment: service entry",
+        "status": "live",
+        "prompt_id": 180,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "54508f8b36a823a2aaed067271c6c3f7c2aebcc642602a8fb5a4f52079dbbe27"
+    },
+    "profile_optimisation.profile_assessment_service_opportunities": {
+        "operation": "Profile assessment: service opportunities",
+        "status": "not_called",
+        "prompt_id": 139,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_service_opportunities_v2": {
+        "operation": "Profile assessment: service opportunities",
+        "status": "live",
+        "prompt_id": 158,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_social": {
+        "operation": "Profile assessment: social",
+        "status": "not_called",
+        "prompt_id": 150,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_social_v2": {
+        "operation": "Profile assessment: social",
+        "status": "live",
+        "prompt_id": 169,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_assessment_website": {
+        "operation": "Profile assessment: website",
+        "status": "not_called",
+        "prompt_id": 147,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "fc7093a582c202398b0934ade6d028eb340feecf8ee04547f09cc05f821e9781"
+    },
+    "profile_optimisation.profile_assessment_website_v2": {
+        "operation": "Profile assessment: website",
+        "status": "live",
+        "prompt_id": 166,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": false,
+        "checksum": "5bf90b1c925991b110d7ac1a1b727fdb7760084d2c5a40b5eaf21d6bf10b1285"
+    },
+    "profile_optimisation.profile_optimization_audit": {
+        "operation": "Profile audit",
+        "status": "live",
+        "prompt_id": 203,
+        "version": 5,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": true,
+        "checksum": "ed515ed1e54ef5ef0a76339cc2b71df92e2b660c82f710ca7a1ffb7fa0641fdf"
+    },
+    "profile_optimisation.profile_optimization_evaluation": {
+        "operation": "Profile audit judge",
+        "status": "evaluation",
+        "prompt_id": 45,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "7f1ae668d6ab0e32fadcf351ba88fb6a77897b1c3ba4ccb0477e8184103876ae"
+    },
+    "profile_optimisation.profile_change_customer_wording": {
+        "operation": "Profile change wording",
+        "status": "not_called",
+        "prompt_id": 46,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "09fb5888292e91357d5cddada23179b32e617455d061d16908789be279ae822c"
+    },
+    "policy_guard.profile_guard_assessment": {
+        "operation": "Profile guard assessment",
+        "status": "evaluation",
+        "prompt_id": 54,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "5766193c5705d4dbcf963801f5c85d06baa354278de396d8350e5351943ffb9e"
+    },
+    "policy_guard.profile_guard_customer_summary": {
+        "operation": "Profile guard customer summary",
+        "status": "not_called",
+        "prompt_id": 56,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "9350e428661391ed0126693e0bd4cfe8f1caf013fb607bee612df2c08d78c0c0"
+    },
+    "policy_guard.profile_guard_evaluation": {
+        "operation": "Profile guard judge",
+        "status": "evaluation",
+        "prompt_id": 55,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "evaluation"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "c4101d583d561b8d119ff4e0945b050979aacd76322a08863b852f57696421e8"
+    },
+    "profile_optimisation.profile_score_assessment": {
+        "operation": "Profile score rubric",
+        "status": "live",
+        "prompt_id": 135,
+        "version": 1,
+        "prompt_status": "draft",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "362ff3b922320a60afab0078e731d1fbd8cfebb30a70f21eee8097cc7d5c31c8"
+    },
+    "local_ranking.ranking_interpretation": {
+        "operation": "Ranking interpretation",
+        "status": "live",
+        "prompt_id": 115,
+        "version": 2,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": null
+    },
+    "prospect_intelligence.report_synthesis": {
+        "operation": "Report synthesis",
+        "status": "not_called",
+        "prompt_id": 50,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "b992ce45f9fea94ab78d23e3b42658fec98185556dc46ada9fb0590d79fbcf5f"
+    },
+    "prospect_intelligence.report_translation": {
+        "operation": "Report translation",
+        "status": "live",
+        "prompt_id": 101,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": true,
+        "checksum": null
+    },
+    "reputation.reputation_summary": {
+        "operation": "Reputation summary",
+        "status": "not_called",
+        "prompt_id": 132,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "91063f7d4ede865ede374dffd12a517cd9f0f898a3312dc86e7e0c46233323c6"
+    },
+    "review_replies.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 1,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "profile_optimisation.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 5,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "local_search.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 7,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "competitors.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 9,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "content.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 11,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "visuals.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 13,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "review_growth.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 15,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "reputation.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 17,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "policy_guard.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 19,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "reporting.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 21,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "onboarding.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 23,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "communication_engagement.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 25,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "ui_ux_accessibility.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 27,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "messaging.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 29,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "business_manager.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 32,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "prospect_intelligence.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 47,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "108caafbd5a5e061f0c6fb2ad4b4cad45497ff4bc5b76c200118d090f5fb9011"
+    },
+    "scoring_intelligence.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 79,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": null
+    },
+    "business_growth.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 127,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "65bced3fb65fe9afaac1440c24c8644d6c845dc856a8d0c1a7a27f26077b658b"
+    },
+    "category_intelligence.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 186,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "65bced3fb65fe9afaac1440c24c8644d6c845dc856a8d0c1a7a27f26077b658b"
+    },
+    "service_intelligence.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 188,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "65bced3fb65fe9afaac1440c24c8644d6c845dc856a8d0c1a7a27f26077b658b"
+    },
+    "product_intelligence.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 190,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "65bced3fb65fe9afaac1440c24c8644d6c845dc856a8d0c1a7a27f26077b658b"
+    },
+    "action_planning.research": {
+        "operation": "Research",
+        "status": "live",
+        "prompt_id": 192,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "research"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "65bced3fb65fe9afaac1440c24c8644d6c845dc856a8d0c1a7a27f26077b658b"
+    },
+    "review_replies.review_reply_generation": {
+        "operation": "Review reply",
+        "status": "live",
+        "prompt_id": 88,
+        "version": 2,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": true,
+        "checksum": "576c1f1c5e04fbf0ecd90d3215b5f1a5118b28c6b52594ee66b04121e19bb169"
+    },
+    "review_replies.review_reply_evaluation": {
+        "operation": "Review reply judge",
+        "status": "evaluation",
+        "prompt_id": 4,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "evaluation"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "3f6ebc64f67600ce566bda8bd6222d7de422fe2fb1ec7de202921035f55251f4"
+    },
+    "reputation.review_theme_extraction": {
+        "operation": "Review themes",
+        "status": "live",
+        "prompt_id": 131,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": true,
+        "checksum": "b050dcc25af6a4a7e3da4d03404598f2d1d679a240268319b133295329e4aa40"
+    },
+    "profile_optimisation.service_description_draft": {
+        "operation": "Service description draft",
+        "status": "live",
+        "prompt_id": 122,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": true,
+        "checksum": "333631e9b71b7390392825eeb3de3dc68c74b72570a25fc7d100edc69137e8b4"
+    },
+    "profile_optimisation.service_discovery": {
+        "operation": "Service discovery",
+        "status": "not_called",
+        "prompt_id": 59,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": false,
+        "checksum": "f425416c8a86b6331b3895f4855b841feb0f393de015d93f918473059ba8afe6"
+    },
+    "content.website_article_draft": {
+        "operation": "Website article draft",
+        "status": "live",
+        "prompt_id": 126,
+        "version": 1,
+        "prompt_status": "active",
+        "stored": {
+            "route": "generation",
+            "reasoning_effort": "low"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "disabled",
+        "blocked_private_data": true,
+        "checksum": "3cb16717d5fa72868e5b819c0d5e53ddef24879e88732fb4cc20fbdfb235005f"
+    },
+    "action_planning.weekly_action_advice": {
+        "operation": "Weekly action advice",
+        "status": "live",
+        "prompt_id": 204,
+        "version": 4,
+        "prompt_status": "active",
+        "stored": {
+            "model": "deepseek-flash",
+            "provider": "deepseek"
+        },
+        "effective": "deepseek/deepseek-flash",
+        "thinking": "enabled",
+        "blocked_private_data": true,
+        "checksum": "eb4d135346f039ee9e4d6f6e370179eb945166e1101e2782c38d26cc9d02fe70"
+    }
+}

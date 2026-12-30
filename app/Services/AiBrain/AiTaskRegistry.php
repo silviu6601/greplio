@@ -35,6 +35,20 @@ class AiTaskRegistry
 
     public const NOT_CALLED = 'not_called';
 
+    public const PLANNED = 'planned';
+
+    /** Classification, extraction, routine drafts and structured rewrites run without thinking. */
+    private const ROUTINE = [
+        'review_reply_generation', 'review_reply_drafts', 'review_theme_extraction', 'gbp_post_draft', 'website_article_draft',
+        'business_description_draft', 'service_description_draft', 'report_translation', 'outreach_draft', 'service_alias_expansion',
+        'keyword_classification', 'growth_keyword_discovery_v1', 'keyword_discovery', 'profile_photo_assessment',
+    ];
+
+    public static function thinkingFor(string $key): string
+    {
+        return in_array($key, self::ROUTINE, true) || str_starts_with($key, 'profile_assessment_') ? 'disabled' : 'enabled';
+    }
+
     /**
      * @return array<string, array{name: string, purpose: string, trigger: string, route: string, status: string, context: string, entry: string, needs: array<int, string>, tokens: ?int, effort: ?string}>
      */
@@ -77,7 +91,7 @@ class AiTaskRegistry
             'weekly_action_advice' => $task('Weekly action advice', 'Advises on this week’s actions.', 'Weekly manager', 'ContextualAdvisor', 'Business, opportunities and principles', tokens: 10000),
             'profile_guard_assessment' => $task('Profile guard assessment', 'Explains detected profile changes.', 'Admin evaluation only', 'EvaluationService', 'Synthetic changes', 'generation', self::EVALUATION),
             'profile_guard_evaluation' => $task('Profile guard judge', 'Judges guard assessments.', 'Admin evaluation', 'EvaluationService', 'Synthetic changes', 'evaluation', self::EVALUATION),
-            'research' => $task('Research', 'Researches authoritative sources for one module.', 'Research schedule, Run research', 'ResearchService', 'Module objectives and sources', 'research', needs: ['json', 'web_search'], tokens: 7000),
+            'research' => $task('Research', 'Researches authoritative sources for one module.', 'Research schedule, Run research', 'ResearchService', 'Module objectives and sources', 'research', needs: ['json'], tokens: 7000),
             'knowledge_synthesis' => $task('Knowledge synthesis', 'Condenses approved findings. Only the scoring evaluation calls it.', 'Admin evaluation', 'EvaluationService', 'Approved findings', 'research', self::EVALUATION),
             'task_judge' => $task('AI task judge', 'Judges a candidate configuration during a task test.', 'Task test', 'AiTaskConfigurationService', 'Synthetic input and the candidate answer', 'evaluation', self::EVALUATION, tokens: 1500),
             'growth_planning' => $unused('Growth planning'),
@@ -102,7 +116,7 @@ class AiTaskRegistry
     public function find(string $key): ?array
     {
         if ($task = $this->all()[$key] ?? null) {
-            return $task;
+            return [...$task, 'thinking' => self::thinkingFor($key)];
         }
 
         // The rubric checks of the profile assessment are one family: one prompt per check and version.
@@ -115,7 +129,7 @@ class AiTaskRegistry
                 'purpose' => 'Judges one section of the profile assessment.', 'trigger' => 'Growth report, connected audit',
                 'route' => 'generation', 'status' => $current ? self::LIVE : self::NOT_CALLED, 'context' => 'Profile evidence with ids',
                 'entry' => str_contains($key, 'service_entry') ? 'ServiceEntryCheck' : 'ProfileAssessmentAi',
-                'needs' => ['json'], 'tokens' => str_contains($key, 'service_entry') ? 2000 : 6000, 'effort' => 'low'];
+                'needs' => ['json'], 'tokens' => str_contains($key, 'service_entry') ? 2000 : 6000, 'effort' => 'low', 'thinking' => self::thinkingFor($key)];
         }
 
         return null;
@@ -126,6 +140,6 @@ class AiTaskRegistry
     {
         return $this->find($prompt->key) ?? ['name' => $prompt->title ?: $prompt->key, 'purpose' => (string) $prompt->purpose,
             'trigger' => 'None', 'route' => 'generation', 'status' => self::NOT_CALLED, 'context' => '—', 'entry' => '—',
-            'needs' => ['json'], 'tokens' => null, 'effort' => null];
+            'needs' => ['json'], 'tokens' => null, 'effort' => null, 'thinking' => 'enabled'];
     }
 }

@@ -65,7 +65,10 @@ class GrowthIntelligence
         }
 
         $parts = $this->prompts->composeParts($prompt, $this->promptInput($report, $signals, $feature));
-        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $task = app(AiTaskResolver::class)->resolveOrNull($prompt->key, $prompt);
+        if ($task === null) {
+            return $fallback;
+        }
         $provider = $task->provider;
         $model = $task->model;
         $model = is_string($model) ? $model : null;

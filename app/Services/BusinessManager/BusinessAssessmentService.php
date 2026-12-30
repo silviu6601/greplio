@@ -608,8 +608,8 @@ class BusinessAssessmentService
             'ai_knowledge_version_id' => $knowledge?->getKey() ?? $assessment->ai_knowledge_version_id,
             'ai_cost_reservation_id' => $reservation?->getKey(),
             'operation' => 'business_assessment',
-            'provider' => $result?->provider ?? app(AiTaskResolver::class)->resolve('business_assessment', $prompt)->provider,
-            'model' => $result?->model ?? (string) app(AiTaskResolver::class)->resolve('business_assessment', $prompt)->model,
+            'provider' => $result?->provider ?? app(AiTaskResolver::class)->route('business_assessment', $prompt)->provider,
+            'model' => $result?->model ?? (string) app(AiTaskResolver::class)->route('business_assessment', $prompt)->model,
             'status' => $status,
             'input_summary' => [
                 'location_id' => $location->getKey(),

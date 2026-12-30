@@ -296,7 +296,7 @@ class EvaluationService
         AiEvaluation $evaluation,
         string $operation,
     ): array {
-        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt, invented: true);
         $provider = $task->provider;
         $model = $task->model;
         $composed = $this->prompts->composeParts($prompt, [
@@ -912,8 +912,9 @@ class EvaluationService
             $results = [];
             $usage = ['input' => 0, 'output' => 0, 'cost' => []];
             $run = function (string $route, AiBrainPrompt $template, array $variables, array $schema, string $operation, int $tokens) use ($feature, $evaluation, &$usage): array {
-                $provider = (string) config("services.ai_brain.{$route}_provider", 'deepseek');
-                $model = config("services.ai_brain.{$route}_model");
+                $task = app(AiTaskResolver::class)->resolve($template->key, $template, invented: true);
+                $provider = $task->provider;
+                $model = $task->model;
                 $parts = $this->prompts->composeParts($template, $variables);
                 $reservation = $this->budgets->reserve($feature, $operation, $provider, is_string($model) ? $model : null, $tokens, projectedInputTokens: 5000);
 
@@ -1000,7 +1001,7 @@ class EvaluationService
         AiEvaluation $evaluation,
         string $operation,
     ): array {
-        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt, invented: true);
         $provider = $task->provider;
         $model = $task->model;
         $parts = $this->prompts->composeParts($prompt, [
@@ -1180,7 +1181,7 @@ class EvaluationService
         AiEvaluation $evaluation,
         string $operation,
     ): array {
-        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt, invented: true);
         $provider = $task->provider;
         $model = $task->model;
         $parts = $this->prompts->composeParts($prompt, [
@@ -1445,7 +1446,7 @@ class EvaluationService
         AiEvaluation $evaluation,
         string $operation,
     ): array {
-        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt, invented: true);
         $provider = $task->provider;
         $model = $task->model;
         $maxOutputTokens = (int) config('services.business_manager.assessment_max_output_tokens', 3000);
@@ -1838,8 +1839,8 @@ class EvaluationService
             'ai_knowledge_version_id' => $evaluation->ai_knowledge_version_id,
             'ai_cost_reservation_id' => $reservationId,
             'operation' => 'evaluation_judge',
-            'provider' => $provider ?? app(AiTaskResolver::class)->resolve('task_judge')->provider,
-            'model' => $model ?? (string) app(AiTaskResolver::class)->resolve('task_judge')->model,
+            'provider' => $provider ?? app(AiTaskResolver::class)->route('task_judge')->provider,
+            'model' => $model ?? (string) app(AiTaskResolver::class)->route('task_judge')->model,
             'status' => $status,
             'input_summary' => [
                 'fixture_count' => count((array) $evaluation->fixtures),

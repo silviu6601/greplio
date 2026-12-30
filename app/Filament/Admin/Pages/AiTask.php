@@ -9,6 +9,7 @@ use App\Models\AiEvaluation;
 use App\Models\AiExecution;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderInventory;
+use App\Services\AiBrain\AiProviderPolicy;
 use App\Services\AiBrain\AiTaskConfigurationService;
 use App\Services\AiBrain\AiTaskRegistry;
 use App\Services\AiBrain\PromptRegistryService;
@@ -73,13 +74,15 @@ class AiTask extends Page
                     $prompt = $this->shown();
                     $preview = app(AiTaskConfigurationService::class)->preview($prompt);
 
-                    return ['choice' => $preview['provider'].'/'.$preview['model'], 'system_template' => $prompt->system_template, 'user_template' => $prompt->user_template,
+                    return ['choice' => $preview['provider'].'/'.$preview['model'], 'thinking' => data_get($prompt->model_settings, 'thinking'), 'system_template' => $prompt->system_template, 'user_template' => $prompt->user_template,
                         'reasoning_effort' => data_get($prompt->model_settings, 'reasoning_effort'), 'max_output_tokens' => data_get($prompt->model_settings, 'max_output_tokens')];
                 })
                 ->schema([
-                    Select::make('choice')->label(__('Provider and model'))->options(fn (): array => app(AiProviderInventory::class)->choices($this->definition()['needs']))->required(),
+                    Select::make('choice')->label(__('Provider and model'))->options(fn (): array => app(AiProviderInventory::class)->choices($this->definition()['needs']))->required()
+                        ->helperText(__('Anything other than :standard needs the owner’s approval before it can be tested or used.', ['standard' => AiProviderPolicy::PROVIDER.'/'.AiProviderPolicy::MODEL])),
                     Textarea::make('system_template')->label(__('Instructions'))->rows(10)->required()->maxLength(12000),
                     Textarea::make('user_template')->label(__('Input template'))->rows(6)->required()->maxLength(6000),
+                    Select::make('thinking')->label(__('Thinking mode'))->options(['disabled' => __('Off'), 'enabled' => __('On')])->placeholder(__('Task default')),
                     Select::make('reasoning_effort')->label(__('Reasoning effort'))->options(['low' => __('Low'), 'medium' => __('Medium'), 'high' => __('High')])->placeholder(__('Task default')),
                     TextInput::make('max_output_tokens')->label(__('Output limit (tokens)'))->numeric()->placeholder(__('Task default')),
                 ])
@@ -100,9 +103,21 @@ class AiTask extends Page
             });
     }
 
-    public function approve(int $promptId): void
+    public function approveRouteAction(): Action
     {
-        $this->run(fn (AiTaskConfigurationService $service) => $service->approve($this->version($promptId), auth()->user()), __('Version approved'));
+        return Action::make('approveRoute')->requiresConfirmation()
+            ->modalHeading(__('Allow another provider or model for this draft?'))
+            ->modalDescription(__('This allows only this draft’s exact content, provider and model to be tested. It does not activate anything.'))
+            ->schema([$this->reasonField()])
+            ->action(fn (array $arguments, array $data) => $this->run(fn (AiTaskConfigurationService $service) => $service->approveRoute($this->version((int) $arguments['promptId']), auth()->user(), $data['reason']), __('Alternative route approved for this draft')));
+    }
+
+    public function approveVersionAction(): Action
+    {
+        return Action::make('approveVersion')->requiresConfirmation()
+            ->modalHeading(__('Approve this version?'))
+            ->schema([$this->reasonField()])
+            ->action(fn (array $arguments, array $data) => $this->run(fn (AiTaskConfigurationService $service) => $service->approve($this->version((int) $arguments['promptId']), auth()->user(), $data['reason']), __('Version approved')));
     }
 
     public function activateVersionAction(): Action
@@ -110,14 +125,53 @@ class AiTask extends Page
         return Action::make('activateVersion')->requiresConfirmation()
             ->modalHeading(__('Use this version from now on?'))
             ->modalDescription(__('Only this task changes. You can roll back.'))
-            ->action(fn (array $arguments) => $this->run(fn (AiTaskConfigurationService $service) => $service->activate($this->version((int) $arguments['promptId']), auth()->user()), __('Version activated')));
+            ->schema([$this->reasonField()])
+            ->action(fn (array $arguments, array $data) => $this->run(fn (AiTaskConfigurationService $service) => $service->activate($this->version((int) $arguments['promptId']), auth()->user(), $data['reason']), __('Version activated')));
     }
 
     public function rollbackVersionAction(): Action
     {
         return Action::make('rollbackVersion')->color('danger')->requiresConfirmation()
             ->modalHeading(__('Restore the previous version of this task?'))
-            ->action(fn (array $arguments) => $this->run(fn (AiTaskConfigurationService $service) => $service->rollback($this->version((int) $arguments['promptId']), auth()->user()), __('Previous version restored')));
+            ->schema([$this->reasonField()])
+            ->action(fn (array $arguments, array $data) => $this->run(fn (AiTaskConfigurationService $service) => $service->rollback($this->version((int) $arguments['promptId']), auth()->user(), $data['reason']), __('Previous version restored')));
+    }
+
+    public function isOwner(): bool
+    {
+        return app(AiProviderPolicy::class)->isOwner(auth()->user());
+    }
+
+    /** Where the version in use got its authority. */
+    public function approvalStatus(AiBrainPrompt $prompt): string
+    {
+        if ($prompt->approved_at && app(AiProviderPolicy::class)->isOwner($prompt->approver)) {
+            return __('Approved by the owner on :date', ['date' => $prompt->approved_at->toDateString()]);
+        }
+        if (AiActivationEvent::query()->where('ai_brain_prompt_id', $prompt->getKey())->where('action', 'routing_migration')->exists()) {
+            return __('Wording kept; moved to the standard model by owner decision :policy', ['policy' => AiProviderPolicy::VERSION]);
+        }
+
+        return $prompt->status === 'active' ? __('Shipped before the owner lock; wording retained') : __('Not approved');
+    }
+
+    /** @return array<string, mixed> the newest success, failure and the totals of this task */
+    public function operationRecord(): array
+    {
+        $runs = AiExecution::query()->whereIn('ai_brain_prompt_id', $this->feature()->prompts()->where('key', $this->task)->pluck('id'));
+        $success = (clone $runs)->where('status', 'success')->latest('id')->first();
+        $failure = (clone $runs)->where('status', '!=', 'success')->latest('id')->first();
+
+        return [
+            'success' => $success, 'failure' => $failure,
+            'input_tokens' => (int) (clone $runs)->sum('input_tokens'), 'output_tokens' => (int) (clone $runs)->sum('output_tokens'),
+            'cost' => (float) (clone $runs)->sum('estimated_cost'),
+        ];
+    }
+
+    private function reasonField(): Textarea
+    {
+        return Textarea::make('reason')->label(__('Reason'))->required()->minLength(5)->maxLength(1000)->rows(3);
     }
 
     public function feature(): AiBrainFeature

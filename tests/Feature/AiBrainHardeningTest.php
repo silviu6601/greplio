@@ -18,6 +18,7 @@ use App\Services\AiBrain\EvaluationService;
 use App\Services\AiBrain\IntelligenceLifecycleService;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\AiBrain\ResearchService;
+use App\Services\ProfileAudit\ControlledWebsiteCollector;
 use Database\Seeders\AiBrainSeeder;
 use Illuminate\Support\Str;
 use Mockery\MockInterface;
@@ -27,6 +28,10 @@ class AiBrainHardeningTest extends FeatureTest
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Research reads the approved source pages; no test fetches them.
+        $this->mock(ControlledWebsiteCollector::class, fn (MockInterface $mock) => $mock->shouldReceive('readPage')
+            ->andReturn(['title' => 'Approved page', 'text' => 'Reply to reviews politely.']));
 
         AiExecution::query()->delete();
         AiEvaluation::query()->delete();
@@ -60,7 +65,8 @@ class AiBrainHardeningTest extends FeatureTest
     {
         $feature = AiBrainFeature::query()->where('key', 'review_replies')->firstOrFail();
         $run = app(ResearchService::class)->request($feature, 'manual', $this->createAdminUser(), dispatch: false);
-        config()->set('services.ai_brain.providers.openai.input_price_per_1m', null);
+        config()->set('services.ai_brain.providers.deepseek.input_price_per_1m', null);
+        config()->set('services.ai_brain.providers.deepseek.model_pricing', []);
 
         $this->mock(AiProviderRouter::class, function (MockInterface $mock): void {
             $mock->shouldNotReceive('run');
@@ -229,7 +235,7 @@ class AiBrainHardeningTest extends FeatureTest
         $feature = AiBrainFeature::query()->where('key', 'review_replies')->firstOrFail();
         $first = $this->proposal($feature, 2);
         $second = $this->proposal($feature, 3);
-        $admin = $this->createAdminUser();
+        $admin = $this->createAiOwner();
         $lifecycle = app(IntelligenceLifecycleService::class);
         $lifecycle->activate($first, $admin);
         $lifecycle->activate($second, $admin);

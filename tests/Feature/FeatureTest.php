@@ -82,6 +82,15 @@ class FeatureTest extends TestCase
         return $user;
     }
 
+    /** The designated owner of the AI routing policy. */
+    protected function createAiOwner()
+    {
+        $user = $this->createAdminUser();
+        config(['services.ai_brain.owner_email' => $user->email]);
+
+        return $user;
+    }
+
     protected function giveTenantRole(Tenant $tenant, User $user, string $role): void
     {
         app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, $role);

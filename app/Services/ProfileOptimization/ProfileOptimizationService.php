@@ -157,7 +157,8 @@ class ProfileOptimizationService
             } catch (ProfileOptimizationException $exception) {
                 $reservation = $exception->reservation;
 
-                if (! $reservation instanceof AiCostReservation) {
+                // A blocked AI step reserves nothing; the rule-based audit still completes.
+                if (! $reservation instanceof AiCostReservation && $exception->category !== 'processor_not_eligible') {
                     throw $exception;
                 }
 
@@ -189,8 +190,8 @@ class ProfileOptimizationService
                 );
                 $audit->forceFill([
                     'status' => 'completed_partial',
-                    'estimated_cost_usd' => $reservation->estimated_cost_usd,
-                    'cost_basis' => $reservation->cost_basis,
+                    'estimated_cost_usd' => $reservation?->estimated_cost_usd ?? 0,
+                    'cost_basis' => $reservation?->cost_basis ?? 'unavailable',
                     'limitations' => $fallback['limitations'],
                 ])->save();
                 $this->recordExecution(
@@ -306,7 +307,7 @@ class ProfileOptimizationService
         AiBrainPrompt $prompt,
         ?AiKnowledgeVersion $knowledge,
         AiProviderResult $result,
-        AiCostReservation $reservation,
+        ?AiCostReservation $reservation,
         array $comparison,
         array $output,
         array $comprehensive,
@@ -346,12 +347,12 @@ class ProfileOptimizationService
                 'evidence_graph' => $comprehensive['evidence_graph'] ?? null,
                 'website_evidence' => $comprehensive['website_evidence'] ?? null,
                 'limitations' => $output['limitations'] ?? [],
-                'ai_cost_reservation_id' => $reservation->getKey(),
+                'ai_cost_reservation_id' => $reservation?->getKey(),
                 'prompt_version' => $prompt->version,
                 'knowledge_version' => $knowledge?->version,
                 'estimated_cost_usd' => $result->estimatedCost,
                 'provider_confirmed_cost_usd' => null,
-                'cost_basis' => $reservation->cost_basis,
+                'cost_basis' => $reservation?->cost_basis,
                 'finished_at' => now(),
                 'retention_expires_at' => now()->addDays(max(1, (int) config('services.profile_optimization.provider_content_retention_days', 30))),
             ])->save();
@@ -369,13 +370,13 @@ class ProfileOptimizationService
                 'prompt_version' => $prompt->version,
                 'ai_knowledge_version_id' => $knowledge?->getKey(),
                 'knowledge_version' => $knowledge?->version,
-                'ai_cost_reservation_id' => $reservation->getKey(),
+                'ai_cost_reservation_id' => $reservation?->getKey(),
                 'source_snapshot' => $comparison,
                 'findings' => $output,
                 'opportunities' => collect($output['findings'])->where('status', 'improvement_identified')->values()->all(),
                 'summary' => $output['summary'],
                 'estimated_cost_usd' => $result->estimatedCost,
-                'cost_basis' => $reservation->cost_basis,
+                'cost_basis' => $reservation?->cost_basis,
                 'input_tokens' => $result->inputTokens,
                 'output_tokens' => $result->outputTokens,
                 'started_at' => $audit->started_at,
@@ -1076,8 +1077,8 @@ class ProfileOptimizationService
             'ai_knowledge_version_id' => $knowledge?->getKey(),
             'ai_cost_reservation_id' => $reservation?->getKey(),
             'operation' => 'profile_optimization_audit',
-            'provider' => $result?->provider ?? app(AiTaskResolver::class)->resolve('profile_optimization_audit')->provider,
-            'model' => $result?->model ?? (string) app(AiTaskResolver::class)->resolve('profile_optimization_audit')->model,
+            'provider' => $result?->provider ?? app(AiTaskResolver::class)->route('profile_optimization_audit')->provider,
+            'model' => $result?->model ?? (string) app(AiTaskResolver::class)->route('profile_optimization_audit')->model,
             'status' => $status,
             'input_summary' => [
                 'location_id' => $audit->location_id,

@@ -84,15 +84,8 @@ return [
      */
     'ai_brain' => [
         'enabled' => (bool) env('AI_BRAIN_ENABLED', true),
-        'research_provider' => env('AI_BRAIN_RESEARCH_PROVIDER', 'openai'),
-        'research_model' => env('AI_BRAIN_RESEARCH_MODEL', 'gpt-6.2-astra'),
-        // Tasks listed in AiTaskRegistry::PRIVATE_DATA.
-        'private_provider' => env('AI_BRAIN_PRIVATE_PROVIDER', 'openai'),
-        'private_model' => env('AI_BRAIN_PRIVATE_MODEL', 'gpt-6-luna'),
-        'generation_provider' => env('AI_BRAIN_GENERATION_PROVIDER', 'deepseek'),
-        'generation_model' => env('AI_BRAIN_GENERATION_MODEL', env('DEEPSEEK_MODEL', 'deepseek-flash')),
-        'evaluation_provider' => env('AI_BRAIN_EVALUATION_PROVIDER', env('AI_BRAIN_GENERATION_PROVIDER', 'deepseek')),
-        'evaluation_model' => env('AI_BRAIN_EVALUATION_MODEL', env('DEEPSEEK_MODEL', 'deepseek-flash')),
+        // The routing standard is fixed in AiProviderPolicy, not here. This account alone approves changes.
+        'owner_email' => 'team@greplio.com',
         'research_max_output_tokens' => (int) env('AI_BRAIN_RESEARCH_MAX_OUTPUT_TOKENS', 7000),
         'research_reasoning_effort' => env('AI_BRAIN_RESEARCH_REASONING_EFFORT', 'low'),
         'generation_max_output_tokens' => (int) env('AI_BRAIN_GENERATION_MAX_OUTPUT_TOKENS', 2000),
@@ -102,7 +95,6 @@ return [
         'research_timeout' => (int) env('AI_BRAIN_RESEARCH_TIMEOUT', 300),
         'generation_timeout' => (int) env('AI_BRAIN_GENERATION_TIMEOUT', 90),
         'max_sources' => (int) env('AI_BRAIN_MAX_SOURCES', 10),
-        'max_search_calls' => (int) env('AI_BRAIN_MAX_SEARCH_CALLS', 6),
         'projected_input_tokens' => (int) env('AI_BRAIN_PROJECTED_INPUT_TOKENS', 30000),
         'budgets' => [
             'per_run' => (float) env('AI_BRAIN_RUN_COST_LIMIT', 1.00),
@@ -147,9 +139,9 @@ return [
                 'structured_protocol' => 'chat_completions',
                 'chat_max_tokens_parameter' => 'max_completion_tokens',
                 'chat_supports_temperature' => false,
-                // Approved for identifiable reviews and private business data (owner, BUSINESS-TWIN-03.3):
-                // no training by default, abuse logs up to 30 days, DPA part of the Services Agreement.
-                'private_data' => (bool) env('AI_BRAIN_OPENAI_PRIVATE_DATA', true),
+                // Reserved for future GBP post images (AI-ROUTING-01). No text operation may use it.
+                // Processor terms checked in BUSINESS-TWIN-03.3 still hold if the owner approves an exception.
+                'private_data' => true,
                 // What the admin may select. Limits are null where the provider's page was not verified.
                 'model_pricing' => [
                     'gpt-6-luna' => ['pricing_version' => 'openai-2026-12-30', 'input_cache_hit_per_1m' => ['peak' => 0.01, 'offpeak' => 0.01], 'input_cache_miss_per_1m' => ['peak' => 0.10, 'offpeak' => 0.10], 'output_per_1m' => ['peak' => 0.50, 'offpeak' => 0.50]],
@@ -169,16 +161,17 @@ return [
             ],
             'deepseek' => [
                 'api_key' => env('DEEPSEEK_API_KEY'),
-                'base_url' => env('DEEPSEEK_BASE_URL', 'https://api.deepseek.com'),
+                'base_url' => 'https://api.deepseek.com',
                 'protocol' => env('DEEPSEEK_PROTOCOL', 'responses'),
                 'structured_protocol' => 'chat_completions',
                 'chat_max_tokens_parameter' => 'max_tokens',
                 'chat_supports_temperature' => true,
-                'model' => env('DEEPSEEK_MODEL', 'deepseek-flash'),
+                'model' => 'deepseek-flash',
                 'native_json_schema' => false,
                 'thinking_default_enabled' => (bool) env('AI_BRAIN_DEEPSEEK_THINKING_ENABLED', true),
                 // Its Open Platform policy allows training on API data unless agreed otherwise in writing.
-                'private_data' => (bool) env('AI_BRAIN_DEEPSEEK_PRIVATE_DATA', false),
+                // Changing this sends private data to DeepSeek: it needs written processor terms and a code review.
+                'private_data' => false,
                 // Verified on 2026-12-30: https://api-docs.deepseek.com/quick_start/pricing/
                 'models' => [
                     'deepseek-flash' => ['name' => 'DeepSeek V4.1 Flash', 'supports' => ['json', 'vision', 'reasoning'], 'context' => 1000000, 'max_output' => 384000, 'verified_at' => '2026-12-30'],

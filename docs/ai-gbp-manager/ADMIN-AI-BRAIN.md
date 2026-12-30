@@ -19,9 +19,9 @@ owner approval. See the permanent rule in AGENTS.md. Do not hardcode a
 model inside an individual service. Research, evaluation and judges are
 included; deterministic features remain deterministic. Preserve lawful
 processor eligibility checks; a task that cannot legally or safely run on
-DeepSeek must be blocked rather than sent to OpenAI. This is the required
-implementation policy, not evidence that the DEV runtime has already been
-migrated. Official model docs: https://api-docs.deepseek.com/quick_start/pricing/
+DeepSeek must be blocked rather than sent to OpenAI. Implemented on DEV by
+AI-ROUTING-01 (see "Enforcement (AI-ROUTING-01)" below; not independently
+accepted). Official model docs: https://api-docs.deepseek.com/quick_start/pricing/
 and https://developers.openai.com/api/docs/models/gpt-image-2.6-flare.
 Use thinking mode only for demonstrated semantic complexity;
 straightforward structured tasks (keyword classification, structured
@@ -179,3 +179,19 @@ record only successful executions. Model context limits for OpenAI are not verif
 - Task tests also apply fixed checks: no promised results, no unsupplied price or link, no declined service and
   no instruction taken from the input.
 - A live task with only draft prompts is shown as "Unconfigured: draft only". Nothing is activated automatically.
+
+## Enforcement (AI-ROUTING-01, 30 December 2026)
+
+- `AiProviderPolicy` holds the standard. `AiTaskResolver` returns it for every operation unless the owner approved
+  another route for that exact version (provider, model and wording checksum).
+- `AiProviderRouter` checks the policy again before any request leaves. An unapproved route sends nothing.
+- Environment variables no longer choose a provider, model, base URL or private-data eligibility.
+- Owner = the administrator named in `services.ai_brain.owner_email`. Only the owner approves a model, approves,
+  activates or rolls back, each with a recorded reason, previous and proposed configuration.
+- A provider failure is recorded and nothing else is tried.
+- Private data: `deepseek.private_data` is false, so private operations are blocked and recorded (`blocked`,
+  `processor_not_eligible`). Changing it needs written processor terms and a reviewed code change.
+- Thinking is off for routine operations (`AiTaskRegistry::ROUTINE`, `profile_assessment_*`); a draft may set it.
+  The choice has not been measured.
+- Research has no web search tool. It reads the module's approved source pages and cites only those.
+- Migration of stored versions: `php artisan ai:apply-routing-policy [--dry-run]` (same wording, new version).

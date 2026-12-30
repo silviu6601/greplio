@@ -957,3 +957,8 @@ and explicit owner approval remain required.** Do not deploy to production.
 Evidence: `evidence/business-twin-03-3/README.md`. Code `9658961f`. **Not accepted.** Open: unattended daily run
 (due 31 December 05:22 Bucharest), live reviews, administrator screen check, OC-06, retention and AI processor
 decisions, independent acceptance. GROWTH-04 not started.
+
+## AI-ROUTING-01 provider policy (30 December 2026)
+
+Evidence: `evidence/ai-routing-01/README.md`. DEV only. Verdict: **Awaiting owner review**. Private-data AI
+operations are blocked on DEV until DeepSeek processor requirements are resolved. GROWTH-04 not started.

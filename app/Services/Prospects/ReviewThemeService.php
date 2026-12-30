@@ -49,7 +49,10 @@ class ReviewThemeService
             return [...$base, 'status' => $reviews === [] ? 'no_review_text' : 'unavailable'];
         }
 
-        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $task = app(AiTaskResolver::class)->resolveOrNull($prompt->key, $prompt);
+        if ($task === null) {
+            return [...$base, 'status' => 'unavailable'];
+        }
         $provider = $task->provider;
         $model = $task->model;
         $reservation = null;

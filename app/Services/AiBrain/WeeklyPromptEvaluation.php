@@ -54,7 +54,7 @@ class WeeklyPromptEvaluation
                         'text' => is_string($p) ? $p : (string) ($p['statement'] ?? '')], $candidate, array_keys($candidate));
                 }
                 $parts = $this->prompts->composeParts($prompt, $variables);
-                $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+                $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt, invented: true);
                 $provider = $task->provider;
                 $model = $task->model;
                 $tokens = $advice ? 10000 : 4000;

@@ -216,7 +216,7 @@ class AiBrainModule extends Page
                 $active = $versions->first(fn (AiBrainPrompt $p): bool => $p->status === 'active' && $p->is_active);
                 $prompt = $active ?? $versions->first();
                 // The same resolver the running code uses.
-                $task = app(AiTaskResolver::class)->resolve($key, $prompt, invented: true);
+                $task = app(AiTaskResolver::class)->route($key, $prompt);
 
                 return ['key' => $key, 'prompt' => $prompt, 'provider' => $task->provider, 'model' => (string) $task->model,
                     'state' => $active !== null ? __('Approved and active') : __('No active version'),

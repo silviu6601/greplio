@@ -68,7 +68,7 @@
     <x-filament::section>
         <x-slot name="heading">{{ __('Model configuration') }}</x-slot>
         <x-slot name="description">
-            {{ __('Active default providers and models. Each feature can override these through its own prompt model settings.') }}
+            {{ __('Owner standard: every text operation runs on this model. Another provider or model needs the owner’s approval for one exact version.') }}
         </x-slot>
 
         <dl class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -81,8 +81,8 @@
                 <dd class="greplio-body font-medium">{{ $model['research_provider'] }} / {{ $model['research_model'] }}</dd>
             </div>
             <div>
-                <dt class="greplio-supporting">{{ __('DeepSeek thinking (default)') }}</dt>
-                <dd class="greplio-body font-medium">{{ $model['deepseek_thinking_default'] ? __('Enabled') : __('Disabled') }}</dd>
+                <dt class="greplio-supporting">{{ __('DeepSeek thinking') }}</dt>
+                <dd class="greplio-body font-medium">{{ __('Set per task in AI tasks') }}</dd>
             </div>
             <div>
                 <dt class="greplio-supporting">{{ __('DeepSeek pricing version') }}</dt>

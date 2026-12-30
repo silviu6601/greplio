@@ -50,7 +50,10 @@ class PreparedWorkService
             'business_name' => (string) ($grounding['name'] ?? ''),
             'business_facts' => json_encode($grounding, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
-        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $task = app(AiTaskResolver::class)->resolveOrNull($prompt->key, $prompt);
+        if ($task === null) {
+            return ['mode' => 'deterministic', 'reason' => 'processor_not_eligible', ...$fallback];
+        }
         $provider = $task->provider;
         $model = $task->model;
         $maxOutputTokens = max(3000, (int) config('services.ai_brain.generation_max_output_tokens', 3000));

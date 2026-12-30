@@ -28,10 +28,11 @@ class AiTaskConfigurationService
         private readonly PromptRegistryService $prompts,
         private readonly AiProviderRouter $router,
         private readonly BudgetGuard $budgets,
+        private readonly AiProviderPolicy $policy,
     ) {}
 
     /**
-     * @param  array{choice: string, system_template: string, user_template: string, reasoning_effort?: ?string, max_output_tokens?: int|string|null}  $data
+     * @param  array{choice: string, system_template: string, user_template: string, thinking?: ?string, reasoning_effort?: ?string, max_output_tokens?: int|string|null}  $data
      */
     public function draft(AiBrainPrompt $base, array $data, User $actor): AiBrainPrompt
     {
@@ -49,13 +50,17 @@ class AiTaskConfigurationService
         if ($tokens !== 0 && ($tokens < 100 || $tokens > $limit)) {
             throw new LogicException("The output limit must be between 100 and {$limit} tokens.");
         }
+        $thinking = $data['thinking'] ?? null;
+        if (filled($thinking) && ! in_array($thinking, ['enabled', 'disabled'], true)) {
+            throw new LogicException('Choose whether thinking is on or off.');
+        }
         $this->assertTemplates((array) $base->variables, $data['system_template'], $data['user_template']);
 
         $draft = $this->prompts->createDraft($base->feature, $base->key, [
             ...$base->only(['title', 'purpose', 'variables', 'output_schema']),
             'system_template' => trim($data['system_template']),
             'user_template' => trim($data['user_template']),
-            'model_settings' => array_filter(['provider' => $provider, 'model' => $model, 'reasoning_effort' => $effort, 'max_output_tokens' => $tokens ?: null]),
+            'model_settings' => array_filter(['provider' => $provider, 'model' => $model, 'thinking' => $thinking, 'reasoning_effort' => $effort, 'max_output_tokens' => $tokens ?: null]),
         ]);
         $this->event($draft, $actor, 'task_draft');
 
@@ -81,7 +86,8 @@ class AiTaskConfigurationService
     /** The request a version would send for invented input. Nothing is sent. */
     public function preview(AiBrainPrompt $prompt): array
     {
-        $task = $this->resolver->resolve($prompt->key, $prompt, invented: true);
+        $task = $this->resolver->route($prompt->key, $prompt);
+        [$proposedProvider, $proposedModel] = $this->resolver->proposed($prompt);
         $definition = $this->tasks->describe($prompt);
         $parts = $this->prompts->composeParts($prompt, $this->fixtures->variables($prompt), $this->fixtures->conditions($prompt->key));
 
@@ -90,6 +96,10 @@ class AiTaskConfigurationService
             'provider' => $task->provider,
             'model' => $task->model,
             'source' => $task->source,
+            'proposed' => $proposedProvider.'/'.$proposedModel,
+            'permitted' => $this->policy->allows($proposedProvider, $proposedModel, $prompt),
+            'thinking' => $task->thinking(),
+            'blocked' => $this->resolver->blocked($prompt->key, $task->provider),
             'max_output_tokens' => $definition['tokens'] ? $task->tokens($definition['tokens']) : ($prompt->model_settings['max_output_tokens'] ?? null),
             'reasoning_effort' => $task->effort($definition['effort']),
             'schema' => $this->fixtures->schema($prompt),
@@ -103,6 +113,7 @@ class AiTaskConfigurationService
      */
     public function test(AiBrainPrompt $candidate, User $actor, ?array $variables = null): AiEvaluation
     {
+        $this->assertRoutePermitted($candidate);
         $variables ??= $this->fixtures->variables($candidate);
         $feature = $candidate->feature;
         $evaluation = AiEvaluation::query()->create([
@@ -139,50 +150,75 @@ class AiTaskConfigurationService
         return AiEvaluation::query()->where('ai_brain_prompt_id', $prompt->getKey())->where('evaluation_spec', self::TEST)->latest('id')->first();
     }
 
-    public function approve(AiBrainPrompt $prompt, User $actor): void
+    /** The owner allows one alternative provider and model for exactly this draft, before it may even be tested. */
+    public function approveRoute(AiBrainPrompt $prompt, User $actor, string $reason): void
     {
+        $this->policy->assertOwner($actor);
+        [$provider, $model] = $this->resolver->proposed($prompt);
+        if ($prompt->status !== 'draft' || $this->policy->isStandard($provider, $model)) {
+            throw new LogicException('Only a draft that proposes another provider or model needs this approval.');
+        }
+        $this->event($prompt, $actor, AiProviderPolicy::ROUTE_APPROVAL, reason: $reason, previous: $this->prompts->activeFor($prompt->feature, $prompt->key));
+    }
+
+    public function approve(AiBrainPrompt $prompt, User $actor, string $reason): void
+    {
+        $this->policy->assertOwner($actor);
+        $this->assertRoutePermitted($prompt);
         $test = $this->latestTest($prompt);
         if ($prompt->status !== 'draft' || ! $test?->passed || data_get($test->fixtures, 'checksum') !== $prompt->checksum) {
             throw new LogicException('Only a draft that passed its latest test can be approved.');
         }
+        $this->event($prompt, $actor, 'task_approve', reason: $reason, previous: $this->prompts->activeFor($prompt->feature, $prompt->key));
         $prompt->forceFill(['status' => 'approved', 'approved_by' => $actor->getKey(), 'approved_at' => now()])->save();
-        $this->event($prompt, $actor, 'task_approve');
     }
 
-    public function activate(AiBrainPrompt $prompt, User $actor): void
+    public function activate(AiBrainPrompt $prompt, User $actor, string $reason): void
     {
-        DB::transaction(function () use ($prompt, $actor): void {
+        $this->policy->assertOwner($actor);
+        DB::transaction(function () use ($prompt, $actor, $reason): void {
             AiBrainFeature::query()->whereKey($prompt->ai_brain_feature_id)->lockForUpdate()->firstOrFail();
             $prompt = $prompt->fresh();
-            if (! in_array($prompt->status, ['approved', 'rolled_back'], true) || ! $prompt->approved_at) {
-                throw new LogicException('Approve the version before activating it.');
+            if (! in_array($prompt->status, ['approved', 'rolled_back'], true) || ! $prompt->approved_at || ! $this->policy->isOwner($prompt->approver)) {
+                throw new LogicException('The owner must approve the version before it is activated.');
             }
-            // Refused here rather than at the first real run.
-            $this->resolver->resolve($prompt->key, $prompt);
+            $this->assertRoutePermitted($prompt);
             $previous = $this->prompts->activeFor($prompt->feature, $prompt->key);
             foreach ($prompt->feature->prompts()->where('key', $prompt->key)->where('status', 'active')->get() as $other) {
                 $other->forceFill(['status' => 'superseded', 'is_active' => false])->save();
             }
             $prompt->forceFill(['status' => 'active', 'is_active' => true])->save();
-            $this->event($prompt, $actor, 'task_activate', $previous?->getKey());
+            $this->event($prompt, $actor, 'task_activate', $previous, $reason);
         });
     }
 
     /** Restores what this task ran before the given version was activated. */
-    public function rollback(AiBrainPrompt $prompt, User $actor): void
+    public function rollback(AiBrainPrompt $prompt, User $actor, string $reason): void
     {
-        DB::transaction(function () use ($prompt, $actor): void {
+        $this->policy->assertOwner($actor);
+        DB::transaction(function () use ($prompt, $actor, $reason): void {
             AiBrainFeature::query()->whereKey($prompt->ai_brain_feature_id)->lockForUpdate()->firstOrFail();
             $prompt = $prompt->fresh();
             $current = $this->prompts->activeFor($prompt->feature, $prompt->key);
-            $previous = AiActivationEvent::query()->where('action', 'task_activate')->where('ai_brain_prompt_id', $prompt->getKey())->latest('id')->value('previous_prompt_version_id');
-            if ($current?->getKey() !== $prompt->getKey() || $previous === null) {
+            $previousId = AiActivationEvent::query()->where('action', 'task_activate')->where('ai_brain_prompt_id', $prompt->getKey())->latest('id')->value('previous_prompt_version_id');
+            if ($current?->getKey() !== $prompt->getKey() || $previousId === null) {
                 throw new LogicException('Only the version in use that was activated here can be rolled back.');
             }
+            $previous = AiBrainPrompt::query()->findOrFail($previousId);
+            $this->assertRoutePermitted($previous);
             $prompt->forceFill(['status' => 'rolled_back', 'is_active' => false])->save();
-            AiBrainPrompt::query()->findOrFail($previous)->forceFill(['status' => 'active', 'is_active' => true])->save();
-            $this->event($prompt, $actor, 'task_rollback', $prompt->getKey());
+            $previous->forceFill(['status' => 'active', 'is_active' => true])->save();
+            $this->event($previous, $actor, 'task_rollback', $prompt, $reason);
         });
+    }
+
+    /** A stored alternative route is never silently replaced: without the owner's approval the change is refused. */
+    private function assertRoutePermitted(AiBrainPrompt $prompt): void
+    {
+        [$provider, $model] = $this->resolver->proposed($prompt);
+        if (! $this->policy->allows($provider, $model, $prompt)) {
+            throw new LogicException("{$provider}/{$model} needs the owner's approval for this exact version.");
+        }
     }
 
     private function runVersion(AiBrainPrompt $prompt, array $variables, AiEvaluation $evaluation): array
@@ -257,12 +293,28 @@ class AiTaskConfigurationService
         ];
     }
 
-    private function event(AiBrainPrompt $prompt, User $actor, string $action, ?int $previous = null): void
+    /** Who approved what, when, from which configuration to which, and why. */
+    private function event(AiBrainPrompt $prompt, User $actor, string $action, ?AiBrainPrompt $previous = null, ?string $reason = null): void
     {
+        if ($reason !== null && mb_strlen(trim($reason)) < 5) {
+            throw new LogicException('Give the reason for this change.');
+        }
+        $configuration = function (?AiBrainPrompt $version): ?array {
+            if ($version === null) {
+                return null;
+            }
+            [$provider, $model] = $this->resolver->proposed($version);
+
+            return ['prompt_id' => $version->getKey(), 'version' => $version->version, 'provider' => $provider, 'model' => $model,
+                'settings' => $version->model_settings, 'checksum' => $version->checksum];
+        };
         AiActivationEvent::query()->create([
             'ai_brain_feature_id' => $prompt->ai_brain_feature_id, 'ai_brain_prompt_id' => $prompt->getKey(),
-            'actor_id' => $actor->getKey(), 'action' => $action, 'previous_prompt_version_id' => $previous,
-            'notes' => "{$prompt->key} v{$prompt->version}",
+            'actor_id' => $actor->getKey(), 'action' => $action, 'previous_prompt_version_id' => $previous?->getKey(),
+            'notes' => $reason === null ? "{$prompt->key} v{$prompt->version}" : json_encode([
+                'policy' => AiProviderPolicy::VERSION, 'task' => $prompt->key, 'reason' => trim($reason),
+                'previous' => $configuration($previous), 'proposed' => $configuration($prompt),
+            ], JSON_UNESCAPED_SLASHES),
         ]);
     }
 }

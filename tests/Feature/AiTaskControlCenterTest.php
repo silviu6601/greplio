@@ -29,9 +29,9 @@ class AiTaskControlCenterTest extends FeatureTest
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.ai_brain.providers.deepseek.api_key' => 'test-key', 'services.ai_brain.generation_provider' => 'deepseek', 'services.ai_brain.generation_model' => 'deepseek-flash']);
+        config(['services.ai_brain.providers.deepseek.api_key' => 'test-key']);
         $this->seed(AiBrainSeeder::class);
-        $this->admin = $this->createAdminUser();
+        $this->admin = $this->createAiOwner();
         Filament::setCurrentPanel(Filament::getPanel('admin'));
     }
 
@@ -42,7 +42,7 @@ class AiTaskControlCenterTest extends FeatureTest
 
     private function runsOn(string $module, string $key): string
     {
-        $task = app(AiTaskResolver::class)->resolve($key, $this->prompt($module, $key));
+        $task = app(AiTaskResolver::class)->route($key, $this->prompt($module, $key));
 
         return "{$task->provider}/{$task->model}";
     }
@@ -68,9 +68,9 @@ class AiTaskControlCenterTest extends FeatureTest
         $prompt = $this->prompt('business_manager', 'business_assessment');
         $prompt->model_settings = ['route' => 'research'];
 
-        $task = app(AiTaskResolver::class)->resolve('business_assessment', $prompt);
+        $task = app(AiTaskResolver::class)->route('business_assessment', $prompt);
 
-        $this->assertSame(['deepseek', 'deepseek-flash', 'private_default'], [$task->provider, $task->model, $task->source]);
+        $this->assertSame(['deepseek', 'deepseek-flash', 'standard'], [$task->provider, $task->model, $task->source]);
     }
 
     public function test_protected_rules_are_composed_into_the_request_and_shown_in_the_preview(): void
@@ -104,8 +104,18 @@ class AiTaskControlCenterTest extends FeatureTest
 
         $draft = $service->draft($original, $this->choice($original, 'deepseek/deepseek-v4-pro'), $this->admin);
         $this->assertSame('deepseek/deepseek-flash', $this->runsOn('review_replies', 'review_reply_generation'));
+        $routineAdmin = $this->createAdminUser();
+        foreach ([fn () => $service->test($draft, $this->admin), fn () => $service->approveRoute($draft, $routineAdmin, 'Trying a bigger model')] as $refused) {
+            try {
+                $refused();
+                $this->fail('An alternative model ran or was allowed without the owner.');
+            } catch (LogicException) {
+            }
+        }
+        $this->assertSame([], $sent);
+        $service->approveRoute($draft, $this->admin, 'Compare one reply on the bigger model');
         try {
-            $service->approve($draft, $this->admin);
+            $service->approve($draft, $this->admin, 'Not tested yet');
             $this->fail('An untested draft was approved.');
         } catch (LogicException) {
         }
@@ -114,8 +124,15 @@ class AiTaskControlCenterTest extends FeatureTest
         $this->assertTrue($evaluation->passed, $evaluation->summary);
         $this->assertSame('deepseek/deepseek-v4-pro', $sent[0]);
         $this->assertArrayHasKey('active', $evaluation->ai_results);
-        $service->approve($draft, $this->admin);
-        $service->activate($draft->refresh(), $this->admin);
+        foreach ([fn () => $service->approve($draft, $routineAdmin, 'Looks good'), fn () => $service->activate($draft->refresh(), $routineAdmin, 'Looks good')] as $refused) {
+            try {
+                $refused();
+                $this->fail('A routine administrator changed what runs.');
+            } catch (LogicException) {
+            }
+        }
+        $service->approve($draft, $this->admin, 'Passed the invented case');
+        $service->activate($draft->refresh(), $this->admin, 'Passed the invented case');
 
         $this->assertSame('deepseek/deepseek-v4-pro', $this->runsOn('review_replies', 'review_reply_generation'));
         $this->assertSame($judge, $this->runsOn('review_replies', 'review_reply_evaluation'));
@@ -126,7 +143,12 @@ class AiTaskControlCenterTest extends FeatureTest
         $this->seed(AiBrainSeeder::class);
         $this->assertSame('deepseek/deepseek-v4-pro', $this->runsOn('review_replies', 'review_reply_generation'));
 
-        $service->rollback($draft->refresh(), $this->admin);
+        try {
+            $service->rollback($draft->refresh(), $routineAdmin, 'Undo');
+            $this->fail('A routine administrator rolled back.');
+        } catch (LogicException) {
+        }
+        $service->rollback($draft->refresh(), $this->admin, 'Back to the standard model');
         $this->assertSame($original->getKey(), $this->prompt('review_replies', 'review_reply_generation')->getKey());
     }
 

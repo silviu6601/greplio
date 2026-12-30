@@ -39,6 +39,11 @@ class AiBrainPrompt extends Model
         ];
     }
 
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
     public function feature(): BelongsTo
     {
         return $this->belongsTo(AiBrainFeature::class, 'ai_brain_feature_id');

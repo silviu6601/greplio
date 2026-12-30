@@ -79,7 +79,10 @@ class BusinessUnderstandingService
             'visibility' => $enrichment['visibility'] ?? [],
             'approved_knowledge' => $feature->activeKnowledgeVersion()?->content ?? [],
         ]);
-        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $task = app(AiTaskResolver::class)->resolveOrNull($prompt->key, $prompt);
+        if ($task === null) {
+            return $fallback;
+        }
         $provider = $task->provider;
         $model = $task->model;
         $operation = $mode === 'connected' ? 'connected_business_understanding' : 'prospect_business_understanding';

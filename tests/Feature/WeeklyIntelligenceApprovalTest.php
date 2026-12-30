@@ -26,7 +26,7 @@ class WeeklyIntelligenceApprovalTest extends FeatureTest
         parent::setUp();
         config(['services.ai_brain.providers.deepseek.api_key' => 'test-key']);
         $this->seed(AiBrainSeeder::class);
-        $this->admin = $this->createAdminUser();
+        $this->admin = $this->createAiOwner();
         $this->mock(AiProviderRouter::class, function (MockInterface $router): void {
             $router->shouldReceive('run')->andReturnUsing(function (string $provider, ?string $model, array $input) {
                 preg_match_all('/"key":"([a-z])"/', $input['prompt'], $keys);
@@ -79,12 +79,13 @@ class WeeklyIntelligenceApprovalTest extends FeatureTest
         $current = $this->feature()->prompts()->where('key', ContextualAdvisor::PROMPT)->where('status', 'active')->firstOrFail();
         $draft = $tasks->draft($current, ['choice' => 'deepseek/deepseek-v4-pro', 'system_template' => $current->system_template, 'user_template' => $current->user_template], $this->admin);
         $this->assertSame('deepseek-flash', $this->activeModel());
+        $tasks->approveRoute($draft, $this->admin, 'Weekly approval test');
         $draft->forceFill(['status' => 'approved', 'approved_by' => $this->admin->id, 'approved_at' => now()])->save();
-        $tasks->activate($draft, $this->admin);
+        $tasks->activate($draft, $this->admin, 'Weekly approval test');
         $this->assertSame('deepseek-v4-pro', $this->activeModel());
         $this->assertSame(1, $this->feature()->activeKnowledgeVersion()->version);
 
-        $tasks->rollback($draft->refresh(), $this->admin);
+        $tasks->rollback($draft->refresh(), $this->admin, 'Weekly approval test');
         $this->assertSame('deepseek-flash', $this->activeModel());
 
         // The first activation can be undone too: back to no approved version.

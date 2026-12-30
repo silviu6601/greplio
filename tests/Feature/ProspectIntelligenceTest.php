@@ -834,7 +834,7 @@ class ProspectIntelligenceTest extends FeatureTest
         app(EvaluationService::class)->execute($evaluation);
         $this->assertTrue($evaluation->refresh()->passed);
 
-        $admin = $this->createAdminUser();
+        $admin = $this->createAiOwner();
         $lifecycle = app(IntelligenceLifecycleService::class);
         $lifecycle->approve($proposal, $admin);
         $lifecycle->activate($proposal, $admin);
@@ -846,7 +846,7 @@ class ProspectIntelligenceTest extends FeatureTest
     public function test_outreach_is_a_draft_and_expired_public_content_is_redacted(): void
     {
         $report = $this->completedReport();
-        $admin = $this->createAdminUser();
+        $admin = $this->createAiOwner();
         $draft = app(ProspectOutreachService::class)->draft($report, $admin);
         $this->assertSame('draft', $draft->status);
         $this->assertStringContainsString($report->business_name, $draft->body);

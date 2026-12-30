@@ -106,7 +106,7 @@ class BusinessTwinIntelligence
         $state = $location->businessAiState()->first();
         $feature = AiBrainFeature::query()->where('key', 'business_manager')->first();
         $prompt = $feature === null ? null : $this->prompts->activeFor($feature, 'business_assessment');
-        $task = app(AiTaskResolver::class)->resolve('business_assessment', $prompt);
+        $task = app(AiTaskResolver::class)->route('business_assessment', $prompt);
         $defaults = (array) app(AiTaskRegistry::class)->find('business_assessment');
 
         // Everything the analysis depends on, so a new answer from the owner is analysed even if Google is unchanged.

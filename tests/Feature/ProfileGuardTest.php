@@ -204,7 +204,7 @@ class ProfileGuardTest extends FeatureTest
                 ], inputTokens: 50, outputTokens: 20, durationMs: 1, estimatedCost: 0.00001);
             });
         });
-        $admin = $this->createAdminUser();
+        $admin = $this->createAiOwner();
         $evaluation = app(EvaluationService::class)->request($proposal, $admin, dispatch: false);
         app(EvaluationService::class)->execute($evaluation);
         $this->assertTrue($evaluation->refresh()->passed);

@@ -48,7 +48,10 @@ class ProfileDescriptionDrafter
         }
 
         $profile = (array) $snapshot->normalized;
-        $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
+        $task = app(AiTaskResolver::class)->resolveOrNull($prompt->key, $prompt);
+        if ($task === null) {
+            return null;
+        }
         $provider = $task->provider;
         $model = $task->model;
         $reservation = null;

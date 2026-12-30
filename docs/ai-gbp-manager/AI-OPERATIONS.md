@@ -2,34 +2,36 @@
 
 Generated on 2026-12-30 from `AiTaskRegistry` and the DEV database. State: live = called by code, evaluation = admin evaluation only, not_called = a stored prompt no code runs.
 
+AI-ROUTING-01 (30 December 2026): every text operation runs on `deepseek` / `deepseek-flash`; OpenAI is reserved for future Google post images (planned, inactive). Operations that read private data are blocked until the processor requirements are resolved. Current mapping: `evidence/ai-routing-01/MAPPING.md`.
+
 Every operation: provider and model from `AiTaskResolver`, wording from its stored prompt, protected rules from `AiTaskGuardrails`, request through `AiProviderRouter`, snapshot on `ai_executions`.
 
 | Module | Operation | State | Code | Trigger | Context | Runs on | Version |
 |---|---|---|---|---|---|---|---|
 | business_manager | business_assessment_evaluation | evaluation | EvaluationService | Admin evaluation | Synthetic facts | deepseek / deepseek-flash | v1 |
 | business_growth | business_growth_evaluation | evaluation | EvaluationService | Admin evaluation | Synthetic report | deepseek / deepseek-flash | v1 |
-| review_replies | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| profile_optimisation | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| local_search | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| competitors | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| content | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| visuals | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| review_growth | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| reputation | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| policy_guard | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| reporting | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| onboarding | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| communication_engagement | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| ui_ux_accessibility | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| messaging | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| business_manager | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| prospect_intelligence | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| scoring_intelligence | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| business_growth | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| category_intelligence | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| service_intelligence | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| product_intelligence | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
-| action_planning | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | openai / gpt-6.2-astra | v1 |
+| review_replies | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| profile_optimisation | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| local_search | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| competitors | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| content | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| visuals | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| review_growth | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| reputation | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| policy_guard | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| reporting | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| onboarding | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| communication_engagement | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| ui_ux_accessibility | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| messaging | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| business_manager | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| prospect_intelligence | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| scoring_intelligence | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| business_growth | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| category_intelligence | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| service_intelligence | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| product_intelligence | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
+| action_planning | knowledge_synthesis | evaluation | EvaluationService | Admin evaluation | Approved findings | deepseek / deepseek-flash | v1 |
 | prospect_intelligence | opportunity_evaluation | evaluation | EvaluationService | Admin evaluation | Synthetic report | deepseek / deepseek-flash | v1 |
 | policy_guard | profile_guard_assessment | evaluation | EvaluationService | Admin evaluation only | Synthetic changes | deepseek / deepseek-flash | v1 |
 | policy_guard | profile_guard_evaluation | evaluation | EvaluationService | Admin evaluation | Synthetic changes | deepseek / deepseek-flash | v1 |
@@ -75,28 +77,28 @@ Every operation: provider and model from `AiTaskResolver`, wording from its stor
 | profile_optimisation | profile_score_assessment | live | ProfileScoreAiAssessor | Profile score evaluation command | Profile evidence | deepseek / deepseek-flash | No active version |
 | local_ranking | ranking_interpretation | live | RankingInterpretationService | Growth audit | Measured positions | deepseek / deepseek-flash | v2 |
 | prospect_intelligence | report_translation | live | ReportLocalizer | Report viewing in another language | Report sentences | deepseek / deepseek-flash | v1 |
-| review_replies | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| profile_optimisation | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| local_search | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| competitors | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| content | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| visuals | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| review_growth | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| reputation | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| policy_guard | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| reporting | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| onboarding | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| communication_engagement | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| ui_ux_accessibility | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| messaging | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| business_manager | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| prospect_intelligence | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| scoring_intelligence | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| business_growth | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| category_intelligence | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| service_intelligence | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| product_intelligence | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
-| action_planning | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | openai / gpt-6.2-astra | v1 |
+| review_replies | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| profile_optimisation | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| local_search | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| competitors | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| content | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| visuals | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| review_growth | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| reputation | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| policy_guard | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| reporting | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| onboarding | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| communication_engagement | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| ui_ux_accessibility | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| messaging | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| business_manager | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| prospect_intelligence | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| scoring_intelligence | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| business_growth | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| category_intelligence | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| service_intelligence | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| product_intelligence | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
+| action_planning | research | live | ResearchService | Research schedule, Run research | Module objectives and sources | deepseek / deepseek-flash | v1 |
 | review_replies | review_reply_generation | live | ReviewReplyService | Review sync, owner request | Business facts and one review | deepseek / deepseek-flash | v2 |
 | reputation | review_theme_extraction | live | ReviewThemeService | Growth audit | Public review sample | deepseek / deepseek-flash | v1 |
 | profile_optimisation | service_description_draft | live | ServiceDescriptionDrafter | Profile growth plan | Business facts | deepseek / deepseek-flash | v1 |

@@ -28,6 +28,11 @@ class AiActivationEvent extends Model
         ];
     }
 
+    public function actor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'actor_id');
+    }
+
     public function feature(): BelongsTo
     {
         return $this->belongsTo(AiBrainFeature::class, 'ai_brain_feature_id');

@@ -84,11 +84,14 @@ class ReviewReplyDraftService
             return ['status' => $reviews === [] ? 'no_review_text' : 'unavailable', 'items' => []];
         }
 
-        $task = app(AiTaskResolver::class)->resolve('review_reply_drafts', $this->prompts->ensure($feature, 'review_reply_drafts', [
+        $task = app(AiTaskResolver::class)->resolveOrNull('review_reply_drafts', $this->prompts->ensure($feature, 'review_reply_drafts', [
             'title' => 'Review replies for the free audit', 'system_template' => (string) $prompt->system_template,
             'user_template' => "Business: {{business_name}}\nCategory: {{category}}\n\nReviews (JSON):\n{{reviews}}",
             'variables' => ['business_name', 'category', 'reviews'],
         ]));
+        if ($task === null) {
+            return ['status' => 'unavailable', 'items' => []];
+        }
         $prompt = $this->prompts->activeFor($feature, 'review_reply_drafts');
         $provider = $task->provider;
         $model = $task->model;
