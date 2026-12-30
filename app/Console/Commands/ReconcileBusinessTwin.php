@@ -14,7 +14,8 @@ class ReconcileBusinessTwin extends Command
 
     public function handle(BusinessTwinSync $sync): int
     {
-        BusinessTwinRun::query()->whereIn('status', BusinessTwinRun::OPEN)
+        // Greplio's own analysis runs have no provider task; their job closes them.
+        BusinessTwinRun::query()->where('source', '!=', 'greplio')->whereIn('status', BusinessTwinRun::OPEN)
             ->where(fn ($query) => $query->whereNull('next_retry_at')->orWhere('next_retry_at', '<=', now()))
             ->oldest('id')->limit(100)->get()
             ->each(function (BusinessTwinRun $run) use ($sync): void {

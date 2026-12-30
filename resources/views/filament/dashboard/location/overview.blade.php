@@ -36,6 +36,10 @@
         </x-greplio.section>
 
         <x-greplio.section :title="__('Where you can attract more customers')">
+                @php($found = count($this->analysed()))
+                @if ($found > 0)
+                    <p class="greplio-supporting">{{ trans_choice("I've looked at your profile and found :count way to improve it. Check anything I have wrong.|I've looked at your profile and found :count ways to improve it. Check anything I have wrong.", $found) }}</p>
+                @endif
                 <ul class="divide-y divide-gray-200 dark:divide-white/10">
                     @forelse ($opportunities as $row)
                         <li class="py-2">

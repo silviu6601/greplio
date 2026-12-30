@@ -89,10 +89,21 @@ class ReviewIngestionService
     public function refresh(Location $location): int
     {
         $this->assertConnected($location);
-        $response = $this->client->listGoogleReviews((string) $location->bundle_team_id);
-        $rows = (array) data_get($response, 'reviews', []);
+        $saved = 0;
 
-        return $this->applyRows($location, $rows);
+        // Bounded so a provider that keeps reporting more can never loop for ever.
+        for ($offset = 0, $page = 0; $page < 20; $page++) {
+            $response = $this->client->listGoogleReviews((string) $location->bundle_team_id, 250, $offset);
+            $rows = (array) data_get($response, 'reviews', []);
+            $saved += $this->applyRows($location, $rows);
+            $offset += count($rows);
+
+            if ($rows === [] || $offset >= (int) data_get($response, 'total', 0)) {
+                break;
+            }
+        }
+
+        return $saved;
     }
 
     /**
@@ -103,7 +114,7 @@ class ReviewIngestionService
     {
         $recent = $location->businessReviewImports()
             ->where('status', 'completed')
-            ->where('completed_at', '>=', now()->subDay())
+            ->where('completed_at', '>=', now()->subHours(20))
             ->latest('id')
             ->first();
 
@@ -113,7 +124,11 @@ class ReviewIngestionService
             return $recent;
         }
 
-        return $this->poll($this->startImport($location));
+        // The provider counts new reviews against a monthly allowance (200 per account) and walks back
+        // into older ones to fill the count, so only the first import asks for a large batch.
+        $first = ! $location->businessReviewImports()->where('status', 'completed')->exists();
+
+        return $this->poll($this->startImport($location, $first ? 50 : max(1, (int) config('services.review_manager.daily_import_count', 5))));
     }
 
     /**

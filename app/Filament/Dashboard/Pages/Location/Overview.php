@@ -42,8 +42,19 @@ class Overview extends LocationPage
     /** @return array<int, array{title: string, why: string}> */
     public function opportunities(): array
     {
-        return app(ContinuousIntelligenceService::class)->opportunities($this->location())->take(3)
+        $checked = app(ContinuousIntelligenceService::class)->opportunities($this->location())->take(3)
             ->map(fn ($row): array => ['title' => $row->title, 'why' => $row->why_it_matters])->all();
+
+        return $checked ?: array_map(fn (array $row): array => ['title' => (string) $row['title'], 'why' => (string) $row['why_it_matters']], array_slice($this->analysed(), 0, 3));
+    }
+
+    /** @return array<int, array<string, mixed>> suggestions from the newest completed profile analysis */
+    public function analysed(): array
+    {
+        return array_values(array_filter(
+            (array) (app(BusinessTwinService::class)->intelligence($this->location())['opportunities'] ?? []),
+            fn (mixed $row): bool => is_array($row) && filled($row['title'] ?? null) && filled($row['why_it_matters'] ?? null),
+        ));
     }
 
     /** @return array<int, array{text: string, url: string}> only what is really waiting on the owner */

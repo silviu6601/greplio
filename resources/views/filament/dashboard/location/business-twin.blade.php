@@ -25,6 +25,8 @@
                         __('Last profile update') => $when($sync['latest_successes']['public_profile']['completed_at'] ?? null),
                         __('Last review update') => $when($sync['latest_successes']['public_reviews']['completed_at'] ?? null),
                         __('Reviews collected') => isset($twin['public_reviews']['distinct_count']) ? __(':count of up to :requested (:coverage)', ['count' => $twin['public_reviews']['distinct_count'], 'requested' => $twin['public_reviews']['requested_count'], 'coverage' => $twin['public_reviews']['coverage']]) : __('Not yet'),
+                        __('Last AI analysis') => $when($twin['intelligence']['generated_at'] ?? null),
+                        __('Next scheduled collection') => $this->nextCollection() ? $when($this->nextCollection()) : __('None'),
                         __('Outstanding tasks') => count($sync['pending_tasks']),
                     ] as $label => $value)
                         <div class="flex flex-wrap justify-between gap-x-4 py-2">
@@ -59,6 +61,33 @@
                         <span x-show="! copied">{{ __('Copy JSON') }}</span><span x-show="copied" x-cloak>{{ __('Copied') }}</span>
                     </x-filament::button>
                     <pre x-ref="json" tabindex="0" aria-label="{{ __('Business Twin JSON') }}" class="mt-3 max-h-[32rem] overflow-auto whitespace-pre-wrap break-words text-xs text-gray-800 dark:text-gray-200">{{ $json }}</pre>
+                </div>
+            </x-greplio.section>
+            @php
+                $originals = $this->originals();
+                $sections = [
+                    __('Original public listing response') => $originals['public_profile'],
+                    __('Original public review response') => $originals['public_reviews'],
+                    __('Connected profile response (normalized copy)') => $this->authorized() ?: null,
+                    __('AI analysis output') => ($twin['intelligence']['state'] ?? null) === 'completed' ? $twin['intelligence'] : null,
+                    __('Source and freshness') => ['field_provenance' => $twin['field_provenance'], 'data_quality' => $twin['data_quality'], 'synchronization' => $twin['synchronization']],
+                ];
+            @endphp
+            <x-greplio.section :title="__('Source data')">
+                <div class="{{ $list }}">
+                    @foreach ($sections as $title => $payload)
+                        <details class="py-2" wire:key="source-{{ $loop->index }}" x-data="{ copied: false }">
+                            <summary class="greplio-body cursor-pointer py-1 font-semibold">{{ $title }}</summary>
+                            @if ($payload === null)
+                                <p class="greplio-supporting">{{ __('Nothing kept for this yet.') }}</p>
+                            @else
+                                <x-filament::button color="gray" icon="heroicon-o-clipboard" x-on:click="navigator.clipboard.writeText($refs.body.textContent).then(() => copied = true)">
+                                    <span x-show="! copied">{{ __('Copy JSON') }}</span><span x-show="copied" x-cloak>{{ __('Copied') }}</span>
+                                </x-filament::button>
+                                <pre x-ref="body" tabindex="0" aria-label="{{ $title }}" class="mt-2 max-h-[32rem] overflow-auto whitespace-pre-wrap break-words text-xs text-gray-800 dark:text-gray-200">{{ json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}</pre>
+                            @endif
+                        </details>
+                    @endforeach
                 </div>
             </x-greplio.section>
         @elseif ($tab === 'public')
@@ -140,10 +169,11 @@
         @else
             @php($runs = $tab === 'tasks' ? $this->runs()->where('source', 'dataforseo') : $this->runs())
             <x-greplio.section :title="$tab === 'tasks' ? __('Provider tasks') : __('Pull history')">
+                @php($costs = $this->costs())
                 <ul class="{{ $list }}">
                     @forelse ($runs as $run)
                         <li class="py-2" wire:key="run-{{ $run->id }}">
-                            <p class="greplio-body font-semibold">{{ $this->operation($run->operation) }}: {{ $this->status($run->status) }}</p>
+                            <p class="greplio-body font-semibold">{{ $this->operation($run->operation) }}: {{ $this->status($run->status) }}@if ($run->status === 'completed' && $run->changed === false), {{ __('no changes') }}@endif</p>
                             <p class="greplio-supporting">{{ __('Started :start, finished :end', ['start' => $when($run->requested_at->toIso8601String()), 'end' => $when($run->completed_at?->toIso8601String())]) }}</p>
                             @if ($tab === 'history')
                                 <p class="greplio-supporting">{{ __(':trigger pull. Records: :count. Version: :version. Changed: :changed', ['trigger' => ucfirst($run->trigger), 'count' => $run->persisted_count ?? __('none'), 'version' => $run->version ?? __('none'), 'changed' => $run->changed === null ? __('not applicable') : ($run->changed ? __('yes') : __('no'))]) }}</p>
@@ -153,8 +183,11 @@
                                     <p class="greplio-supporting break-words">{{ __('Task :id, status :code', ['id' => $run->provider_task_id, 'code' => $run->provider_status_code ?? '-']) }}</p>
                                 @endif
                             @endif
+                            @if ($run->requested_count || isset($costs[$run->provider_task_id]))
+                                <p class="greplio-supporting">@if ($run->requested_count){{ __('Asked for :asked reviews, received :returned.', ['asked' => $run->requested_count, 'returned' => $run->returned_count ?? __('none')]) }}@endif @isset($costs[$run->provider_task_id]) @if ($admin){{ __('Cost: $:cost', ['cost' => number_format($costs[$run->provider_task_id], 5)]) }}@endif @endisset</p>
+                            @endif
                             @if ($run->error)
-                                <p class="greplio-supporting break-words">{{ ['provider_paused' => __('Collection is paused by the Greplio administrator.'), 'identity_unresolved' => __('I could not verify which public listing is yours.'), 'geography_unknown' => __('I do not know which country this business is in.'), 'identity_mismatch' => __('The listing returned did not match your business, so I did not use it.'), 'provider_not_configured' => __('Public collection is not set up yet.')][$run->error] ?? str_replace('_', ' ', $run->error) }}</p>
+                                <p class="greplio-supporting break-words">{{ ['provider_paused' => __('Collection is paused by the Greplio administrator.'), 'identity_unresolved' => __('I could not verify which public listing is yours.'), 'geography_unknown' => __('I do not know which country this business is in.'), 'identity_mismatch' => __('The listing returned did not match your business, so I did not use it.'), 'provider_not_configured' => __('Public collection is not set up yet.'), 'evidence_unchanged' => __('Nothing changed since the last analysis, so I kept it.'), 'already_analysed_today' => __('Already analysed today.')][$run->error] ?? str_replace('_', ' ', $run->error) }}</p>
                             @endif
                         </li>
                     @empty

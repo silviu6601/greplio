@@ -65,6 +65,7 @@ return [
 
     'review_manager' => [
         'auto_sync_enabled' => (bool) env('REVIEW_MANAGER_AUTO_SYNC_ENABLED', false),
+        'daily_import_count' => (int) env('REVIEW_MANAGER_DAILY_IMPORT_COUNT', 5),
     ],
 
     'free_audit' => [
@@ -182,10 +183,17 @@ return [
         ],
     ],
 
+    'business_twin' => [
+        'daily_review_depth' => (int) env('BUSINESS_TWIN_DAILY_REVIEW_DEPTH', 10),
+        'gap_review_depth' => (int) env('BUSINESS_TWIN_GAP_REVIEW_DEPTH', 20),
+        // How long the provider's complete answers are kept before only the results remain.
+        'raw_retention_days' => (int) env('BUSINESS_TWIN_RAW_RETENTION_DAYS', 30),
+    ],
+
     'business_manager' => [
         'enabled' => (bool) env('BUSINESS_MANAGER_ENABLED', true),
         'assessment_frequency_days' => (int) env('BUSINESS_MANAGER_ASSESSMENT_FREQUENCY_DAYS', 7),
-        'assessment_max_output_tokens' => (int) env('BUSINESS_MANAGER_ASSESSMENT_MAX_OUTPUT_TOKENS', 3000),
+        'assessment_max_output_tokens' => (int) env('BUSINESS_MANAGER_ASSESSMENT_MAX_OUTPUT_TOKENS', 8000),
         'assessment_reasoning_effort' => env('BUSINESS_MANAGER_ASSESSMENT_REASONING_EFFORT', 'low'),
         'assessment_timeout' => (int) env('BUSINESS_MANAGER_ASSESSMENT_TIMEOUT', 120),
         'assessment_cost_limit' => (float) env('BUSINESS_MANAGER_ASSESSMENT_COST_LIMIT', 0.25),

@@ -7,6 +7,8 @@ use App\Models\BusinessPublicReview;
 use App\Models\BusinessTwinRun;
 use App\Models\BusinessTwinVersion;
 use App\Models\Location;
+use App\Models\ProviderPurchase;
+use App\Services\BusinessTwin\BusinessTwinSchedule;
 use App\Services\BusinessTwin\BusinessTwinService;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -25,6 +27,7 @@ class BusinessTwin extends LocationPage
     public const OPERATIONS = [
         'authorized_profile' => 'Connected profile', 'public_profile' => 'Public listing',
         'public_reviews' => 'Public reviews', 'authorized_reviews' => 'Connected reviews',
+        'intelligence' => 'AI analysis', 'review_drafts' => 'Review reply drafts',
     ];
 
     protected static ?string $slug = 'locations/{location}/business-twin';
@@ -126,6 +129,34 @@ class BusinessTwin extends LocationPage
     {
         return (array) $this->location()->profileSnapshots()->where('provider', 'bundle_social')->where('status', '!=', 'failed')
             ->latest('captured_at')->first()?->normalized;
+    }
+
+    public function nextCollection(): ?string
+    {
+        return app(BusinessTwinSchedule::class)->next($this->location())?->toIso8601String();
+    }
+
+    /**
+     * The provider's answers exactly as received, for the newest collection of each kind.
+     *
+     * @return array<string, ?array<string, mixed>>
+     */
+    public function originals(): array
+    {
+        $taskIds = $this->runs()->where('source', 'dataforseo')->whereNotNull('provider_task_id')->unique('operation')->pluck('provider_task_id', 'operation');
+
+        return collect(['public_profile', 'public_reviews'])->mapWithKeys(fn (string $operation): array => [
+            $operation => $taskIds->has($operation)
+                ? ProviderPurchase::query()->where('task_id', $taskIds[$operation])->latest('id')->first()?->envelope()
+                : null,
+        ])->all();
+    }
+
+    /** @return array<string, float> provider cost in USD, by task */
+    public function costs(): array
+    {
+        return ProviderPurchase::query()->whereIn('task_id', $this->runs()->pluck('provider_task_id')->filter())
+            ->whereNotNull('cost_usd')->pluck('cost_usd', 'task_id')->map(fn (mixed $cost): float => (float) $cost)->all();
     }
 
     public function operation(string $operation): string

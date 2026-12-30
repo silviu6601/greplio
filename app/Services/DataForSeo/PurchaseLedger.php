@@ -104,10 +104,17 @@ class PurchaseLedger
         $row->update(['status' => 'submitted', 'task_id' => $taskId, 'cost_usd' => $cost]);
     }
 
-    /** @param  array<int, mixed>  $items */
-    public function completed(ProviderPurchase $row, array $items, ?float $cost, ?string $taskId = null): void
+    /**
+     * @param  array<int, mixed>  $items
+     * @param  ?array<string, mixed>  $envelope  the provider's complete answer, when it is to be kept
+     */
+    public function completed(ProviderPurchase $row, array $items, ?float $cost, ?string $taskId = null, ?array $envelope = null): void
     {
-        $row->update(['status' => 'completed', 'result' => ProviderPurchase::pack($items), 'cost_usd' => $cost ?? $row->cost_usd, 'task_id' => $taskId ?: $row->task_id,
+        // The request echo carries our internal spend tag, which is not part of the answer.
+        foreach (array_keys((array) ($envelope['tasks'] ?? [])) as $index) {
+            unset($envelope['tasks'][$index]['data']['tag']);
+        }
+        $row->update(['status' => 'completed', 'result' => ProviderPurchase::pack($envelope ?? $items), 'cost_usd' => $cost ?? $row->cost_usd, 'task_id' => $taskId ?: $row->task_id,
             'fetched_at' => now(), 'valid_until' => now()->addDays($this->reuseDays($row->endpoint))]);
     }
 

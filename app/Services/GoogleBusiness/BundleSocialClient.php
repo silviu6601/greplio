@@ -433,12 +433,12 @@ class BundleSocialClient
     /**
      * @return array<string, mixed>
      */
-    public function listGoogleReviews(string $teamId, int $pageSize = 50): array
+    public function listGoogleReviews(string $teamId, int $pageSize = 50, int $offset = 0): array
     {
         return $this->request('get', 'misc/google-business/reviews', [
             'teamId' => $teamId,
             'limit' => max(1, min(250, $pageSize)),
-        ]);
+        ] + ($offset > 0 ? ['offset' => $offset] : []));
     }
 
     /**

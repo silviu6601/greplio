@@ -1,0 +1,261 @@
+{
+    "public_listing": {
+        "version": "0.1.20261229",
+        "status_code": 20000,
+        "status_message": "Ok.",
+        "time": "11.8392 sec.",
+        "cost": 0.0054,
+        "tasks_count": 1,
+        "tasks_error": 0,
+        "tasks": [
+            {
+                "id": "(string)",
+                "status_code": 20000,
+                "status_message": "(string)",
+                "time": "(string)",
+                "cost": 0.0054,
+                "result_count": "(integer)",
+                "path": [
+                    "(string)",
+                    "(string)",
+                    "(string)",
+                    "(string)",
+                    "(string)"
+                ],
+                "data": {
+                    "api": "(string)",
+                    "function": "(string)",
+                    "se": "(string)",
+                    "keyword": "(string)",
+                    "location_name": "(string)",
+                    "language_code": "(string)",
+                    "se_type": "(string)",
+                    "device": "(string)",
+                    "os": "(string)"
+                },
+                "result": [
+                    {
+                        "keyword": "(string)",
+                        "se_domain": "(string)",
+                        "location_code": "(integer)",
+                        "language_code": "(string)",
+                        "check_url": "(string)",
+                        "datetime": "(string)",
+                        "item_types": [
+                            "(string)"
+                        ],
+                        "items_count": "(integer)",
+                        "items": [
+                            {
+                                "type": "(string)",
+                                "rank_group": "(integer)",
+                                "rank_absolute": "(integer)",
+                                "position": "(string)",
+                                "title": "(string)",
+                                "original_title": null,
+                                "description": null,
+                                "category": "(string)",
+                                "category_ids": null,
+                                "additional_categories": null,
+                                "cid": "(string)",
+                                "feature_id": "(string)",
+                                "address": "(string)",
+                                "address_info": {
+                                    "borough": null,
+                                    "address": "(string)",
+                                    "city": "(string)",
+                                    "zip": "(string)",
+                                    "region": null,
+                                    "country_code": "(string)"
+                                },
+                                "place_id": "(string)",
+                                "phone": "(string)",
+                                "url": "(string)",
+                                "contact_url": null,
+                                "contributor_url": "(string)",
+                                "book_online_url": null,
+                                "domain": "(string)",
+                                "logo": "(string)",
+                                "main_image": "(string)",
+                                "total_photos": "(integer)",
+                                "snippet": "(string)",
+                                "latitude": "(double)",
+                                "longitude": "(double)",
+                                "is_claimed": "(boolean)",
+                                "questions_and_answers_count": null,
+                                "attributes": null,
+                                "place_topics": null,
+                                "rating": null,
+                                "hotel_rating": null,
+                                "price_level": null,
+                                "rating_distribution": null,
+                                "people_also_search": null,
+                                "work_time": {
+                                    "work_hours": {
+                                        "timetable": {
+                                            "sunday": [
+                                                {
+                                                    "open": {
+                                                        "hour": "(integer)",
+                                                        "minute": "(integer)"
+                                                    },
+                                                    "close": {
+                                                        "hour": "(integer)",
+                                                        "minute": "(integer)"
+                                                    }
+                                                }
+                                            ],
+                                            "monday": [
+                                                {
+                                                    "open": {
+                                                        "hour": "(integer)",
+                                                        "minute": "(integer)"
+                                                    },
+                                                    "close": {
+                                                        "hour": "(integer)",
+                                                        "minute": "(integer)"
+                                                    }
+                                                }
+                                            ],
+                                            "tuesday": [
+                                                {
+                                                    "open": {
+                                                        "hour": "(integer)",
+                                                        "minute": "(integer)"
+                                                    },
+                                                    "close": {
+                                                        "hour": "(integer)",
+                                                        "minute": "(integer)"
+                                                    }
+                                                }
+                                            ],
+                                            "wednesday": [
+                                                {
+                                                    "open": {
+                                                        "hour": "(integer)",
+                                                        "minute": "(integer)"
+                                                    },
+                                                    "close": {
+                                                        "hour": "(integer)",
+                                                        "minute": "(integer)"
+                                                    }
+                                                }
+                                            ],
+                                            "thursday": [
+                                                {
+                                                    "open": {
+                                                        "hour": "(integer)",
+                                                        "minute": "(integer)"
+                                                    },
+                                                    "close": {
+                                                        "hour": "(integer)",
+                                                        "minute": "(integer)"
+                                                    }
+                                                }
+                                            ],
+                                            "friday": [
+                                                {
+                                                    "open": {
+                                                        "hour": "(integer)",
+                                                        "minute": "(integer)"
+                                                    },
+                                                    "close": {
+                                                        "hour": "(integer)",
+                                                        "minute": "(integer)"
+                                                    }
+                                                }
+                                            ],
+                                            "saturday": [
+                                                {
+                                                    "open": {
+                                                        "hour": "(integer)",
+                                                        "minute": "(integer)"
+                                                    },
+                                                    "close": {
+                                                        "hour": "(integer)",
+                                                        "minute": "(integer)"
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        "current_status": "(string)"
+                                    }
+                                },
+                                "popular_times": null,
+                                "local_business_links": null,
+                                "is_directory_item": "(boolean)",
+                                "directory": null,
+                                "services": null
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "public_reviews": {
+        "version": "0.1.20261229",
+        "status_code": 20000,
+        "status_message": "Ok.",
+        "time": "0.0312 sec.",
+        "cost": 0,
+        "tasks_count": 1,
+        "tasks_error": 0,
+        "tasks": [
+            {
+                "id": "(string)",
+                "status_code": 20000,
+                "status_message": "(string)",
+                "time": "(string)",
+                "cost": 0,
+                "result_count": "(integer)",
+                "path": [
+                    "(string)",
+                    "(string)",
+                    "(string)",
+                    "(string)",
+                    "(string)",
+                    "(string)"
+                ],
+                "data": {
+                    "se_type": "(string)",
+                    "se": "(string)",
+                    "api": "(string)",
+                    "function": "(string)",
+                    "place_id": "(string)",
+                    "language_code": "(string)",
+                    "depth": "(integer)",
+                    "sort_by": "(string)",
+                    "location_code": "(integer)",
+                    "device": "(string)",
+                    "os": "(string)"
+                },
+                "result": [
+                    {
+                        "keyword": "(string)",
+                        "type": "(string)",
+                        "se_domain": "(string)",
+                        "location_code": "(integer)",
+                        "language_code": "(string)",
+                        "check_url": "(string)",
+                        "datetime": "(string)",
+                        "title": "(string)",
+                        "sub_title": "(string)",
+                        "rating": {
+                            "rating_type": "(string)",
+                            "value": null,
+                            "votes_count": null,
+                            "rating_max": "(integer)"
+                        },
+                        "feature_id": "(string)",
+                        "place_id": "(string)",
+                        "cid": "(string)",
+                        "reviews_count": null,
+                        "items_count": "(integer)",
+                        "items": null
+                    }
+                ]
+            }
+        ]
+    }
+}

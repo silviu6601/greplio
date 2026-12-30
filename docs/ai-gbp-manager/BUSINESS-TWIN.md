@@ -110,3 +110,43 @@ Tested: affected PHPUnit files and the full suite (faked providers); DEV Playwri
 | UI-01, 02 | DEV (welcome, Home card) + render (selection, none found) | 320, 390, 768, 1440 |
 | Home status card | DEV with a temporary simulated connection on a QA practice clinic, restored afterwards | Not a real connection |
 
+
+## Continuous collection (BUSINESS-TWIN-03, 30 December 2026)
+
+| Operation | When | Depth / size |
+| --- | --- | --- |
+| Public listing (`my_business_info/live`) | after connection, then once per local day | full response |
+| Public reviews (`reviews/task_post`) | after connection | 100 |
+| Public reviews, daily | once per local day | 10; 20 after a coverage gap, 5 or more new reviews, or 48 hours without success |
+| Connected profile and connected reviews (bundle.social) | with each collection | first import 50 new reviews, then 5 |
+| Pending task reconciliation (`business-twin:reconcile`) | every minute | reads only, never buys |
+| Daily dispatch (`business-twin:dispatch-daily`) | every 15 minutes | queues businesses that are due |
+| AI analysis and reply drafts (`PrepareTwinIntelligence`, `ai` queue) | when a collection settles | skipped when the evidence is unchanged |
+
+- Due time: between 03:00 and 07:00 in the business's time zone (from the listing's country and longitude),
+  spread by business. A missed scheduler run catches up the same day. One daily observation per business
+  and local day is bought; the purchase ledger period `daily:YYYY-MM-DD` makes retries free.
+- Not collected: disconnected, paused (Business AI Manager) or isolated simulated businesses.
+  Subscription eligibility is **not** checked yet.
+- A field the provider leaves out keeps its last value, marked `retained`. A missing review is not a deletion.
+- Reply drafts are prepared for untouched unanswered connected reviews only, and are never published.
+- Provider originals: the full response is kept on `provider_purchases` for Business Data calls, without
+  the internal spend tag, shown under Advanced, Business Twin JSON to people who can manage the business,
+  and reduced to results after 30 days (`BUSINESS_TWIN_RAW_RETENTION_DAYS`). The bundle.social raw response
+  is not stored; the screen shows the normalized copy and says so.
+
+### Provider facts checked 30 December 2026
+
+- https://docs.dataforseo.com/v3/business_data/google/reviews/task_post : default depth 10, billed per
+  block of 10 ($0.00075 standard queue), maximum 4490.
+- https://info.bundle.social/api-reference/platforms/google-business-reviews : asynchronous import, one
+  active import per account, monthly allowance per account (200 on Pro and Business), `count` means new reviews.
+- https://info.bundle.social/api-reference/client/misc/list-imported-google-reviews : `offset` and `limit` paging.
+- https://developers.google.com/my-business/content/policies : content obtained through the Business Profile
+  APIs may be stored temporarily for no more than 30 calendar days.
+
+### Open: retention of connected data (owner decision)
+
+Google's 30 day limit applies to the connected (bundle.social) data. `business_reviews`, `business_facts`
+and assessments built from it are not purged on that schedule today. DataForSEO's own terms on keeping
+public review content have not been reviewed. Neither is settled by this package.

@@ -2,6 +2,7 @@
 
 namespace App\Services\BusinessTwin;
 
+use App\Jobs\PrepareTwinIntelligence;
 use App\Jobs\SyncBusinessTwin;
 use App\Models\BusinessReviewImport;
 use App\Models\BusinessTwinRun;
@@ -16,6 +17,7 @@ use App\Services\Prospects\ProspectSettingsService;
 use App\Services\ReviewManager\ReviewIngestionService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -34,6 +36,7 @@ class BusinessTwinSync
         private readonly PublicBusinessObservationService $observations,
         private readonly ReviewIngestionService $reviews,
         private readonly ProspectSettingsService $prospects,
+        private readonly BusinessTwinSchedule $schedule,
     ) {}
 
     public function sync(Location $location, string $trigger): void
@@ -47,14 +50,33 @@ class BusinessTwinSync
             return;
         }
 
+        $period = Context::get('provider_period');
+
         try {
+            // A daily observation is bought once per business and local day, never answered from yesterday.
+            if ($trigger === 'daily') {
+                Context::add('provider_period', 'daily:'.$this->schedule->localDate($location));
+            }
             $snapshot = $this->authorizedProfile($location, $trigger);
             $context = $this->context($location, $snapshot);
             $identity = $this->publicProfile($location, $trigger, $context);
             $this->startReviews($location, $trigger, $identity + $context);
             $this->authorizedReviews($location, $trigger);
         } finally {
+            $period === null ? Context::forget('provider_period') : Context::add('provider_period', $period);
             $lock->release();
+        }
+        $this->analyseWhenSettled($location, $trigger);
+    }
+
+    /** Analysis follows collection: it starts once nothing is still waiting on a provider. */
+    private function analyseWhenSettled(Location $location, string $trigger): void
+    {
+        $waiting = BusinessTwinRun::query()->where('location_id', $location->getKey())
+            ->where('source', '!=', 'greplio')->whereIn('status', BusinessTwinRun::OPEN)->exists();
+
+        if (! $waiting && $this->twin->latest($location) !== null) {
+            PrepareTwinIntelligence::dispatch($location->getKey(), $trigger)->onQueue('ai');
         }
     }
 
@@ -78,7 +100,13 @@ class BusinessTwinSync
                 return $this->close($run, 'cancelled', 'The Google connection changed before this finished.');
             }
             if ($run->operation === 'authorized_reviews') {
-                return $this->readImport($location, $run);
+                $run = $this->readImport($location, $run);
+
+                if (! in_array($run->status, BusinessTwinRun::OPEN, true)) {
+                    $this->analyseWhenSettled($location, $run->trigger);
+                }
+
+                return $run;
             }
             $purchase = $run->provider_task_id === null ? null
                 : ProviderPurchase::query()->where('task_id', $run->provider_task_id)->latest('id')->first();
@@ -97,12 +125,18 @@ class BusinessTwinSync
             }
             $run->provider_status_code = (string) $answer['code'];
 
-            return match ($answer['state']) {
+            $run = match ($answer['state']) {
                 'completed' => $this->applyReviews($location, $run, $answer['items'], $purchase->fetched_at ?? now()),
                 'failed' => $this->close($run, 'failed', 'The provider could not complete the review request.'),
                 'abandoned' => $this->close($run, 'failed', 'The provider did not finish this task.'),
                 default => $this->wait($run, 'processing'),
             };
+
+            if (! in_array($run->status, BusinessTwinRun::OPEN, true)) {
+                $this->analyseWhenSettled($location, $run->trigger);
+            }
+
+            return $run;
         } finally {
             $lock->release();
         }
@@ -212,6 +246,7 @@ class BusinessTwinSync
             'place_id' => data_get($item, 'place_id'), 'cid' => data_get($item, 'cid'), 'feature_id' => data_get($item, 'feature_id'),
             'match_status' => 'matched', 'match_method' => $context['match_method'], 'location_name' => $context['location_name'],
         ];
+        $run->provider_task_id = ($response['task_id'] ?? '') ?: null;
         $result = $this->twin->recordProfile($location, $identity, (array) $item, $this->time($wrapper['datetime'] ?? null) ?? now());
         $run->forceFill(['version' => $result['version'], 'changed' => $result['changed'], 'persisted_count' => 1]);
         $this->close($run, 'completed');
@@ -229,7 +264,8 @@ class BusinessTwinSync
             return;
         }
         $run = $this->open($location, 'dataforseo', 'public_reviews', $trigger, 'submitting');
-        $run->requested_count = self::REVIEW_DEPTH;
+        $depth = $this->twin->reviewDepth($location, $trigger);
+        $run->requested_count = $depth;
 
         if (($context['place_id'] ?? null) === null && ($context['cid'] ?? null) === null) {
             $this->close($run, 'failed', 'identity_unresolved');
@@ -244,7 +280,7 @@ class BusinessTwinSync
         }
 
         try {
-            $purchase = $this->client->startReviews($context['location_name'], $context['place_id'], $context['cid'], $context['language'], self::REVIEW_DEPTH, $run->uuid);
+            $purchase = $this->client->startReviews($context['location_name'], $context['place_id'], $context['cid'], $context['language'], $depth, $run->uuid);
         } catch (ProfileOptimizationException $e) {
             $this->close($run, $this->failureStatus($e->category), $e->category);
 
@@ -271,10 +307,10 @@ class BusinessTwinSync
         $latest = $this->twin->latest($location);
 
         // "No results" for a listing that shows no reviews is a complete answer of none.
-        if ($wrapper === [] && $latest?->public_profile !== null && ! data_get($latest->public_profile, 'reputation.review_total')) {
-            $wrapper = ['reviews_count' => 0];
+        if (empty($wrapper['items']) && ! isset($wrapper['reviews_count']) && $latest?->public_profile !== null && ! data_get($latest->public_profile, 'reputation.review_total')) {
+            $wrapper['reviews_count'] = 0;
         }
-        $saved = $this->twin->recordReviews($location, $wrapper, self::REVIEW_DEPTH, $observedAt);
+        $saved = $this->twin->recordReviews($location, $wrapper, (int) ($run->requested_count ?: self::REVIEW_DEPTH), $observedAt);
         $run->forceFill(['returned_count' => $saved['returned'], 'persisted_count' => $saved['distinct'], 'version' => $saved['version'], 'changed' => $saved['changed']]);
 
         return $this->close($run, $saved['coverage'] === 'partial' ? 'partial' : 'completed');

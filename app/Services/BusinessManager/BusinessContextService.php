@@ -318,7 +318,11 @@ class BusinessContextService
             ->current()
             ->get();
 
-        return $facts->count() === 2
+        // A profile read after these facts were saved holds answers they still call unknown.
+        $readSince = $facts->isNotEmpty() && $location->profileSnapshots()->where('provider', 'bundle_social')->where('status', '!=', 'failed')
+            ->where('captured_at', '>', $facts->min('observed_at'))->exists();
+
+        return ! $readSince && $facts->count() === 2
             && $facts->every(fn (BusinessFact $fact): bool => $fact->source_type === BusinessFact::VERIFIED_PROVIDER
                 && $fact->fresh_until !== null
                 && $fact->fresh_until->isFuture());

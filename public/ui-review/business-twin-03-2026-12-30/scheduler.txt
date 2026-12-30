@@ -1,0 +1,10 @@
+  */15 *      * * *  php artisan business-twin:dispatch-daily  Next Due: 14 minutes from now
+  0    0      * * *  business-twin:expire-raw .... Next Due: 14 hours from now
+  *    *      * * *  php artisan business-twin:reconcile  Next Due: 49 seconds from now
+  2026-12-30 09:00:33 Running ['artisan' business-twin:dispatch-daily]  460.99ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' business-twin:dispatch-daily > '/dev/null' 2>&1  
+  2026-12-30 09:15:31 Running ['artisan' business-twin:dispatch-daily]  440.46ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' business-twin:dispatch-daily > '/dev/null' 2>&1  
+
+   INFO  Horizon is running.  
+

@@ -1501,3 +1501,28 @@ Full-width headline, numbered sections and assessment rows.
 ## Business Growth Report, closure pass (27 December 2026) — not complete, awaiting owner
 
 - Matrix, reviews and open decisions: `evidence/final-business-growth-report/`. Review links are delivered as expiring signed links.
+
+## GREPLIO-BUSINESS-TWIN-03 (30 December 2026) — not complete, awaiting independent review
+
+https://dev.greplio.com/ui-review/business-twin-03-2026-12-30/index.html
+
+| Requirement | Status |
+| --- | --- |
+| Google connection, automatic first collection | Verified |
+| Real public profile response, normalized Twin | Verified |
+| Original response in Advanced | Verified on DEV (not published here) |
+| Initial reviews up to 100 | Partly: task ran and completed, listing has 0 reviews |
+| Daily depth 10 | Verified (live task) |
+| Depth 20, new/updated reviews, deduplication | Automated tests only |
+| Daily full public profile | Verified once, queued by hand through Horizon |
+| Scheduler dispatch | Scheduler runs the command; first real due collection is 31 December 05:22 Bucharest, NOT yet observed |
+| Real AI profile intelligence | Verified |
+| Real AI reply draft | NOT verified: the business has no reviews |
+| Home shows completed work | Partly: suggestions shown; reply count and reconnect wording unchanged |
+| Responsive 320/390/768/1440 | Checked: no overflow, no console or server errors |
+| Admin view of diagnostics | NOT checked in a browser |
+| Recommendation lifecycle (new, approved, rejected...) | NOT built |
+| Eligibility by subscription | NOT checked |
+| Retention of connected data (Google 30 day limit) | NOT built, owner decision |
+| Scenario tests: multiple languages, sensitive reviews, prompt injection, time zones, worker restart | NOT added |
+| Independent review | Pending |

@@ -198,7 +198,7 @@ class DataForSeoClient
 
         if (in_array($status, [20000, 40102], true)) {
             $items = $status === 40102 ? [] : array_values((array) ($task['result'] ?? []));
-            $this->ledger->completed($purchase, $items, null);
+            $this->ledger->completed($purchase, $items, null, null, $json);
 
             return ['state' => 'completed', 'code' => $status, 'items' => $items];
         }
@@ -891,7 +891,7 @@ class DataForSeoClient
         $purchase = $this->ledger->claim($path, $payload[0], $this->estimate($path));
 
         if ($purchase->status === 'completed') {
-            return ['items' => $purchase->items(), 'cost_usd' => 0.0, 'raw_status' => 200, 'reused' => true];
+            return ['items' => $purchase->items(), 'cost_usd' => 0.0, 'raw_status' => 200, 'reused' => true, 'task_id' => (string) $purchase->task_id];
         }
 
         if ($purchase->status === 'submitted') {
@@ -952,12 +952,13 @@ class DataForSeoClient
         }
 
         $items = array_values((array) ($task['result'] ?? []));
-        $this->ledger->completed($purchase, $items, $cost, $task['id'] ?? null);
+        $this->ledger->completed($purchase, $items, $cost, $task['id'] ?? null, str_contains($path, 'business_data/google/') ? $json : null);
 
         return [
             'items' => $items,
             'cost_usd' => $cost,
             'raw_status' => $response->status(),
+            'task_id' => (string) ($task['id'] ?? ''),
         ];
     }
 

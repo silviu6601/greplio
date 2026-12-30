@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 /** The one place future features read a business from. */
 class BusinessTwinService
 {
-    public const SCHEMA_VERSION = 1;
+    public const SCHEMA_VERSION = 2;
 
     /** Contract field => provider field(s). */
     private const FIELDS = [
@@ -102,14 +102,22 @@ class BusinessTwinService
         $used = collect(self::FIELDS)->map(fn (string $source): string => explode('.', $source)[0])->all();
         $profile['extra_allowed_fields'] = Arr::except($item, [...$used, 'type', 'rank_group', 'rank_absolute', 'position', 'xpath', 'place_id', 'cid', 'feature_id']);
         $profile['field_status'] = $status;
-        $hash = hash('sha256', (string) json_encode(array_map(fn (string $field): mixed => $this->sorted(data_get($profile, $field)), self::TRACKED)));
 
-        return $this->write($location, function (?BusinessTwinVersion $latest) use ($identity, $profile, $hash, $observedAt): ?array {
+        return $this->write($location, function (?BusinessTwinVersion $latest) use ($identity, $profile, $observedAt): ?array {
             if ($latest?->profile_observed_at?->gt($observedAt)) {
                 return null;
             }
             $previous = $latest?->public_profile;
             $changes = [];
+
+            // A field the provider left out this time is not a removal: the last observation is kept and marked.
+            foreach (self::FIELDS as $field => $source) {
+                if (data_get($profile, 'field_status')[$field] === 'not_returned' && data_get($previous, $field) !== null) {
+                    Arr::set($profile, $field, data_get($previous, $field));
+                    $profile['field_status'][$field] = 'retained';
+                }
+            }
+            $hash = $this->hash($profile);
 
             if ($previous !== null) {
                 foreach (self::TRACKED as $field) {
@@ -145,7 +153,11 @@ class BusinessTwinService
         $expected = $total === null ? $requested : min($requested, $total);
         $coverage = $distinct->count() >= $expected ? 'complete' : 'partial';
         $changes = [];
-        $firstImport = ! BusinessPublicReview::query()->where('location_id', $location->getKey())->exists();
+        $known = BusinessPublicReview::query()->where('location_id', $location->getKey())->pluck('review_id')->all();
+        $firstImport = $known === [];
+        $new = $distinct->pluck('review_id')->diff($known)->count();
+        // Nothing in common with what is already held: reviews may have been published in between.
+        $gap = ! $firstImport && $distinct->isNotEmpty() && $new === $distinct->count();
 
         DB::transaction(function () use ($location, $distinct, $observedAt, $firstImport, &$changes): void {
             foreach ($distinct as $row) {
@@ -188,6 +200,8 @@ class BusinessTwinService
         $summary = [
             'requested_count' => $requested, 'provider_total' => $total, 'returned_count' => count((array) ($result['items'] ?? [])),
             'distinct_count' => $distinct->count(), 'coverage' => $coverage, 'observed_at' => $observedAt->toIso8601String(),
+            'new_count' => $new, 'updated_count' => collect($changes)->where('type', '!=', 'new_review')->pluck('review_id')->unique()->count(),
+            'coverage_gap' => $gap,
         ];
         $written = $this->write($location, fn (?BusinessTwinVersion $latest): array => [
             'new' => $latest === null || $changes !== [],
@@ -196,6 +210,48 @@ class BusinessTwinService
         ]);
 
         return ['returned' => $summary['returned_count'], 'distinct' => $distinct->count(), 'coverage' => $coverage] + $written;
+    }
+
+    /** 100 once, then the newest 10; 20 after missed days, a possible gap or a busy day. */
+    public function reviewDepth(Location $location, string $trigger = 'daily'): int
+    {
+        $last = BusinessTwinRun::query()->where('location_id', $location->getKey())->where('operation', 'public_reviews')
+            ->where('google_location_id', $location->google_location_id)->whereIn('status', ['completed', 'partial'])->latest('id')->first();
+
+        if ($last === null) {
+            return BusinessTwinSync::REVIEW_DEPTH;
+        }
+        // Asking again by hand the same day repeats the same request, which the ledger answers for free.
+        if ($trigger !== 'daily' && $last->requested_count && $last->completed_at->gt(now()->subHours(20))) {
+            return (int) $last->requested_count;
+        }
+        $summary = (array) $this->latest($location)?->review_summary;
+        $busy = ($summary['coverage_gap'] ?? false) || ($summary['new_count'] ?? 0) >= 5 || $last->completed_at->lt(now()->subHours(48));
+
+        return (int) config('services.business_twin.'.($busy ? 'gap_review_depth' : 'daily_review_depth'), $busy ? 20 : 10);
+    }
+
+    /** @return array<string, mixed> what was concluded from the newest completed analysis, apart from observed facts */
+    public function intelligence(Location $location): array
+    {
+        // The profile audit records its own narrow note here too; it is not the business analysis.
+        $assessment = $location->businessAssessments()->where('status', 'completed')->where('trigger', '!=', 'profile_optimization')->latest('id')->first();
+
+        if ($assessment === null) {
+            return ['state' => 'not_started', 'artifact_refs' => []];
+        }
+
+        return [
+            'state' => 'completed', 'artifact_refs' => [$assessment->uuid], 'generated_at' => $assessment->finished_at?->toIso8601String(),
+            'kind' => 'ai_inference', 'summary' => $assessment->summary, 'findings' => $assessment->findings,
+            'opportunities' => $assessment->opportunities, 'model' => $assessment->model, 'prompt_version' => $assessment->prompt_version,
+        ];
+    }
+
+    /** @param  array<string, mixed>  $profile */
+    private function hash(array $profile): string
+    {
+        return hash('sha256', (string) json_encode(array_map(fn (string $field): mixed => $this->sorted(data_get($profile, $field)), self::TRACKED)));
     }
 
     /**
@@ -216,7 +272,7 @@ class BusinessTwinService
         $reviews = BusinessPublicReview::query()->where('location_id', $location->getKey())->latest('published_at')->limit(BusinessTwinSync::REVIEW_DEPTH)->get();
         $authorized = $location->profileSnapshots()->where('provider', 'bundle_social')->where('status', '!=', 'failed')->latest('captured_at')->first();
         $observedAt = $version?->profile_observed_at?->toIso8601String();
-        $open = $runs->whereIn('status', BusinessTwinRun::OPEN);
+        $open = $runs->where('source', '!=', 'greplio')->whereIn('status', BusinessTwinRun::OPEN);
         $hasProfile = $version?->public_profile !== null;
 
         return [
@@ -227,7 +283,7 @@ class BusinessTwinService
             'state' => match (true) {
                 $open->isNotEmpty() => 'importing',
                 $hasProfile && $summary !== [] => 'ready',
-                $version !== null => 'partial',
+                $version !== null || $authorized !== null => 'partial',
                 default => $runs->isEmpty() ? 'not_started' : 'unavailable',
             },
             'generated_at' => now()->toIso8601String(),
@@ -247,6 +303,13 @@ class BusinessTwinService
             'authorized_management' => [
                 'source' => 'bundle_social', 'connection_status' => $location->googleStatus()->value, 'profile_ref' => $authorized?->uuid,
                 'review_store_ref' => 'business_reviews', 'observed_at' => $authorized?->captured_at?->toIso8601String(), 'expires_at' => $authorized?->expires_at?->toIso8601String(),
+                'data' => $authorized === null ? null : (array) $authorized->normalized,
+            ],
+            'profile_changes' => (array) $version?->changes,
+            'data_quality' => [
+                'public_profile' => $hasProfile ? 'observed' : 'unavailable',
+                'authorized_profile' => $authorized === null ? 'unavailable' : $authorized->status,
+                'public_reviews' => $summary === [] ? 'unknown' : $summary['coverage'],
             ],
             'field_provenance' => array_map(fn (string $state): array => ['source' => 'dataforseo', 'observed_at' => $observedAt, 'status' => $state], $status),
             'synchronization' => [
@@ -254,7 +317,7 @@ class BusinessTwinService
                 'latest_successes' => (object) $runs->whereIn('status', ['completed', 'partial'])->unique('operation')->mapWithKeys(fn (BusinessTwinRun $run): array => [$run->operation => $describe($run)])->all(),
                 'pending_tasks' => $open->map($describe)->values()->all(),
             ],
-            'intelligence' => ['state' => 'not_started', 'artifact_refs' => []],
+            'intelligence' => $this->intelligence($location),
         ];
     }
 

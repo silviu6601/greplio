@@ -35,6 +35,9 @@
         <env name="GROWTH_REPORT_ENABLED" value="false"/>
         <env name="DATAFORSEO_SPENDING_PAUSED" value="false" force="true"/>
         <!-- No automated test can reach the paid provider: there are no credentials to reach it with. -->
+        <env name="DEEPSEEK_API_KEY" value="" force="true"/>
+        <env name="OPENAI_API_KEY" value="" force="true"/>
+        <env name="GREPLIO_OPENAI_API_KEY" value="" force="true"/>
         <env name="DATAFORSEO_LOGIN" value="" force="true"/>
         <env name="DATAFORSEO_ENVIRONMENT" value="testing" force="true"/>
         <env name="DATAFORSEO_PASSWORD" value="" force="true"/>

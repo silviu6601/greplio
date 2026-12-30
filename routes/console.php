@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ProviderPurchase;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -39,6 +40,13 @@ Schedule::command('business-manager:send-request-reminders')
     ->everySixHours()
     ->withoutOverlapping()
     ->onOneServer();
+
+Schedule::command('business-twin:dispatch-daily')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::call(fn () => ProviderPurchase::expireEnvelopes())->daily()->name('business-twin:expire-raw')->onOneServer();
 
 Schedule::command('profile-optimization:purge-expired')
     ->hourly()

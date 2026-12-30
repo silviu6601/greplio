@@ -23,6 +23,40 @@ class ProviderPurchase extends Model
     /** @return array<int, mixed> */
     public function items(): array
     {
+        $stored = $this->stored();
+
+        return isset($stored['tasks']) ? array_values((array) data_get($stored, 'tasks.0.result', [])) : $stored;
+    }
+
+    /** The provider's complete answer, for the purchases that keep it. */
+    public function envelope(): ?array
+    {
+        $stored = $this->stored();
+
+        return isset($stored['tasks']) ? $stored : null;
+    }
+
+    /** Public business content is not kept indefinitely: the full answer shrinks back to its results. */
+    public static function expireEnvelopes(): int
+    {
+        $expired = 0;
+        static::query()->whereNotNull('result')->where('endpoint', 'like', '%business_data/google/%')
+            ->where('fetched_at', '<', now()->subDays(max(1, (int) config('services.business_twin.raw_retention_days', 30))))
+            ->chunkById(100, function ($rows) use (&$expired): void {
+                foreach ($rows as $row) {
+                    if ($row->envelope() !== null) {
+                        $row->update(['result' => self::pack($row->items())]);
+                        $expired++;
+                    }
+                }
+            });
+
+        return $expired;
+    }
+
+    /** @return array<array-key, mixed> */
+    private function stored(): array
+    {
         return $this->result === null ? [] : (array) json_decode((string) gzuncompress(base64_decode($this->result)), true);
     }
 

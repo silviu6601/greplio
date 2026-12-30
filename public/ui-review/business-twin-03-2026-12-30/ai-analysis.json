@@ -1,0 +1,44 @@
+{
+    "model": "deepseek-flash",
+    "prompt_version": 2,
+    "cost_usd": "0.004874",
+    "summary": "Verified Google profile for Dental Clinic Demo Postify (dental clinic in Iasi, RO) is very thin: only one service listed (Teeth whitening), the business description and primary phone are unknown, and the location has no owner-uploaded media (media_count 0 vs. 1 public photo). Regular hours are present via the provider but show 9:00–17:00 every day including Sunday and Saturday, which needs customer confirmation. Phase 4 is read-only, so the recommended steps are confirmations and a customer information request, not profile edits.",
+    "opportunities": [
+        {
+            "title": "Confirm the full list of services patients should see",
+            "evidence_keys": [
+                "services",
+                "primary_category"
+            ],
+            "why_it_matters": "A dental clinic profile that lists only teeth whitening understates what the clinic actually does, which can affect whether patients with other needs consider it.",
+            "customer_involvement": "information"
+        },
+        {
+            "title": "Confirm real opening hours, including weekend days",
+            "evidence_keys": [
+                "opening_hours"
+            ],
+            "why_it_matters": "Confirmed hours reduce the risk of patients arriving when the clinic is closed, especially given the Sunday and Saturday 09:00–17:00 entries.",
+            "customer_involvement": "confirmation"
+        },
+        {
+            "title": "Add a customer-approved business description",
+            "evidence_keys": [
+                "business_description",
+                "primary_category",
+                "address"
+            ],
+            "why_it_matters": "The description field is unknown, so the profile gives no factual explanation of the clinic's focus or location; accurate wording improves clarity for people comparing dentists.",
+            "customer_involvement": "approval"
+        },
+        {
+            "title": "Supply real clinic photographs",
+            "evidence_keys": [
+                "media",
+                "public_photo_count"
+            ],
+            "why_it_matters": "The connected profile has no owner-managed media; genuine photos of the clinic help patients recognise and trust the practice. Only authorized real photos should be used.",
+            "customer_involvement": "photo"
+        }
+    ]
+}

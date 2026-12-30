@@ -5,17 +5,23 @@ namespace Tests\Feature;
 use App\Constants\GoogleConnectionStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Location\BusinessTwin;
+use App\Jobs\PrepareTwinIntelligence;
 use App\Jobs\SyncBusinessTwin;
 use App\Models\BusinessPublicReview;
+use App\Models\BusinessReview;
 use App\Models\BusinessReviewImport;
 use App\Models\BusinessTwinRun;
 use App\Models\BusinessTwinVersion;
 use App\Models\Location;
 use App\Models\ProfileSnapshot;
 use App\Models\ProviderPurchase;
+use App\Services\AiBrain\AiBrainException;
+use App\Services\BusinessManager\BusinessAssessmentService;
+use App\Services\BusinessTwin\BusinessTwinIntelligence;
 use App\Services\BusinessTwin\BusinessTwinService;
 use App\Services\BusinessTwin\BusinessTwinSync;
 use App\Services\ReviewManager\ReviewIngestionService;
+use App\Services\ReviewManager\ReviewReplyService;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Client\Request;
@@ -48,6 +54,8 @@ class BusinessTwinTest extends FeatureTest
         config()->set('services.bundle_social.enabled', false);
         $this->listing = ['place_id' => 'PLACE-1', 'cid' => '42', 'title' => 'Acme Plumbing', 'phone' => '+1555', 'rating' => ['value' => 4.8, 'votes_count' => 3], 'total_photos' => 0];
         $this->reviewResult = ['place_id' => 'PLACE-1', 'reviews_count' => 3, 'items' => [$this->review('a'), $this->review('b'), $this->review('c', null)]];
+        // Analysis is a separate job with its own test; nothing here may reach an AI provider.
+        Queue::fake([PrepareTwinIntelligence::class]);
         $this->fake();
     }
 
@@ -317,5 +325,140 @@ class BusinessTwinTest extends FeatureTest
 
         $this->travel(2)->minutes();
         $this->assertSame('completed', app(BusinessTwinSync::class)->reconcile($run)->status);
+    }
+
+    public function test_daily_collection_asks_for_ten_and_widens_after_a_gap_or_missed_days(): void
+    {
+        $location = $this->location();
+        $depths = fn (): array => BusinessTwinRun::query()->where('location_id', $location->id)->where('operation', 'public_reviews')
+            ->orderBy('id')->pluck('requested_count')->all();
+        $this->sync($location);
+        $this->collect($location);
+
+        $this->travel(1)->days();
+        $this->sync($location, 'daily');
+        $this->collect($location);
+        // None of these are known, so reviews may have been missed in between.
+        $this->reviewResult = ['place_id' => 'PLACE-1', 'reviews_count' => 40, 'items' => [$this->review('x'), $this->review('y')]];
+        $this->travel(1)->days();
+        $this->sync($location, 'daily');
+        $this->collect($location);
+        $this->travel(1)->days();
+        $this->sync($location, 'daily');
+        $this->collect($location);
+
+        $this->assertSame([100, 10, 10, 20], $depths());
+        $this->assertSame(4, $this->posts('task_post'));
+        $this->assertSame(4, $this->posts('my_business_info'));
+        $this->assertSame(5, BusinessPublicReview::query()->where('location_id', $location->id)->count());
+
+        $this->travel(3)->days();
+        $this->assertSame(20, app(BusinessTwinService::class)->reviewDepth($location));
+    }
+
+    public function test_the_providers_whole_answer_is_kept_without_our_spend_tag_and_later_expires(): void
+    {
+        $location = $this->location();
+        $this->sync($location);
+        $this->collect($location);
+        $purchase = ProviderPurchase::query()->where('task_id', 'info-1')->latest('id')->firstOrFail();
+
+        $this->assertSame(20000, $purchase->envelope()['status_code']);
+        $this->assertSame('PLACE-1', data_get($purchase->items(), '0.items.0.place_id'));
+        $this->assertStringNotContainsString('"tag"', (string) json_encode($purchase->envelope()));
+
+        $this->travel(31)->days();
+        ProviderPurchase::expireEnvelopes();
+        $this->assertNull($purchase->refresh()->envelope());
+        $this->assertSame('PLACE-1', data_get($purchase->items(), '0.items.0.place_id'));
+    }
+
+    public function test_a_listing_without_reviews_is_complete_with_none_and_a_missing_field_is_not_a_removal(): void
+    {
+        unset($this->listing['rating']);
+        $this->reviewResult = ['place_id' => 'PLACE-1', 'reviews_count' => null, 'items' => null];
+        $location = $this->location();
+        $this->sync($location);
+        $this->assertSame('completed', $this->collect($location)->status);
+
+        unset($this->listing['phone']);
+        $this->travel(1)->days();
+        $this->sync($location, 'daily');
+        $version = app(BusinessTwinService::class)->latest($location);
+
+        $this->assertSame('+1555', data_get($version->public_profile, 'contact.phone'));
+        $this->assertSame('retained', $version->public_profile['field_status']['contact.phone']);
+        $this->assertSame([], array_values(array_filter((array) $version->changes, fn (array $change): bool => $change['type'] === 'contact.phone')));
+    }
+
+    public function test_an_unavailable_public_listing_still_leaves_the_connected_profile_usable(): void
+    {
+        $this->listing = ['place_id' => 'SOMEONE-ELSE'];
+        $location = $this->location();
+        $location->forceFill(['bundle_team_id' => null])->save();
+        ProfileSnapshot::query()->where('location_id', $location->id)->update(['provider' => 'bundle_social']);
+        $this->sync($location);
+        $this->collect($location);
+        $twin = app(BusinessTwinService::class)->json($location);
+
+        $this->assertSame('partial', $twin['state']);
+        $this->assertSame('Austin', data_get($twin, 'authorized_management.data.address.locality'));
+    }
+
+    public function test_the_daily_dispatcher_queues_each_business_once_per_local_day(): void
+    {
+        Queue::fake();
+        $location = $this->location();
+        $this->travelTo(now()->startOfDay()->addHours(23));
+        $this->artisan('business-twin:dispatch-daily')->assertOk();
+        Queue::assertPushed(SyncBusinessTwin::class, fn (SyncBusinessTwin $job): bool => $job->locationId === $location->id && $job->trigger === 'daily');
+
+        Queue::fake();
+        BusinessTwinRun::query()->create([
+            'uuid' => (string) Str::uuid(), 'tenant_id' => $location->tenant_id, 'location_id' => $location->id, 'source' => 'dataforseo', 'operation' => 'public_profile',
+            'trigger' => 'daily', 'status' => 'completed', 'google_location_id' => $location->google_location_id, 'requested_at' => now(),
+        ]);
+        $this->artisan('business-twin:dispatch-daily')->assertOk();
+        Queue::assertNotPushed(SyncBusinessTwin::class, fn (SyncBusinessTwin $job): bool => $job->locationId === $location->id);
+
+        $location->forceFill(['google_connection_status' => GoogleConnectionStatus::NOT_CONNECTED->value])->save();
+        $this->travel(2)->days();
+        $this->artisan('business-twin:dispatch-daily')->assertOk();
+        Queue::assertNotPushed(SyncBusinessTwin::class, fn (SyncBusinessTwin $job): bool => $job->locationId === $location->id);
+    }
+
+    public function test_new_unanswered_reviews_get_one_draft_and_unchanged_evidence_is_not_analysed_again(): void
+    {
+        $location = $this->location();
+        $this->sync($location);
+        $this->collect($location);
+        $review = fn (string $id, array $extra = []): BusinessReview => BusinessReview::query()->create($extra + [
+            'uuid' => (string) Str::uuid(), 'tenant_id' => $location->tenant_id, 'location_id' => $location->id, 'provider' => 'bundle_social',
+            'external_review_id' => $id.$location->id, 'provider_review_id' => $id, 'rating' => 5, 'text' => 'Great', 'reply_status' => 'unanswered', 'content_hash' => $id,
+        ]);
+        $fresh = $review('new');
+        $review('answered', ['owner_reply' => 'Thanks', 'reply_status' => 'answered']);
+        $review('mine', ['suggested_reply' => 'My own words', 'reply_status' => 'awaiting_approval']);
+        $this->mock(ReviewReplyService::class, function ($mock) use ($fresh): void {
+            $mock->shouldReceive('draftUnanswered')->once()->andReturnUsing(function (BusinessReview $review) use ($fresh): BusinessReview {
+                $this->assertSame($fresh->id, $review->id);
+                $review->forceFill(['suggested_reply' => 'Thank you', 'reply_status' => 'awaiting_approval'])->save();
+
+                return $review;
+            });
+        });
+        $this->mock(BusinessAssessmentService::class, function ($mock): void {
+            $mock->shouldReceive('run')->once()->andThrow(new AiBrainException('budget_exceeded', 'No budget.'));
+        });
+        app(BusinessTwinIntelligence::class)->run($location, 'daily');
+        $runs = fn (string $operation) => BusinessTwinRun::query()->where('location_id', $location->id)->where('operation', $operation)->latest('id')->firstOrFail();
+
+        $this->assertSame(['failed', 'budget_exceeded'], [$runs('intelligence')->status, $runs('intelligence')->error]);
+        $this->assertSame(['completed', 1], [$runs('review_drafts')->status, $runs('review_drafts')->persisted_count]);
+
+        // The same evidence, once analysed successfully, is reused.
+        $runs('intelligence')->forceFill(['status' => 'completed'])->save();
+        app(BusinessTwinIntelligence::class)->run($location, 'daily');
+        $this->assertSame(['skipped', 'evidence_unchanged'], [$runs('intelligence')->status, $runs('intelligence')->error]);
     }
 }
