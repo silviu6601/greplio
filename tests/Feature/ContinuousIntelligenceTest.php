@@ -801,4 +801,18 @@ class ContinuousIntelligenceTest extends FeatureTest
             $this->assertSame(SearchQuality::REJECTED, $quality($keyword), $keyword);
         }
     }
+
+    public function test_discovery_never_brings_back_a_search_for_declined_work(): void
+    {
+        $observation = ['city' => 'Springfield', 'business' => ['name' => 'Demo', 'categories' => ['Plumber']], 'demand' => [], 'ranking' => [],
+            'listed_services' => ['Drain cleaning'], 'owner' => ['declined_services' => ['water heater installation']],
+            'discovered' => [['keyword' => 'water heater installation near me', 'volume' => 90, 'confirmed' => false, 'source' => 'ai']]];
+
+        $merged = app(SearchDiscovery::class)->merge($observation, [
+            ['keyword' => 'Water Heater Installation cost', 'volume' => 40, 'source' => 'ai'],
+            ['keyword' => 'drain cleaning', 'volume' => 70, 'source' => 'ai'],
+        ]);
+
+        $this->assertSame(['drain cleaning'], array_column($merged, 'keyword'));
+    }
 }

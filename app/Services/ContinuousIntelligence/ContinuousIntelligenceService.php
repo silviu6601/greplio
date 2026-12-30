@@ -142,6 +142,8 @@ class ContinuousIntelligenceService
             if (! $simulated && $previous !== null) {
                 $previous['observation']['competitors'] = $this->competitors->genuine((array) ($previous['observation']['competitors'] ?? []));
             }
+            // Read afresh each check, so a later answer or profile change replaces the earlier one.
+            $observation['owner'] = $this->intelligence->ownerProjection($location);
             $observation = $paused ? $this->discovery->classify($observation) : $this->discovery->update($report, $observation);
 
             if ($this->confirmedOpen($location)) {
@@ -152,8 +154,6 @@ class ContinuousIntelligenceService
                 ->where('subject_type', 'service')->whereNull('superseded_at')->get();
             $observation['confirmed'] = $answers->where('decision', GrowthOpportunityDecision::YES)->pluck('subject_key')->values()->all();
             $observation['declined'] = $answers->where('decision', GrowthOpportunityDecision::NO)->pluck('subject_key')->values()->all();
-            // Read afresh each check, so a later answer or profile change replaces the earlier one.
-            $observation['owner'] = $this->intelligence->ownerProjection($location);
 
             $plan = $this->planner->plan($observation);
             $collected = [];

@@ -3,6 +3,7 @@
 namespace App\Services\ContinuousIntelligence;
 
 use App\Models\ProspectReport;
+use App\Services\BusinessTwin\BusinessIntelligenceContext;
 use App\Services\GrowthReport\KeywordDiscovery;
 use App\Services\ProfileOptimization\SimulatedExecutionGuard;
 use App\Services\Prospects\ProspectSettingsService;
@@ -104,7 +105,11 @@ class SearchDiscovery
         $rows = array_map(fn (array $row): array => [...$row, 'quality' => ($row['volume'] ?? 0) > 0 && $this->quality->ambiguity((string) $row['keyword'], $observation) === null
             ? SearchQuality::CREDIBLE : $this->quality->of((string) $row['keyword'], $observation)], $rows);
 
-        return array_values(array_filter($rows, fn (array $row): bool => $row['quality'] !== SearchQuality::REJECTED));
+        // A search for work the owner said they do not do is never one to chase.
+        $declined = (array) ($observation['owner']['declined_services'] ?? []);
+
+        return array_values(array_filter($rows, fn (array $row): bool => $row['quality'] !== SearchQuality::REJECTED
+            && ! app(BusinessIntelligenceContext::class)->mentionsAny((string) $row['keyword'], $declined)));
     }
 
     /** A rival's trading name is not a search this business should chase. */
