@@ -28,7 +28,7 @@ class AiTaskCatalogue
                 $active = $versions->first(fn (AiBrainPrompt $p): bool => $p->status === 'active' && $p->is_active);
                 $prompt = $active ?? $versions->first();
                 $definition = $this->tasks->describe($prompt);
-                $task = $this->resolver->resolve($prompt->key, $prompt);
+                $task = $this->resolver->resolve($prompt->key, $prompt, invented: true);
                 $run = $runs->get($id);
                 $failure = $run?->failure_id ? $failures->get($run->failure_id) : null;
                 $knowledge = $prompt->feature->knowledgeVersions->firstWhere('status', 'active');
@@ -40,7 +40,8 @@ class AiTaskCatalogue
                     'status_label' => $definition['status'] === 'live' && $active === null ? __('Unconfigured: draft only')
                         : ['live' => __('In use'), 'evaluation' => __('Evaluation only'), 'not_called' => __('Not called')][$definition['status']],
                     'configured' => $task->source === 'task' ? __('Set on this task') : __('Role default'),
-                    'effective' => $task->provider.' / '.$task->model,
+                    'effective' => $task->provider.' / '.$task->model
+                        .(in_array($prompt->key, AiTaskRegistry::PRIVATE_DATA, true) && ! $this->resolver->eligible($task->provider) ? ' · '.__('refused: private data') : ''),
                     'version' => $active !== null ? 'v'.$active->version : __('No active version'),
                     'knowledge' => $knowledge ? 'v'.$knowledge->version : '—',
                     'runs' => (int) ($run?->runs ?? 0), 'cost' => $run ? '$'.number_format((float) $run->cost, 4) : '—',

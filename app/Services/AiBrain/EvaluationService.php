@@ -91,7 +91,7 @@ class EvaluationService
             }
 
             $fixtures = $spec['fixtures'];
-            $task = app(AiTaskResolver::class)->resolve($spec['generation_prompt_key'], $activePrompt);
+            $task = app(AiTaskResolver::class)->resolve($spec['generation_prompt_key'], $activePrompt, invented: true);
             $generationProvider = $task->provider;
             $generationModel = $task->model;
             $this->budgets->assertProjectedRunWithinLimit(

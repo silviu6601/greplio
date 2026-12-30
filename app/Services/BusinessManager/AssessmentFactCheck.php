@@ -2,6 +2,8 @@
 
 namespace App\Services\BusinessManager;
 
+use App\Services\BusinessTwin\BusinessIntelligenceContext;
+
 /**
  * A response matching the schema can still be untrue. Statements that contradict the
  * stored evidence are removed before anything is shown or acted on.
@@ -58,9 +60,9 @@ class AssessmentFactCheck
                     return "known_{$field}_reported_missing";
                 }
             }
-            foreach ((array) data_get($context, 'services.owner_declined', []) as $name) {
+            foreach ((array) (data_get($context, 'services.declined_terms') ?? data_get($context, 'services.owner_declined', [])) as $name) {
                 // It may be mentioned to say it is not offered or should be removed, never to market it.
-                if (mb_stripos($sentence, $name) !== false
+                if (app(BusinessIntelligenceContext::class)->mentionsAny($sentence, [$name])
                     && preg_match('/\b(?:not|no longer|never|remove|delete|do not|don\'t|declined|wrong|incorrect)\b/i', $sentence) !== 1) {
                     return 'declined_service_promoted';
                 }

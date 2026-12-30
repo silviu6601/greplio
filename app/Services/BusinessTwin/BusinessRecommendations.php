@@ -144,7 +144,7 @@ class BusinessRecommendations
         $context = $this->context->build($location);
         $supported = $this->supported($location, $context);
         // A later "no" also hides earlier wording, unless the point is that Google still lists the service.
-        $declined = $this->context->without($context['services']['owner_declined'], $context['services']['declined_but_listed']);
+        $declined = $this->context->without($context['services']['declined_terms'], $context['services']['declined_but_listed']);
         $actions = $location->businessActions()->whereNotIn('status', ['rejected', 'superseded', 'retention_expired', 'unsupported'])->latest('id')->limit(100)->get();
         $drafts = $location->businessReviews()->where('reply_status', 'awaiting_approval')->count();
 

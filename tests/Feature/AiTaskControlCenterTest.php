@@ -70,7 +70,7 @@ class AiTaskControlCenterTest extends FeatureTest
 
         $task = app(AiTaskResolver::class)->resolve('business_assessment', $prompt);
 
-        $this->assertSame(['deepseek', 'deepseek-flash', 'generation_default'], [$task->provider, $task->model, $task->source]);
+        $this->assertSame(['deepseek', 'deepseek-flash', 'private_default'], [$task->provider, $task->model, $task->source]);
     }
 
     public function test_protected_rules_are_composed_into_the_request_and_shown_in_the_preview(): void

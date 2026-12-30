@@ -3,6 +3,7 @@
 namespace App\Services\ContinuousIntelligence;
 
 use App\Services\BusinessManager\ServiceIdentity;
+use App\Services\BusinessTwin\BusinessIntelligenceContext;
 use App\Services\Prospects\GrowthOpportunityEngine as Engine;
 use App\Services\Prospects\QueryTaxonomy;
 use Illuminate\Support\Carbon;
@@ -123,6 +124,7 @@ class OpportunityCandidates
         $answered = array_map(fn (string $s): string => ServiceIdentity::canonical($s), [...($observation['confirmed'] ?? []), ...($observation['declined'] ?? [])]);
         $pending = array_filter(array_unique([...$asked, ...array_column($observation['website_services'], 'name')]),
             fn (string $s): bool => ! in_array(ServiceIdentity::canonical($s), [...$listed, ...$answered], true));
+        $pending = app(BusinessIntelligenceContext::class)->without($pending, (array) ($observation['owner']['declined_services'] ?? []));
         $common = $this->stems(implode(' ', [...$observation['business']['categories'], 'repair service installation replacement sample']));
         // A search must name the whole service; wording is held back on a looser match.
         $names = function (string $text, string $service, bool $loose) use ($common, $observation): bool {

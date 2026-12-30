@@ -120,9 +120,19 @@ class ProfileRetentionService
         });
     }
 
+    /**
+     * Connected Google content that has no reason to stay once the connection is gone. Public
+     * observations, the owner's answers and the listing's identity (kept for reconnection) are not part of it.
+     */
+    public function removeConnectedContent(Location $location): int
+    {
+        return (int) BusinessReview::withTrashed()->where('location_id', $location->getKey())->where('provider', 'bundle_social')->forceDelete();
+    }
+
     public function purgeDisconnectedLocation(Location $location): void
     {
         DB::transaction(function () use ($location): void {
+            $this->removeConnectedContent($location);
             $location->profileSnapshots()->delete();
             $location->profileAudits()->update([
                 'status' => 'retention_expired',

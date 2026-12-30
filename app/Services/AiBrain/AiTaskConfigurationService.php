@@ -81,7 +81,7 @@ class AiTaskConfigurationService
     /** The request a version would send for invented input. Nothing is sent. */
     public function preview(AiBrainPrompt $prompt): array
     {
-        $task = $this->resolver->resolve($prompt->key, $prompt);
+        $task = $this->resolver->resolve($prompt->key, $prompt, invented: true);
         $definition = $this->tasks->describe($prompt);
         $parts = $this->prompts->composeParts($prompt, $this->fixtures->variables($prompt), $this->fixtures->conditions($prompt->key));
 
@@ -157,6 +157,8 @@ class AiTaskConfigurationService
             if (! in_array($prompt->status, ['approved', 'rolled_back'], true) || ! $prompt->approved_at) {
                 throw new LogicException('Approve the version before activating it.');
             }
+            // Refused here rather than at the first real run.
+            $this->resolver->resolve($prompt->key, $prompt);
             $previous = $this->prompts->activeFor($prompt->feature, $prompt->key);
             foreach ($prompt->feature->prompts()->where('key', $prompt->key)->where('status', 'active')->get() as $other) {
                 $other->forceFill(['status' => 'superseded', 'is_active' => false])->save();
@@ -185,7 +187,8 @@ class AiTaskConfigurationService
 
     private function runVersion(AiBrainPrompt $prompt, array $variables, AiEvaluation $evaluation): array
     {
-        $task = $this->resolver->resolve($prompt->key, $prompt);
+        // Input typed by an administrator may be real, so only the built-in invented case is exempt.
+        $task = $this->resolver->resolve($prompt->key, $prompt, invented: $variables === $this->fixtures->variables($prompt));
         $definition = $this->tasks->describe($prompt);
         $parts = $this->prompts->composeParts($prompt, $variables, $this->fixtures->conditions($prompt->key));
         if ($prompt->key === 'review_reply_generation') {

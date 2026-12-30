@@ -6,6 +6,7 @@ use App\Models\BusinessPublicReview;
 use App\Models\BusinessTwinRun;
 use App\Models\BusinessTwinVersion;
 use App\Models\Location;
+use App\Models\ProviderPurchase;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -256,6 +257,26 @@ class BusinessTwinService
     private function hash(array $profile): string
     {
         return hash('sha256', (string) json_encode(array_map(fn (string $field): mixed => $this->sorted(data_get($profile, $field)), self::TRACKED)));
+    }
+
+    /**
+     * The provider's answers exactly as received, for the newest collection of each kind. Administrators only.
+     *
+     * @return array<string, ?array<string, mixed>>
+     */
+    public function originals(Location $location): array
+    {
+        $runs = BusinessTwinRun::query()->where('location_id', $location->getKey())->where('source', 'dataforseo')
+            ->whereNotNull('provider_task_id')->latest('id')->limit(100)->get();
+
+        return collect(['public_profile', 'public_reviews'])->mapWithKeys(fn (string $operation): array => [
+            // A newer run can reuse a purchase whose answer was not kept, so take the newest answer there is.
+            $operation => ProviderPurchase::query()
+                ->whereIn('task_id', $runs->where('operation', $operation)->pluck('provider_task_id'))
+                ->latest('fetched_at')->latest('id')->get()
+                ->map(fn (ProviderPurchase $purchase): mixed => $purchase->envelope())
+                ->first(fn (mixed $envelope): bool => $envelope !== null),
+        ])->all();
     }
 
     /**

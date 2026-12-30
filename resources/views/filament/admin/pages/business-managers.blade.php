@@ -38,6 +38,9 @@
                         </div>
 
                         <div class="flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
+                            <x-filament::button wire:click="downloadOriginals({{ $row['location']->getKey() }})" icon="heroicon-o-arrow-down-tray" color="gray" size="sm">
+                                {{ __('Original responses') }}
+                            </x-filament::button>
                             <x-filament::button wire:click="requestProfileAudit({{ $row['location']->getKey() }})" icon="heroicon-o-magnifying-glass-circle" color="gray" size="sm">
                                 {{ __('Profile review') }}
                             </x-filament::button>

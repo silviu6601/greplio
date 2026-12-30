@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
 class BusinessIntelligenceContext
 {
     /** Changing how evidence is classified makes earlier analyses stale. */
-    public const VERSION = 3;
+    public const VERSION = 4;
 
     public function __construct(private readonly BusinessTwinService $twin) {}
 
@@ -46,12 +46,14 @@ class BusinessIntelligenceContext
         $confirmed = $this->confirmedServices($location, $owner);
         $mentioned = $this->mentionedInReviews($location, [...$suggested, ...$observed]);
         $onWebsite = array_values((array) data_get($website, 'services_mentioned', []));
-        $known = array_map(mb_strtolower(...), [...$configured, ...$confirmed['offered'], ...$confirmed['declined']]);
-        $offered = $this->without([...$configured, ...$confirmed['offered']], $confirmed['declined']);
-        $declinedButListed = array_values(array_filter($configured, fn (string $name): bool => in_array($this->folded($name), array_map($this->folded(...), $confirmed['declined']), true)));
+        // What the owner said yes to is never treated as another name for what they said no to.
+        $declinedTerms = $this->without(app(ServiceAliases::class)->terms($location, $confirmed['declined']), $confirmed['offered']);
+        $known = array_map(mb_strtolower(...), [...$configured, ...$confirmed['offered'], ...$declinedTerms]);
+        $offered = $this->without([...$configured, ...$confirmed['offered']], $declinedTerms);
+        $declinedButListed = array_values(array_diff($configured, $this->without($configured, $declinedTerms)));
         $unconfirmed = array_values(array_filter(
             array_unique([...$suggested, ...$observed, ...$mentioned, ...$onWebsite]),
-            fn (string $name): bool => ! in_array(mb_strtolower($name), $known, true),
+            fn (string $name): bool => ! in_array(mb_strtolower($name), $known, true) && $this->without([$name], $declinedTerms) !== [],
         ));
 
         $contact = [
@@ -103,6 +105,7 @@ class BusinessIntelligenceContext
                 'website_supported' => $onWebsite,
                 'owner_confirmed' => $confirmed['offered'],
                 'owner_declined' => $confirmed['declined'],
+                'declined_terms' => $declinedTerms,
                 'review_mentioned_candidates' => $mentioned,
                 'unconfirmed_candidates' => $unconfirmed,
             ],
@@ -284,7 +287,9 @@ class BusinessIntelligenceContext
     /** @return array<int, string> services the owner said they do not offer */
     public function declinedServices(Location $location): array
     {
-        return $this->confirmedServices($location, $this->ownerConfirmed($location))['declined'];
+        $confirmed = $this->confirmedServices($location, $this->ownerConfirmed($location));
+
+        return $this->without(app(ServiceAliases::class)->terms($location, $confirmed['declined']), $confirmed['offered']);
     }
 
     /**
@@ -294,9 +299,9 @@ class BusinessIntelligenceContext
      */
     public function without(array $names, array $declined): array
     {
-        $declined = array_map($this->folded(...), $declined);
+        $declined = array_map($this->wordKey(...), $declined);
 
-        return array_values(array_unique(array_filter($names, fn (string $name): bool => ! in_array($this->folded($name), $declined, true))));
+        return array_values(array_unique(array_filter($names, fn (string $name): bool => ! in_array($this->wordKey($name), $declined, true))));
     }
 
     /**
@@ -312,7 +317,7 @@ class BusinessIntelligenceContext
             'primary_category' => $context['categories']['primary'],
             'configured_services' => (array) $context['services']['configured'],
             'offered_services' => $context['services']['offered'],
-            'declined_services' => $context['services']['owner_declined'],
+            'declined_services' => $context['services']['declined_terms'],
             'declined_but_listed' => $context['services']['declined_but_listed'],
             'objectives' => (array) $context['objectives'],
             'operational_constraints' => (array) $context['operational_constraints'],
@@ -320,34 +325,79 @@ class BusinessIntelligenceContext
     }
 
     /**
-     * Whether wording names one of these services as a whole phrase.
+     * Whether wording names one of these services: as a phrase, or with all of its words close
+     * together in one sentence ("whiten your teeth" names teeth whitening).
      *
      * @param  array<int, string>  $services
      */
     public function mentionsAny(string $text, array $services): bool
     {
-        $text = ' '.$this->folded($text).' ';
+        $sentences = array_values(array_filter(array_map($this->folded(...), preg_split('/[.!?;\n]+/u', $text) ?: [])));
 
-        return collect($services)->contains(fn (string $name): bool => $this->folded($name) !== ''
-            && str_contains($text, ' '.$this->folded($name).' '));
+        foreach ($services as $service) {
+            $phrase = $this->folded($service);
+            $words = $this->significant($phrase);
+
+            if ($words === []) {
+                continue;
+            }
+            foreach ($sentences as $sentence) {
+                if (str_contains(" {$sentence} ", " {$phrase} ")) {
+                    return true;
+                }
+                if (count($words) < 2) {
+                    continue;
+                }
+                $tokens = explode(' ', $sentence);
+                $width = count($words) + 3;
+
+                for ($start = 0; $start < count($tokens); $start++) {
+                    if (array_diff($words, array_slice($tokens, $start, $width)) === []) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
-    /**
-     * One spelling for comparing service wording: accents, punctuation, spacing and plurals do not
-     * matter. A paraphrase ("whiten your teeth") is still not recognised.
-     */
+    /** One spelling for comparing service wording: accents, punctuation, plurals and "-ing" forms do not matter. */
     public function folded(string $text): string
     {
         $plain = (string) preg_replace('/\p{Mn}+/u', '', (string) \Normalizer::normalize(mb_strtolower($text), \Normalizer::FORM_D));
         $words = preg_split('/[^\p{L}\p{N}]+/u', $plain, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
-        return implode(' ', array_map(fn (string $word): string => match (true) {
+        return implode(' ', array_map($this->stem(...), $words));
+    }
+
+    private function stem(string $word): string
+    {
+        $word = ['teeth' => 'tooth', 'feet' => 'foot', 'children' => 'child'][$word] ?? $word;
+        $word = match (true) {
             mb_strlen($word) < 4 || str_ends_with($word, 'ss') => $word,
             str_ends_with($word, 'ies') => mb_substr($word, 0, -3).'y',
             preg_match('/(?:ch|sh|x|ss)es$/', $word) === 1 => mb_substr($word, 0, -2),
             str_ends_with($word, 's') => mb_substr($word, 0, -1),
             default => $word,
-        }, $words));
+        };
+
+        return mb_strlen($word) >= 7 && str_ends_with($word, 'ing') ? mb_substr($word, 0, -3) : $word;
+    }
+
+    /** @return array<int, string> the words that carry the meaning */
+    private function significant(string $folded): array
+    {
+        return array_values(array_diff(explode(' ', $folded), ['', 'a', 'an', 'the', 'of', 'for', 'and', 'your', 'our', 'service', 'de', 'del', 'la', 'el', 'le', 'des', 'di', 'do', 'da']));
+    }
+
+    /** The same words in any order are the same service. */
+    private function wordKey(string $name): string
+    {
+        $words = $this->significant($this->folded($name));
+        sort($words);
+
+        return implode(' ', $words);
     }
 
     /**

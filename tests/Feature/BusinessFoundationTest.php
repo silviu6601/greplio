@@ -15,6 +15,7 @@ use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\AiRunContext;
 use App\Services\AiBrain\AiTaskFixtures;
+use App\Services\AiBrain\AiTaskResolver;
 use App\Services\BusinessManager\AssessmentFactCheck;
 use App\Services\BusinessManager\BusinessContextService;
 use App\Services\BusinessTwin\BusinessIntelligenceContext;
@@ -23,9 +24,12 @@ use App\Services\BusinessTwin\BusinessTwinService;
 use App\Services\BusinessTwin\ProviderFieldMap;
 use App\Services\BusinessTwin\WebsiteEvidenceService;
 use App\Services\ContentManager\ContentManagerService;
+use App\Services\ProfileOptimization\ProfileDescriptionDrafter;
+use App\Services\ProfileOptimization\ServiceDescriptionDrafter;
 use App\Services\Prospects\ReviewThemeService;
 use App\Services\ReviewManager\ReviewCenterService;
 use App\Services\ReviewManager\ReviewContentService;
+use Database\Seeders\AiBrainSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
@@ -285,5 +289,68 @@ class BusinessFoundationTest extends FeatureTest
         }
         $this->assertSame(['Brakes'], $context->without(['Men’s haircut', 'Brakes'], ["men's haircut"]));
         $this->assertFalse($context->mentionsAny('Canal-side parking', ['root canal']));
+    }
+
+    private function aliasAnswer(array $aliases): void
+    {
+        config(['services.ai_brain.providers.deepseek.api_key' => 'test', 'services.ai_brain.providers.deepseek.protocol' => 'responses']);
+        Http::swap(new Factory);
+        Http::fake(['*' => Http::response(['model' => 'deepseek-flash', 'choices' => [['message' => ['content' => json_encode(['aliases' => $aliases])]]], 'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 10]])]);
+    }
+
+    public function test_declining_a_service_also_covers_its_paraphrases_and_translations(): void
+    {
+        $location = $this->location(['primary_category' => ['displayName' => 'Dental clinic'], 'service_items' => [['freeFormServiceItem' => ['label' => ['displayName' => 'Tooth bleaching']]]]]);
+        $this->seed(AiBrainSeeder::class);
+        $this->aliasAnswer(['Tooth bleaching', 'blanqueamiento dental', 'dental', 'Teeth']);
+        $this->decline($location, 'Teeth whitening');
+
+        $intelligence = app(BusinessIntelligenceContext::class);
+        $declined = $intelligence->declinedServices($location);
+
+        // Single words taken from the service itself would hide too much.
+        $this->assertSame(['Teeth whitening', 'Tooth bleaching', 'blanqueamiento dental'], $declined);
+        $this->assertTrue($intelligence->mentionsAny('We whiten your teeth gently.', $declined));
+        $this->assertTrue($intelligence->mentionsAny('Ofrecemos Blanqueamiento Dental.', $declined));
+        $this->assertFalse($intelligence->mentionsAny('Teeth cleaning. We also whiten walls.', ['Teeth whitening']));
+        $services = $this->context($location)['services'];
+        $this->assertSame(['Tooth bleaching'], $services['declined_but_listed']);
+        $this->assertSame([], $services['offered']);
+        $this->assertSame(['Teeth whitening'], $services['owner_declined']);
+        $this->assertNotContains('service_alias', array_column(app(BusinessContextService::class)->snapshot($location), 'category'));
+    }
+
+    public function test_private_data_is_refused_on_a_processor_that_is_not_approved_for_it(): void
+    {
+        config(['services.ai_brain.private_provider' => 'deepseek', 'services.ai_brain.providers.deepseek.private_data' => false]);
+        $resolver = app(AiTaskResolver::class);
+
+        $this->assertSame('deepseek', $resolver->resolve('keyword_classification')->provider);
+        $this->assertSame('deepseek', $resolver->resolve('review_reply_generation', invented: true)->provider);
+        $this->expectException(AiBrainException::class);
+        $resolver->resolve('review_reply_generation');
+    }
+
+    public function test_private_tasks_take_the_private_route(): void
+    {
+        config(['services.ai_brain.private_provider' => 'openai', 'services.ai_brain.private_model' => 'gpt-6-luna']);
+        $task = app(AiTaskResolver::class)->resolve('business_assessment');
+
+        $this->assertSame(['openai', 'gpt-6-luna', 'private_default'], [$task->provider, $task->model, $task->source]);
+    }
+
+    public function test_descriptions_that_reword_a_declined_service_are_not_returned(): void
+    {
+        $location = $this->location();
+        $this->decline($location, 'Teeth whitening');
+        $snapshot = $location->profileSnapshots()->firstOrFail();
+        $this->seed(AiBrainSeeder::class);
+        $this->aliasAnswer([]);
+        Http::swap(new Factory);
+        Http::fake(['*' => Http::response(['model' => 'deepseek-flash', 'choices' => [['message' => ['content' => json_encode(['description' => 'Come in and whiten your teeth with us.'])]]], 'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 10]])]);
+
+        $this->assertNull(app(ProfileDescriptionDrafter::class)->draft($snapshot));
+        $this->assertNull(app(ServiceDescriptionDrafter::class)->draft($snapshot, 'Teeth whitening'));
+        $this->assertNull(app(ServiceDescriptionDrafter::class)->draft($snapshot, 'Checkups'));
     }
 }

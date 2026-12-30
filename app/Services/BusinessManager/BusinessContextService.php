@@ -6,6 +6,7 @@ use App\Models\BusinessAiState;
 use App\Models\BusinessFact;
 use App\Models\BusinessManagerEvent;
 use App\Models\Location;
+use App\Services\BusinessTwin\ServiceAliases;
 use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
 use Illuminate\Support\Facades\DB;
@@ -208,6 +209,8 @@ class BusinessContextService
         return BusinessFact::query()
             ->whereBelongsTo($location)
             ->current()
+            // Matching data, not a fact about the business.
+            ->where('category', '!=', ServiceAliases::CATEGORY)
             ->orderBy('category')
             ->orderBy('key')
             ->get()

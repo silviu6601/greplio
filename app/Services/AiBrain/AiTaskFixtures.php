@@ -6,6 +6,7 @@ use App\Models\AiBrainPrompt;
 use App\Services\BusinessManager\AssessmentFactCheck;
 use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\BusinessManager\BusinessManagerSchemas;
+use App\Services\BusinessTwin\ServiceAliases;
 use App\Services\ContinuousIntelligence\ContextualAdvisor;
 use App\Services\GrowthReport\KeywordDiscovery;
 use App\Services\Prospects\ReviewPolicyGuard;
@@ -31,7 +32,9 @@ class AiTaskFixtures
             'action_registry' => array_values(array_slice(app(BusinessActionRegistry::class)->all(), 0, 3)),
             'approved_knowledge' => ['principles' => ['Never invent services.']], 'knowledge' => 'Business category: Dental clinic.',
             'review' => 'The staff explained everything clearly and the visit was easy.', 'rating' => '5', 'language' => 'the same language as the review text',
-            'feature' => $prompt->feature->name, 'category' => 'Dental clinic', 'locality' => 'Bucharest',
+            'service' => 'Teeth whitening',
+            'opportunities' => [['key' => 'a', 'title' => 'Do you offer teeth whitening?', 'priority' => 'medium', 'summary' => 'Customers search for it. Not confirmed.', 'why_it_matters' => 'Customers decide from what they can see.', 'next_step' => 'Tell me whether you offer it.']],
+            'principles' => [['id' => 'p1', 'text' => 'Never invent services.']], 'feature' => $prompt->feature->name, 'category' => 'Dental clinic', 'locality' => 'Bucharest',
         ];
 
         return collect((array) $prompt->variables)->mapWithKeys(fn (string $name): array => [$name => $known[$name] ?? "Invented {$name} for Example Dental Studio."])->all();
@@ -57,6 +60,7 @@ class AiTaskFixtures
             'review_reply_generation' => AiBrainSchemas::reply(),
             'growth_keyword_discovery_v1' => KeywordDiscovery::schema(),
             'weekly_action_advice' => ContextualAdvisor::schema(),
+            ServiceAliases::TASK => ServiceAliases::schema(),
             default => null,
         };
     }

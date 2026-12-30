@@ -6,11 +6,13 @@ use App\Models\BusinessAction;
 use App\Models\Location;
 use App\Services\BusinessManager\BusinessAssessmentService;
 use App\Services\BusinessManager\BusinessContextService;
+use App\Services\BusinessTwin\BusinessTwinService;
 use App\Services\ProfileOptimization\ProfileChangeExecutionService;
 use App\Services\ProfileOptimization\ProfileOptimizationService;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BusinessManagers extends Page
 {
@@ -74,6 +76,20 @@ class BusinessManagers extends Page
                         ->get() ?? collect(),
                 ];
             });
+    }
+
+    /** The supplier answers as received, for internal diagnosis. */
+    public function downloadOriginals(int $locationId): StreamedResponse
+    {
+        $this->authorizeAdmin();
+        $location = Location::query()->findOrFail($locationId);
+        $originals = app(BusinessTwinService::class)->originals($location);
+
+        return response()->streamDownload(
+            fn () => print (json_encode($originals, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)),
+            "business-twin-originals-{$location->getKey()}.json",
+            ['Content-Type' => 'application/json'],
+        );
     }
 
     public function retryAssessment(int $locationId): void

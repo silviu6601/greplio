@@ -164,16 +164,7 @@ class BusinessTwin extends LocationPage
      */
     public function originals(): array
     {
-        $runs = $this->runs()->where('source', 'dataforseo')->whereNotNull('provider_task_id');
-
-        return collect(['public_profile', 'public_reviews'])->mapWithKeys(fn (string $operation): array => [
-            // A newer run can reuse a purchase whose answer was not kept, so take the newest answer there is.
-            $operation => ProviderPurchase::query()
-                ->whereIn('task_id', $runs->where('operation', $operation)->pluck('provider_task_id'))
-                ->latest('fetched_at')->latest('id')->get()
-                ->map(fn (ProviderPurchase $purchase): mixed => $purchase->envelope())
-                ->first(fn (mixed $envelope): bool => $envelope !== null),
-        ])->all();
+        return app(BusinessTwinService::class)->originals($this->business());
     }
 
     /** @return array<string, float> provider cost in USD, by task */

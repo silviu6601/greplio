@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Jobs\ExpandDeclinedService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -54,6 +55,16 @@ class GrowthOpportunityDecision extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class);
+    }
+
+    protected static function booted(): void
+    {
+        // A "no" also covers other wording for the service; that is asked for once, in the background.
+        static::saved(function (self $decision): void {
+            if ($decision->subject_type === 'service' && $decision->declinesService() && ($decision->wasRecentlyCreated || $decision->wasChanged('decision'))) {
+                ExpandDeclinedService::dispatch($decision->id)->afterCommit();
+            }
+        });
     }
 
     public function confirmsService(): bool

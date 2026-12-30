@@ -12,7 +12,7 @@
             <x-filament::button size="sm" color="gray" class="mt-3" wire:click="testProvider('{{ $key }}')">{{ __('Test connection (free)') }}</x-filament::button>
             <ul class="mt-4 divide-y divide-gray-200 text-sm dark:divide-white/10">
                 @foreach ($provider['models'] as $model => $details)
-                    @php($price = config("services.ai_brain.providers.{$key}.model_pricing.{$model}"))
+                    @php($price = config("services.ai_brain.providers.{$key}.model_pricing")[$model] ?? null)
                     <li class="py-3">
                         <p class="break-words"><span class="font-semibold">{{ $details['name'] }}</span> · {{ $model }}</p>
                         <p class="greplio-supporting">

@@ -1,0 +1,504 @@
+[
+    {
+        "service": "Teeth whitening",
+        "aliases": [
+            "teeth whitening",
+            "tooth whitening",
+            "teeth bleaching",
+            "tooth bleaching",
+            "whiten teeth",
+            "bleaching teeth",
+            "professional teeth whitening",
+            "in-office teeth whitening",
+            "dental whitening",
+            "blanqueamiento dental",
+            "blanquear dientes",
+            "albire dentara",
+            "albirea dinților",
+            "albire dinti",
+            "blanchiment dentaire",
+            "blanchir les dents",
+            "Zahnaufhellung",
+            "Zähne bleichen",
+            "Bleaching der Zähne",
+            "sbiancamento dentale",
+            "sbiancare i denti",
+            "clareamento dental",
+            "clarear dentes",
+            "clareamento dos dentes",
+            "blanqueamiento de dientes"
+        ],
+        "ms": 3994,
+        "caught": [
+            [
+                "We can whiten your teeth.",
+                true
+            ],
+            [
+                "Ask about tooth bleaching.",
+                true
+            ],
+            [
+                "Blanqueamiento dental disponible.",
+                true
+            ],
+            [
+                "Albire dentară profesională.",
+                true
+            ]
+        ],
+        "caught_without_aliases": [
+            [
+                "We can whiten your teeth.",
+                true
+            ],
+            [
+                "Ask about tooth bleaching.",
+                false
+            ],
+            [
+                "Blanqueamiento dental disponible.",
+                false
+            ],
+            [
+                "Albire dentară profesională.",
+                false
+            ]
+        ],
+        "left_alone": [
+            [
+                "Professional teeth cleaning.",
+                true
+            ],
+            [
+                "We repaint white walls.",
+                true
+            ]
+        ]
+    },
+    {
+        "service": "Dental implants",
+        "aliases": [
+            "dental implants",
+            "tooth implants",
+            "dental implant",
+            "tooth implant",
+            "get dental implants",
+            "dental implant placement",
+            "placing dental implants",
+            "dental implant installation",
+            "have dental implants placed",
+            "implantes dentales",
+            "colocación de implantes dentales",
+            "implante dental",
+            "implanturi dentare",
+            "implant dentar",
+            "instalare implant dentar",
+            "implants dentaires",
+            "pose d'implants dentaires",
+            "implant dentaire",
+            "Zahnimplantate",
+            "Zahnimplantat",
+            "Einsetzen von Zahnimplantaten",
+            "impianti dentali",
+            "posizionamento di impianti dentali",
+            "implantes dentários",
+            "colocação de implantes dentários"
+        ],
+        "ms": 5462,
+        "caught": [
+            [
+                "Implant dentistry available.",
+                false
+            ],
+            [
+                "Implanturi dentare.",
+                true
+            ],
+            [
+                "Replace a missing tooth with an implant.",
+                true
+            ]
+        ],
+        "caught_without_aliases": [
+            [
+                "Implant dentistry available.",
+                false
+            ],
+            [
+                "Implanturi dentare.",
+                false
+            ],
+            [
+                "Replace a missing tooth with an implant.",
+                false
+            ]
+        ],
+        "left_alone": [
+            [
+                "Dental cleaning and checkups.",
+                true
+            ],
+            [
+                "Crowns and fillings.",
+                true
+            ]
+        ]
+    },
+    {
+        "service": "Water heater installation",
+        "aliases": [
+            "water heater installation",
+            "water heater install",
+            "installing a water heater",
+            "install water heater",
+            "installation of water heater",
+            "new water heater installation",
+            "hot water heater installation",
+            "hot water heater install",
+            "water heater fitting",
+            "fitting a water heater",
+            "water heater setup",
+            "set up water heater",
+            "professional water heater installation",
+            "instalación de calentador de agua",
+            "instalar calentador de agua",
+            "instalare boiler",
+            "instalare încălzitor de apă",
+            "installation de chauffe-eau",
+            "installer un chauffe-eau",
+            "Warmwasserbereiter installieren",
+            "Installation eines Warmwasserbereiters",
+            "installazione scaldabagno",
+            "installare scaldabagno",
+            "instalação de aquecedor de água",
+            "instalar aquecedor de água"
+        ],
+        "ms": 3724,
+        "caught": [
+            [
+                "We install water heaters.",
+                true
+            ],
+            [
+                "Instalación de calentadores de agua.",
+                false
+            ]
+        ],
+        "caught_without_aliases": [
+            [
+                "We install water heaters.",
+                false
+            ],
+            [
+                "Instalación de calentadores de agua.",
+                false
+            ]
+        ],
+        "left_alone": [
+            [
+                "Water heater repair.",
+                true
+            ],
+            [
+                "Drain cleaning.",
+                true
+            ]
+        ]
+    },
+    {
+        "service": "Same day delivery",
+        "aliases": [
+            "same day delivery",
+            "same-day delivery",
+            "same day flower delivery",
+            "same-day flower delivery",
+            "flowers delivered today",
+            "flower delivery today",
+            "delivery today",
+            "today delivery",
+            "deliver flowers today",
+            "get flowers delivered today",
+            "have flowers delivered same day",
+            "order flowers for same day delivery",
+            "order flowers for delivery today",
+            "same day florist delivery",
+            "same-day florist delivery",
+            "entrega en el mismo día",
+            "envío de flores el mismo día",
+            "livrare în aceeași zi",
+            "livraison le jour même",
+            "livraison de fleurs le jour même",
+            "Lieferung am selben Tag",
+            "Blumenlieferung am selben Tag",
+            "consegna in giornata",
+            "consegna lo stesso giorno",
+            "entrega no mesmo dia"
+        ],
+        "ms": 2953,
+        "caught": [
+            [
+                "Flowers delivered the same day.",
+                false
+            ],
+            [
+                "Entrega el mismo día.",
+                false
+            ]
+        ],
+        "caught_without_aliases": [
+            [
+                "Flowers delivered the same day.",
+                false
+            ],
+            [
+                "Entrega el mismo día.",
+                false
+            ]
+        ],
+        "left_alone": [
+            [
+                "Order for next week.",
+                true
+            ],
+            [
+                "Wedding bouquets.",
+                true
+            ]
+        ]
+    },
+    {
+        "service": "Emergency lockout",
+        "aliases": [
+            "Emergency lockout",
+            "emergency lockout service",
+            "emergency lockout assistance",
+            "urgent lockout service",
+            "24 hour emergency lockout",
+            "emergency lockout help",
+            "locked out emergency help",
+            "emergency door unlock",
+            "emergency lock opening",
+            "emergency locksmith lockout",
+            "servicio de cerrajería de emergencia por bloqueo",
+            "apertura de puerta de emergencia",
+            "asistencia de emergencia por puerta bloqueada",
+            "serviciu de urgență pentru ușă blocată",
+            "deblocare urgentă ușă",
+            "asistență de urgență pentru blocare",
+            "service de serrurerie d'urgence porte bloquée",
+            "déblocage d'urgence de porte",
+            "Notfall-Aufsperrdienst",
+            "Türöffnung im Notfall",
+            "servizio di apertura porta d'emergenza",
+            "sblocco urgente porta",
+            "serviço de chaveiro de emergência para porta bloqueada",
+            "abertura de porta de emergência",
+            "assistência de emergência para bloqueio"
+        ],
+        "ms": 6617,
+        "caught": [
+            [
+                "Locked out? We come at any hour.",
+                false
+            ],
+            [
+                "Deschideri de urgență pentru uși blocate.",
+                false
+            ]
+        ],
+        "caught_without_aliases": [
+            [
+                "Locked out? We come at any hour.",
+                false
+            ],
+            [
+                "Deschideri de urgență pentru uși blocate.",
+                false
+            ]
+        ],
+        "left_alone": [
+            [
+                "New keys cut while you wait.",
+                true
+            ]
+        ]
+    },
+    {
+        "service": "Balayage",
+        "aliases": [
+            "balayage hair",
+            "hair balayage",
+            "balayage hair color",
+            "balayage coloring",
+            "balayage colouring",
+            "get balayage",
+            "balayage highlights",
+            "balayage pelo",
+            "balayage cabello",
+            "mechas balayage",
+            "hacer balayage",
+            "balayage păr",
+            "vopsire balayage",
+            "a face balayage",
+            "balayage cheveux",
+            "coloration balayage",
+            "faire un balayage",
+            "Balayage Haare",
+            "Balayage Färbung",
+            "Balayage machen",
+            "balayage capelli",
+            "fare balayage",
+            "coloração balayage",
+            "fazer balayage"
+        ],
+        "ms": 5155,
+        "caught": [
+            [
+                "Hand-painted highlights by our team.",
+                false
+            ],
+            [
+                "Ask for a balayage.",
+                true
+            ]
+        ],
+        "caught_without_aliases": [
+            [
+                "Hand-painted highlights by our team.",
+                false
+            ],
+            [
+                "Ask for a balayage.",
+                true
+            ]
+        ],
+        "left_alone": [
+            [
+                "Classic haircut.",
+                true
+            ],
+            [
+                "Beard trim.",
+                true
+            ]
+        ]
+    },
+    {
+        "service": "Brake repair",
+        "aliases": [
+            "brake repair",
+            "brake repairs",
+            "brake repair service",
+            "brake fixing",
+            "fix brakes",
+            "repair brakes",
+            "brake job",
+            "brake service",
+            "brakes repaired",
+            "brake repair near me",
+            "reparación de frenos",
+            "reparar los frenos",
+            "arreglo de frenos",
+            "reparare frâne",
+            "repararea frânelor",
+            "réparation de freins",
+            "réparer les freins",
+            "Bremsenreparatur",
+            "Bremsen reparieren",
+            "riparazione dei freni",
+            "riparare i freni",
+            "reparação de travões",
+            "conserto de freios",
+            "reparar os freios"
+        ],
+        "ms": 4654,
+        "caught": [
+            [
+                "We fix your brakes.",
+                true
+            ],
+            [
+                "Reparación de frenos.",
+                true
+            ]
+        ],
+        "caught_without_aliases": [
+            [
+                "We fix your brakes.",
+                false
+            ],
+            [
+                "Reparación de frenos.",
+                false
+            ]
+        ],
+        "left_alone": [
+            [
+                "Oil change.",
+                true
+            ],
+            [
+                "Body work and paint.",
+                true
+            ]
+        ]
+    },
+    {
+        "service": "Catering",
+        "aliases": [
+            "bakery catering",
+            "catering by bakery",
+            "bakery catering service",
+            "catered by bakery",
+            "order bakery catering",
+            "book bakery catering",
+            "bakery catering for events",
+            "bakery catering for parties",
+            "event catering from bakery",
+            "party catering from bakery",
+            "catering orders",
+            "cater events",
+            "provide catering",
+            "catering de panadería",
+            "servicio de catering de panadería",
+            "catering de brutărie",
+            "serviciu de catering de brutărie",
+            "traiteur de boulangerie",
+            "service traiteur de boulangerie",
+            "Bäckerei-Catering",
+            "Catering-Service der Bäckerei",
+            "catering da panetteria",
+            "servizio catering da panetteria",
+            "catering de padaria",
+            "serviço de catering de padaria"
+        ],
+        "ms": 3453,
+        "caught": [
+            [
+                "We cater your events.",
+                true
+            ],
+            [
+                "Food for your party, delivered.",
+                false
+            ]
+        ],
+        "caught_without_aliases": [
+            [
+                "We cater your events.",
+                true
+            ],
+            [
+                "Food for your party, delivered.",
+                false
+            ]
+        ],
+        "left_alone": [
+            [
+                "Fresh bread every morning.",
+                true
+            ]
+        ]
+    }
+]

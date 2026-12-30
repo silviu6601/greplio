@@ -6,6 +6,7 @@ use App\Models\AiBrainFeature;
 use App\Models\AiBrainPrompt;
 use App\Models\AiCostReservation;
 use App\Models\BusinessReview;
+use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
 use App\Models\Tenant;
 use App\Models\User;
@@ -119,6 +120,86 @@ class ReviewIntelligenceTest extends FeatureTest
 
         $this->expectException(\LogicException::class);
         $service->submit($review, $manager);
+    }
+
+    public function test_a_reply_that_rewords_a_declined_service_is_neither_saved_nor_approved(): void
+    {
+        [$location, $manager] = $this->managedLocation();
+        $review = BusinessReview::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'provider' => 'bundle_social',
+            'provider_review_id' => 'b3',
+            'external_review_id' => 'g3',
+            'rating' => 5,
+            'text' => 'The technician explained everything clearly and left the house spotless.',
+            'language' => 'en',
+            'content_hash' => hash('sha256', 'review'),
+            'reply_status' => 'unanswered',
+            'sensitivity' => 'routine',
+        ]);
+        $feature = AiBrainFeature::query()->firstOrCreate(
+            ['key' => 'review_replies'],
+            [
+                'name' => 'Review replies',
+                'description' => 'Review replies',
+                'implementation_status' => 'pilot',
+            ],
+        );
+        AiBrainPrompt::query()->create([
+            'ai_brain_feature_id' => $feature->getKey(),
+            'key' => 'review_reply_generation',
+            'version' => 98,
+            'title' => 'Review reply generation',
+            'body' => 'Draft a reply.',
+            'purpose' => 'Draft a reply.',
+            'system_template' => 'Draft a safe, natural reply.',
+            'user_template' => "Business: {{business_name}}\nRating: {{rating}}\nReview: {{review}}\nLanguage: {{language}}\n\nKnowledge:\n{{knowledge}}",
+            'variables' => ['business_name', 'rating', 'review', 'language', 'knowledge'],
+            'status' => 'active',
+            'is_active' => true,
+        ]);
+
+        $this->mock(AiProviderRouter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')->once()->andReturn(new AiProviderResult(
+                provider: 'deepseek',
+                model: 'deepseek-flash',
+                protocol: 'responses',
+                content: '{"reply":"Thank you. Come back and let us whiten your teeth."}',
+                structured: ['reply' => 'Thank you. Come back and let us whiten your teeth.'],
+                inputTokens: 100,
+                outputTokens: 40,
+                estimatedCost: 0.001,
+            )));
+        $this->mock(BudgetGuard::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('reserveOperation')->once()->andReturn(new AiCostReservation([
+                'uuid' => (string) Str::uuid(),
+                'ai_brain_feature_id' => $feature->getKey(),
+                'operation' => 'review_reply_draft',
+                'status' => 'reserved',
+                'reserved_cost_usd' => 0.001,
+                'expires_at' => now()->addMinutes(15),
+            ]))
+            ->shouldReceive('settleSuccess')->once()
+            ->shouldReceive('settleFailure')->zeroOrMoreTimes());
+
+        GrowthOpportunityDecision::query()->create([
+            'tenant_id' => $location->tenant_id, 'location_id' => $location->getKey(), 'scope_key' => 'location:'.$location->getKey(), 'business_key' => 'location:'.$location->getKey(),
+            'subject_type' => 'service', 'subject_key' => 'Teeth whitening', 'decision' => GrowthOpportunityDecision::NO, 'decided_at' => now(),
+        ]);
+        $service = app(ReviewReplyService::class);
+
+        try {
+            $service->draft($review, $manager);
+            $this->fail('The reply names a declined service.');
+        } catch (\LogicException) {
+            $this->assertNull($review->refresh()->suggested_reply);
+        }
+
+        // A draft written before the owner said no is checked again at approval.
+        $review->forceFill(['reply_status' => 'awaiting_approval', 'suggested_reply' => 'Let us whiten your teeth.'])->save();
+        $this->expectException(\LogicException::class);
+        $service->approve($review, $manager);
     }
 
     public function test_managed_reply_draft_uses_configured_prompt_and_persists_hash(): void

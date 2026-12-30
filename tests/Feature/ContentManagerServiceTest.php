@@ -67,6 +67,32 @@ class ContentManagerServiceTest extends FeatureTest
         $this->assertNotNull($item->content_hash);
     }
 
+    public function test_a_post_that_rewords_a_declined_service_cannot_be_approved_or_edited_in(): void
+    {
+        [$location, $manager] = $this->scenario();
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andReturn([
+                'draft' => ['headline' => 'Water heaters', 'body' => 'We repair water heaters.', 'call_to_action' => 'Contact us'],
+                'model' => 'deepseek-flash', 'prompt_version' => 1, 'effective_prompt' => 'SYSTEM prompt', 'input_tokens' => 1, 'output_tokens' => 1, 'cost_usd' => 0.001,
+            ]));
+        $service = app(ContentManagerService::class);
+        $item = $service->generateDraft($location, $manager);
+        GrowthOpportunityDecision::query()->create([
+            'tenant_id' => $location->tenant_id, 'location_id' => $location->getKey(), 'scope_key' => 'location:'.$location->getKey(), 'business_key' => 'location:'.$location->getKey(),
+            'subject_type' => 'service', 'subject_key' => 'Water heater repair', 'decision' => GrowthOpportunityDecision::NO, 'decided_at' => now(),
+        ]);
+
+        foreach ([fn () => $service->approve($location, $manager, $item->id),
+            fn () => $service->updateDraft($location, $manager, $item->id, ['headline' => 'Spring', 'body' => 'Ask how we repair your water heater.', 'call_to_action' => 'Call'])] as $action) {
+            try {
+                $action();
+                $this->fail('A declined service was accepted.');
+            } catch (InvalidArgumentException) {
+                $this->assertSame('awaiting_approval', $item->refresh()->status);
+            }
+        }
+    }
+
     public function test_repeated_generation_returns_existing_draft_without_a_second_paid_call(): void
     {
         [$location, $manager] = $this->scenario();

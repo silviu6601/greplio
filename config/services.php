@@ -86,6 +86,9 @@ return [
         'enabled' => (bool) env('AI_BRAIN_ENABLED', true),
         'research_provider' => env('AI_BRAIN_RESEARCH_PROVIDER', 'openai'),
         'research_model' => env('AI_BRAIN_RESEARCH_MODEL', 'gpt-6.2-astra'),
+        // Tasks listed in AiTaskRegistry::PRIVATE_DATA.
+        'private_provider' => env('AI_BRAIN_PRIVATE_PROVIDER', 'openai'),
+        'private_model' => env('AI_BRAIN_PRIVATE_MODEL', 'gpt-6-luna'),
         'generation_provider' => env('AI_BRAIN_GENERATION_PROVIDER', 'deepseek'),
         'generation_model' => env('AI_BRAIN_GENERATION_MODEL', env('DEEPSEEK_MODEL', 'deepseek-flash')),
         'evaluation_provider' => env('AI_BRAIN_EVALUATION_PROVIDER', env('AI_BRAIN_GENERATION_PROVIDER', 'deepseek')),
@@ -144,8 +147,17 @@ return [
                 'structured_protocol' => 'chat_completions',
                 'chat_max_tokens_parameter' => 'max_completion_tokens',
                 'chat_supports_temperature' => false,
+                // Approved for identifiable reviews and private business data (owner, BUSINESS-TWIN-03.3):
+                // no training by default, abuse logs up to 30 days, DPA part of the Services Agreement.
+                'private_data' => (bool) env('AI_BRAIN_OPENAI_PRIVATE_DATA', true),
                 // What the admin may select. Limits are null where the provider's page was not verified.
+                'model_pricing' => [
+                    'gpt-6-luna' => ['pricing_version' => 'openai-2026-12-30', 'input_cache_hit_per_1m' => ['peak' => 0.01, 'offpeak' => 0.01], 'input_cache_miss_per_1m' => ['peak' => 0.10, 'offpeak' => 0.10], 'output_per_1m' => ['peak' => 0.50, 'offpeak' => 0.50]],
+                    'gpt-6.1-terra' => ['pricing_version' => 'openai-2026-12-30', 'input_cache_hit_per_1m' => ['peak' => 0.05, 'offpeak' => 0.05], 'input_cache_miss_per_1m' => ['peak' => 1.00, 'offpeak' => 1.00], 'output_per_1m' => ['peak' => 5.00, 'offpeak' => 5.00]],
+                ],
                 'models' => [
+                    'gpt-6-luna' => ['name' => 'GPT-6 Luna', 'supports' => ['json', 'reasoning'], 'context' => null, 'max_output' => null, 'verified_at' => '2026-12-30'],
+                    'gpt-6.1-terra' => ['name' => 'GPT-6.1 Terra', 'supports' => ['json', 'reasoning'], 'context' => null, 'max_output' => null, 'verified_at' => '2026-12-30'],
                     'gpt-6.2-astra' => ['name' => 'GPT-6.2 Astra', 'supports' => ['json', 'web_search', 'reasoning'], 'context' => null, 'max_output' => null, 'verified_at' => null],
                     'gpt-5.2' => ['name' => 'GPT-5.2', 'supports' => ['json', 'reasoning'], 'context' => null, 'max_output' => null, 'verified_at' => null],
                 ],
@@ -165,6 +177,8 @@ return [
                 'model' => env('DEEPSEEK_MODEL', 'deepseek-flash'),
                 'native_json_schema' => false,
                 'thinking_default_enabled' => (bool) env('AI_BRAIN_DEEPSEEK_THINKING_ENABLED', true),
+                // Its Open Platform policy allows training on API data unless agreed otherwise in writing.
+                'private_data' => (bool) env('AI_BRAIN_DEEPSEEK_PRIVATE_DATA', false),
                 // Verified on 2026-12-30: https://api-docs.deepseek.com/quick_start/pricing/
                 'models' => [
                     'deepseek-flash' => ['name' => 'DeepSeek V4.1 Flash', 'supports' => ['json', 'vision', 'reasoning'], 'context' => 1000000, 'max_output' => 384000, 'verified_at' => '2026-12-30'],

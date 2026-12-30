@@ -196,7 +196,9 @@ class ContextualAdvisor
             if ($source === null || $note === '' || mb_strlen($note) > 400
                 || app(BusinessIntelligenceContext::class)->mentionsAny($note, $declined)
                 || array_diff($numbers($note), $numbers(implode(' ', $source))) !== []
-                || preg_match('/guarantee|\bwill (increase|boost|rank|bring|get you|attract|double)\b|#\s?1\b|number one|before I update|profile update|\bapprov|\bI(’ll| will| can) (update|change|publish|add)\b/iu', $note) === 1) {
+                || preg_match('/guarantee|\bwill (increase|boost|rank|bring|get you|attract|double)\b|#\s?1\b|number one|before I update|profile update|\bI(’ll| will| can) (update|change|publish|add)\b/iu', $note) === 1
+                // Asking for approval is only true when the item itself asks for it.
+                || (preg_match('/\bapprov/i', $note) === 1 && preg_match('/\bapprov/i', implode(' ', $source)) !== 1)) {
                 $rejected[] = ['key' => $key, 'note' => mb_substr($note, 0, 400)];
 
                 continue;

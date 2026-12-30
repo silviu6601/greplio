@@ -1,0 +1,30 @@
+{
+  "revision": "b2046ff4+worktree",
+  "item": "Confirm primary category",
+  "before": {
+    "home": [
+      "1 profile protection finding needs review",
+      "4 recommendations need your answer"
+    ],
+    "opportunities_items": 4,
+    "businesses": [
+      "1 profile protection finding needs review",
+      "4 recommendations need your answer"
+    ]
+  },
+  "after": {
+    "home": [
+      "1 profile protection finding needs review",
+      "3 recommendations need your answer"
+    ],
+    "opportunities_items": 3,
+    "businesses": [
+      "1 profile protection finding needs review",
+      "3 recommendations need your answer"
+    ]
+  },
+  "item_listed_after_reload": false,
+  "other_workspace_status": 404,
+  "customer_admin_status": 403,
+  "problems": []
+}

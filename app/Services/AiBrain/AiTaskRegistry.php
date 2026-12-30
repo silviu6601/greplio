@@ -12,6 +12,17 @@ use App\Services\ProfileOptimization\Score\Assessment\ServiceEntryCheck;
  */
 class AiTaskRegistry
 {
+    /**
+     * Tasks whose input can hold identifiable reviews or a connected business's private data.
+     * They run only on a processor approved for that in config (`private_data`).
+     */
+    public const PRIVATE_DATA = [
+        'business_assessment', 'review_reply_generation', 'review_reply_drafts', 'review_theme_extraction',
+        'weekly_action_advice', 'gbp_post_draft', 'website_article_draft', 'business_description_draft',
+        'service_description_draft', 'profile_optimization_audit', 'business_understanding',
+        'business_growth_intelligence', 'report_translation',
+    ];
+
     public const LIVE = 'live';
 
     public const EVALUATION = 'evaluation';
@@ -56,6 +67,7 @@ class AiTaskRegistry
             'business_growth_evaluation' => $task('Growth report judge', 'Judges growth report intelligence.', 'Admin evaluation', 'EvaluationService', 'Synthetic report', 'evaluation', self::EVALUATION),
             'report_translation' => $task('Report translation', 'Translates a finished report.', 'Report viewing in another language', 'ReportLocalizer', 'Report sentences', tokens: 6000),
             'outreach_draft' => $task('Outreach draft', 'Drafts a sales message for review.', 'Prospect desk', 'ProspectOutreachService', 'Prospect report', tokens: 500),
+            'service_alias_expansion' => $task('Other names for a service', 'Lists synonyms and translations of a service the owner declined.', 'Owner says no to a service', 'ServiceAliases', 'Service name and business category', tokens: 2000),
             'weekly_action_advice' => $task('Weekly action advice', 'Advises on this week’s actions.', 'Weekly manager', 'ContextualAdvisor', 'Business, opportunities and principles', tokens: 10000),
             'profile_guard_assessment' => $task('Profile guard assessment', 'Explains detected profile changes.', 'Admin evaluation only', 'EvaluationService', 'Synthetic changes', 'generation', self::EVALUATION),
             'profile_guard_evaluation' => $task('Profile guard judge', 'Judges guard assessments.', 'Admin evaluation', 'EvaluationService', 'Synthetic changes', 'evaluation', self::EVALUATION),
