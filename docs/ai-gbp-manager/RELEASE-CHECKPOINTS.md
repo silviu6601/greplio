@@ -996,3 +996,17 @@ replies 8/12 with a language-handling finding. Verified the hourly scheduler ski
 Full report: `evidence/business-twin-03-3/closure/AI-BRAIN-CLOSURE-02.1.md`. Open: owner decisions on
 `policy_guard`/`ui_ux_accessibility` limits, prompt-draft approval, proposal activation, processor/retention
 terms, and GROWTH-04 gate revision. Unattended Twin run not yet due (31 Dec 05:22 Bucharest).
+
+## GROWTH-04.1 Automatic Keyword Research (30 December 2026)
+
+Implemented and tested on DEV (not independently accepted). Tested revision `cadf2125` on
+`feature/customer-dashboard`. A connected business now starts its first analysis without a click; search
+discovery reads the shared Business Twin (offered/declined services, goals, constraints and Google search terms);
+discovery stores a context fingerprint so an unchanged business does not pay for a second AI discovery run; the
+advice validator accepts correct approval wording for approval steps; review language detection now distinguishes
+Romanian, Spanish and English. Full suite: 1521 tests, 8994 assertions, 0 failures; Pint passed. Signed-in DEV
+browser verified the automatic start on connected location 106 (no "Start research" control) and the complete
+keyword/opportunity/Home journey on retained-data US QA location 80 (31 searches, 22 opportunities, 0 errors at
+1440 and 390 px). Evidence: `evidence/growth-04-1/`. Open: a US connected business for the connected end-to-end
+G4-00 check, owner approval of the `local_ranking`/`competitor_intelligence` research prompt drafts, and
+independent acceptance.

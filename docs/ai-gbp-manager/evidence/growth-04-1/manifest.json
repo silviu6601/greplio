@@ -1,0 +1,49 @@
+{
+  "release": "GROWTH-04.1",
+  "tested_revision": "cadf2125",
+  "branch": "feature/customer-dashboard",
+  "environment": "DEV https://dev.greplio.com",
+  "operator": "automated browser (Playwright), signed-in DEV QA owner",
+  "date": "2026-12-30",
+  "timezone": "Europe/Bucharest",
+  "tests": {
+    "phpunit_tests": 1521,
+    "phpunit_assertions": 8994,
+    "phpunit_failures": 0,
+    "pint": "passed"
+  },
+  "requirements": [
+    {
+      "id": "G4-00",
+      "requirement": "A connected business starts analysis without a click",
+      "status": "partially_verified",
+      "evidence": "screens/results.json: initial.started_automatically=true, shows_start_research_button=false; screens/keywords-1440-initial.png",
+      "blocker": "Only connected DEV business is Romanian; public-report snapshot is US-only"
+    },
+    {
+      "id": "G4-01/G4-02",
+      "requirement": "Offered/declined services and Google search terms feed discovery",
+      "status": "implemented_and_tested",
+      "evidence": "tests/Feature/ContinuousIntelligenceTest.php test_google_search_terms_join_discovery_with_their_source_and_are_quality_checked",
+      "blocker": null
+    },
+    {
+      "id": "G4-04",
+      "requirement": "Unchanged context does not pay for a second discovery run",
+      "status": "implemented_and_tested",
+      "evidence": "tests/Feature/ContinuousIntelligenceTest.php test_unchanged_business_context_does_not_pay_for_a_second_discovery_run",
+      "blocker": null
+    },
+    {
+      "id": "G4-09",
+      "requirement": "Signed-in DEV at 1440 and 390, persisted after reload, no errors",
+      "status": "verified_on_us_qa",
+      "evidence": "screens/us-results.json, screens/us-keywords-1440.png, screens/us-keywords-390.png, screens/us-opportunities-1440.png, screens/us-home-1440.png",
+      "blocker": "US connected end-to-end remains open"
+    }
+  ],
+  "costs": {
+    "provider": "one owner-authorized DataForSEO cycle for connected QA location; today's DEV spend before the run was USD 0.01980",
+    "ai": "none additional for this verification"
+  }
+}

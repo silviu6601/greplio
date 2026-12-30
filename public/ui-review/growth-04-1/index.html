@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GROWTH-04.1 Automatic Keyword Research — DEV evidence</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 2rem auto; max-width: 980px; line-height: 1.5; color: #1f2937; padding: 0 1rem; }
+  h1, h2 { color: #111827; }
+  img { width: 100%; border: 1px solid #e5e7eb; border-radius: 8px; margin: 1rem 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { border: 1px solid #e5e7eb; padding: 0.5rem; text-align: left; vertical-align: top; }
+  th { background: #f9fafb; }
+  code, a { word-break: break-all; }
+  .muted { color: #6b7280; }
+</style>
+</head>
+<body>
+<h1>GROWTH-04.1 Automatic Keyword Research</h1>
+<p class="muted">DEV only · Not an independent acceptance · Tested revision <code>cadf2125</code> · 30 December 2026 (Europe/Bucharest)</p>
+
+<h2>Result</h2>
+<p>A connected business now starts its first analysis without a click. Search discovery reads the shared
+Business Twin (offered and declined services, goals, constraints and Google search terms) and stores a
+context fingerprint so an unchanged business does not pay for a second AI discovery run. The advice validator
+no longer drops correct approval wording for approval steps, and review language detection now recognizes
+Romanian, Spanish and English.</p>
+
+<h2>Automatic start on a connected business</h2>
+<p>Signed in on https://dev.greplio.com/dashboard and opened Keyword Research for connected location 106.
+The page rendered "I am analyzing your business" with no "Start research" control. The only connected DEV
+business is a Romanian listing; its public-report snapshot path is US-only, so the connected end-to-end
+keyword table remains open until a US connected business is available.</p>
+<img src="screens/keywords-1440-initial.png" alt="Connected business keyword page after automatic start">
+
+<h2>US retained-data QA journey</h2>
+<p>The same DEV owner account, on QA location 80 (Downtown Dental - Loop): Keyword Research showed 31
+searches, Growth Opportunities showed 22 rows, and Home showed the same actionable searches. Zero console,
+page or network errors and no horizontal overflow at 1440 and 390 px.</p>
+<img src="screens/us-keywords-1440.png" alt="US QA Keyword Research at 1440px">
+<img src="screens/us-keywords-390.png" alt="US QA Keyword Research at 390px">
+<img src="screens/us-opportunities-1440.png" alt="US QA Growth Opportunities at 1440px">
+<img src="screens/us-home-1440.png" alt="US QA Home at 1440px">
+
+<h2>Status</h2>
+<table>
+  <tr><th>Requirement</th><th>Status</th><th>Evidence</th></tr>
+  <tr><td>Automatic first analysis without a click</td><td>Partially verified</td><td><code>screens/results.json</code>; connected end-to-end needs a US connected business</td></tr>
+  <tr><td>Business Twin feeds search discovery</td><td>Implemented and tested</td><td><code>tests/Feature/ContinuousIntelligenceTest.php</code></td></tr>
+  <tr><td>Unchanged context skips repeat AI discovery</td><td>Implemented and tested</td><td><code>tests/Feature/ContinuousIntelligenceTest.php</code></td></tr>
+  <tr><td>Signed-in DEV at 1440 and 390, no errors</td><td>Verified on US QA</td><td><code>screens/us-results.json</code></td></tr>
+</table>
+
+<h2>Tests</h2>
+<p>Full PHPUnit suite: 1521 tests, 8994 assertions, 0 failures. Pint passed.</p>
+
+<h2>Links</h2>
+<p>Evidence index: https://dev.greplio.com/ui-review/growth-04-1/index.html</p>
+<p>Evidence ZIP: https://dev.greplio.com/ui-review/growth-04-1/evidence.zip</p>
+<p>SHA-256: https://dev.greplio.com/ui-review/growth-04-1/evidence.zip.sha256</p>
+</body>
+</html>

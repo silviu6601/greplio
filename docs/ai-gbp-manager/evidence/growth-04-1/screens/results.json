@@ -1,0 +1,32 @@
+{
+  "signed_in_path": "/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/overview",
+  "states": {
+    "initial": {
+      "started_automatically": true,
+      "shows_start_research_button": false,
+      "overflow": 0,
+      "excerpt": "Keyword Research\nWhat people search for when they need a business like yours, and where you can be seen more.\nI am analyzing your business\nThis usually takes a few minutes. You can leave this page; the results appear here when they are ready."
+    },
+    "ready": {
+      "has_search_table": false,
+      "table_rows": 0,
+      "overflow": 0,
+      "excerpt": "Keyword Research\nWhat people search for when they need a business like yours, and where you can be seen more.\nThe analysis did not finish\nNothing was lost. You can try again now.\nTry again",
+      "failed_or_paused": true
+    },
+    "mobile": {
+      "overflow": 0,
+      "excerpt": "Business:\nDental Clinic Demo Postify\nConnected to Google\nKeyword Research\nWhat people search for when they need a business like yours, and where you can be seen more.\nThe analysis did not finish\nNothing was lost. You can try again now.\nTry again"
+    },
+    "opportunities": {
+      "overflow": 0,
+      "excerpt": "Growth Opportunities\nWhat could help you attract more customers, what I will prepare and what needs your answer.\nThe analysis did not finish\nNothing was lost. You can try again now.\nTry again\nYour business profile\nTell patients which dental services you offer\nThe service list is currently empty, so patients cannot tell from your profile whether you provide the treatment they are searching for. A confirmed list of real services gives them a reason to contact you instead of a competitor.\nNeeds your answer · Found December 30, 2026\nOpen\nLater\nNot for me\nAdd a short, accurate description of the clinic\nA clear description explains what the clinic does and who it helps, helping first-time visitors decide quickly whether to call or visit.\nNeeds your answer · Found December 30, 2026\nOpen\nLater\nNot for me\nShow real photos of the clinic\nThe provider profile reports no photos. Real photos of the clinic, team or treatment rooms build trust with nervous dental patients and make the profile more credible.\nNeeds your answer · Found December 30, 2026\nOpen\nLater\nNot for me\nConfirm primary category\nThe category is currently 'Dental clinic', but confirming it aligns with your core services ensures you appear in the right searches.\nNeeds your answer · Found December 30, 2026\nOpen\nLater\nNot for me\nMake sure the website link helps customers\nYour website is linked from Google, but the observed page currently shows a 'Hosting Manage' title with no clinic information. Confirming whether the site is live and useful protects the traffic your profile sends to it.\nNeeds your answer · Found December 30, 2026\nOpen\nLater\nNot for me\nClarify your review situation and plan review requests\nReview data is unknown from the current connection, and reviews are one of the main signals patients use when choosing a dental clinic. Knowing whether reviews exist on the profile helps decide the next step.\nNew · Found December 30, 2026\nOpen\nLater\nNot for me\nConfirm customer-relevant attributes\nThe profile currently shows only a messaging link and a Facebook link. If factual attributes such as accessibility or payment options apply to your clinic, they can help patients decide with less effort.\nNeeds your answer · Found December 30, 2026\nOpen\nLater\nNot for me"
+    },
+    "home": {
+      "overflow": 0,
+      "excerpt": "Home\nDental Clinic Demo Postify\nYour business information is ready\nGoogle Business Profile connected\nDone\nImporting business information\nDone\nGathering recent customer reviews (0 reviews)\nDone\nThe analysis did not finish\nNothing was lost. You can try again now.\nTry again\nWhat needs your attention\n1 profile protection finding needs review\n7 recommendations need your answer\n10 short questions about your business\n1 post needs your approval\nWhere you can attract more customers\nI've looked at your profile and found 7 ways to improve it. Check anything I have wrong.\nTell patients which dental services you offer\nThe service list is currently empty, so patients cannot tell from your profile whether you provide the treatment they are searching for. A confirmed list of real services gives them a reason to contact you instead of a competitor.\nAdd a short, accurate description of the clinic\nA clear description explains what the clinic does and who it helps, helping first-time visitors decide quickly whether to call or visit.\nShow real photos of the clinic\nThe provider profile reports no photos. Real photos of the clinic, team or treatment rooms build trust with nervous dental patients and make the profile more credible.\nSee all opportunities\nHow it is going\nWhat I am doing for you\nI've reviewed your Google profile.\nI've found 7 improvements.\nI've checked your latest reviews.\nI need you to confirm your services.\nI last checked this business on December 30, 2026.\nLocal search and competitor research is a separate check that has not started yet.\nSet up opportunity checks\nWork completed\nNo completed work to show yet.\nIs your business more visible?\nThere is no measured change to report yet.\nCalls, clicks and directions\nKeyword research\nCompetitor intelligence\nImprove my profile\nPerformance"
+    }
+  },
+  "problem_count": 0,
+  "problems": []
+}
