@@ -108,4 +108,113 @@ class DataForSeoClientTest extends TestCase
         Http::assertSent(fn (Request $request): bool => str_contains((string) $request->url(), 'my_business_info/live')
             && str_contains((string) $request->body(), 'Chicago,Illinois,United States'));
     }
+
+    public function test_keywords_for_keywords_resolves_a_city_ads_location_and_returns_ideas(): void
+    {
+        Http::fake([
+            '*/v3/keywords_data/google_ads/locations' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'result' => [
+                        ['location_code' => 1011828, 'location_name' => 'Iasi,Iasi County,Romania', 'location_type' => 'City'],
+                        ['location_code' => 2642, 'location_name' => 'Romania', 'location_type' => 'Country'],
+                    ],
+                ]],
+            ]),
+            '*/v3/keywords_data/google_ads/keywords_for_keywords/live' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'status_code' => 20000,
+                    'cost' => 0.01,
+                    'result' => [
+                        ['keyword' => 'cabinet stomatologic', 'search_volume' => 320, 'language_code' => 'ro'],
+                        ['keyword' => 'dentist iasi', 'search_volume' => 90, 'language_code' => 'ro'],
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $response = app(DataForSeoClient::class)->keywordsForKeywordsLive(
+            ['stomatologie'],
+            'Romania',
+            'ro',
+            'Iasi',
+            'Iasi County',
+        );
+
+        $this->assertSame(200, $response['raw_status']);
+        $this->assertSame(0.01, $response['cost_usd']);
+        $this->assertCount(2, $response['items']);
+
+        Http::assertSent(fn (Request $request): bool => str_contains((string) $request->url(), 'keywords_for_keywords/live')
+            && str_contains((string) $request->body(), '"location_code":1011828')
+            && str_contains((string) $request->body(), '"language_code":"ro"'));
+    }
+
+    public function test_keywords_for_site_requests_the_site_with_country_scope(): void
+    {
+        Http::fake([
+            '*/v3/keywords_data/google_ads/locations' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'result' => [
+                        ['location_code' => 2840, 'location_name' => 'United States', 'location_type' => 'Country'],
+                    ],
+                ]],
+            ]),
+            '*/v3/keywords_data/google_ads/keywords_for_site/live' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'status_code' => 20000,
+                    'cost' => 0.01,
+                    'result' => [['keyword' => 'emergency plumber', 'search_volume' => 1200]],
+                ]],
+            ], 200),
+        ]);
+
+        $response = app(DataForSeoClient::class)->keywordsForSiteLive('example.com', 'United States', 'en');
+
+        $this->assertSame(200, $response['raw_status']);
+
+        Http::assertSent(fn (Request $request): bool => str_contains((string) $request->url(), 'keywords_for_site/live')
+            && str_contains((string) $request->body(), '"target":"example.com"')
+            && str_contains((string) $request->body(), '"target_type":"site"'));
+    }
+
+    public function test_autocomplete_resolves_its_own_location_catalogue_and_returns_suggestions(): void
+    {
+        Http::fake([
+            '*/v3/serp/google/autocomplete/locations' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'result' => [
+                        ['location_code' => 1011828, 'location_name' => 'Iasi,Iasi County,Romania', 'location_type' => 'City'],
+                    ],
+                ]],
+            ]),
+            '*/v3/serp/google/autocomplete/live/advanced' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'status_code' => 20000,
+                    'cost' => 0.002,
+                    'result' => [[
+                        'keyword' => 'stomatologie',
+                        'items' => [
+                            ['suggestion' => 'stomatologie iasi'],
+                            ['suggestion' => 'stomatologie copii'],
+                        ],
+                    ]],
+                ]],
+            ], 200),
+        ]);
+
+        $response = app(DataForSeoClient::class)->autocompleteLive('stomatologie', 'Iasi,Iasi County,Romania', 'ro');
+
+        $this->assertSame(200, $response['raw_status']);
+        $this->assertSame(['stomatologie iasi', 'stomatologie copii'], array_column($response['items'], 'suggestion'));
+
+        Http::assertSent(fn (Request $request): bool => str_contains((string) $request->url(), 'autocomplete/live/advanced')
+            && str_contains((string) $request->body(), '"location_code":1011828')
+            && str_contains((string) $request->body(), '"client":"gws-wiz-serp"'));
+    }
 }

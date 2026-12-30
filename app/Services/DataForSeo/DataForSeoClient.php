@@ -21,7 +21,7 @@ class DataForSeoClient
     private const OUT_OF_FUNDS = 'dataforseo:out-of-funds';
 
     /** Provider prices, used only to hold money for a request until its real cost is known. */
-    private const ESTIMATES = ['maps/live' => 0.002, 'maps/task_post' => 0.0006, 'search_volume' => 0.09, 'keyword_ideas' => 0.02, 'keyword_suggestions' => 0.02, 'related_keywords' => 0.02, 'my_business_info' => 0.0054, 'business_listings' => 0.02, 'reviews' => 0.003, 'my_business_updates' => 0.003];
+    private const ESTIMATES = ['maps/live' => 0.002, 'maps/task_post' => 0.0006, 'search_volume' => 0.09, 'keyword_ideas' => 0.02, 'keyword_suggestions' => 0.02, 'related_keywords' => 0.02, 'keywords_for_keywords' => 0.01, 'keywords_for_site' => 0.01, 'autocomplete' => 0.002, 'my_business_info' => 0.0054, 'business_listings' => 0.02, 'reviews' => 0.003, 'my_business_updates' => 0.003];
 
     public function __construct(private readonly PurchaseLedger $ledger = new PurchaseLedger) {}
 
@@ -706,6 +706,123 @@ class DataForSeoClient
         return ['items' => $items, 'cost_usd' => $cost, 'raw_status' => 200];
     }
 
+    /**
+     * Google Ads keyword suggestions for up to 20 seed terms, in a supported
+     * geography and language. The result is a flat array of keyword ideas; the
+     * charge is per request, not per returned keyword.
+     *
+     * @param  array<int, string>  $keywords
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
+     */
+    public function keywordsForKeywordsLive(
+        array $keywords,
+        string $countryName,
+        string $languageCode,
+        ?string $cityName = null,
+        ?string $regionName = null,
+        ?array $sortBy = null,
+    ): array {
+        $keywords = collect($keywords)
+            ->filter(fn ($keyword): bool => is_string($keyword) && trim($keyword) !== '')
+            ->map(fn (string $keyword): string => mb_substr(trim($keyword), 0, 80))
+            ->unique()
+            ->take(20)
+            ->values()
+            ->all();
+
+        if ($keywords === []) {
+            throw new ProfileOptimizationException('keyword_missing', 'At least one seed keyword is required.');
+        }
+
+        $payload = [[
+            'keywords' => $keywords,
+            'location_code' => $cityName !== null
+                ? $this->resolveAdsLocationCode($cityName, $countryName, $regionName)
+                : $this->resolveAdsCountryLocationCode($countryName),
+            'language_code' => $languageCode,
+            'sort_by' => $sortBy ?? 'relevance',
+        ]];
+
+        if ($payload[0]['location_code'] === null) {
+            throw new ProfileOptimizationException('location_unresolved', 'A DataForSEO Google Ads location could not be resolved.');
+        }
+
+        return $this->post('v3/keywords_data/google_ads/keywords_for_keywords/live', $payload);
+    }
+
+    /**
+     * Keyword suggestions for a domain or page, useful for website enrichment.
+     *
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
+     */
+    public function keywordsForSiteLive(
+        string $target,
+        string $countryName,
+        string $languageCode,
+        string $targetType = 'site',
+        ?string $cityName = null,
+        ?string $regionName = null,
+        ?array $sortBy = null,
+    ): array {
+        $target = trim($target);
+        if ($target === '') {
+            throw new ProfileOptimizationException('keyword_missing', 'A website target is required.');
+        }
+
+        $payload = [[
+            'target' => $target,
+            'target_type' => in_array($targetType, ['site', 'page'], true) ? $targetType : 'site',
+            'location_code' => $cityName !== null
+                ? $this->resolveAdsLocationCode($cityName, $countryName, $regionName)
+                : $this->resolveAdsCountryLocationCode($countryName),
+            'language_code' => $languageCode,
+            'sort_by' => $sortBy ?? 'relevance',
+        ]];
+
+        if ($payload[0]['location_code'] === null) {
+            throw new ProfileOptimizationException('location_unresolved', 'A DataForSEO Google Ads location could not be resolved.');
+        }
+
+        return $this->post('v3/keywords_data/google_ads/keywords_for_site/live', $payload);
+    }
+
+    /**
+     * Natural Google Autocomplete suggestions in the customer's language and
+     * geography. Each returned item is one autocomplete suggestion record.
+     *
+     * @return array{items: array<int, array<string, mixed>>, cost_usd: float|null, raw_status: int}
+     */
+    public function autocompleteLive(
+        string $keyword,
+        string $locationName,
+        string $languageCode,
+        string $client = 'gws-wiz-serp',
+    ): array {
+        $keyword = trim($keyword);
+        if ($keyword === '') {
+            throw new ProfileOptimizationException('keyword_missing', 'An autocomplete seed keyword is required.');
+        }
+
+        $locationCode = $this->resolveAutocompleteLocationCode($locationName);
+        if ($locationCode === null) {
+            throw new ProfileOptimizationException('location_unresolved', 'The autocomplete search location could not be resolved.');
+        }
+
+        $response = $this->post('v3/serp/google/autocomplete/live/advanced', [[
+            'keyword' => mb_substr($keyword, 0, 700),
+            'location_code' => $locationCode,
+            'language_code' => $languageCode,
+            'client' => in_array($client, ['chrome', 'chrome-omni', 'gws-wiz', 'gws-wiz-serp', 'safari', 'firefox', 'psy-ab', 'gws-wiz-local', 'img', 'products-cc'], true) ? $client : 'gws-wiz-serp',
+        ]]);
+
+        $suggestions = collect((array) ($response['items'] ?? []))
+            ->flatMap(fn (array $result): array => array_values((array) ($result['items'] ?? [])))
+            ->values()
+            ->all();
+
+        return ['items' => $suggestions, 'cost_usd' => $response['cost_usd'] ?? null, 'raw_status' => $response['raw_status'] ?? 200];
+    }
+
     public function resolveAdsLocationCode(string $cityName, string $countryName = 'United States', ?string $regionName = null): ?int
     {
         $normalizedCity = mb_strtolower(trim((string) Str::ascii(Str::before($cityName, ','))));
@@ -734,6 +851,68 @@ class DataForSeoClient
                         && ($normalizedCountry === '' || str_contains($candidate, $normalizedCountry));
                 })
                 ->sortBy(fn (array $location): int => mb_strlen((string) ($location['location_name'] ?? '')))
+                ->values();
+
+            return $matches->isEmpty() ? null : (int) $matches->first()['location_code'];
+        });
+    }
+
+    /**
+     * The country-level Google Ads location code. Used when a keyword dataset is
+     * requested for a whole market rather than one city.
+     */
+    public function resolveAdsCountryLocationCode(string $countryName): ?int
+    {
+        $normalized = mb_strtolower((string) Str::ascii(trim($countryName)));
+
+        return Cache::remember('dataforseo:ads-country-location:'.hash('sha256', $normalized), now()->addDays(30), function () use ($normalized): ?int {
+            $response = $this->get('v3/keywords_data/google_ads/locations');
+            $match = collect((array) data_get($response, 'tasks.0.result', []))
+                ->first(function (mixed $location) use ($normalized): bool {
+                    if (! is_array($location) || ! is_numeric($location['location_code'] ?? null)) {
+                        return false;
+                    }
+
+                    return mb_strtolower((string) ($location['location_type'] ?? '')) === 'country'
+                        && mb_strtolower((string) Str::ascii(trim((string) ($location['location_name'] ?? '')))) === $normalized;
+                });
+
+            return $match === null ? null : (int) $match['location_code'];
+        });
+    }
+
+    /**
+     * Autocomplete uses its own SERP location catalogue. Codes are resolved once
+     * and cached because they are stable and shared by every suggestion request.
+     */
+    public function resolveAutocompleteLocationCode(string $locationName): ?int
+    {
+        $normalizedKey = mb_strtolower((string) Str::ascii($locationName));
+
+        return Cache::remember('dataforseo:autocomplete-location:'.hash('sha256', $normalizedKey), now()->addDays(30), function () use ($normalizedKey): ?int {
+            $response = $this->get('v3/serp/google/autocomplete/locations');
+            $matches = collect((array) data_get($response, 'tasks.0.result', []))
+                ->filter(function (mixed $location) use ($normalizedKey): bool {
+                    if (! is_array($location) || ! is_numeric($location['location_code'] ?? null)) {
+                        return false;
+                    }
+
+                    $candidate = mb_strtolower((string) Str::ascii(trim((string) ($location['location_name'] ?? ''))));
+
+                    return $candidate === $normalizedKey
+                        || ($normalizedKey !== '' && str_starts_with($candidate, $normalizedKey.','));
+                })
+                ->sortBy(function (array $location) use ($normalizedKey): int {
+                    $candidate = mb_strtolower((string) Str::ascii(trim((string) ($location['location_name'] ?? ''))));
+                    $type = mb_strtolower((string) ($location['location_type'] ?? ''));
+
+                    return match (true) {
+                        $candidate === $normalizedKey => 0,
+                        $type === 'city' => 10,
+                        in_array($type, ['neighborhood', 'borough', 'suburb'], true) => 20,
+                        default => 100,
+                    };
+                })
                 ->values();
 
             return $matches->isEmpty() ? null : (int) $matches->first()['location_code'];

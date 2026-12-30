@@ -14,7 +14,7 @@ class SearchQuality
 
     public const REJECTED = 'rejected';
 
-    private const GENERIC = ['near', 'best', 'local', 'shop', 'store', 'service', 'services', 'company', 'place', 'places', 'open', 'with', 'from', 'that', 'your'];
+    public function __construct(private readonly KeywordNormalizer $normalizer) {}
 
     /**
      * Why a phrase cannot safely be read as this business's customer, however much it is searched.
@@ -90,15 +90,16 @@ class SearchQuality
             return self::UNCERTAIN;
         }
         $city = mb_strtolower((string) ($observation['city'] ?? ''));
+        $language = (string) ($observation['language'] ?? 'en');
         $known = $this->stems(implode(' ', [
             ...(array) data_get($observation, 'business.categories', []),
             ...array_column((array) ($observation['demand'] ?? []), 'keyword'),
             ...(array) ($observation['listed_services'] ?? []),
-        ]), $city);
+        ]), $city, $language);
 
         // Two offerings in one phrase are believed only when the business shows both ("heating and air conditioning").
         foreach (preg_split('/\s+and\s+|\s*&\s*/u', $keyword, -1, PREG_SPLIT_NO_EMPTY) as $part) {
-            if (array_intersect($this->stems($part, $city), $known) === []) {
+            if (array_intersect($this->stems($part, $city, $language), $known) === []) {
                 return self::UNCERTAIN;
             }
         }
@@ -107,11 +108,17 @@ class SearchQuality
     }
 
     /** @return array<int, string> */
-    private function stems(string $text, string $city): array
+    private function stems(string $text, string $city, string $language = 'en'): array
     {
-        $words = array_filter(preg_split('/\W+/u', mb_strtolower($text), -1, PREG_SPLIT_NO_EMPTY),
-            fn (string $w): bool => mb_strlen($w) > 2 && ! in_array($w, self::GENERIC, true) && ! str_contains($city, $w));
+        $city = $this->normalizer->fold($city);
+        $stop = array_flip($this->normalizer->stopwords($language));
+        $words = array_filter(
+            preg_split('/\W+/u', $this->normalizer->fold($text), -1, PREG_SPLIT_NO_EMPTY),
+            fn (string $w): bool => mb_strlen($w) > 2
+                && ! isset($stop[$w])
+                && ! ($city !== '' && str_contains($city, $w)),
+        );
 
-        return array_values(array_unique(array_map(fn (string $w): string => mb_substr(rtrim($w, 's'), 0, 5), $words)));
+        return array_values(array_unique(array_map(fn (string $w): string => mb_substr($this->normalizer->stem($w, $language), 0, 5), $words)));
     }
 }

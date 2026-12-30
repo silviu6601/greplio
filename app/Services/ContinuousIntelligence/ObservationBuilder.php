@@ -56,6 +56,8 @@ class ObservationBuilder
             'profile_at' => data_get($snapshot, 'collected.info.collected_at'),
             'demand_at' => data_get($snapshot, 'demand_meta.collected_at'),
             'city' => (string) data_get($snapshot, 'demand_meta.city', ''),
+            'country' => (string) data_get($snapshot, 'demand_meta.country', 'United States'),
+            'language' => (string) data_get($snapshot, 'demand_meta.language', 'en'),
             'business' => [
                 'name' => (string) data_get($snapshot, 'report.name'),
                 'place_id' => $own,

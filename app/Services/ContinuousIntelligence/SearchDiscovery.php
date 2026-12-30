@@ -20,6 +20,8 @@ class SearchDiscovery
         private readonly ProspectSettingsService $settings,
         private readonly SearchQuality $quality,
         private readonly SimulatedExecutionGuard $deployment,
+        private readonly KeywordNormalizer $normalizer,
+        private readonly KeywordSeedDiscovery $seedDiscovery,
     ) {}
 
     /**
@@ -37,6 +39,14 @@ class SearchDiscovery
             $keyword = trim($keyword);
             if ($keyword !== '') {
                 $pool[] = ['keyword' => mb_strtolower($keyword), 'volume' => null, 'confirmed' => false, 'source' => 'google_terms'];
+            }
+        }
+
+        // Evidence the owner or Google already confirmed joins the pool without
+        // AI: configured profile services and owner-confirmed services.
+        foreach ($this->seedDiscovery->confirmedSeeds($observation) as $seed) {
+            if (in_array($seed['source'], ['listed_service', 'owner_confirmed'], true)) {
+                $pool[] = ['keyword' => $seed['keyword'], 'volume' => null, 'confirmed' => true, 'source' => $seed['source']];
             }
         }
 
@@ -66,13 +76,12 @@ class SearchDiscovery
      */
     public function merge(array $observation, array $pool): array
     {
-        $key = function (string $keyword) use ($observation): string {
-            $words = array_map(fn (string $w): string => rtrim($w, 's'), preg_split('/\W+/u', mb_strtolower($keyword), -1, PREG_SPLIT_NO_EMPTY));
-            $words = array_diff($words, ['near', 'me', 'the', 'in', 'a', 'best', mb_strtolower((string) $observation['city'])]);
-            sort($words);
-
-            return implode(' ', $words);
-        };
+        $language = (string) ($observation['language'] ?? 'en');
+        $key = fn (string $keyword): string => $this->normalizer->variantKey(
+            $keyword,
+            $language,
+            [$observation['city'] ?? ''],
+        );
         $known = array_flip(array_map($key, array_column($observation['demand'], 'keyword')));
         $kept = [];
 
