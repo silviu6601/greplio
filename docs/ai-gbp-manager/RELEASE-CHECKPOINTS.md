@@ -975,3 +975,12 @@ entry resolves to the matching `.agents/skills/` entry. No runtime AI routing ch
 
 Next step: close the remaining BUSINESS-TWIN-03.3 items that are not owner/future-blocked, then GROWTH-04
 after independent acceptance of BUSINESS-TWIN-03.3.
+
+## BUSINESS-TWIN-03.3 / AI-ROUTING reconciliation (30 December 2026)
+
+The owner's "run all on deepseek" decision (30 December) supersedes the pre-routing records inside the
+BUSINESS-TWIN-03.3 closure evidence: private-data AI now runs on DeepSeek, not OpenAI, and the OC-06 weekly-advice
+evaluation arms (`gpt-6-luna`, `gpt-6.1-terra`) are historical OpenAI runs from before the routing change. A
+`deepseek-flash` re-evaluation of the OC-06 arms remains open, as do the missing AI-history row for successful
+post/article drafts, the 31 December 05:22 Bucharest unattended daily run, live reviews, the retention/processor
+owner decisions and independent acceptance. GROWTH-04 remains gated on independent acceptance of BUSINESS-TWIN-03.3.
