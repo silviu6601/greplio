@@ -309,9 +309,9 @@ class BusinessIntelligenceContext
      *
      * @return array{primary_category: ?string, configured_services: array<int, string>, offered_services: array<int, string>, declined_services: array<int, string>, declined_but_listed: array<int, string>, objectives: array<mixed>, operational_constraints: array<mixed>}
      */
-    public function ownerProjection(Location $location): array
+    public function ownerProjection(Location $location, ?array $context = null): array
     {
-        $context = $this->build($location);
+        $context ??= $this->build($location);
 
         return [
             'primary_category' => $context['categories']['primary'],

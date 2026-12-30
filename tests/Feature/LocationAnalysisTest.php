@@ -110,6 +110,24 @@ class LocationAnalysisTest extends FeatureTest
             fn (PrepareConnectedLocation $job): bool => $job->locationId === $this->location->id && $job->userId === $this->user->id);
     }
 
+    public function test_a_connected_business_starts_its_first_analysis_without_a_click(): void
+    {
+        $this->importProfile();
+        $this->location->forceFill(['google_connection_status' => 'connected', 'google_location_id' => 'accounts/1/locations/42'])->save();
+
+        Livewire::test(LocationAnalysisStatus::class, ['locationId' => $this->location->id])
+            ->assertSee('I am analyzing your business')
+            ->assertDontSee('Start research');
+
+        Queue::assertPushed(BuildProspectReportJob::class, 1);
+
+        // Opening the page again while the first analysis is running never queues it twice.
+        Livewire::test(LocationAnalysisStatus::class, ['locationId' => $this->location->id])
+            ->assertSee('I am analyzing your business');
+
+        Queue::assertPushed(BuildProspectReportJob::class, 1);
+    }
+
     public function test_a_new_analysis_is_queued_once_from_the_google_identity(): void
     {
         $this->importProfile();

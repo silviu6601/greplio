@@ -29,6 +29,13 @@ class SearchDiscovery
     public function update(ProspectReport $report, array $observation): array
     {
         $pool = (array) ($observation['search_pool'] ?? []);
+        // Searches Google itself observed for this connected business join the pool with their source.
+        foreach ((array) ($observation['google_terms'] ?? []) as $term) {
+            $term = trim((string) $term);
+            if ($term !== '') {
+                $pool[] = ['keyword' => mb_strtolower($term), 'volume' => null, 'confirmed' => false, 'source' => 'google_terms'];
+            }
+        }
 
         if ($this->aiDue($observation)) {
             try {
@@ -36,6 +43,7 @@ class SearchDiscovery
                     $pool[] = ['keyword' => $row['keyword'], 'volume' => null, 'confirmed' => $row['confirmed'], 'source' => 'ai'];
                 }
                 $observation['ai_discovery_at'] = now()->toIso8601String();
+                $observation['discovery_fingerprint'] = $observation['context_fingerprint'] ?? null;
             } catch (Throwable $exception) {
                 // Discovery from held evidence still works; the model is asked again at the next check.
                 report($exception);
@@ -133,11 +141,13 @@ class SearchDiscovery
     private function aiDue(array $observation): bool
     {
         $last = $observation['ai_discovery_at'] ?? null;
+        // The same business context never pays for a second discovery run inside its freshness window.
+        $contextChanged = ($observation['discovery_fingerprint'] ?? null) !== ($observation['context_fingerprint'] ?? null);
 
         // Outside development only an approved discovery prompt runs.
         return config('continuous_intelligence.ai_enabled') && $this->settings->aiEnabled()
             && ($this->deployment->isDevelopmentDeployment() || $this->keywords->approved())
-            && ($last === null || now()->subDays((int) config('continuous_intelligence.freshness_days.discovery'))->toIso8601String() > $last);
+            && ($last === null || $contextChanged || now()->subDays((int) config('continuous_intelligence.freshness_days.discovery'))->toIso8601String() > $last);
     }
 
     /** @return array<string, mixed> */
@@ -149,6 +159,10 @@ class SearchDiscovery
             'website_services' => array_column($observation['website_services'], 'name'),
             'searches_already_tracked' => array_column($observation['demand'], 'keyword'),
             'review_topics' => $observation['review_topics'] ?? [],
+            'offered_services' => (array) ($observation['owner']['offered_services'] ?? []),
+            'declined_services' => (array) ($observation['owner']['declined_services'] ?? []),
+            'objectives' => (array) ($observation['owner']['objectives'] ?? []),
+            'operational_constraints' => (array) ($observation['owner']['operational_constraints'] ?? []),
         ];
     }
 }

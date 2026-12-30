@@ -67,7 +67,8 @@ class ContextualAdvisor
             }
             [$principles, $versions] = $this->knowledge();
             $items = array_map(fn (array $o): array => ['key' => $o['opportunity_key'], 'title' => $o['title'], 'priority' => $o['priority'],
-                'summary' => $o['summary'], 'why_it_matters' => $o['why_it_matters'], 'next_step' => $o['recommended_improvement']],
+                'summary' => $o['summary'], 'why_it_matters' => $o['why_it_matters'], 'next_step' => $o['recommended_improvement'],
+                'type' => $o['type'] ?? null, 'owner_involvement' => $o['owner_involvement'] ?? null],
                 array_slice($opportunities, 0, config('continuous_intelligence.limits.advice')));
             $input = [
                 'business' => ['name' => $observation['business']['name'], 'categories' => $observation['business']['categories'], 'city' => $observation['city']]
@@ -198,7 +199,8 @@ class ContextualAdvisor
                 || array_diff($numbers($note), $numbers(implode(' ', $source))) !== []
                 || preg_match('/guarantee|\bwill (increase|boost|rank|bring|get you|attract|double)\b|#\s?1\b|number one|before I update|profile update|\bI(’ll| will| can) (update|change|publish|add)\b/iu', $note) === 1
                 // Asking for approval is only true when the item itself asks for it.
-                || (preg_match('/\bapprov/i', $note) === 1 && preg_match('/\bapprov/i', implode(' ', $source)) !== 1)) {
+                || (preg_match('/\bapprov/i', $note) === 1 && preg_match('/\bapprov/i', implode(' ', $source)) !== 1
+                    && ($source['owner_involvement'] ?? null) !== 'approval')) {
                 $rejected[] = ['key' => $key, 'note' => mb_substr($note, 0, 400)];
 
                 continue;

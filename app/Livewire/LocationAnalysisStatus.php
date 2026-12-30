@@ -23,6 +23,9 @@ class LocationAnalysisStatus extends Component
     /** Whether the analysis was still running when the page was last drawn. */
     public bool $waiting = false;
 
+    /** A page draw may trigger the first analysis once; repeated draws never buy it twice. */
+    public bool $autoStartAttempted = false;
+
     public function start(LocationAnalysisService $analysis): void
     {
         $location = $this->location();
@@ -42,8 +45,19 @@ class LocationAnalysisStatus extends Component
     public function render(LocationAnalysisService $analysis): View
     {
         $location = $this->location();
+        $canManage = app(LocationAccessService::class)->canManage(auth()->user(), $location);
 
-        if ($this->waiting && app(LocationAccessService::class)->canManage(auth()->user(), $location)) {
+        // A connected business starts its first analysis without a click.
+        if (! $this->autoStartAttempted && $canManage && $location->isGoogleConnected()) {
+            $this->autoStartAttempted = true;
+            $state = $analysis->state($location);
+
+            if (in_array($state, [LocationAnalysisService::NOT_STARTED, LocationAnalysisService::NEEDS_PROFILE], true)) {
+                $this->attempt(fn (): string => $analysis->start($location, auth()->user()));
+            }
+        }
+
+        if ($this->waiting && $canManage) {
             $this->attempt(fn () => $analysis->advance($location, auth()->user()));
         }
 
@@ -57,7 +71,7 @@ class LocationAnalysisStatus extends Component
 
         return view('livewire.location-analysis-status', [
             'state' => $state,
-            'canManage' => app(LocationAccessService::class)->canManage(auth()->user(), $location),
+            'canManage' => $canManage,
             'connectUrl' => $location->isGoogleConnected() ? null
                 : ConnectGoogleBusiness::getUrl(['location' => $location->getKey()], tenant: Filament::getTenant()),
         ]);

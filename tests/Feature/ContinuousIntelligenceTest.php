@@ -24,6 +24,7 @@ use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\ContentManager\ContentManagerService;
 use App\Services\ContinuousIntelligence\CompetitorProfiles;
+use App\Services\ContinuousIntelligence\ContextualAdvisor;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use App\Services\ContinuousIntelligence\DataForSeoEvidenceProvider;
 use App\Services\ContinuousIntelligence\EvidenceProvider;
@@ -315,6 +316,60 @@ class ContinuousIntelligenceTest extends FeatureTest
         $this->assertSame(['burst pipe repair'], array_column($section['observation']['discovered'], 'keyword'));
         $this->assertContains('new_search', array_column($section['changes']['items'], 'kind'));
         $this->assertContains('New search to check: “burst pipe repair”', $this->service()->opportunities($this->location)->pluck('title'));
+    }
+
+    public function test_google_search_terms_join_discovery_with_their_source_and_are_quality_checked(): void
+    {
+        config(['continuous_intelligence.ai_enabled' => false]);
+        $observation = $this->observation('Plumber', 'drain cleaning', []) + [
+            'search_pool' => [],
+            'review_topics' => [],
+            'owner' => ['offered_services' => ['Drain cleaning'], 'declined_services' => []],
+            'google_terms' => ['burst pipe repair', 'gear advice by phone near me'],
+        ];
+
+        $updated = app(SearchDiscovery::class)->update($this->report, $observation);
+        $keywords = array_column($updated['discovered'], 'keyword');
+
+        $this->assertContains('burst pipe repair', $keywords);
+        $this->assertSame('google_terms', $updated['discovered'][array_search('burst pipe repair', $keywords, true)]['source']);
+        $this->assertNotContains('gear advice by phone near me', $keywords);
+    }
+
+    public function test_unchanged_business_context_does_not_pay_for_a_second_discovery_run(): void
+    {
+        config(['continuous_intelligence.ai_enabled' => true, 'services.prospect_intelligence.ai_enabled' => true]);
+        $keywords = \Mockery::mock(KeywordDiscovery::class);
+        $keywords->shouldReceive('propose')->never();
+        $this->app->instance(KeywordDiscovery::class, $keywords);
+
+        $observation = $this->observation('Plumber', 'drain cleaning', []) + [
+            'search_pool' => [],
+            'review_topics' => [],
+            'owner' => ['offered_services' => ['Drain cleaning'], 'declined_services' => []],
+            'google_terms' => [],
+            'context_fingerprint' => 'fp-1',
+            'discovery_fingerprint' => 'fp-1',
+            'ai_discovery_at' => now()->subDays(5)->toIso8601String(),
+        ];
+
+        app(SearchDiscovery::class)->update($this->report, $observation);
+    }
+
+    public function test_advice_approval_wording_is_allowed_for_an_approval_step_without_the_word_in_the_source(): void
+    {
+        $items = [[
+            'key' => 'add-drain-cleaning', 'title' => 'Add drain cleaning to your profile', 'priority' => 'high',
+            'summary' => 'You confirmed this service. It is not yet on the Google profile.', 'why_it_matters' => 'Customers decide from what they can see.',
+            'next_step' => 'Add the service to your profile.', 'type' => 'unconfirmed_service', 'owner_involvement' => 'approval',
+        ]];
+        $rows = [['key' => 'add-drain-cleaning', 'rank' => 1, 'note' => 'Approve the prepared description, then the service goes to your approvals.', 'principle_ids' => []]];
+        $rejected = [];
+
+        $notes = app(ContextualAdvisor::class)->validated($rows, $items, [], $rejected, []);
+
+        $this->assertArrayHasKey('add-drain-cleaning', $notes);
+        $this->assertSame([], $rejected);
     }
 
     public function test_competitor_changes_are_compared_field_by_field_and_marked_when_simulated(): void

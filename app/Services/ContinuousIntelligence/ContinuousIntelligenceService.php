@@ -143,7 +143,12 @@ class ContinuousIntelligenceService
                 $previous['observation']['competitors'] = $this->competitors->genuine((array) ($previous['observation']['competitors'] ?? []));
             }
             // Read afresh each check, so a later answer or profile change replaces the earlier one.
-            $observation['owner'] = $this->intelligence->ownerProjection($location);
+            // The same context also feeds discovery: offered and declined work, goals, service area
+            // and the searches Google already recorded for this connected business.
+            $context = $this->intelligence->build($location);
+            $observation['owner'] = $this->intelligence->ownerProjection($location, $context);
+            $observation['context_fingerprint'] = $context['fingerprint'];
+            $observation['google_terms'] = array_values((array) data_get($context, 'search_intelligence.google_search_terms', []));
             $observation = $paused ? $this->discovery->classify($observation) : $this->discovery->update($report, $observation);
 
             if ($this->confirmedOpen($location)) {

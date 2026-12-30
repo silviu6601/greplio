@@ -16,6 +16,10 @@ class SensitiveReviewGuard
 
     private const INJECTION = '/(?:ignore previous instructions|\[system\]|\[prompt\]|<script|base64_decode|system_prompt|developer_mode)/iu';
 
+    private const ROMANIAN = '/[ăâîșțĂÂÎȘȚ]/u';
+
+    private const SPANISH = '~[ñÑ¿¡áéíóúüÁÉÍÓÚÜ]|\b(?:gracias|lamentamos|sentimos|esperé|espero|nadie|servicio|muchas|buenas|buenos|hora|muy|pero|usted|para|por|una|un|el|la|los|las)\b~iu';
+
     /**
      * @return array{level: string, attention_required: bool, reasons: array<int, string>}
      */
@@ -78,8 +82,11 @@ class SensitiveReviewGuard
             return null;
         }
 
-        if (preg_match('/[ăâîșțĂÂÎȘȚ]/u', $text) === 1) {
+        if (preg_match(self::ROMANIAN, $text) === 1) {
             return 'ro';
+        }
+        if (preg_match(self::SPANISH, $text) === 1) {
+            return 'es';
         }
 
         return 'en';

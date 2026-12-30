@@ -45,6 +45,8 @@ class ReviewIntelligenceTest extends FeatureTest
         $this->assertSame('manual', $guard->classify('The doctor gave me the wrong treatment and my diagnosis was mishandled.')['level']);
         $this->assertTrue($guard->classify('Call me at 312-555-0185 about my refund.')['attention_required']);
         $this->assertSame('ro', $guard->language('Mulțumesc, serviciul a fost foarte bun.'));
+        $this->assertSame('es', $guard->language('Esperé una hora y nadie me explicó nada.'));
+        $this->assertSame('en', $guard->language('The team was kind and explained everything.'));
     }
 
     public function test_review_ingestion_upserts_and_preserves_a_newer_owner_reply(): void
