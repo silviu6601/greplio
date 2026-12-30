@@ -6,12 +6,24 @@ Date: 2026-12-01.
 ## Rule
 Every customer-facing feature must have a corresponding registered intelligence module in the admin AI system. For deterministic features, the module may only maintain relevant standards, policies, checks and research; do not insert an LLM into deterministic execution. No new intelligent feature is complete without its research, knowledge, prompt transparency, evaluations and operating visibility. Business AI Manager decides WHAT to do for a particular business; central Admin AI Brain maintains HOW to do it safely and effectively. Research shared knowledge once, apply per business with tenant isolation. Do not equate continuous learning with model fine-tuning or uncontrolled self-modification.
 
-## Default model, caching and cost strategy (owner decision, 2026-12-09)
-DeepSeek Flash (`deepseek-flash`) is the preferred default text model. Do not
-default to DeepSeek V4 Pro or OpenAI merely because they were used in earlier
-milestones. Providers and models remain independently configurable per feature
-through prompt `model_settings`; never hardcode a model identifier inside an
-individual service. DeepSeek thinking mode is enabled by default, but
+## Default model, caching and cost strategy (updated owner decision, 2026-12-30)
+DeepSeek V4.1 Flash (`deepseek-flash`, provider `deepseek`) is the mandatory
+default for every AI operation except future GBP post image generation.
+OpenAI is reserved for that image-only use (economical image model, initial
+candidate `gpt-image-2.6-flare`; validate when that feature is implemented).
+No other provider or model may run, even as a test or fallback, without
+explicit owner approval of that exact exception. Keep configuration and
+prompt versions independently editable as drafts per task in the Admin AI
+Brain; activation and changes to effective model/provider require recorded
+owner approval. See the permanent rule in AGENTS.md. Do not hardcode a
+model inside an individual service. Research, evaluation and judges are
+included; deterministic features remain deterministic. Preserve lawful
+processor eligibility checks; a task that cannot legally or safely run on
+DeepSeek must be blocked rather than sent to OpenAI. This is the required
+implementation policy, not evidence that the DEV runtime has already been
+migrated. Official model docs: https://api-docs.deepseek.com/quick_start/pricing/
+and https://developers.openai.com/api/docs/models/gpt-image-2.6-flare.
+Use thinking mode only for demonstrated semantic complexity;
 straightforward structured tasks (keyword classification, structured
 extraction, intent classification, simple summaries, review classification,
 language detection and routine JSON generation) should run in non-thinking mode
@@ -135,15 +147,21 @@ Admin > AI: **AI tasks** (every operation and what it runs), a page per task, **
 Modules, knowledge and research stay on the existing AI Brain pages.
 
 - Operation key = prompt key (`AiTaskRegistry`). Operations are listed in `AI-OPERATIONS.md`.
-- Resolution: provider and model saved on the active prompt version, else the default of the task's role
-  (generation, evaluation, research). No fallback policy exists: a failure never switches model. A role stored
-  in an old prompt's `route` setting is ignored.
-- Private data (owner, BUSINESS-TWIN-03.3): tasks in `AiTaskRegistry::PRIVATE_DATA` (their input can hold
-  identifiable reviews or connected business data) use `services.ai_brain.private_provider`/`private_model`
-  (OpenAI `gpt-6-luna`) and are refused on a provider without `private_data` (DeepSeek). Invented input in
-  previews, tests and evaluations is exempt. A new task with such input is added to the list.
-- Change flow: draft, test (candidate and active answer the same invented input, then `task_judge`), approve,
-  activate, roll back. One task only; knowledge and other tasks are untouched. Reseeding keeps the choice.
+- Resolution (owner decision, 30 December 2026; required migration): every text role defaults to
+  `deepseek` / `deepseek-flash`. Existing active prompt version/provider/role settings must be reconciled
+  without changing prompt wording or bypassing the owner policy. Enforce the approved route in
+  the resolver and outbound provider boundary. No fallback on failure; historical settings cannot bypass it.
+- Private data: keep the `AiTaskRegistry::PRIVATE_DATA` classification and processor eligibility checks.
+  The former OpenAI exception from BUSINESS-TWIN-03.3 is superseded. Only send inputs that are
+  permitted for DeepSeek (sufficiently de-identified/minimized or otherwise covered by approved processor
+  terms); block ineligible inputs and record the reason. Public review text can also contain personal data.
+  Invented inputs may be used for testing; keep real Google content subject to provider terms and retention.
+  Non-AI collection continues even when AI is blocked.
+- Change flow: draft provider, model or prompt; preview exact composed request; evaluate with synthetic
+  fixtures on the approved model; explicit recorded owner approval for the exact activation, then activate
+  or roll back. Require owner approval before any alternative-model execution, including tests and rollback
+  to a disallowed route. One task only; knowledge and other tasks are untouched. Reseeding or queued
+  work must never override the policy. Historical execution records remain unchanged.
 - The preview is composed by the same code as the request, including every protected rule.
 - Snapshot: `ai_executions.input_summary.configuration` (prompt id, version, checksum, rules version, provider,
   model, protocol, limits, reasoning, output schema checksum). Older rows have none. No migration.
