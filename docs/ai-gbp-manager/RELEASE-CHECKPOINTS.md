@@ -1024,3 +1024,28 @@ The `local_ranking` and `competitor_intelligence` `research` prompt drafts were 
 source-fetching workflow (no live web search; cite only supplied SOURCES) and remain inactive for owner
 approval. Full suite: 1524 tests, 9002 assertions, 0 failures; Pint passed. Evidence: `evidence/growth-04-1/`.
 Open: owner approval of the two research prompt drafts, processor/retention decisions, and independent acceptance.
+
+## GROWTH-04.1.1 follow-up — deterministic i18n and API-first keyword endpoints (30 December 2026)
+
+Tested revision `d463cf26` on `feature/customer-dashboard` (not independently accepted). This pass closes the
+English-only keyword-normalization defect and adds the primary DataForSEO keyword endpoints without disturbing
+the already-working connected pipeline:
+
+- `KeywordNormalizer` (new): NFC normalization, diacritic folding that treats `ș`/`ț`/`ă`/`â`/`î` variants as
+  one search, per-language stopwords (en/ro/es/de/fr/it/pt/nl/pl) and conservative plural handling.
+  `SearchDiscovery::merge` and `SearchQuality::stems` now use it instead of English-only `rtrim('s')` and a
+  hardcoded English stopword list; `ObservationBuilder` exposes the resolved `language` and `country`.
+- `KeywordSeedDiscovery` (new): deterministic seeds from categories, configured services, owner-confirmed
+  services, website services, structured Google search terms and previously collected keywords, each tagged with
+  source and confirmation state. Confirmed services now join discovery without AI.
+- `DataForSeoClient`: added `keywordsForKeywordsLive`, `keywordsForSiteLive` and `autocompleteLive` with
+  per-family location resolution (`resolveAdsCountryLocationCode`, `resolveAutocompleteLocationCode`). These are
+  added and covered by fixtures but not yet wired into the connected pipeline. Capability inventory:
+  `docs/ai-gbp-manager/DATAFORSEO-KEYWORD-API-CAPABILITY.md`; acceptance matrix:
+  `docs/ai-gbp-manager/GROWTH-04.1.1-ACCEPTANCE-MATRIX.md`.
+- Full suite: 1534 tests, 9036 assertions, 0 failures; Pint passed.
+
+Open: wiring the new keyword endpoints and competitor-derived terms into the connected pipeline (acceptance #6,
+#7, #12), the admin-visible task/history rows for keyword API calls (#17), 320/768 re-checks in this pass (#18),
+owner approval of the `local_ranking`/`competitor_intelligence` research prompt drafts, a fresh owner-authorized
+Romanian live run, and independent acceptance.
