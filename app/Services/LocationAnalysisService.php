@@ -146,6 +146,39 @@ class LocationAnalysisService
         }
     }
 
+    /**
+     * The same automatic start, without a page visit. Used by the scheduler and
+     * after the Business Twin is ready; the first tenant manager stands in for
+     * the owner so background processing never blocks on a signed-in session.
+     */
+    public function startInBackground(Location $location): string
+    {
+        if ($this->intelligence->sourceReport($location) !== null) {
+            return self::READY;
+        }
+
+        $user = $location->tenant?->users()
+            ->whereNotNull('email_verified_at')
+            ->orderBy('id')
+            ->get()
+            ->first(fn (User $candidate): bool => $this->accessForBackground($location, $candidate));
+
+        if ($user === null) {
+            return self::NOT_STARTED;
+        }
+
+        return $this->start($location, $user);
+    }
+
+    private function accessForBackground(Location $location, User $user): bool
+    {
+        try {
+            return app(LocationAccessService::class)->canManage($user, $location);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
     /** Finishes a built analysis whose completion was missed. */
     public function advance(Location $location, User $user): void
     {

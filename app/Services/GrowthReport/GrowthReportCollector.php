@@ -107,6 +107,8 @@ class GrowthReportCollector
         $internal = data_get($report->source_metadata, 'authorization_mode') === 'internal_validation';
         Context::add('provider_reference', 'report:'.$report->id);
         Context::add('provider_business', (string) ($report->place_id ?: $report->cid));
+        Context::add('provider_country', $country);
+        Context::add('provider_language', $language);
         // Nobody waits on a report being built, so its map searches are queued when so configured.
         Context::add('maps_mode', (string) config('growth_report.grid.mode'));
         Log::info('Growth report collection starting.', ['report' => $report->id, 'estimated_provider_usd' => $this->estimate($report)['total']]);
@@ -153,23 +155,36 @@ class GrowthReportCollector
         $vertical = app(ProfileAssessment::class)->vertical((string) $facts['category']);
         $info = (array) data_get($evidence, 'info.items.0.items.0', []);
         $advertised = array_column(app(ServiceExtraction::class)->fromWebsite((array) ($evidence['web']['pages'] ?? []), $vertical), 'name');
+        $region = self::state((string) ($facts['address'] ?? $report->address));
 
         $refresh = $resume && ! isset($evidence['discovery_refreshed']);
         if (! isset($evidence['discovery']) || $refresh) {
-            $proposed = app(KeywordDiscovery::class)->propose([
+            // API-first: authorized keyword endpoints and actual competitors produce
+            // the discoveries. The AI prompt is only a fallback for semantic gaps.
+            $api = $this->apiKeywordDiscovery($report, $facts, $advertised, $city, $country, $language, $region, $internal);
+            $competitorEvidence = $this->competitorEvidence($report, $facts, $city, $country, $language, $internal);
+            $competitorTerms = $this->competitorTerms($competitorEvidence);
+            $save('api_discovery', $api);
+            $save('competitor_evidence', $competitorEvidence);
+
+            // KeywordDiscovery::propose enforces its own approval gate and returns
+            // [] when it is not allowed to run. API and competitor terms are the
+            // primary deterministic source; the prompt is only a fallback.
+            $ai = app(KeywordDiscovery::class)->propose([
                 'category' => $facts['category'], 'additional_categories' => array_values((array) ($info['additional_categories'] ?? [])),
                 'listed_services' => array_values(array_filter(array_column((array) ($info['services'] ?? []), 'title'))),
                 'website_services' => $advertised,
-                'comparable_listings' => array_values(array_unique(array_filter(array_column((array) data_get($report->competitor_comparison, 'competitors', []), 'category')))),
+                'comparable_listings' => array_values(array_unique(array_filter(array_column($competitorEvidence, 'category')))),
                 'business_name' => $report->business_name,
                 'website_page_titles' => array_values(array_filter(array_column((array) ($evidence['web']['pages'] ?? []), 'title'))),
                 'listing_description' => (string) ($info['description'] ?? ''),
                 'listing_attributes' => array_values(array_merge([], ...array_values(array_filter((array) data_get($info, 'attributes.available_attributes', []), is_array(...))))),
             ], $report->uuid);
-            $save('discovery', array_values(array_column([...$proposed, ...($evidence['discovery'] ?? [])], null, 'keyword')));
+
+            $proposed = [...$api, ...$competitorTerms, ...$ai];
+            $save('discovery', array_values(array_column($proposed, null, 'keyword')));
             $save('discovery_refreshed', $resume);
         }
-        $region = self::state((string) ($facts['address'] ?? $report->address));
         $price = fn (array $keywords): array => $this->buy($report, 'demand', 0.1, $internal, fn () => $this->client->keywordSearchVolumeLive($keywords, $city, $country, $language, $region));
         if (! isset($evidence['demand'])) {
             $keywords = $this->wanted($report, $facts, $advertised, $evidence, $city, $country, $language);
@@ -248,6 +263,188 @@ class GrowthReportCollector
         $result = app(KeywordIntelligenceService::class)->reclassify(['acquisition_keywords' => $rows], (array) $report->business_snapshot, (string) $evidence['demand']['city'], $country, $language);
 
         return $result['groups'] ?? $result;
+    }
+
+    /**
+     * Authorized keyword APIs only: no AI and no invented keywords. Each row keeps
+     * its source and stays unconfirmed until the owner or measured evidence confirms it.
+     *
+     * @param  array<string, mixed>  $facts
+     * @param  array<int, string>  $advertised
+     * @return array<int, array{keyword: string, confirmed: bool, source: string}>
+     */
+    private function apiKeywordDiscovery(
+        ProspectReport $report,
+        array $facts,
+        array $advertised,
+        string $city,
+        string $country,
+        string $language,
+        ?string $region,
+        bool $internal,
+    ): array {
+        $business = ['category' => $facts['category'], 'services' => array_slice($advertised, 0, 6)];
+        $search = app(SearchIntelligenceService::class);
+        $terms = $search->seedTerms($business, $language);
+        $localized = $search->localizedQueries($business, $city, $country, $language);
+        $rows = [];
+
+        if ($terms !== []) {
+            try {
+                $answer = $this->buy($report, 'kw_for_keywords', 0.01, $internal, fn (): array => $this->client->keywordsForKeywordsLive(
+                    array_slice($terms, 0, 10), $country, $language, $city, $region, ['relevance,desc', 'keyword_info.search_volume,desc'],
+                ));
+                $rows = [...$rows, ...$this->keywordRows($answer['items'] ?? [], 'keywords_for_keywords')];
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        $autocompleteSeed = $localized[0] ?? ($terms[0] ?? null);
+        if ($autocompleteSeed !== null) {
+            try {
+                $answer = $this->buy($report, 'kw_autocomplete', 0.002, $internal, fn (): array => $this->client->autocompleteLive($autocompleteSeed, $city, $language));
+                $rows = [...$rows, ...$this->keywordRows(array_map(fn (array $item): array => ['keyword' => $item['suggestion'] ?? ''], $answer['items'] ?? []), 'autocomplete')];
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        $website = (string) ($facts['website'] ?? '');
+        if ($website !== '' && parse_url($website, PHP_URL_HOST) !== null) {
+            try {
+                $answer = $this->buy($report, 'kw_for_site', 0.01, $internal, fn (): array => $this->client->keywordsForSiteLive($website, $country, $language, 'site', $city, $region));
+                $rows = [...$rows, ...$this->keywordRows($answer['items'] ?? [], 'keywords_for_site')];
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return $this->dedupeRows($rows);
+    }
+
+    /**
+     * Relevant local competitors discovered through Google Maps, with their public
+     * categories and services read back. Their terms are reused only as keyword
+     * seeds; nothing is copied into the connected profile.
+     *
+     * @param  array<string, mixed>  $facts
+     * @return array<int, array<string, mixed>>
+     */
+    private function competitorEvidence(
+        ProspectReport $report,
+        array $facts,
+        string $city,
+        string $country,
+        string $language,
+        bool $internal,
+    ): array {
+        if (! (bool) config('growth_report.competitor_discovery', true)) {
+            return [];
+        }
+
+        $queries = app(SearchIntelligenceService::class)->localizedQueries(
+            ['category' => $facts['category'], 'services' => []],
+            $city,
+            $country,
+            $language,
+        );
+        $found = [];
+
+        foreach (array_slice($queries, 0, 3) as $query) {
+            try {
+                $answer = $this->buy($report, 'competitors_maps', 0.002, $internal, fn (): array => $this->client->googleMapsLiveAdvanced($query, $city, $language, 10));
+            } catch (Throwable $exception) {
+                report($exception);
+
+                continue;
+            }
+            foreach ((array) ($answer['items'] ?? []) as $item) {
+                $placeId = (string) ($item['place_id'] ?? '');
+                if ($placeId === '' || $placeId === $report->place_id) {
+                    continue;
+                }
+                $found[$placeId] ??= [
+                    'name' => (string) ($item['title'] ?? ''),
+                    'place_id' => $placeId,
+                    'category' => $item['category'] ?? null,
+                    'website' => $item['website'] ?? null,
+                    'categories' => [],
+                    'services' => [],
+                    'queries' => [],
+                ];
+                $found[$placeId]['queries'][] = $query;
+            }
+        }
+
+        // Read the public listing of the most visible few, so their categories and
+        // services become evidence-backed seeds rather than one map category.
+        foreach (array_slice(array_values($found), 0, 3) as $index => $profile) {
+            try {
+                $info = (array) data_get($this->buy($report, 'competitor_info', 0.0054, $internal, fn (): array => $this->client->businessInfoByIdentityLive($city, $profile['place_id'], null, $language)), 'items.0.items.0', []);
+                if ($info !== []) {
+                    $profile['categories'] = array_values(array_filter([$info['category'] ?? null, ...(array) ($info['additional_categories'] ?? [])]));
+                    $profile['services'] = array_values(array_filter(array_column((array) ($info['services'] ?? []), 'title')));
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+            $found[array_keys($found)[$index]] = $profile;
+        }
+
+        return array_values($found);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $competitors
+     * @return array<int, array{keyword: string, confirmed: bool, source: string}>
+     */
+    private function competitorTerms(array $competitors): array
+    {
+        $rows = [];
+        foreach ($competitors as $competitor) {
+            foreach ((array) ($competitor['categories'] ?? []) as $category) {
+                $rows[] = ['keyword' => mb_strtolower(trim((string) $category)), 'confirmed' => false, 'source' => 'competitor_category'];
+            }
+            foreach ((array) ($competitor['services'] ?? []) as $service) {
+                $rows[] = ['keyword' => mb_strtolower(trim((string) $service)), 'confirmed' => false, 'source' => 'competitor_service'];
+            }
+        }
+
+        return $this->dedupeRows($rows);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, array{keyword: string, confirmed: bool, source: string, volume: int|null}>
+     */
+    private function keywordRows(array $items, string $source): array
+    {
+        return array_values(array_filter(array_map(function (array $item) use ($source): array {
+            $keyword = trim((string) ($item['keyword'] ?? $item['suggestion'] ?? ''));
+            $volume = is_numeric($item['search_volume'] ?? null) ? (int) $item['search_volume'] : null;
+
+            return $keyword === '' ? [] : ['keyword' => mb_strtolower($keyword), 'confirmed' => false, 'source' => $source, 'volume' => $volume];
+        }, $items)));
+    }
+
+    /**
+     * @param  array<int, array{keyword: string, confirmed: bool, source: string, volume?: int|null}>  $rows
+     * @return array<int, array{keyword: string, confirmed: bool, source: string, volume?: int|null}>
+     */
+    private function dedupeRows(array $rows): array
+    {
+        $kept = [];
+        foreach ($rows as $row) {
+            $keyword = mb_strtolower(trim((string) $row['keyword']));
+            if ($keyword === '' || mb_strlen($keyword) > 80) {
+                continue;
+            }
+            // The first, cheapest source wins; a later source never overwrites it.
+            $kept[$keyword] ??= ['keyword' => $keyword, 'confirmed' => false, 'source' => $row['source']] + (array_key_exists('volume', $row) ? ['volume' => $row['volume']] : []);
+        }
+
+        return array_values($kept);
     }
 
     /** Measures the searches with the most demand among those a customer of this business would use. */

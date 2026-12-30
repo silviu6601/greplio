@@ -1077,6 +1077,7 @@ class DataForSeoClient
             throw new ProfileOptimizationException('provider_held', 'This request is already queued with the provider.');
         }
 
+        $started = microtime(true);
         try {
             $response = Http::baseUrl(rtrim((string) config('services.dataforseo.base_url'), '/'))
                 ->withBasicAuth(
@@ -1096,6 +1097,7 @@ class DataForSeoClient
                 'Public business observation is temporarily unavailable.',
             );
         }
+        $durationMs = (int) round((microtime(true) - $started) * 1000);
 
         $json = $response->json();
 
@@ -1131,7 +1133,11 @@ class DataForSeoClient
         }
 
         $items = array_values((array) ($task['result'] ?? []));
-        $this->ledger->completed($purchase, $items, $cost, $task['id'] ?? null, str_contains($path, 'business_data/google/') ? $json : null);
+        $this->ledger->completed($purchase, $items, $cost, $task['id'] ?? null, str_contains($path, 'business_data/google/') ? $json : null, [
+            'duration_ms' => $durationMs,
+            'country_code' => Context::get('provider_country'),
+            'language_code' => $payload[0]['language_code'] ?? Context::get('provider_language'),
+        ]);
 
         return [
             'items' => $items,

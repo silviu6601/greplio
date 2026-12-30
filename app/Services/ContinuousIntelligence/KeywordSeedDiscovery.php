@@ -52,6 +52,20 @@ class KeywordSeedDiscovery
             $this->add($rows, (string) ($row['keyword'] ?? ''), (bool) ($row['confirmed'] ?? false), 'prior');
         }
 
+        // Competitor evidence never becomes a confirmed offering: it is only a
+        // source of new searches to research.
+        foreach ((array) ($observation['competitors'] ?? []) as $competitor) {
+            foreach ((array) ($competitor['categories'] ?? []) as $category) {
+                $this->add($rows, (string) $category, false, 'competitor_category');
+            }
+            foreach ((array) ($competitor['services'] ?? []) as $service) {
+                $this->add($rows, (string) $service, false, 'competitor_service');
+            }
+            foreach ((array) data_get($competitor, 'website_info.titles', []) as $title) {
+                $this->add($rows, (string) $title, false, 'competitor_website');
+            }
+        }
+
         return array_values($rows);
     }
 

@@ -46,6 +46,11 @@ Schedule::command('business-twin:dispatch-daily')
     ->withoutOverlapping()
     ->onOneServer();
 
+Schedule::command('greplio:start-connected-analyses')
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::call(fn () => ProviderPurchase::expireEnvelopes())->daily()->name('business-twin:expire-raw')->onOneServer();
 
 Schedule::command('profile-optimization:purge-expired')

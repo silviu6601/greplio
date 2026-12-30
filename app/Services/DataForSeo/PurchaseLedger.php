@@ -108,14 +108,16 @@ class PurchaseLedger
      * @param  array<int, mixed>  $items
      * @param  ?array<string, mixed>  $envelope  the provider's complete answer, when it is to be kept
      */
-    public function completed(ProviderPurchase $row, array $items, ?float $cost, ?string $taskId = null, ?array $envelope = null): void
+    public function completed(ProviderPurchase $row, array $items, ?float $cost, ?string $taskId = null, ?array $envelope = null, array $meta = []): void
     {
         // The request echo carries our internal spend tag, which is not part of the answer.
         foreach (array_keys((array) ($envelope['tasks'] ?? [])) as $index) {
             unset($envelope['tasks'][$index]['data']['tag']);
         }
+        $meta = array_intersect_key($meta, array_flip(['duration_ms', 'country_code', 'language_code']));
         $row->update(['status' => 'completed', 'result' => ProviderPurchase::pack($envelope ?? $items), 'cost_usd' => $cost ?? $row->cost_usd, 'task_id' => $taskId ?: $row->task_id,
-            'fetched_at' => now(), 'valid_until' => now()->addDays($this->reuseDays($row->endpoint))]);
+            'fetched_at' => now(), 'valid_until' => now()->addDays($this->reuseDays($row->endpoint)),
+            'returned_records' => count($items), ...$meta]);
     }
 
     /** The provider answered and said no. A charge already on record is never lowered. */

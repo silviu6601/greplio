@@ -42,11 +42,11 @@ class SearchDiscovery
             }
         }
 
-        // Evidence the owner or Google already confirmed joins the pool without
-        // AI: configured profile services and owner-confirmed services.
-        foreach ($this->seedDiscovery->confirmedSeeds($observation) as $seed) {
-            if (in_array($seed['source'], ['listed_service', 'owner_confirmed'], true)) {
-                $pool[] = ['keyword' => $seed['keyword'], 'volume' => null, 'confirmed' => true, 'source' => $seed['source']];
+        // Evidence the owner or Google confirmed joins the pool without AI, and
+        // actual competitor evidence joins it as unconfirmed ideas to research.
+        foreach ($this->seedDiscovery->seeds($observation) as $seed) {
+            if (in_array($seed['source'], ['listed_service', 'owner_confirmed', 'competitor_category', 'competitor_service', 'competitor_website'], true)) {
+                $pool[] = ['keyword' => $seed['keyword'], 'volume' => null, 'confirmed' => $seed['confirmed'], 'source' => $seed['source']];
             }
         }
 

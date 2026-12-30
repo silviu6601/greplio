@@ -249,6 +249,36 @@ class SearchIntelligenceService
     }
 
     /**
+     * Bare local-language search terms for the business's category and services,
+     * without a city suffix. These are the seed terms handed to keyword APIs.
+     *
+     * @param  array<string, mixed>  $business
+     * @return array<int, string>
+     */
+    public function seedTerms(array $business, string $language = 'en'): array
+    {
+        $category = $this->categoryKey($business);
+        if ($category === null) {
+            return [];
+        }
+        $displayCategory = trim((string) (
+            $business['category']
+            ?? $business['primary_category']['displayName']
+            ?? $business['primary_category']['name']
+            ?? ''
+        ));
+        $terms = self::CATEGORY_TERMS[$category][$language]
+            ?? self::CATEGORY_TERMS[$category]['en']
+            ?? [$displayCategory !== '' ? $displayCategory : $category];
+        $terms = array_values(array_filter(array_map(trim(...), $terms)));
+
+        return array_values(array_unique([
+            ...$terms,
+            ...array_map(fn (string $term): string => mb_strtolower($term), $this->eligibleServiceTerms($business)),
+        ]));
+    }
+
+    /**
      * Customers search for a city, not for a provider location path such as
      * "Iasi,Iasi County,Romania".
      */

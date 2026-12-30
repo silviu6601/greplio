@@ -31,7 +31,7 @@ class KeywordLifecycleTest extends FeatureTest
         $this->assertSame(['new_demand'], array_column(app(CollectionPlanner::class)->plan($observation)['items'], 'kind'));
 
         $this->mock(DataForSeoClient::class, fn (MockInterface $client) => $client->shouldReceive('keywordSearchVolumeLive')->once()
-            ->with(['drain cleaning'], 'Chicago')->andReturn(['items' => [['keyword' => 'drain cleaning', 'search_volume' => 300]]]));
+            ->with(['drain cleaning'], 'Chicago', 'United States', 'en')->andReturn(['items' => [['keyword' => 'drain cleaning', 'search_volume' => 300]]]));
         $this->mock(GeographicRankingScanService::class, function (MockInterface $scans): void {
             $scans->shouldReceive('scan')->once()->andReturn($this->scan('drain cleaning', null));
         });

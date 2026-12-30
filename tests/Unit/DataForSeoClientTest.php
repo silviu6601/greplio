@@ -2,9 +2,11 @@
 
 namespace Tests\Unit;
 
+use App\Models\ProviderPurchase;
 use App\Services\DataForSeo\DataForSeoClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -216,5 +218,40 @@ class DataForSeoClientTest extends TestCase
         Http::assertSent(fn (Request $request): bool => str_contains((string) $request->url(), 'autocomplete/live/advanced')
             && str_contains((string) $request->body(), '"location_code":1011828')
             && str_contains((string) $request->body(), '"client":"gws-wiz-serp"'));
+    }
+
+    public function test_a_completed_purchase_records_administrator_visible_metadata(): void
+    {
+        Http::fake([
+            '*/v3/keywords_data/google_ads/locations' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'result' => [
+                        ['location_code' => 1011828, 'location_name' => 'Iasi,Iasi County,Romania', 'location_type' => 'City'],
+                    ],
+                ]],
+            ]),
+            '*/v3/keywords_data/google_ads/keywords_for_keywords/live' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'status_code' => 20000,
+                    'cost' => 0.01,
+                    'id' => 'task-42',
+                    'result' => [['keyword' => 'cabinet stomatologic'], ['keyword' => 'dentist iasi']],
+                ]],
+            ], 200),
+        ]);
+
+        Context::add('provider_country', 'Romania');
+        app(DataForSeoClient::class)->keywordsForKeywordsLive(['stomatologie'], 'Romania', 'ro', 'Iasi');
+
+        $purchase = ProviderPurchase::query()->latest('id')->firstOrFail();
+        $this->assertSame('Romania', $purchase->country_code);
+        $this->assertSame('ro', $purchase->language_code);
+        $this->assertSame('task-42', $purchase->task_id);
+        $this->assertSame(2, $purchase->returned_records);
+        $this->assertIsInt($purchase->duration_ms);
+        $this->assertSame('completed', $purchase->status);
+        $this->assertSame(0.01, (float) $purchase->cost_usd);
     }
 }

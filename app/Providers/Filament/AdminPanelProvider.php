@@ -103,6 +103,10 @@ class AdminPanelProvider extends PanelProvider
                     ->label(fn () => __('AI'))
                     ->icon('heroicon-s-cpu-chip')
                     ->collapsed(),
+                NavigationGroup::make()
+                    ->label(fn () => __('Provider'))
+                    ->icon('heroicon-s-cloud-arrow-down')
+                    ->collapsed(),
             ])
             ->plugins([
                 BreezyCore::make()

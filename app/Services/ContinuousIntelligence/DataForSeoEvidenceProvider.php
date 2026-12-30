@@ -25,12 +25,16 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
     {
         Context::add('provider_reference', 'intelligence:'.$report->id);
         Context::add('provider_business', $observation['business']['place_id']);
+        Context::add('provider_country', (string) ($observation['country'] ?? ''));
+        Context::add('provider_language', (string) ($observation['language'] ?? 'en'));
         Context::add('maps_mode', (string) config('growth_report.grid.mode'));
         $now = now()->toIso8601String();
+        $country = (string) ($observation['country'] ?? 'United States');
+        $language = (string) ($observation['language'] ?? 'en');
 
         if ($item['kind'] === 'new_demand') {
             $keywords = app(KeywordLifecycle::class)->awaitingDemand($observation);
-            $found = collect($this->client->keywordSearchVolumeLive($keywords, $observation['city'])['items'])->keyBy('keyword');
+            $found = collect($this->client->keywordSearchVolumeLive($keywords, $observation['city'], $country, $language)['items'])->keyBy('keyword');
             foreach ((array) ($observation['discovered'] ?? []) as $i => $row) {
                 if (in_array($row['keyword'], $keywords, true)) {
                     $observation['discovered'][$i] = [...$row, 'volume' => data_get($found->get($row['keyword']), 'search_volume'), 'demand_checked_at' => $now];
@@ -71,7 +75,7 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
         }
 
         if ($item['kind'] === 'demand') {
-            $items = collect($this->client->keywordSearchVolumeLive(array_values(array_unique([...array_column($observation['demand'], 'keyword'), ...array_column((array) ($observation['discovered'] ?? []), 'keyword')])), $observation['city'])['items'])->keyBy('keyword');
+            $items = collect($this->client->keywordSearchVolumeLive(array_values(array_unique([...array_column($observation['demand'], 'keyword'), ...array_column((array) ($observation['discovered'] ?? []), 'keyword')])), $observation['city'], $country, $language)['items'])->keyBy('keyword');
 
             foreach ($observation['demand'] as $i => $row) {
                 $fresh = $items->get($row['keyword']);
@@ -95,10 +99,10 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
         if (in_array($item['kind'], ['competitor_listing', 'competitor_posts'], true)) {
             $competitor = $observation['competitors'][$item['place_id']];
             if ($item['kind'] === 'competitor_posts') {
-                $answer = $this->client->googleMyBusinessUpdatesLive($observation['city'], $item['place_id'], $competitor['cid']);
+                $answer = $this->client->googleMyBusinessUpdatesLive($observation['city'], $item['place_id'], $competitor['cid'], $language);
                 $competitor = $this->profiles->fromPosts($competitor, (array) data_get($answer, 'items.0.items', []));
             } else {
-                $info = (array) data_get($this->client->businessInfoByIdentityLive($observation['city'], $item['place_id'], $competitor['cid']), 'items.0.items.0', []);
+                $info = (array) data_get($this->client->businessInfoByIdentityLive($observation['city'], $item['place_id'], $competitor['cid'], $language), 'items.0.items.0', []);
                 if ($info === []) {
                     throw new RuntimeException('The competitor listing could not be read.');
                 }
@@ -109,7 +113,7 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
             return $observation;
         }
 
-        $info = (array) data_get($this->client->businessInfoByIdentityLive($observation['city'], $report->place_id, $report->cid), 'items.0.items.0', []);
+        $info = (array) data_get($this->client->businessInfoByIdentityLive($observation['city'], $report->place_id, $report->cid, $language), 'items.0.items.0', []);
         if ($info === []) {
             throw new RuntimeException('The business listing could not be read.');
         }
