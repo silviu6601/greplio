@@ -1049,3 +1049,31 @@ Open: wiring the new keyword endpoints and competitor-derived terms into the con
 #7, #12), the admin-visible task/history rows for keyword API calls (#17), 320/768 re-checks in this pass (#18),
 owner approval of the `local_ranking`/`competitor_intelligence` research prompt drafts, a fresh owner-authorized
 Romanian live run, and independent acceptance.
+
+## GROWTH-04.1.1 — API-first connected pipeline wired and live-verified (31 December 2026)
+
+Tested revisions `48adbfa8` and `f148d15e` on `feature/customer-dashboard` (not independently accepted).
+The authorized DataForSEO keyword and competitor endpoints are now wired into the automatic connected-business
+research pipeline and were exercised end to end on connected location 106 (Dental Clinic Demo Postify), report
+676:
+
+- `GrowthReportCollector::apiKeywordDiscovery` runs `keywords_for_keywords`, `autocomplete` and
+  `keywords_for_site` (the last behind a relevance gate), and `competitorEvidence` discovers competitors through
+  Google Maps and reads their categories/services back.
+- Live result: market resolved to Romania/`ro`/Iași (`location_code=1011828`); 1618 `keywords_for_keywords` +
+  10 autocomplete suggestions discovered; 19 Maps competitors with 5 competitor categories fed back into
+  discovery; 20 demand rows measured; 8 map scans. Deterministic API/competitor rows were 1633 of 1641 (99.5%);
+  8 rows came from the existing AI fallback.
+- Provider operations: 102 requests, all completed, USD 0.2558, each with endpoint, business, country, language,
+  task id, duration, returned records and actual cost. A new admin "Provider operations" page exposes them.
+- Background start: `greplio:start-connected-analyses` (every 5 min) + `LocationAnalysisService::startInBackground`
+  begin the first analysis without a page visit. Silent US/en fallbacks removed from `DataForSeoEvidenceProvider`.
+- Signed-in DEV captures: Home, Keyword Research, Competitor Intelligence, Growth Opportunities and Business Twin
+  at 1440/768/390/320 px, 0 overflow and 0 console/network errors.
+- Full suite: 1537 tests, 9064 assertions, 0 failures; Pint passed. Evidence:
+  `docs/ai-gbp-manager/evidence/growth-04-1-1/` with `report.html`, `report.pdf`, provider JSON, screenshots,
+  manifest, checksums and ZIP.
+
+Open: full decoupling from the internal report carrier (acceptance #5), admin-page browser capture (no admin
+credential available), the 31 December 05:22 Bucharest unattended Twin run (separate acceptance), owner approval
+of the two research prompt drafts, processor/retention decisions, and independent acceptance.

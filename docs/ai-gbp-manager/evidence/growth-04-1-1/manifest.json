@@ -1,0 +1,53 @@
+{
+  "release": "GROWTH-04.1.1",
+  "tested_revisions": ["48adbfa8fb68ae54dccb090ab2ea6e3dfe9284c5", "f148d15e2e52a69c997b8a121c2b995df053475f"],
+  "branch": "feature/customer-dashboard",
+  "environment": "DEV https://dev.greplio.com (APP_ENV=production, DATAFORSEO_ENVIRONMENT=dev)",
+  "operator": "automated browser (Playwright) + automated live DataForSEO cycle",
+  "date": "2026-12-31",
+  "timezone": "Europe/Bucharest",
+  "business": {
+    "location_id": 106,
+    "name": "Dental Clinic Demo Postify",
+    "report_id": 676,
+    "place_id": "ChIJfx_KMpz7ykARATwionDgu34",
+    "country": "Romania",
+    "language": "ro",
+    "city": "Iași",
+    "maps_location_code": 1011828
+  },
+  "tests": {
+    "phpunit_tests": 1537,
+    "phpunit_assertions": 9064,
+    "phpunit_failures": 0,
+    "pint": "passed"
+  },
+  "results": {
+    "api_keywords": 1628,
+    "autocomplete_suggestions": 10,
+    "competitor_categories_in_discovery": 5,
+    "ai_keyword_rows": 8,
+    "discovered_total": 1641,
+    "demand_rows_measured": 20,
+    "map_scans": 8,
+    "competitors_discovered": 19,
+    "provider_requests": 102,
+    "provider_cost_usd": 0.2558,
+    "provider_failures": 0,
+    "browser_widths": [1440, 768, 390, 320],
+    "browser_pages": ["home", "keywords", "competitors", "opportunities", "business-twin"],
+    "browser_overflow": 0,
+    "browser_errors": 0
+  },
+  "evidence": {
+    "report_html": "report.html",
+    "report_pdf": "report.pdf",
+    "provider_evidence": "evidence.json",
+    "api_discovery": "api-discovery.json",
+    "competitor_evidence": "competitor-evidence.json",
+    "demand": "demand.json",
+    "scans": "scans.json",
+    "provider_operations": "provider-operations.json",
+    "screenshots": "screens/"
+  }
+}
