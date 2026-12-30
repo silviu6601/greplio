@@ -2,6 +2,7 @@
 
 namespace App\Services\ProfileAudit;
 
+use Closure;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Http\Client\Response;
@@ -20,6 +21,7 @@ class ControlledWebsiteCollector
     private const BLOCKED_RANGES = [
         '0.0.0.0/8', '100.64.0.0/10', '192.0.0.0/24', '198.18.0.0/15', '224.0.0.0/4',
         '::/96', '::ffff:0:0/96', '64:ff9b::/96', '64:ff9b:1::/48', '2001::/32', '2002::/16', 'ff00::/8',
+        '3fff::/20', '192.88.99.0/24', '168.63.129.16/32',
     ];
 
     /**
@@ -60,7 +62,7 @@ class ControlledWebsiteCollector
             }
 
             $visited[$url] = true;
-            $page = $this->fetchPage($url);
+            $page = $this->fetchPage($url, $homepage, $robots);
 
             if ($page === null) {
                 continue;
@@ -159,7 +161,9 @@ class ControlledWebsiteCollector
     private function isPublicAddress(string $address): bool
     {
         return filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE | FILTER_FLAG_GLOBAL_RANGE) !== false
-            && ! IpUtils::checkIp($address, self::BLOCKED_RANGES);
+            && ! IpUtils::checkIp($address, self::BLOCKED_RANGES)
+            // Public IPv6 addresses are all in one block; anything else is special use.
+            && (! str_contains($address, ':') || IpUtils::checkIp($address, '2000::/3'));
     }
 
     /**
@@ -199,8 +203,10 @@ class ControlledWebsiteCollector
         }
 
         $body = mb_substr($response->body(), 0, 50000);
-        $applies = false;
-        $rules = [];
+        // Rules belong to the group of user-agent lines above them; our own group wins over "*".
+        $groups = [];
+        $agents = [];
+        $named = false;
 
         foreach (preg_split('/\R/', $body) ?: [] as $line) {
             $line = trim((string) preg_replace('/#.*$/', '', $line));
@@ -213,17 +219,23 @@ class ControlledWebsiteCollector
             $key = mb_strtolower($key);
 
             if ($key === 'user-agent') {
-                $applies = $value === '*';
+                $agents = $named ? $agents : [];
+                $agents[] = mb_strtolower($value);
+                $named = true;
 
                 continue;
             }
+            $named = false;
 
-            if ($applies && $key === 'disallow' && $value !== '') {
-                $rules[] = $value;
+            foreach ($agents as $agent) {
+                $groups[$agent] ??= [];
+                if ($key === 'disallow' && $value !== '') {
+                    $groups[$agent][] = $value;
+                }
             }
         }
 
-        return $rules;
+        return $groups['greplioprofileaudit'] ?? $groups['*'] ?? [];
     }
 
     /**
@@ -245,11 +257,14 @@ class ControlledWebsiteCollector
     }
 
     /**
+     * @param  array<int, string>  $robots
      * @return array<string, mixed>|null
      */
-    private function fetchPage(string $url): ?array
+    private function fetchPage(string $url, string $homepage, array $robots): ?array
     {
-        $response = $this->request($url);
+        $site = fn (string $address): string => (string) preg_replace('/^www\./', '', mb_strtolower((string) parse_url($address, PHP_URL_HOST)));
+        // A redirect may not leave the business's site or enter a part it closed to readers.
+        $response = $this->request($url, fn (string $next): bool => $site($next) === $site($homepage) && ! $this->disallowedByRobots($next, $robots));
 
         if (! $response instanceof Response || ! $response->successful()) {
             return null;
@@ -284,7 +299,7 @@ class ControlledWebsiteCollector
         ];
     }
 
-    private function request(string $url): ?Response
+    private function request(string $url, ?Closure $allowed = null): ?Response
     {
         $current = $url;
 
@@ -314,7 +329,7 @@ class ControlledWebsiteCollector
             $current = $this->absoluteUrl($current, $location);
             $validated = $this->validateUrl($current);
 
-            if (! $validated['valid']) {
+            if (! $validated['valid'] || ($allowed !== null && ! $allowed($current))) {
                 return null;
             }
         }
@@ -330,7 +345,12 @@ class ControlledWebsiteCollector
         $limit = (int) config('profile_audit.website.max_response_bytes', 200000);
         // The connection uses the checked addresses, so a second DNS answer cannot move it elsewhere.
         $pinned = array_map(fn (string $address): string => str_contains($address, ':') ? '['.$address.']' : $address, $target['addresses']);
-        $curl = [CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS];
+        $curl = [
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            // A non-zero answer stops the download itself; an exception from a callback only surfaces afterwards.
+            CURLOPT_NOPROGRESS => false,
+            CURLOPT_XFERINFOFUNCTION => fn ($handle, $total, $downloaded): int => $downloaded > $limit ? 1 : 0,
+        ];
 
         if (filter_var(trim($target['host'], '[]'), FILTER_VALIDATE_IP) === false) {
             $curl[CURLOPT_RESOLVE] = [$target['host'].':'.$target['port'].':'.implode(',', $pinned)];
@@ -349,11 +369,6 @@ class ControlledWebsiteCollector
                 'proxy' => '',
                 'curl' => $curl,
                 'decode_content' => false,
-                'progress' => function ($total, $downloaded) use ($limit): void {
-                    if ($downloaded > $limit) {
-                        throw new RuntimeException('The website response is too large.');
-                    }
-                },
             ])
             ->get($target['url']);
 

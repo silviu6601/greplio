@@ -411,6 +411,7 @@ class ContentManagerService
             throw new InvalidArgumentException('This content is not ready to approve.');
         }
 
+        $this->assertNoDeclinedWork($location, (array) $content->draft);
         $content->forceFill(['content_hash' => $this->publicationHash($content)])->save();
 
         $content->forceFill([
@@ -474,6 +475,7 @@ class ContentManagerService
             throw new InvalidArgumentException('This content changed after approval. Please review it again before scheduling.');
         }
 
+        $this->assertNoDeclinedWork($location, (array) $content->draft);
         $time = strtotime($scheduledFor);
 
         if ($time === false || $time <= time()) {
@@ -513,6 +515,7 @@ class ContentManagerService
         } else {
             $errors = $this->guard->validatePost($draft, []);
         }
+        $this->assertNoDeclinedWork($location, $draft);
 
         if ($errors !== []) {
             throw new InvalidArgumentException(implode(' ', $errors));
@@ -624,6 +627,16 @@ class ContentManagerService
             'allowed_claims' => [],
             'declined_services' => $owner['declined_services'],
         ];
+    }
+
+    /** @param  array<string, mixed>  $draft */
+    private function assertNoDeclinedWork(Location $location, array $draft): void
+    {
+        $errors = $this->declinedMentions($draft, ['declined_services' => app(BusinessIntelligenceContext::class)->declinedServices($location)]);
+
+        if ($errors !== []) {
+            throw new InvalidArgumentException(implode(' ', $errors));
+        }
     }
 
     /**

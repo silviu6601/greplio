@@ -273,4 +273,17 @@ class BusinessFoundationTest extends FeatureTest
         $this->assertSame('not_returned', $rows['phone']['returned']);
         $this->assertSame('sensitive', collect($map->coverage('dataforseo:reviews', []))->firstWhere('path', 'profile_name')['state']);
     }
+
+    public function test_declined_work_is_recognised_despite_accents_punctuation_and_plurals(): void
+    {
+        $context = app(BusinessIntelligenceContext::class);
+
+        foreach ([["men's haircut", 'Book a Men’s haircut'], ['albire dentara', 'Albire dentară azi'], ['root canal', 'We now offer root canals'],
+            ['root canals', 'Ask about a root canal'], ['teeth whitening', 'Teeth-whitening, this week'], ['teeth whitening', 'Teeth  whitening'],
+            ['wheel repair', 'Wheel repairs done']] as [$declined, $text]) {
+            $this->assertTrue($context->mentionsAny($text, [$declined]), "{$declined}: {$text}");
+        }
+        $this->assertSame(['Brakes'], $context->without(['Men’s haircut', 'Brakes'], ["men's haircut"]));
+        $this->assertFalse($context->mentionsAny('Canal-side parking', ['root canal']));
+    }
 }

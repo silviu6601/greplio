@@ -135,6 +135,12 @@ class BusinessRecommendations
      */
     public function open(Location $location): Collection
     {
+        $records = $this->query($location)->whereNull('superseded_at')->orderByDesc('score')->orderBy('id')->get();
+
+        // The header asks on every screen; the whole context is only needed when there is something to filter.
+        if ($records->isEmpty()) {
+            return collect();
+        }
         $context = $this->context->build($location);
         $supported = $this->supported($location, $context);
         // A later "no" also hides earlier wording, unless the point is that Google still lists the service.
@@ -142,7 +148,7 @@ class BusinessRecommendations
         $actions = $location->businessActions()->whereNotIn('status', ['rejected', 'superseded', 'retention_expired', 'unsupported'])->latest('id')->limit(100)->get();
         $drafts = $location->businessReviews()->where('reply_status', 'awaiting_approval')->count();
 
-        return $this->query($location)->whereNull('superseded_at')->orderByDesc('score')->orderBy('id')->get()
+        return $records
             ->filter(fn (GrowthOpportunity $record): bool => in_array(data_get($record->evidence, 'topic'), $supported, true))
             ->reject(fn (GrowthOpportunity $record): bool => $record->lifecycle_state === 'rejected'
                 || $this->context->mentionsAny($record->title.' '.$record->why_it_matters, $declined)
@@ -173,7 +179,13 @@ class BusinessRecommendations
      */
     public function unfinishedReview(Location $location): ?string
     {
-        return match ($location->businessAiState()->first()?->assessment_status) {
+        $state = $location->businessAiState()->first();
+
+        if ($state === null) {
+            return __("I haven't reviewed this business yet.");
+        }
+
+        return match ($state->assessment_status) {
             'queued', 'running' => __("I'm still reviewing this business."),
             'failed' => __("I couldn't finish my last review, so I can't say yet what to improve."),
             default => null,

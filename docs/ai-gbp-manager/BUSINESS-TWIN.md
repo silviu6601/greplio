@@ -252,5 +252,16 @@ research must be repeated.
 3. bundle.social keeps imported data for a limited time; processor terms are not recorded.
 4. AI providers receive business facts and review text. OpenAI states API data is not used for training by
    default and keeps abuse logs up to 30 days; DeepSeek terms have not been reviewed.
-5. `ControlledWebsiteCollector` accepts a host with no DNS records and resolves names again when fetching
-   (DNS rebinding window).
+5. Closed in BUSINESS-TWIN-03.3: the collector rejects unresolved and non-public addresses and connects only to
+   the address it checked.
+
+## BUSINESS-TWIN-03.3: reliability closure (30 December 2026)
+
+Evidence and open items: `evidence/business-twin-03-3/README.md`. No database migration.
+
+- Weekly advice, search discovery, review themes, review topics and content drafts read
+  `BusinessIntelligenceContext::ownerProjection()`; a declined service is removed from their results.
+- Home, the header, Growth Opportunities and Businesses & Locations count the same open opportunities
+  (`BusinessRecommendations::open()` or `ContinuousIntelligenceService::open()`).
+- `AiTaskGuardrails` version 3: untrusted listing, website and review text; advice never names declined work.
+

@@ -89,6 +89,6 @@ class ServiceDescriptionDrafter
 
         $text = trim((string) data_get($result->structured, 'description'));
 
-        return $text !== '' && mb_strlen($text) <= 300 ? $text : null;
+        return $text !== '' && mb_strlen($text) <= 300 && ! $intelligence->mentionsAny($text, $declined) ? $text : null;
     }
 }

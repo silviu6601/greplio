@@ -122,7 +122,8 @@ class ReviewReplyService
 
         $reply = trim((string) ($result->structured['reply'] ?? ''));
 
-        if ($reply === '' || mb_strlen($reply) > 700 || ReviewPolicyGuard::violates($reply) || preg_match('/https?:|www\.|[\w.+-]+@[\w-]+\.\w+/i', $reply)) {
+        if ($reply === '' || mb_strlen($reply) > 700 || ReviewPolicyGuard::violates($reply) || preg_match('/https?:|www\.|[\w.+-]+@[\w-]+\.\w+/i', $reply)
+            || $this->namesDeclinedWork($location, $reply)) {
             $this->record($feature, $prompt, $location, $review, $result, $reservation, 'failed');
 
             throw new \LogicException('The generated reply was unsafe or too long.');
@@ -204,6 +205,11 @@ class ReviewReplyService
 
         if ($review->reply_status !== 'awaiting_approval' || ! filled($review->suggested_reply)) {
             throw new \LogicException('This review has no reply waiting for approval.');
+        }
+
+        // A draft written before the owner said no is checked again; the owner's own wording is theirs.
+        if (! data_get($review->evidence, 'owner_edited') && $this->namesDeclinedWork($review->location, (string) $review->suggested_reply)) {
+            throw new \LogicException('This draft names a service you told me you do not offer. Edit it or ask for a new one.');
         }
 
         $review->forceFill([
@@ -293,6 +299,12 @@ class ReviewReplyService
             'provider_response' => $response,
             'verification_status' => 'pending_provider_readback',
         ];
+    }
+
+    /** A public reply never repeats work the owner said they do not do, even when the review names it. */
+    private function namesDeclinedWork(Location $location, string $reply): bool
+    {
+        return $this->intelligence->mentionsAny($reply, $this->intelligence->declinedServices($location));
     }
 
     /**

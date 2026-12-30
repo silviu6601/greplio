@@ -48,7 +48,7 @@ class BusinessIntelligenceContext
         $onWebsite = array_values((array) data_get($website, 'services_mentioned', []));
         $known = array_map(mb_strtolower(...), [...$configured, ...$confirmed['offered'], ...$confirmed['declined']]);
         $offered = $this->without([...$configured, ...$confirmed['offered']], $confirmed['declined']);
-        $declinedButListed = array_values(array_filter($configured, fn (string $name): bool => in_array(mb_strtolower($name), array_map(mb_strtolower(...), $confirmed['declined']), true)));
+        $declinedButListed = array_values(array_filter($configured, fn (string $name): bool => in_array($this->folded($name), array_map($this->folded(...), $confirmed['declined']), true)));
         $unconfirmed = array_values(array_filter(
             array_unique([...$suggested, ...$observed, ...$mentioned, ...$onWebsite]),
             fn (string $name): bool => ! in_array(mb_strtolower($name), $known, true),
@@ -294,9 +294,9 @@ class BusinessIntelligenceContext
      */
     public function without(array $names, array $declined): array
     {
-        $declined = array_map(fn (string $name): string => mb_strtolower(trim($name)), $declined);
+        $declined = array_map($this->folded(...), $declined);
 
-        return array_values(array_unique(array_filter($names, fn (string $name): bool => ! in_array(mb_strtolower(trim($name)), $declined, true))));
+        return array_values(array_unique(array_filter($names, fn (string $name): bool => ! in_array($this->folded($name), $declined, true))));
     }
 
     /**
@@ -326,8 +326,28 @@ class BusinessIntelligenceContext
      */
     public function mentionsAny(string $text, array $services): bool
     {
-        return collect($services)->contains(fn (string $name): bool => trim($name) !== ''
-            && preg_match('/(?<![\p{L}\p{N}])'.preg_quote(trim($name), '/').'(?![\p{L}\p{N}])/iu', $text) === 1);
+        $text = ' '.$this->folded($text).' ';
+
+        return collect($services)->contains(fn (string $name): bool => $this->folded($name) !== ''
+            && str_contains($text, ' '.$this->folded($name).' '));
+    }
+
+    /**
+     * One spelling for comparing service wording: accents, punctuation, spacing and plurals do not
+     * matter. A paraphrase ("whiten your teeth") is still not recognised.
+     */
+    public function folded(string $text): string
+    {
+        $plain = (string) preg_replace('/\p{Mn}+/u', '', (string) \Normalizer::normalize(mb_strtolower($text), \Normalizer::FORM_D));
+        $words = preg_split('/[^\p{L}\p{N}]+/u', $plain, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return implode(' ', array_map(fn (string $word): string => match (true) {
+            mb_strlen($word) < 4 || str_ends_with($word, 'ss') => $word,
+            str_ends_with($word, 'ies') => mb_substr($word, 0, -3).'y',
+            preg_match('/(?:ch|sh|x|ss)es$/', $word) === 1 => mb_substr($word, 0, -2),
+            str_ends_with($word, 's') => mb_substr($word, 0, -1),
+            default => $word,
+        }, $words));
     }
 
     /**

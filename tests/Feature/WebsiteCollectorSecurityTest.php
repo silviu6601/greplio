@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\ProfileAudit\ControlledWebsiteCollector;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -139,5 +140,25 @@ class WebsiteCollectorSecurityTest extends TestCase
     private function page(string $heading, string $extra = ''): mixed
     {
         return Http::response('<html><title>Shop</title><body><h1>'.$heading.'</h1>'.$extra.'</body></html>', 200, ['Content-Type' => 'text/html']);
+    }
+
+    public function test_redirects_stay_on_the_site_and_respect_our_robots_group(): void
+    {
+        config()->set('profile_audit.website.allow_in_tests', true);
+        $html = fn (string $text) => Http::response("<title>T</title><p>{$text}</p>", 200, ['Content-Type' => 'text/html']);
+        $collect = function (array $fakes): string {
+            Http::swap(new Factory);
+            Http::fake($fakes);
+
+            return app(ControlledWebsiteCollector::class)->collect('https://93.184.216.34/')['status'];
+        };
+        $robots = fn (string $body) => Http::response($body, 200);
+
+        $this->assertSame('unavailable', $collect(['https://93.184.216.34/robots.txt' => $robots("User-agent: *\nUser-agent: Googlebot\nDisallow: /"), 'https://93.184.216.34/' => $html('x')]));
+        $this->assertSame('unavailable', $collect(['https://93.184.216.34/robots.txt' => $robots("User-agent: GreplioProfileAudit\nDisallow: /"), 'https://93.184.216.34/' => $html('x')]));
+        $this->assertSame('unavailable', $collect(['https://93.184.216.34/robots.txt' => $robots("User-agent: *\nDisallow: /private"),
+            'https://93.184.216.34/' => Http::response('', 301, ['Location' => '/private/x']), 'https://93.184.216.34/private/x' => $html('secret')]));
+        $this->assertSame('unavailable', $collect(['https://93.184.216.34/robots.txt' => $robots(''),
+            'https://93.184.216.34/' => Http::response('', 301, ['Location' => 'https://93.184.216.35/']), 'https://93.184.216.35/*' => $html('another business')]));
     }
 }

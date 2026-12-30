@@ -86,6 +86,7 @@ class ProfileDescriptionDrafter
 
         $text = trim((string) data_get($result->structured, 'description'));
 
-        return $text !== '' && mb_strlen($text) <= 750 && $this->descriptions->validatePrepared($text) === [] ? $text : null;
+        return $text !== '' && mb_strlen($text) <= 750 && $this->descriptions->validatePrepared($text) === []
+            && ! app(BusinessIntelligenceContext::class)->mentionsAny($text, app(BusinessIntelligenceContext::class)->declinedServices($snapshot->location)) ? $text : null;
     }
 }
