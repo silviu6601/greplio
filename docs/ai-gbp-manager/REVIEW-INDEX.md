@@ -1545,3 +1545,9 @@ Evidence: `evidence/business-twin-03-1-ai-brain/README.md`. Not complete: schedu
 ## BUSINESS-TWIN-03.3 (30 December 2026)
 
 Evidence: `evidence/business-twin-03-3/README.md`. Awaiting independent acceptance.
+
+## BUSINESS-TWIN-03.3 final closure (30 December 2026)
+
+Report: `evidence/business-twin-03-3/closure/README.md`. Not independently accepted. Unattended run due
+31 December 2026 05:22 Europe/Bucharest. ZIP SHA-256 `372feec7a87066f5723681416593dddbfbfc400fccd779607010271868b86232`.
+

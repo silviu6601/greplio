@@ -28,9 +28,13 @@ const shot = async (name) => {
 const state = async (label) => {
     const home = await open(`${site}/overview`); await shot(`${label}-home`);
     const opportunities = await open(`${site}/opportunities`); await shot(`${label}-opportunities`);
-    const businesses = await open(`${root}/dashboard`); await shot(`${label}-businesses`);
+    await open(`${site}/overview`);
+    await page.locator('.fi-sidebar').getByRole('link', { name: 'Businesses & Locations' }).first().click();
+    await settle();
+    const businessesUrl = new URL(page.url()).pathname;
+    const businesses = await main(); await shot(`${label}-businesses`);
     const line = (text) => text.split('\n').filter((l) => /\b\d+\b.*(need|open|answer|item|recommendation)|(need|open|item|recommendation)[^\n]*\b\d+\b/i.test(l)).slice(0, 6);
-    return { home: line(home), opportunities_items: (opportunities.match(/^Later$/gm) ?? []).length, opportunities, businesses: line(businesses) };
+    return { businessesUrl, businessesExcerpt: businesses.slice(0, 700), home: line(home), opportunities_items: (opportunities.match(/^Later$/gm) ?? []).length, opportunities, businesses: line(businesses) };
 };
 
 await page.goto(`${root}/login`);
@@ -45,7 +49,7 @@ await page.locator('main').getByText(title).first().waitFor();
 await page.locator(`xpath=//main//*[contains(normalize-space(text()),"${title}")]/following::button[normalize-space(.)="Later"][1]`).click();
 await settle();
 const after = await state('after-later');
-const results = { revision: process.env.REV, item: title, before: { home: before.home, opportunities_items: before.opportunities_items, businesses: before.businesses },
+const results = { revision: process.env.REV, businesses_url: after.businessesUrl, businesses_before: before.businessesExcerpt, businesses_after: after.businessesExcerpt, item: title, before: { home: before.home, opportunities_items: before.opportunities_items, businesses: before.businesses },
     after: { home: after.home, opportunities_items: after.opportunities_items, businesses: after.businesses }, item_listed_after_reload: after.opportunities.includes(title) };
 results.other_workspace_status = (await page.goto(`${root}/dashboard/${env.DEV_TENANT_UUID}/locations/75/overview`)).status();
 results.customer_admin_status = (await page.goto(`${root}/admin/business-managers`)).status();

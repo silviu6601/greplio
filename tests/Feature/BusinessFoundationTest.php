@@ -365,7 +365,9 @@ class BusinessFoundationTest extends FeatureTest
         foreach (["Don't miss our teeth whitening offer.", 'Never wait: book teeth whitening.', 'Not only cleaning: promote teeth whitening.'] as $text) {
             $this->assertSame('declined_service_promoted', app(AssessmentFactCheck::class)->contradicts($context, $text), $text);
         }
-        $this->assertNull(app(AssessmentFactCheck::class)->contradicts($context, 'Remove teeth whitening from your Google profile.'));
+        foreach (['Remove teeth whitening from your Google profile.', 'We do not provide teeth whitening.', "Don't advertise teeth whitening."] as $text) {
+            $this->assertNull(app(AssessmentFactCheck::class)->contradicts($context, $text), $text);
+        }
         config(['services.ai_brain.private_provider' => 'deepseek', 'services.ai_brain.providers.deepseek.private_data' => false]);
         foreach (['prepared_work_generation', 'profile_assessment_reviews_v2'] as $key) {
             $this->assertTrue(AiTaskRegistry::isPrivate($key), $key);

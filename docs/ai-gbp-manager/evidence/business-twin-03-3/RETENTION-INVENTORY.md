@@ -45,3 +45,11 @@ legal advice where needed) decides. No real customer data was deleted for this p
 3. **Disconnect:** delete connected reviews at once instead of within 30 days (recommended).
 4. **Public reviews:** set a retention period for author names and text.
 5. **bundle.social:** ask for deletion of imported reviews when a business leaves, and record a data agreement.
+
+## Closure update (30 December 2026)
+
+This replaces any earlier statement here that Business Twin history keeps connected Google content: versions hold
+only public DataForSEO data. Disconnect now removes connected reviews at once. The owner approved the cleanup and
+`data-retention:inventory --apply` removed the 32 invented reviews of location 92; 0 connected reviews remain.
+Processor terms and open questions: `closure/PROCESSORS-AND-RETENTION.md`.
+

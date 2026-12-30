@@ -30,7 +30,7 @@ Correction to the earlier inventory: Business Twin versions do not contain conne
 ## Dry run on DEV (nothing changed)
 
 One disconnected location holds connected reviews: location 92, "QA Practice Clinic 1 (not real)", 32 invented
-reviews. `php artisan data-retention:inventory --apply` would remove them. Awaiting approval.
+reviews. Removed with `php artisan data-retention:inventory --apply` after the owner's approval; 0 remain.
 
 ## Requests to send (drafts; nothing has been sent)
 

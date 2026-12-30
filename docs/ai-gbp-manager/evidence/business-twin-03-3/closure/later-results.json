@@ -1,5 +1,8 @@
 {
-  "revision": "b2046ff4+worktree",
+  "revision": "ed0eb347",
+  "businesses_url": "/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/dashboard",
+  "businesses_before": "Businesses & Locations\nAdd business\nSearch\n1 result\nBusiness\n\t\nGoogle\n\tWhat I found\tActions\nDental Clinic Demo Postify\nneculau nr 2, iasi 700522, RO\n\t\nConnected\n\t\nI've reviewed your Google Business Profile and found 4 ways to attract more customers.\n\t\nOpen\nShowing 1 result\nPer page\n10\n25\n50",
+  "businesses_after": "Businesses & Locations\nAdd business\nSearch\n1 result\nBusiness\n\t\nGoogle\n\tWhat I found\tActions\nDental Clinic Demo Postify\nneculau nr 2, iasi 700522, RO\n\t\nConnected\n\t\nI've reviewed your Google Business Profile and found 3 ways to attract more customers.\n\t\nOpen\nShowing 1 result\nPer page\n10\n25\n50",
   "item": "Confirm primary category",
   "before": {
     "home": [
@@ -7,10 +10,7 @@
       "4 recommendations need your answer"
     ],
     "opportunities_items": 4,
-    "businesses": [
-      "1 profile protection finding needs review",
-      "4 recommendations need your answer"
-    ]
+    "businesses": []
   },
   "after": {
     "home": [
@@ -18,10 +18,7 @@
       "3 recommendations need your answer"
     ],
     "opportunities_items": 3,
-    "businesses": [
-      "1 profile protection finding needs review",
-      "3 recommendations need your answer"
-    ]
+    "businesses": []
   },
   "item_listed_after_reload": false,
   "other_workspace_status": 404,
