@@ -5,6 +5,7 @@ namespace App\Services\ReviewManager;
 use App\Models\BusinessContentItem;
 use App\Models\Location;
 use App\Models\User;
+use App\Services\BusinessTwin\BusinessIntelligenceContext;
 use App\Services\ContentManager\ContentManagerService;
 use Illuminate\Support\Collection;
 
@@ -25,11 +26,13 @@ class ReviewContentService
     {
         $analysis = $this->center->themes($location);
         $topics = collect();
+        $intelligence = app(BusinessIntelligenceContext::class);
+        $declined = $intelligence->declinedServices($location);
 
         foreach ((array) ($analysis['themes'] ?? []) as $theme) {
             $label = trim((string) ($theme['theme'] ?? ''));
 
-            if ($label === '' || $topics->count() >= 5) {
+            if ($label === '' || $topics->count() >= 5 || $intelligence->mentionsAny($label, $declined)) {
                 continue;
             }
 

@@ -24,6 +24,11 @@ class GrowthOpportunities extends WeeklySummary
         return app(BusinessRecommendations::class)->open($this->selectedLocation());
     }
 
+    public function emptyRecommendations(): string
+    {
+        return app(BusinessRecommendations::class)->unfinishedReview($this->selectedLocation()) ?? __('Nothing to suggest for your profile right now.');
+    }
+
     public function decideRecommendation(int $id, string $decision): void
     {
         app(BusinessRecommendations::class)->decide($this->selectedLocation(), auth()->user(), $id, $decision);

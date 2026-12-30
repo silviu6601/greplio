@@ -45,7 +45,7 @@ class OwnerAttention
         }
 
         $id = ['location' => $location->id];
-        $asks = $this->intelligence->statuses($location, $this->intelligence->opportunities($location))
+        $asks = $this->intelligence->statuses($location, $this->intelligence->open($location))
             ->filter(fn (array $status): bool => in_array($status['state'], ['needs_confirmation', 'prepared'], true))->count();
         $reviews = $location->businessReviews()->whereIn('reply_status', ['awaiting_approval', 'unanswered'])
             ->selectRaw('reply_status, count(*) as total')->groupBy('reply_status')->pluck('total', 'reply_status');

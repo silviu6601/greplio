@@ -3,7 +3,11 @@
 namespace Tests\Feature;
 
 use App\Constants\GoogleConnectionStatus;
+use App\Filament\Dashboard\Pages\Dashboard;
 use App\Models\AiExecution;
+use App\Models\BusinessAssessment;
+use App\Models\BusinessFact;
+use App\Models\BusinessGrowthPlan;
 use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
 use App\Models\ProfileSnapshot;
@@ -12,12 +16,21 @@ use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\AiRunContext;
 use App\Services\AiBrain\AiTaskFixtures;
 use App\Services\BusinessManager\AssessmentFactCheck;
+use App\Services\BusinessManager\BusinessContextService;
 use App\Services\BusinessTwin\BusinessIntelligenceContext;
+use App\Services\BusinessTwin\BusinessRecommendations;
 use App\Services\BusinessTwin\BusinessTwinService;
 use App\Services\BusinessTwin\ProviderFieldMap;
 use App\Services\BusinessTwin\WebsiteEvidenceService;
+use App\Services\ContentManager\ContentManagerService;
+use App\Services\Prospects\ReviewThemeService;
+use App\Services\ReviewManager\ReviewCenterService;
+use App\Services\ReviewManager\ReviewContentService;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Mockery\MockInterface;
+use ReflectionMethod;
 
 /** BUSINESS-TWIN-03.2: what is configured, offered, unknown and stale. */
 class BusinessFoundationTest extends FeatureTest
@@ -131,6 +144,48 @@ class BusinessFoundationTest extends FeatureTest
         $this->assertSame(100, $snapshot['earlier_attempts'][0]['max_output_tokens']);
         $this->assertNotSame($snapshot['attempt_id'], $snapshot['earlier_attempts'][0]['attempt_id']);
         $this->assertSame([], $run->snapshot(null, 'deepseek', 'deepseek-flash'));
+    }
+
+    public function test_drafts_and_review_advice_respect_owner_answers(): void
+    {
+        $location = $this->location(['service_items' => [['freeFormServiceItem' => ['label' => ['displayName' => 'Checkups']]], ['freeFormServiceItem' => ['label' => ['displayName' => 'Implants']]]],
+            'primary_category' => ['displayName' => 'Dental clinic']]);
+        $this->decline($location, 'Implants');
+        app(BusinessContextService::class)->putFact($location, 'owner_list:services', ['value' => ['Whitening']], 'customer', BusinessFact::CUSTOMER_CONFIRMED, 'user:1', 'Owner', now());
+
+        $this->assertSame('Checkups, Whitening', app(ContentManagerService::class)->businessContext($location)['services']);
+
+        $this->mock(ReviewThemeService::class, fn (MockInterface $themes) => $themes->shouldReceive('analyze')->once()
+            ->withArgs(fn (array $sample, string $category): bool => $category === 'Dental clinic')
+            ->andReturn(['status' => 'available', 'themes' => [
+                ['sentiment' => 'positive', 'theme' => 'Implants', 'mentions' => 2],
+                ['sentiment' => 'positive', 'theme' => 'Friendly staff', 'mentions' => 3],
+            ], 'recommendations' => [['action' => 'Promote your implants.', 'theme' => 'Implants'], ['action' => 'Thank the team.', 'theme' => 'Friendly staff']]]));
+        $result = app(ReviewCenterService::class)->themes($location, analyze: true);
+
+        // What customers wrote is kept; advice and post topics about a declined service are not.
+        $this->assertCount(2, $result['themes']);
+        $this->assertSame(['Thank the team.'], array_column($result['recommendations'], 'action'));
+        $this->assertSame(['How we take care of Friendly staff'], app(ReviewContentService::class)->suggestions($location)->pluck('topic')->all());
+    }
+
+    public function test_the_businesses_list_never_says_there_is_nothing_while_items_are_open(): void
+    {
+        $location = $this->location();
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        $user = $this->createUser($location->tenant);
+        $this->actingAs($user);
+        Filament::setTenant($location->tenant);
+        app(BusinessRecommendations::class)->sync($location, [['topic' => 'description', 'title' => 'Add a description', 'why_it_matters' => 'Customers read it.']], 'r1');
+        app(BusinessContextService::class)->state($location)->forceFill(['assessment_status' => 'completed'])->save();
+        $assessment = BusinessAssessment::query()->create(['uuid' => (string) Str::uuid(), 'tenant_id' => $location->tenant_id, 'location_id' => $location->id, 'trigger' => 'manual', 'dedupe_key' => 'finding-test', 'status' => 'completed']);
+        BusinessGrowthPlan::query()->create(['tenant_id' => $location->tenant_id, 'location_id' => $location->id, 'business_assessment_id' => $assessment->id, 'version' => 1, 'status' => 'active', 'summary' => 'Plan', 'business_understanding' => [], 'working_signals' => [], 'opportunities' => [], 'next_action' => []]);
+        $finding = fn (): ?string => (new ReflectionMethod(Dashboard::class, 'finding'))->invoke(app(Dashboard::class), $location->refresh());
+
+        $this->assertStringContainsString('found 1 way', $finding());
+
+        app(BusinessContextService::class)->state($location)->forceFill(['assessment_status' => 'failed'])->save();
+        $this->assertStringContainsString("couldn't finish", app(BusinessRecommendations::class)->unfinishedReview($location->refresh()));
     }
 
     public function test_website_services_are_candidates_and_are_read_weekly(): void

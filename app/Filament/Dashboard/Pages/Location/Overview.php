@@ -48,8 +48,17 @@ class Overview extends LocationPage
     {
         $profile = $this->recommendations()->take(3)->map(fn (array $row): array => ['title' => $row['title'], 'why' => $row['why']])->all();
 
-        return $profile ?: app(ContinuousIntelligenceService::class)->opportunities($this->location())->take(3)
+        return $profile ?: app(ContinuousIntelligenceService::class)->open($this->location())->take(3)
             ->map(fn ($row): array => ['title' => $row->title, 'why' => (string) $row->why_it_matters])->all();
+    }
+
+    public function emptyOpportunities(): string
+    {
+        return app(BusinessRecommendations::class)->unfinishedReview($this->location()) ?? match (true) {
+            ! $this->hasOpportunityCheck() => __('I need a first look at this business before I can recommend anything.'),
+            ($this->check()['status'] ?? null) === 'partial' => __('Part of my last check did not complete, so there may be more to recommend.'),
+            default => __('My last check found nothing new to recommend.'),
+        };
     }
 
     /** @return Collection<int, array<string, mixed>> */

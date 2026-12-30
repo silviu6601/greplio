@@ -4,6 +4,7 @@ namespace App\Services\ReviewManager;
 
 use App\Models\BusinessReview;
 use App\Models\Location;
+use App\Services\BusinessTwin\BusinessIntelligenceContext;
 use App\Services\Prospects\ReviewThemeService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -12,6 +13,7 @@ class ReviewCenterService
 {
     public function __construct(
         private readonly ReviewThemeService $themes,
+        private readonly BusinessIntelligenceContext $intelligence,
     ) {}
 
     /**
@@ -70,14 +72,35 @@ class ReviewCenterService
         $key = 'review-themes:'.$location->getKey().':'.ReviewThemeService::PROMPT_VERSION.':'.hash('sha256', (string) json_encode($rows));
         $stored = Cache::get($key);
 
+        $owner = $this->intelligence->ownerProjection($location);
+
         if ($stored !== null || ! $analyze) {
-            return $stored ?? ['themes' => [], 'status' => $rows === [] ? 'no_review_text' : 'not_analyzed'];
+            return $stored !== null ? $this->withoutDeclined($stored, $owner['declined_services'])
+                : ['themes' => [], 'status' => $rows === [] ? 'no_review_text' : 'not_analyzed'];
         }
 
-        $result = $this->themes->analyze($rows, '');
+        $result = $this->themes->analyze($rows, (string) $owner['primary_category']);
 
         if (($result['status'] ?? null) === 'available') {
             Cache::put($key, $result, now()->addDays(90));
+        }
+
+        return $this->withoutDeclined($result, $owner['declined_services']);
+    }
+
+    /**
+     * What customers wrote stays as it is; advice about a service the owner does not offer is left
+     * out, also from an analysis stored before the answer.
+     *
+     * @param  array<string, mixed>  $result
+     * @param  array<int, string>  $declined
+     * @return array<string, mixed>
+     */
+    private function withoutDeclined(array $result, array $declined): array
+    {
+        if (isset($result['recommendations'])) {
+            $result['recommendations'] = array_values(array_filter((array) $result['recommendations'],
+                fn (array $row): bool => ! $this->intelligence->mentionsAny(($row['action'] ?? '').' '.($row['theme'] ?? ''), $declined)));
         }
 
         return $result;

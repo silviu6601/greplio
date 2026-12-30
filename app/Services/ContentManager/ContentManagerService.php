@@ -9,11 +9,13 @@ use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\BusinessManager\ServiceIdentity;
+use App\Services\BusinessTwin\BusinessIntelligenceContext;
 use App\Services\LocationAccessService;
 use App\Services\ProfileOptimization\ProfileOpportunityService;
 use App\Services\ProfileOptimization\ProfileValueFormatter;
 use App\Services\Prospects\GrowthOpportunityEngine;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -177,7 +179,7 @@ class ContentManagerService
             'demand_evidence' => (string) ($topic['demand_evidence'] ?? ''),
         ], $history);
         $draft = (array) $result['draft'];
-        $errors = $this->guard->validatePost($draft, $business['allowed_claims']);
+        $errors = [...$this->guard->validatePost($draft, $business['allowed_claims']), ...$this->declinedMentions($draft, $business)];
 
         if ($errors !== []) {
             throw new InvalidArgumentException('Greplio withheld a draft that contained unsupported claims: '.implode(' ', $errors));
@@ -227,7 +229,7 @@ class ContentManagerService
         ]);
         $draft = (array) $result['draft'];
 
-        $errors = $this->guard->validateArticle($draft, $business['allowed_claims']);
+        $errors = [...$this->guard->validateArticle($draft, $business['allowed_claims']), ...$this->declinedMentions($draft, $business)];
 
         if ($errors !== []) {
             throw new InvalidArgumentException('Greplio withheld an article that contained unsupported claims: '.implode(' ', $errors));
@@ -281,7 +283,7 @@ class ContentManagerService
             'demand_evidence' => $sourceEvidence,
         ], $this->recentHistory($location));
         $draft = (array) $result['draft'];
-        $errors = $this->guard->validatePost($draft, $business['allowed_claims']);
+        $errors = [...$this->guard->validatePost($draft, $business['allowed_claims']), ...$this->declinedMentions($draft, $business)];
 
         if ($errors !== []) {
             throw new InvalidArgumentException('Greplio withheld a draft that contained unsupported claims: '.implode(' ', $errors));
@@ -609,13 +611,9 @@ class ContentManagerService
     public function businessContext(Location $location): array
     {
         $snapshot = $this->opportunities->snapshot($location);
-        $services = collect((array) ($snapshot?->normalized['service_items'] ?? []))
-            ->map(fn (mixed $item): string => $this->formatter->serviceName($item))
-            ->filter()
-            ->reject(fn (string $name): bool => $this->serviceDeclined($location, $name))
-            ->unique()
-            ->values()
-            ->implode(', ');
+        // What Google lists and what the owner confirmed, without anything the owner declined.
+        $owner = app(BusinessIntelligenceContext::class)->ownerProjection($location);
+        $services = implode(', ', $owner['offered_services']);
 
         return [
             'business_name' => (string) ($snapshot?->normalized['business_name'] ?? $location->name),
@@ -624,7 +622,21 @@ class ContentManagerService
             'services' => $services,
             'language' => data_get($snapshot?->normalized, 'address.regionCode') === 'RO' ? 'Romanian' : 'American English',
             'allowed_claims' => [],
+            'declined_services' => $owner['declined_services'],
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $draft
+     * @param  array<string, mixed>  $business
+     * @return array<int, string>
+     */
+    private function declinedMentions(array $draft, array $business): array
+    {
+        $text = implode("\n", array_filter(Arr::flatten($draft), 'is_string'));
+
+        return app(BusinessIntelligenceContext::class)->mentionsAny($text, $business['declined_services'])
+            ? ['It named a service you told me you do not offer.'] : [];
     }
 
     /**

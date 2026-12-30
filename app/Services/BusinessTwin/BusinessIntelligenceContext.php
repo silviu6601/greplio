@@ -300,6 +300,37 @@ class BusinessIntelligenceContext
     }
 
     /**
+     * The part of the context a task needs to respect what the owner said, without the whole document.
+     *
+     * @return array{primary_category: ?string, configured_services: array<int, string>, offered_services: array<int, string>, declined_services: array<int, string>, declined_but_listed: array<int, string>, objectives: array<mixed>, operational_constraints: array<mixed>}
+     */
+    public function ownerProjection(Location $location): array
+    {
+        $context = $this->build($location);
+
+        return [
+            'primary_category' => $context['categories']['primary'],
+            'configured_services' => (array) $context['services']['configured'],
+            'offered_services' => $context['services']['offered'],
+            'declined_services' => $context['services']['owner_declined'],
+            'declined_but_listed' => $context['services']['declined_but_listed'],
+            'objectives' => (array) $context['objectives'],
+            'operational_constraints' => (array) $context['operational_constraints'],
+        ];
+    }
+
+    /**
+     * Whether wording names one of these services as a whole phrase.
+     *
+     * @param  array<int, string>  $services
+     */
+    public function mentionsAny(string $text, array $services): bool
+    {
+        return collect($services)->contains(fn (string $name): bool => trim($name) !== ''
+            && preg_match('/(?<![\p{L}\p{N}])'.preg_quote(trim($name), '/').'(?![\p{L}\p{N}])/iu', $text) === 1);
+    }
+
+    /**
      * @param  array<string, array{value: mixed, confirmed_at: ?string}>  $owner
      * @return array{offered: array<int, string>, declined: array<int, string>}
      */

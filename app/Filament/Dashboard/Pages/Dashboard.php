@@ -14,6 +14,8 @@ use App\Models\Location;
 use App\Models\LocationOnboarding;
 use App\Services\BusinessManager\BusinessAssessmentService;
 use App\Services\BusinessManager\BusinessContextService;
+use App\Services\BusinessTwin\BusinessRecommendations;
+use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use App\Services\GoogleBusiness\BundleSocialException;
 use App\Services\GoogleBusiness\GoogleBusinessConnectionService;
 use App\Services\LocationAccessService;
@@ -163,12 +165,26 @@ class Dashboard extends Page implements HasTable
 
         return match (true) {
             in_array($state?->assessment_status, ['queued', 'running'], true) => __("I'm getting to know your business and reviewing your Google Business Profile."),
-            $state?->assessment_status === 'completed' && $plan !== null => $this->customerManagerMessage($plan),
+            $state?->assessment_status === 'completed' && $plan !== null => $this->openOpportunityMessage($location, $plan) ?? $this->customerManagerMessage($plan),
             $state?->assessment_status === 'failed' => $this->hasCompletedProfileAudit($location)
                 ? __('Your latest review is ready. Open your profile growth plan to see what I found.')
                 : __("I couldn't finish my review yet."),
             default => null,
         };
+    }
+
+    /** The same open items Home and Growth Opportunities show, so this list never says there is nothing. */
+    private function openOpportunityMessage(Location $location, BusinessGrowthPlan $plan): ?string
+    {
+        // A specific question the plan is waiting on stays the message.
+        if (in_array(data_get($plan->next_action, 'action_key'), ['confirm_primary_category', 'confirm_services', 'confirm_opening_hours', 'confirm_business_description', 'upload_business_photo'], true)) {
+            return null;
+        }
+
+        $count = app(BusinessRecommendations::class)->open($location)->count()
+            ?: app(ContinuousIntelligenceService::class)->open($location)->count();
+
+        return $count === 0 ? null : trans_choice("I've reviewed your Google Business Profile and found :count way to attract more customers.|I've reviewed your Google Business Profile and found :count ways to attract more customers.", $count);
     }
 
     public function connectGoogleBusiness(): void

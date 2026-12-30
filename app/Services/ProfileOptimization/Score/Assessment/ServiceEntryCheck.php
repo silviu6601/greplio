@@ -19,7 +19,7 @@ class ServiceEntryCheck
 {
     public const TYPES = ['service', 'amenity', 'product', 'pricing', 'promotion', 'slogan', 'claim', 'invalid'];
 
-    private const KEY = 'profile_assessment_service_entry_v4';
+    public const KEY = 'profile_assessment_service_entry_v4';
 
     /** A money amount, a percentage off or buy-one-get-one. "100% recycled" or "buy and remove" are left to meaning. */
     private const PRICE = '/[$€£]\s?\d|\b\d+\s?(%|percent)\s*(off|discount)\b|\bbuy (one|\d+),? get (one|\d+)\b|\bbogo\b/iu';

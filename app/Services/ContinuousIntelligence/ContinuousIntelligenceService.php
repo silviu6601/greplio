@@ -10,6 +10,7 @@ use App\Models\Location;
 use App\Models\ProspectReport;
 use App\Models\User;
 use App\Services\BusinessManager\BusinessContextService;
+use App\Services\BusinessTwin\BusinessIntelligenceContext;
 use App\Services\GrowthReport\GrowthReportStore;
 use App\Services\LocationAccessService;
 use App\Services\ProfileAudit\ControlledWebsiteCollector;
@@ -49,6 +50,7 @@ class ContinuousIntelligenceService
         private readonly ControlledWebsiteCollector $websites,
         private readonly ObservationMerge $merger,
         private readonly ProspectReportAccessService $reports,
+        private readonly BusinessIntelligenceContext $intelligence,
     ) {}
 
     /**
@@ -150,6 +152,8 @@ class ContinuousIntelligenceService
                 ->where('subject_type', 'service')->whereNull('superseded_at')->get();
             $observation['confirmed'] = $answers->where('decision', GrowthOpportunityDecision::YES)->pluck('subject_key')->values()->all();
             $observation['declined'] = $answers->where('decision', GrowthOpportunityDecision::NO)->pluck('subject_key')->values()->all();
+            // Read afresh each check, so a later answer or profile change replaces the earlier one.
+            $observation['owner'] = $this->intelligence->ownerProjection($location);
 
             $plan = $this->planner->plan($observation);
             $collected = [];
@@ -240,6 +244,20 @@ class ContinuousIntelligenceService
             ->get()
             ->sortBy(fn (GrowthOpportunity $o): array => [['high' => 0, 'medium' => 1][$o->priority] ?? 2, data_get($o->evidence, 'advice.rank', 999), -$o->score, $o->id])
             ->values();
+    }
+
+    /**
+     * What is still worth the owner's time: nothing answered "no", put off, finished or only watched.
+     * Home, the header and the businesses list all count from here.
+     *
+     * @return Collection<int, GrowthOpportunity>
+     */
+    public function open(Location $location): Collection
+    {
+        $rows = $this->opportunities($location)->reject(fn (GrowthOpportunity $o): bool => in_array($o->lifecycle_state, ['declined', 'rejected'], true));
+        $statuses = $this->statuses($location, $rows);
+
+        return $rows->reject(fn (GrowthOpportunity $o): bool => in_array($statuses[$o->id]['state'], ['closed', 'deferred', 'declined', 'declined_change', 'verified', 'simulated', 'watching'], true))->values();
     }
 
     /** The owner answers whether a service is offered, or whether the business is operating. */

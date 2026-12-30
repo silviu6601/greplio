@@ -10,6 +10,7 @@ use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
+use App\Services\BusinessTwin\BusinessIntelligenceContext;
 use App\Services\ProfileOptimization\SimulatedExecutionGuard;
 use App\Services\Prospects\ProspectSettingsService;
 use Throwable;
@@ -69,7 +70,8 @@ class ContextualAdvisor
                 'summary' => $o['summary'], 'why_it_matters' => $o['why_it_matters'], 'next_step' => $o['recommended_improvement']],
                 array_slice($opportunities, 0, config('continuous_intelligence.limits.advice')));
             $input = [
-                'business' => ['name' => $observation['business']['name'], 'categories' => $observation['business']['categories'], 'city' => $observation['city']],
+                'business' => ['name' => $observation['business']['name'], 'categories' => $observation['business']['categories'], 'city' => $observation['city']]
+                    + array_filter(array_intersect_key((array) ($observation['owner'] ?? []), array_flip(['offered_services', 'declined_services', 'objectives', 'operational_constraints']))),
                 'opportunities' => $items,
                 'principles' => $principles,
             ];
@@ -97,7 +99,7 @@ class ContextualAdvisor
             }
 
             $rejected = [];
-            $notes = $this->validated((array) (((array) $result->structured)['advice'] ?? []), $items, array_column($principles, 'id'), $rejected);
+            $notes = $this->validated((array) (((array) $result->structured)['advice'] ?? []), $items, array_column($principles, 'id'), $rejected, (array) ($observation['owner']['declined_services'] ?? []));
             $execution = AiExecution::query()->create([
                 'ai_brain_feature_id' => $feature->getKey(), 'ai_brain_prompt_id' => $prompt->getKey(),
                 'ai_knowledge_version_id' => $feature->activeKnowledgeVersion()?->getKey(), 'ai_cost_reservation_id' => $reservation->getKey(),
@@ -178,7 +180,7 @@ class ContextualAdvisor
     }
 
     /** @return array<string, array{rank: int, note: string, principles: array<int, string>}> */
-    public function validated(array $rows, array $items, array $principleIds, array &$rejected): array
+    public function validated(array $rows, array $items, array $principleIds, array &$rejected, array $declined = []): array
     {
         $byKey = array_column($items, null, 'key');
         $numbers = function (string $text): array {
@@ -192,6 +194,7 @@ class ContextualAdvisor
             $note = trim((string) ($row['note'] ?? ''));
             $source = $byKey[$key] ?? null;
             if ($source === null || $note === '' || mb_strlen($note) > 400
+                || app(BusinessIntelligenceContext::class)->mentionsAny($note, $declined)
                 || array_diff($numbers($note), $numbers(implode(' ', $source))) !== []
                 || preg_match('/guarantee|\bwill (increase|boost|rank|bring|get you|attract|double)\b|#\s?1\b|number one|before I update|profile update|\bapprov|\bI(’ll| will| can) (update|change|publish|add)\b/iu', $note) === 1) {
                 $rejected[] = ['key' => $key, 'note' => mb_substr($note, 0, 400)];

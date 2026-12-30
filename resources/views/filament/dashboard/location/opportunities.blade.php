@@ -20,7 +20,7 @@
                         </div>
                     </li>
                 @empty
-                    <li class="greplio-body py-2">{{ __('Nothing to suggest for your profile right now.') }}</li>
+                    <li class="greplio-body py-2">{{ $this->emptyRecommendations() }}</li>
                 @endforelse
             </ul>
         </x-greplio.section>

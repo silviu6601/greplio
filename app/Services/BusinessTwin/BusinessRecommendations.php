@@ -135,13 +135,17 @@ class BusinessRecommendations
      */
     public function open(Location $location): Collection
     {
-        $supported = $this->supported($location);
+        $context = $this->context->build($location);
+        $supported = $this->supported($location, $context);
+        // A later "no" also hides earlier wording, unless the point is that Google still lists the service.
+        $declined = $this->context->without($context['services']['owner_declined'], $context['services']['declined_but_listed']);
         $actions = $location->businessActions()->whereNotIn('status', ['rejected', 'superseded', 'retention_expired', 'unsupported'])->latest('id')->limit(100)->get();
         $drafts = $location->businessReviews()->where('reply_status', 'awaiting_approval')->count();
 
         return $this->query($location)->whereNull('superseded_at')->orderByDesc('score')->orderBy('id')->get()
             ->filter(fn (GrowthOpportunity $record): bool => in_array(data_get($record->evidence, 'topic'), $supported, true))
             ->reject(fn (GrowthOpportunity $record): bool => $record->lifecycle_state === 'rejected'
+                || $this->context->mentionsAny($record->title.' '.$record->why_it_matters, $declined)
                 || ($record->lifecycle_state === 'deferred' && $record->updated_at->gt(now()->subDays(14))))
             ->map(function (GrowthOpportunity $record) use ($location, $actions, $drafts): array {
                 $topic = (string) data_get($record->evidence, 'topic');
@@ -162,6 +166,18 @@ class BusinessRecommendations
                     'url' => $this->target($location, $topic), 'found_at' => $record->detected_at,
                 ];
             })->values();
+    }
+
+    /**
+     * Why an empty list must not be read as "nothing to improve"; null when a review did finish.
+     */
+    public function unfinishedReview(Location $location): ?string
+    {
+        return match ($location->businessAiState()->first()?->assessment_status) {
+            'queued', 'running' => __("I'm still reviewing this business."),
+            'failed' => __("I couldn't finish my last review, so I can't say yet what to improve."),
+            default => null,
+        };
     }
 
     public function decide(Location $location, User $user, int $id, string $decision): void

@@ -47,7 +47,7 @@
                             <p class="greplio-supporting">{{ $row['why'] }}</p>
                         </li>
                     @empty
-                        <li class="greplio-body">{{ $this->hasOpportunityCheck() ? __('My last check found nothing new to recommend.') : __('I need a first look at this business before I can recommend anything.') }}</li>
+                        <li class="greplio-body">{{ $this->emptyOpportunities() }}</li>
                     @endforelse
                 </ul>
                 <x-filament::button tag="a" :href="\App\Filament\Dashboard\Pages\Location\GrowthOpportunities::getUrl($id)" icon="heroicon-o-arrow-right" class="min-h-11">{{ __('See all opportunities') }}</x-filament::button>

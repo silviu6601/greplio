@@ -173,4 +173,14 @@ class AiTaskControlCenterTest extends FeatureTest
             $this->assertFalse($page::canAccess());
         }
     }
+
+    public function test_the_registry_marks_in_use_only_what_the_code_really_calls(): void
+    {
+        $status = fn (string $key): string => app(AiTaskRegistry::class)->find($key)['status'];
+
+        $this->assertSame(AiTaskRegistry::LIVE, $status('profile_assessment_service_entry_v4'));
+        $this->assertSame(AiTaskRegistry::NOT_CALLED, $status('profile_assessment_service_entry_v2'));
+        $this->assertSame(AiTaskRegistry::NOT_CALLED, $status('profile_assessment_headline_v2'));
+        $this->assertSame(AiTaskRegistry::LIVE, $status('profile_assessment_reviews_v2'));
+    }
 }

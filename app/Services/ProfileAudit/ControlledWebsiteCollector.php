@@ -6,10 +6,22 @@ use DOMDocument;
 use DOMXPath;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\IpUtils;
 use Throwable;
 
+/**
+ * Reads a business website, which is an address a stranger controls. Every request, redirects
+ * included, goes only to an address that was checked and is pinned for that connection.
+ */
 class ControlledWebsiteCollector
 {
+    /** Ranges PHP's filters accept that still must not be contacted: multicast, translation and tunnel prefixes. */
+    private const BLOCKED_RANGES = [
+        '0.0.0.0/8', '100.64.0.0/10', '192.0.0.0/24', '198.18.0.0/15', '224.0.0.0/4',
+        '::/96', '::ffff:0:0/96', '64:ff9b::/96', '64:ff9b:1::/48', '2001::/32', '2002::/16', 'ff00::/8',
+    ];
+
     /**
      * @return array<string, mixed>
      */
@@ -84,7 +96,7 @@ class ControlledWebsiteCollector
     }
 
     /**
-     * @return array{valid: bool, url?: string, state?: string, reason?: string}
+     * @return array{valid: bool, url?: string, host?: string, port?: int, addresses?: array<int, string>, state?: string, reason?: string}
      */
     public function validateUrl(string $url): array
     {
@@ -116,40 +128,51 @@ class ControlledWebsiteCollector
             return ['valid' => false, 'state' => 'not_fetchable', 'reason' => 'The website host is reserved or internal.'];
         }
 
-        foreach ($this->resolve($host) as $address) {
-            if (filter_var($address, FILTER_VALIDATE_IP) !== false
-                && filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+        $scheme = mb_strtolower((string) $parts['scheme']);
+        $literal = trim($host, '[]');
+        $isAddress = filter_var($literal, FILTER_VALIDATE_IP) !== false;
+        $name = $isAddress || ! function_exists('idn_to_ascii') ? $host : (idn_to_ascii($host, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46) ?: $host);
+        $addresses = $isAddress ? [$literal] : $this->resolve($name);
+
+        if ($addresses === []) {
+            return ['valid' => false, 'state' => 'not_fetchable', 'reason' => 'The website address could not be found.'];
+        }
+
+        foreach ($addresses as $address) {
+            if (! $this->isPublicAddress($address)) {
                 return ['valid' => false, 'state' => 'rejected', 'reason' => 'The website resolves to a private or reserved address.'];
             }
         }
 
-        $scheme = mb_strtolower((string) $parts['scheme']);
         $path = (string) ($parts['path'] ?? '/');
         $query = isset($parts['query']) ? '?'.$parts['query'] : '';
 
-        return ['valid' => true, 'url' => $scheme.'://'.$host.($port ? ':'.$port : '').($path ?: '/').$query];
+        return [
+            'valid' => true,
+            'url' => $scheme.'://'.$name.($port ? ':'.$port : '').($path ?: '/').$query,
+            'host' => $name,
+            'port' => $port ?? ($scheme === 'https' ? 443 : 80),
+            'addresses' => $addresses,
+        ];
+    }
+
+    private function isPublicAddress(string $address): bool
+    {
+        return filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE | FILTER_FLAG_GLOBAL_RANGE) !== false
+            && ! IpUtils::checkIp($address, self::BLOCKED_RANGES);
     }
 
     /**
      * @return array<int, string>
      */
-    private function resolve(string $host): array
+    protected function resolve(string $host): array
     {
-        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
-            return [$host];
-        }
-
-        if (filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false) {
+        if (preg_match('/^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/', $host) !== 1) {
             return [];
         }
 
-        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
-
-        if (! is_array($records)) {
-            return [];
-        }
-
-        return collect($records)
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA) ?: [];
+        $addresses = collect($records)
             ->flatMap(fn (array $record): array => array_values(array_filter([
                 $record['ip'] ?? null,
                 $record['ipv6'] ?? null,
@@ -157,6 +180,9 @@ class ControlledWebsiteCollector
             ->unique()
             ->values()
             ->all();
+
+        // Some CNAME answers only come through the system resolver. A numeric shorthand is not a name.
+        return $addresses !== [] || preg_match('/\.[a-z]/', $host) !== 1 ? $addresses : (@gethostbynamel($host) ?: []);
     }
 
     /**
@@ -270,14 +296,7 @@ class ControlledWebsiteCollector
             }
 
             try {
-                $response = Http::withHeaders([
-                    'Accept' => 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
-                    'User-Agent' => 'GreplioProfileAudit/1.0',
-                ])
-                    ->timeout(max(1, (int) config('profile_audit.website.timeout', 12)))
-                    ->connectTimeout(max(1, (int) config('profile_audit.website.connect_timeout', 4)))
-                    ->withoutRedirecting()
-                    ->get($current);
+                $response = $this->send($validation);
             } catch (Throwable) {
                 return null;
             }
@@ -301,6 +320,50 @@ class ControlledWebsiteCollector
         }
 
         return null;
+    }
+
+    /**
+     * @param  array{url: string, host: string, port: int, addresses: array<int, string>}  $target
+     */
+    private function send(array $target): Response
+    {
+        $limit = (int) config('profile_audit.website.max_response_bytes', 200000);
+        // The connection uses the checked addresses, so a second DNS answer cannot move it elsewhere.
+        $pinned = array_map(fn (string $address): string => str_contains($address, ':') ? '['.$address.']' : $address, $target['addresses']);
+        $curl = [CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS];
+
+        if (filter_var(trim($target['host'], '[]'), FILTER_VALIDATE_IP) === false) {
+            $curl[CURLOPT_RESOLVE] = [$target['host'].':'.$target['port'].':'.implode(',', $pinned)];
+        }
+
+        $response = Http::withHeaders([
+            'Accept' => 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
+            'Accept-Encoding' => 'identity',
+            'User-Agent' => 'GreplioProfileAudit/1.0',
+        ])
+            ->timeout(max(1, (int) config('profile_audit.website.timeout', 12)))
+            ->connectTimeout(max(1, (int) config('profile_audit.website.connect_timeout', 4)))
+            ->withoutRedirecting()
+            ->withOptions([
+                // A proxy would resolve the name itself.
+                'proxy' => '',
+                'curl' => $curl,
+                'decode_content' => false,
+                'progress' => function ($total, $downloaded) use ($limit): void {
+                    if ($downloaded > $limit) {
+                        throw new RuntimeException('The website response is too large.');
+                    }
+                },
+            ])
+            ->get($target['url']);
+
+        $contacted = (string) ($response->handlerStats()['primary_ip'] ?? '');
+
+        if ($contacted !== '' && ! $this->isPublicAddress($contacted)) {
+            throw new RuntimeException('The website connection reached a private address.');
+        }
+
+        return $response;
     }
 
     /**

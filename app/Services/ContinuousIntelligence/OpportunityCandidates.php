@@ -252,7 +252,8 @@ class OpportunityCandidates
     /** Services the evidence suggests but the profile does not confirm: the owner is asked first. */
     private function confirmations(array $observation): array
     {
-        $listed = array_map(fn (string $s): string => ServiceIdentity::canonical($s), $observation['listed_services']);
+        // A service already on the connected Google profile is not a question for the owner.
+        $listed = array_map(fn (string $s): string => ServiceIdentity::canonical($s), [...$observation['listed_services'], ...($observation['owner']['configured_services'] ?? [])]);
         $categories = array_map(fn (string $s): string => ServiceIdentity::canonical($s), $observation['business']['categories']);
         $rows = [];
 

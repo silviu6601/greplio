@@ -3,6 +3,7 @@
 namespace App\Services\AiBrain;
 
 use App\Models\AiBrainPrompt;
+use App\Services\ProfileOptimization\Score\Assessment\ServiceEntryCheck;
 
 /**
  * Every application-owned AI operation, addressed by its prompt key. The admin
@@ -88,7 +89,9 @@ class AiTaskRegistry
 
         // The rubric checks of the profile assessment are one family: one prompt per check and version.
         if (str_starts_with($key, 'profile_assessment_')) {
-            $current = str_ends_with($key, '_v'.config('profile_assessment_ai.version'));
+            // The service entry check has its own version, and headlines are written by rules.
+            $current = str_contains($key, 'service_entry') ? $key === ServiceEntryCheck::KEY
+                : str_ends_with($key, '_v'.config('profile_assessment_ai.version')) && ! str_contains($key, '_headline_');
 
             return ['name' => 'Profile assessment: '.str_replace('_', ' ', preg_replace('/^profile_assessment_|_v\d+$/', '', $key)),
                 'purpose' => 'Judges one section of the profile assessment.', 'trigger' => 'Growth report, connected audit',

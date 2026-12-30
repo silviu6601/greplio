@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Constants\GoogleConnectionStatus;
 use App\Filament\Dashboard\Pages\Location\GrowthOpportunities;
 use App\Filament\Dashboard\Pages\WeeklySummary;
 use App\Jobs\RunWeeklyManagerCycle;
@@ -418,6 +419,64 @@ class ContinuousIntelligenceTest extends FeatureTest
         $execution = AiExecution::query()->where('operation', 'weekly_action_advice')->latest('id')->first();
         $this->assertSame(901, $execution->input_summary['knowledge_versions']['action_planning']);
         $this->assertNotNull($this->service()->opportunities($this->location)->first()->evidence['advice']);
+    }
+
+    public function test_a_later_no_replaces_an_earlier_yes_in_the_next_advice_and_survives_a_new_sync(): void
+    {
+        config(['continuous_intelligence.ai_enabled' => true, 'profile_audit.development_tier' => 'development', 'profile_audit.internal_benchmark.runtime_ai_enabled' => true]);
+        $this->seed(AiBrainSeeder::class);
+        $this->mock(KeywordDiscovery::class, fn (MockInterface $m) => $m->shouldReceive('propose')->andReturn([]));
+        $seen = [];
+        $this->mock(AiProviderRouter::class, function (MockInterface $router) use (&$seen): void {
+            $router->shouldReceive('run')->andReturnUsing(function (string $provider, ?string $model, array $input) use (&$seen) {
+                $seen[] = $input['prompt'];
+                preg_match('/"key":"([^"]+)"/', $input['prompt'], $first);
+
+                return new AiProviderResult('deepseek', 'deepseek-flash', 'chat', '', structured: ['advice' => [
+                    ['key' => $first[1], 'rank' => 1, 'note' => 'Start by promoting water heater installation.', 'principle_ids' => []],
+                ]], inputTokens: 10, outputTokens: 10, estimatedCost: 0.001, durationMs: 1);
+            });
+        });
+        $business = function () use (&$seen): array {
+            preg_match('/Business:\s*(\{.*?\})\s*Opportunities:/s', end($seen), $match);
+
+            return json_decode($match[1], true);
+        };
+        $this->check();
+        $this->service()->answer($this->location, $this->user, $this->row('Do you offer Water heater installation?')->id, 'yes');
+        $this->check();
+        $this->assertContains('water heater installation', $business()['offered_services']);
+
+        GrowthOpportunityDecision::query()->where('location_id', $this->location->id)->update(['decision' => GrowthOpportunityDecision::NO]);
+        // A new connected reading still lists the service; the owner's later answer wins.
+        $this->location->forceFill(['google_location_id' => 'g-1', 'google_connection_status' => GoogleConnectionStatus::CONNECTED->value, 'bundle_team_id' => 'team-advice'])->save();
+        ProfileSnapshot::factory()->create(['location_id' => $this->location->id, 'capability_matrix' => [], 'normalized' => [
+            'business_name' => 'Loop Plumbing', 'service_items' => [['freeFormServiceItem' => ['label' => ['displayName' => 'Water heater installation']]]],
+        ]]);
+        $section = $this->check()->summary['intelligence'];
+
+        $this->assertSame(['water heater installation'], $business()['declined_services']);
+        $this->assertArrayNotHasKey('offered_services', $business());
+        // Advice that names it anyway is dropped.
+        $this->assertSame('rules', $section['advice']['mode']);
+    }
+
+    public function test_open_opportunities_drop_what_the_owner_declined_or_put_off(): void
+    {
+        $this->check();
+        $title = 'Do you offer Water heater installation?';
+        $row = fn () => $this->service()->open($this->location)->firstWhere('title', $title);
+        $this->assertNotNull($row());
+
+        $this->service()->answer($this->location, $this->user, $row()->id, 'later');
+        // The page runs a check after every answer.
+        $this->check();
+        $this->assertNull($row());
+
+        $this->service()->answer($this->location, $this->user, $this->service()->opportunities($this->location)->firstWhere('title', $title)->id, 'no');
+        $this->check();
+        $this->assertNull($row());
+        $this->assertNotEmpty($this->service()->open($this->location));
     }
 
     public function test_competitors_are_listed_most_visible_first_after_storage_reorders_them(): void
