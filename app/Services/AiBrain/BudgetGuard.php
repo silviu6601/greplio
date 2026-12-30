@@ -225,11 +225,12 @@ class BudgetGuard
     {
         $category = $exception instanceof AiBrainException ? $exception->category : 'unknown_error';
         $notSent = in_array($category, ['not_configured', 'pricing_unknown', 'invalid_prompt_variables'], true);
-        $estimated = $notSent ? 0.0 : (float) $reservation->reserved_cost_usd;
+        $rejected = $exception instanceof AiBrainException && $exception->rejectedByProvider();
+        $estimated = $notSent || $rejected ? 0.0 : (float) $reservation->reserved_cost_usd;
         $reservation->forceFill([
             'status' => 'failed',
             'estimated_cost_usd' => $estimated,
-            'cost_basis' => $notSent ? 'not_sent' : 'worst_case_after_paid_failure_without_provider_usage',
+            'cost_basis' => $notSent ? 'not_sent' : ($rejected ? 'rejected_not_billed' : 'worst_case_after_paid_failure_without_provider_usage'),
             'error_category' => $category,
             'error_message' => mb_substr($exception->getMessage(), 0, 1000),
             'settled_at' => now(),

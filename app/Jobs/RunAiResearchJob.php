@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\AiResearchRun;
+use App\Services\AiBrain\AiBrainException;
 use App\Services\AiBrain\ResearchService;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -37,6 +38,12 @@ class RunAiResearchJob implements ShouldBeUnique, ShouldQueue
         try {
             $service->execute($run);
         } catch (Throwable $exception) {
+            if ($exception instanceof AiBrainException && $exception->category === 'insufficient_credit') {
+                $this->fail($exception);
+
+                return;
+            }
+
             if ($this->attempts() < $this->tries) {
                 $run->refresh()->forceFill([
                     'status' => 'queued',

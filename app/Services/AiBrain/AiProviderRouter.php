@@ -4,6 +4,7 @@ namespace App\Services\AiBrain;
 
 use App\Models\AiBrainPrompt;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -96,6 +97,11 @@ class AiProviderRouter
      */
     private function send(string $provider, string $model, string $protocol, array $config, string $apiKey, array $payload, array $options, float $startedAt): AiProviderResult
     {
+        // An empty balance does not fix itself: stop calling for an hour instead of retrying every task.
+        if (Cache::has('ai-provider-out-of-credit:'.$provider)) {
+            throw new AiBrainException('insufficient_credit', 'The AI provider has no credit. This task was deferred without a request.', httpStatus: 402);
+        }
+
         try {
             $response = Http::baseUrl(rtrim($provider === AiProviderPolicy::PROVIDER ? AiProviderPolicy::BASE_URL : (string) ($config['base_url'] ?? ''), '/'))
                 ->withToken($apiKey)
@@ -112,12 +118,18 @@ class AiProviderRouter
 
         if ($response->failed()) {
             $providerMessage = data_get($response->json(), 'error.message');
+            $outOfCredit = $response->status() === 402
+                || ($response->status() === 429 && preg_match('/no credits|insufficient[ _](quota|balance|credit)/i', (string) $providerMessage.' '.data_get($response->json(), 'error.code')) === 1);
+            if ($outOfCredit) {
+                Cache::put('ai-provider-out-of-credit:'.$provider, true, now()->addHour());
+            }
             throw new AiBrainException(
-                $response->status() === 429 ? 'rate_limit' : 'provider_error',
+                $outOfCredit ? 'insufficient_credit' : ($response->status() === 429 ? 'rate_limit' : 'provider_error'),
                 'AI provider request failed with HTTP '.$response->status()
                     .(is_string($providerMessage) && $providerMessage !== ''
                         ? ': '.mb_substr($providerMessage, 0, 300)
                         : '.'),
+                httpStatus: $response->status(),
             );
         }
 

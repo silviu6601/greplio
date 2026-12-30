@@ -117,6 +117,13 @@ class ResearchService
             $task = app(AiTaskResolver::class)->resolve('research', $run->prompt);
             $provider = $task->provider;
             $model = (string) $task->model;
+            $fingerprint = hash('sha256', (string) json_encode([
+                $run->ai_brain_prompt_id, $provider, $model, $feature->research_objectives,
+                $activeKnowledge?->getKey(), array_map(fn (array $source): array => Arr::only($source, ['url', 'text']), $sources),
+            ]));
+            if ($run->trigger === 'scheduled' && $this->reuseUnchanged($run, $feature, $fingerprint)) {
+                return $run->refresh();
+            }
             $maxOutputTokens = $task->tokens((int) config('services.ai_brain.research_max_output_tokens', 7000));
             $reservation = $this->budgets->reserve($feature, 'research', $provider, $model, $maxOutputTokens);
 
@@ -184,6 +191,8 @@ class ResearchService
                 throw new AiBrainException('invalid_evidence', 'Structured findings did not reference verified retrieved sources.');
             }
 
+            $structured['input_fingerprint'] = $fingerprint;
+
             DB::transaction(function () use ($run, $feature, $result, $structured, $proposed, $sourceReferences, $noChange, $currentPayload, $reservation): void {
                 foreach ($sourceReferences as $source) {
                     AiResearchSource::query()->create([
@@ -246,7 +255,8 @@ class ResearchService
                 'cost_basis' => $reservation?->cost_basis ?? 'unavailable',
                 'finished_at' => now(),
             ])->save();
-            $feature->forceFill(['research_status' => 'failed'])->save();
+            // Without a new date the hourly scheduler would pay for the same failure again.
+            $feature->forceFill(['research_status' => 'failed', 'next_research_at' => now()->addDay()])->save();
             $this->recordFailure($run, 'research', $exception, $result, $reservation);
             throw $exception;
         } finally {
@@ -254,6 +264,39 @@ class ResearchService
         }
 
         return $run->refresh();
+    }
+
+    /** Same pages, prompt and knowledge as a completed run: keep that answer and pay nothing. */
+    private function reuseUnchanged(AiResearchRun $run, AiBrainFeature $feature, string $fingerprint): bool
+    {
+        $previous = $feature->researchRuns()
+            ->where('status', 'completed')
+            ->where('findings->input_fingerprint', $fingerprint)
+            ->latest('id')
+            ->first();
+
+        if ($previous === null) {
+            return false;
+        }
+
+        $run->forceFill([
+            'status' => 'completed',
+            'grounded' => true,
+            'findings' => ['input_fingerprint' => $fingerprint, 'reused_run_id' => $previous->getKey()],
+            'summary' => 'Approved sources are unchanged, so no AI call was made.',
+            'no_change' => true,
+            'source_count' => $previous->source_count,
+            'estimated_cost' => 0,
+            'cost_basis' => 'reused_unchanged_sources',
+            'finished_at' => now(),
+        ])->save();
+        $feature->forceFill([
+            'research_status' => 'idle',
+            'last_successful_research_at' => now(),
+            'next_research_at' => $this->nextResearchAt($feature),
+        ])->save();
+
+        return true;
     }
 
     /**
