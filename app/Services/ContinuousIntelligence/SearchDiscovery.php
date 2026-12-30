@@ -31,9 +31,12 @@ class SearchDiscovery
         $pool = (array) ($observation['search_pool'] ?? []);
         // Searches Google itself observed for this connected business join the pool with their source.
         foreach ((array) ($observation['google_terms'] ?? []) as $term) {
-            $term = trim((string) $term);
-            if ($term !== '') {
-                $pool[] = ['keyword' => mb_strtolower($term), 'volume' => null, 'confirmed' => false, 'source' => 'google_terms'];
+            $keyword = is_array($term)
+                ? (string) ($term['searchKeyword'] ?? $term['keyword'] ?? $term['query'] ?? $term['value'] ?? '')
+                : (string) $term;
+            $keyword = trim($keyword);
+            if ($keyword !== '') {
+                $pool[] = ['keyword' => mb_strtolower($keyword), 'volume' => null, 'confirmed' => false, 'source' => 'google_terms'];
             }
         }
 

@@ -1010,3 +1010,17 @@ keyword/opportunity/Home journey on retained-data US QA location 80 (31 searches
 1440 and 390 px). Evidence: `evidence/growth-04-1/`. Open: a US connected business for the connected end-to-end
 G4-00 check, owner approval of the `local_ranking`/`competitor_intelligence` research prompt drafts, and
 independent acceptance.
+
+## GROWTH-04.1.1 International API-First Keyword Intelligence (30 December 2026)
+
+Implemented and tested on DEV (not independently accepted). Corrected the connected-business research
+pipeline so country, language and geography come from business evidence, not a US-only assumption: the report
+collector now reads international addresses (e.g. `Strada Neculau 2, 700522 Iași`), requests DataForSEO in
+Romanian (`ro`) for Romania, and records map coverage as unavailable when a listing has no coordinates.
+The first connected Romanian clinic now completes end-to-end: 17 demand rows and 8 measured map searches,
+with Keyword Research, Growth Opportunities and Home rendered at 1440 and 390 px without errors. The
+structured Google search-term path now reads bundle.social records instead of casting arrays to strings.
+The `local_ranking` and `competitor_intelligence` `research` prompt drafts were corrected to match the
+source-fetching workflow (no live web search; cite only supplied SOURCES) and remain inactive for owner
+approval. Full suite: 1524 tests, 9002 assertions, 0 failures; Pint passed. Evidence: `evidence/growth-04-1/`.
+Open: owner approval of the two research prompt drafts, processor/retention decisions, and independent acceptance.

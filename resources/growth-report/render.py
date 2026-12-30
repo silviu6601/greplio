@@ -739,7 +739,7 @@ def generic(t):
     comp = [c for c in comp if (c['category'] or '') in DIRECT[t]][:5]
     listing = (C[t]['info'].get('items') or [{}])[0].get('items', [{}])[0]
     rating = (listing.get('rating') or {}).get('value', info['rating'])
-    review_count = (listing.get('rating') or {}).get('votes_count', info['reviews'])
+    review_count = int((listing.get('rating') or {}).get('votes_count', info['reviews']) or 0)
     comparison = line(name, rating, review_count, mine, True) + ''.join(line(c['name'] + (f" · {c['address']}" if c['address'] and [x['name'] for x in comp].count(c['name']) > 1 else ''), c['rating'], c['reviews'], c['top3']) for c in comp)
     other_lines = ''.join(f'<li><strong>{e(c["name"])}</strong> · {e(c["category"] or "category not shown")} · in the first three {c["top3"]} of {total} times</li>' for c in others)
     other_block = f'<details class="card other-results"><summary>Other businesses appearing in these searches ({len(others)})</summary><p>They are listed under other categories, so they are not counted as direct competitors.</p><ul>{other_lines}</ul></details>' if others else ''

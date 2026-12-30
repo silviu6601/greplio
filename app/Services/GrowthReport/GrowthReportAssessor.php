@@ -95,10 +95,10 @@ class GrowthReportAssessor
         foreach (array_slice((array) $f['website_pages'], 0, 4) as $i => $p) {
             $e['website.p'.($i + 1)] = mb_substr($p['url'].' | title: '.$p['title'].' | '.$p['text'], 0, 8000);
         }
-        foreach (array_slice(data_get($c, 'reviews.items.0.items', []), 0, 8) as $i => $v) {
+        foreach (array_slice((array) data_get($c, 'reviews.items.0.items', []), 0, 8) as $i => $v) {
             $e['reviews.r'.($i + 1)] = mb_substr('Review: '.($v['review_text'] ?? '').' | Owner reply: '.($v['owner_answer'] ?? '(none)'), 0, 800);
         }
-        foreach (array_slice(data_get($c, 'posts.items.0.items', []), 0, 6) as $i => $v) {
+        foreach (array_slice((array) data_get($c, 'posts.items.0.items', []), 0, 6) as $i => $v) {
             $e['posts.p'.($i + 1)] = mb_substr(($v['post_date'] ?? $v['timestamp'] ?? '').' | '.($v['post_text'] ?? $v['snippet'] ?? ''), 0, 600);
         }
         $e['features.list'] = implode(', ', config('profile_assessment.verticals.'.$business['vertical'].'.features', []));

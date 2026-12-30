@@ -1,4 +1,4 @@
-# GROWTH-04.1 — Automatic Keyword Research
+# GROWTH-04.1 / GROWTH-04.1.1 — Automatic Keyword Research
 
 DEV only. Not an independent acceptance. Tested revision `cadf2125` on branch
 `feature/customer-dashboard`, 30 December 2026 (Europe/Bucharest).
@@ -24,10 +24,27 @@ Signed in on https://dev.greplio.com/dashboard with the permanent DEV QA owner a
 Keyword Research for connected location 106 rendered "I am analyzing your business" without a
 "Start research" button, and queued the first analysis.
 
-The only connected DEV business is a Romanian listing. Its report data was collected, but the
-public-report snapshot builder resolves US-style city/state addresses only, so that listing's
-keyword table could not finish. This is recorded as an open limitation; a US connected business is
-required for the full connected end-to-end G4-00 check.
+The only connected DEV business is a Romanian listing. Its first attempt ended in "The analysis did
+not finish" because the report builder read only US-style `City, ST ZIP` addresses and hardcoded
+United States/English for search demand.
+
+That root cause is now fixed: the collector resolves country and language from the business
+evidence, reads international addresses (for example `Strada Neculau 2, 700522 Iași`), requests
+DataForSEO in Romanian (`ro`) for Romania, and records map coverage as unavailable when a listing
+has no coordinates. The corrected run collected 17 demand rows and 8 measured map searches for the
+Romanian clinic and rendered the customer journey without errors.
+
+### International keyword journey (connected Romanian business)
+
+The same DEV owner account was used on connected location 106 (Dental Clinic Demo Postify):
+
+- Keyword Research showed 17 results with Romanian and English searches (for example `dentist`,
+  `medic stomatolog`, `cabinet stomatologic iași`), volume, trend, map coverage and status.
+- Growth Opportunities and Home rendered the connected journey with 0 overflow.
+- 0 console errors, page errors, failed requests or horizontal overflow at 1440 and 390 px.
+
+Evidence: `screens/ro-results.json`, `screens/ro-keywords-1440.png`,
+`screens/ro-keywords-390.png`, `screens/ro-opportunities-1440.png`, `screens/ro-home-1440.png`.
 
 ### Full keyword, opportunity and Home journey (US retained-data QA)
 
@@ -45,9 +62,9 @@ Full PHPUnit suite: 1521 tests, 8994 assertions, 0 failures. Pint passed.
 
 ## Remaining blockers
 
-- A US connected business is needed to verify the full automatic cycle for a connected business
-  (the only connected DEV business is Romanian and the public-report snapshot path is US-only).
 - Independent acceptance is required; this is not self-accepted.
+- `local_ranking` and `competitor_intelligence` research prompt drafts are corrected and still
+  inactive; they need owner approval before any research run or activation.
 
 ## Files
 

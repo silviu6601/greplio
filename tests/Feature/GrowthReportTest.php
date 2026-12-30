@@ -150,6 +150,26 @@ class GrowthReportTest extends TestCase
         $this->assertSame([['keyword' => 'teeth whitening', 'confirmed' => false]], app(KeywordDiscovery::class)->clean([['keyword' => 'Teeth Whitening!'], ['keyword' => 'teeth whitening'], ['keyword' => str_repeat('a ', 11)]]));
     }
 
+    public function test_international_addresses_read_the_city_without_a_us_state_suffix(): void
+    {
+        $this->assertSame('Iași', GrowthReportCollector::city('Strada Neculau 2, 700522 Iași'));
+        $this->assertSame('Iasi', GrowthReportCollector::city('Neculau nr 2, Iasi, Romania'));
+        $this->assertSame('Paris', GrowthReportCollector::city('12 Rue de Rivoli, 75001 Paris, France'));
+        $this->assertNull(GrowthReportCollector::state('Strada Neculau 2, 700522 Iași'));
+    }
+
+    public function test_a_report_without_map_coordinates_keeps_demand_and_labels_scans_unavailable(): void
+    {
+        $evidence = GrowthReportCollector::measuredOnly([
+            'demand' => ['items' => [['keyword' => 'dentist', 'search_volume' => 100]]],
+            'scans' => [],
+            'scans_unavailable' => ['reason' => 'no_map_position'],
+        ]);
+
+        $this->assertSame([], $evidence['scans']);
+        $this->assertSame('no_map_position', $evidence['scans_unavailable']['reason']);
+    }
+
     public function test_a_map_search_that_failed_to_run_is_not_reported_as_absence(): void
     {
         $point = fn (string $status): array => ['status' => $status, 'position' => null];

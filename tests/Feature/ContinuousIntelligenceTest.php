@@ -336,6 +336,26 @@ class ContinuousIntelligenceTest extends FeatureTest
         $this->assertNotContains('gear advice by phone near me', $keywords);
     }
 
+    public function test_structured_google_search_terms_are_read_without_array_to_string_warnings(): void
+    {
+        config(['continuous_intelligence.ai_enabled' => false]);
+        $observation = $this->observation('Dental clinic', 'dentist', []) + [
+            'search_pool' => [],
+            'review_topics' => [],
+            'owner' => ['offered_services' => [], 'declined_services' => []],
+            'google_terms' => [
+                ['searchKeyword' => 'demo', 'value' => null, 'threshold' => 15],
+                ['searchKeyword' => 'dental clinic', 'value' => null, 'threshold' => 15],
+            ],
+        ];
+
+        $updated = app(SearchDiscovery::class)->update($this->report, $observation);
+        $keywords = array_column($updated['discovered'], 'keyword');
+
+        $this->assertContains('dental clinic', $keywords);
+        $this->assertSame('google_terms', $updated['discovered'][array_search('dental clinic', $keywords, true)]['source']);
+    }
+
     public function test_unchanged_business_context_does_not_pay_for_a_second_discovery_run(): void
     {
         config(['continuous_intelligence.ai_enabled' => true, 'services.prospect_intelligence.ai_enabled' => true]);

@@ -92,8 +92,19 @@ class GrowthReportCollector
         $facts = $this->facts->factsFromReport($report);
         $city = self::city((string) ($facts['address'] ?? $report->address))
             ?? throw new InvalidArgumentException('The city could not be read from the address.');
+        $latitude = (float) data_get($business, 'location.latitude');
+        $longitude = (float) data_get($business, 'location.longitude');
+        $context = app(SearchIntelligenceService::class)->resolveContext(
+            $business['country_code'] ?? null,
+            $business['language_code'] ?? null,
+            $city,
+            (string) ($facts['address'] ?? $report->address),
+            $latitude !== 0.0 ? $latitude : null,
+            $longitude !== 0.0 ? $longitude : null,
+        );
+        $country = $context['country'];
+        $language = $context['language'];
         $internal = data_get($report->source_metadata, 'authorization_mode') === 'internal_validation';
-        $identity = [$city, $report->place_id, $report->cid];
         Context::add('provider_reference', 'report:'.$report->id);
         Context::add('provider_business', (string) ($report->place_id ?: $report->cid));
         // Nobody waits on a report being built, so its map searches are queued when so configured.
@@ -103,9 +114,9 @@ class GrowthReportCollector
         // Queued work the provider has not finished. The report waits for it rather than omit it.
         $pending = false;
         foreach ([
-            'info' => fn () => $this->client->businessInfoByIdentityLive(...$identity),
-            'reviews' => fn () => $this->client->googleReviewsLive($city, $report->place_id, $report->cid, 'en', 20),
-            'posts' => fn () => $this->client->googleMyBusinessUpdatesLive($city, $report->place_id, $report->cid, 'en'),
+            'info' => fn () => $this->client->businessInfoByIdentityLive($city, $report->place_id, $report->cid, $language),
+            'reviews' => fn () => $this->client->googleReviewsLive($city, $report->place_id, $report->cid, $language, 20),
+            'posts' => fn () => $this->client->googleMyBusinessUpdatesLive($city, $report->place_id, $report->cid, $language),
         ] as $key => $call) {
             if (! isset($evidence[$key])) {
                 // A step already waiting at the provider was charged to the budget when it was sent.
@@ -159,19 +170,19 @@ class GrowthReportCollector
             $save('discovery_refreshed', $resume);
         }
         $region = self::state((string) ($facts['address'] ?? $report->address));
-        $price = fn (array $keywords): array => $this->buy($report, 'demand', 0.1, $internal, fn () => $this->client->keywordSearchVolumeLive($keywords, $city, 'United States', 'en', $region));
+        $price = fn (array $keywords): array => $this->buy($report, 'demand', 0.1, $internal, fn () => $this->client->keywordSearchVolumeLive($keywords, $city, $country, $language, $region));
         if (! isset($evidence['demand'])) {
-            $keywords = $this->wanted($report, $facts, $advertised, $evidence);
+            $keywords = $this->wanted($report, $facts, $advertised, $evidence, $city, $country, $language);
             $response = $price($keywords);
-            $save('demand', ['source' => 'Google Ads keyword volume', 'collected_at' => now()->toIso8601String(), 'city' => $city, 'country' => 'United States', 'language' => 'en',
-                'location_code' => $this->client->resolveAdsLocationCode($city, 'United States', $region), 'region' => $region, 'requested' => $keywords, 'items' => $response['items']]);
+            $save('demand', ['source' => 'Google Ads keyword volume', 'collected_at' => now()->toIso8601String(), 'city' => $city, 'country' => $country, 'language' => $language,
+                'location_code' => $this->client->resolveAdsLocationCode($city, $country, $region), 'region' => $region, 'requested' => $keywords, 'items' => $response['items']]);
         } elseif ($resume) {
-            $new = array_values(array_diff($this->wanted($report, $facts, $advertised, $evidence), (array) ($evidence['demand']['requested'] ?? [])));
+            $new = array_values(array_diff($this->wanted($report, $facts, $advertised, $evidence, $city, $country, $language), (array) ($evidence['demand']['requested'] ?? [])));
             if ($new !== []) {
                 try {
                     $items = $price($new)['items'];
                     if (isset($evidence['intent'])) {
-                        $save('intent', array_merge_recursive($evidence['intent'], $this->classify($report, ['demand' => [...$evidence['demand'], 'items' => $items]])));
+                        $save('intent', array_merge_recursive($evidence['intent'], $this->classify($report, ['demand' => [...$evidence['demand'], 'items' => $items]], $country, $language)));
                     }
                     $save('demand', [...$evidence['demand'], 'requested' => [...$evidence['demand']['requested'], ...$new], 'items' => [...$evidence['demand']['items'], ...$items]]);
                 } catch (Throwable $exception) {
@@ -181,7 +192,15 @@ class GrowthReportCollector
             }
         }
         if (! isset($evidence['intent'])) {
-            $save('intent', $this->classify($report, $evidence));
+            $save('intent', $this->classify($report, $evidence, $country, $language));
+        }
+        $collectedInfo = (array) data_get($evidence, 'info.items.0.items.0', []);
+        if ((float) data_get($report->business_snapshot, 'location.latitude') === 0.0
+            && (float) data_get($report->business_snapshot, 'location.longitude') === 0.0
+            && is_numeric($collectedInfo['latitude'] ?? null)
+            && is_numeric($collectedInfo['longitude'] ?? null)) {
+            $report->forceFill(['business_snapshot' => [...(array) $report->business_snapshot,
+                'location' => ['latitude' => (float) $collectedInfo['latitude'], 'longitude' => (float) $collectedInfo['longitude']]]])->save();
         }
         $this->scan($report, $evidence, $facts, $info, $advertised, $vertical, $internal, $save, $resume);
 
@@ -197,28 +216,36 @@ class GrowthReportCollector
         $facts = $this->facts->factsFromReport($report);
         $vertical = app(ProfileAssessment::class)->vertical((string) $facts['category']);
         $advertised = array_column(app(ServiceExtraction::class)->fromWebsite((array) ($evidence['web']['pages'] ?? []), $vertical), 'name');
+        $city = (string) ($evidence['demand']['city'] ?? $report->search?->city ?? '');
+        $country = (string) ($evidence['demand']['country'] ?? 'United States');
+        $language = (string) ($evidence['demand']['language'] ?? 'en');
 
-        return array_values(array_diff($this->wanted($report, $facts, $advertised, $evidence), (array) ($evidence['demand']['requested'] ?? [])));
+        return array_values(array_diff($this->wanted($report, $facts, $advertised, $evidence, $city, $country, $language), (array) ($evidence['demand']['requested'] ?? [])));
     }
 
     /** @return array<int, string>  the searches whose demand is worth knowing for this business */
-    private function wanted(ProspectReport $report, array $facts, array $advertised, array $evidence): array
+    private function wanted(ProspectReport $report, array $facts, array $advertised, array $evidence, string $city = '', string $country = 'United States', string $language = 'en'): array
     {
         $category = mb_strtolower(trim((string) $facts['category']));
+        $search = app(SearchIntelligenceService::class);
+        $localized = $language === 'en'
+            ? ["{$category} near me", ...array_map(fn (string $s): string => mb_strtolower($s).' near me', array_slice($advertised, 0, 6))]
+            : $search->localizedQueries(['category' => $facts['category'], 'services' => array_slice($advertised, 0, 6)], $city, $country, $language);
 
         return array_column(app(KeywordDiscovery::class)->clean(array_map(fn (string $k): array => ['keyword' => $k], [
             ...array_column(array_slice((array) data_get($report->search_demand, 'acquisition_keywords', []), 0, 12), 'keyword'),
-            "{$category} near me",
-            ...array_map(fn (string $s): string => mb_strtolower($s).' near me', array_slice($advertised, 0, 6)),
+            ...$localized,
             ...array_column($evidence['discovery'], 'keyword'),
         ])), 'keyword');
     }
 
     /** @return array<string, mixed> */
-    public function classify(ProspectReport $report, array $evidence): array
+    public function classify(ProspectReport $report, array $evidence, ?string $country = null, ?string $language = null): array
     {
         $rows = array_map(fn (array $i): array => ['keyword' => $i['keyword'], 'search_volume_local' => $i['search_volume'] ?? null], $evidence['demand']['items']);
-        $result = app(KeywordIntelligenceService::class)->reclassify(['acquisition_keywords' => $rows], (array) $report->business_snapshot, (string) $evidence['demand']['city'], 'United States', 'en');
+        $country ??= (string) ($evidence['demand']['country'] ?? 'United States');
+        $language ??= (string) ($evidence['demand']['language'] ?? 'en');
+        $result = app(KeywordIntelligenceService::class)->reclassify(['acquisition_keywords' => $rows], (array) $report->business_snapshot, (string) $evidence['demand']['city'], $country, $language);
 
         return $result['groups'] ?? $result;
     }
@@ -240,7 +267,9 @@ class GrowthReportCollector
         $lat = (float) data_get($business, 'location.latitude');
         $lng = (float) data_get($business, 'location.longitude');
         if ($lat === 0.0 && $lng === 0.0) {
-            throw new InvalidArgumentException('The listing has no map position.');
+            $save('scans_unavailable', ['reason' => 'no_map_position', 'at' => now()->toIso8601String()]);
+
+            return;
         }
         $context = app(SearchIntelligenceService::class)->resolveContext($business['country_code'] ?? null, null, (string) $business['address'], (string) $business['address'], $lat, $lng);
         $scope = GeographicScope::for((string) $facts['category'], array_map(strval(...), (array) ($info['additional_categories'] ?? [])), (string) $report->business_name);
@@ -508,7 +537,7 @@ class GrowthReportCollector
     public static function measuredOnly(array $evidence): array
     {
         $evidence['scans'] = array_filter($evidence['scans'] ?? [], self::measured(...));
-        if ($evidence['scans'] === []) {
+        if ($evidence['scans'] === [] && ! isset($evidence['scans_unavailable'])) {
             throw new RuntimeException('No search could be measured on the map.');
         }
 
@@ -537,7 +566,31 @@ class GrowthReportCollector
 
     public static function city(string $address): ?string
     {
-        return preg_match('/(?:^|,)\s*([^,\d][^,]*),\s*[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?(?:,\s*(?:US|USA|United States))?\s*$/u', trim($address), $m) ? trim($m[1]) : null;
+        $address = trim((string) $address);
+        if ($address === '') {
+            return null;
+        }
+
+        if (preg_match('/(?:^|,)\s*([^,\d][^,]*),\s*[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?(?:,\s*(?:US|USA|United States))?\s*$/u', $address, $m) === 1) {
+            return trim($m[1]);
+        }
+
+        $segments = array_values(array_filter(array_map('trim', explode(',', $address))));
+        while (count($segments) > 1 && preg_match('/^(?:US|USA|United States|UK|United Kingdom|RO|Romania|ES|Spain|DE|Germany|FR|France|IT|Italy|PT|Portugal|NL|Netherlands|PL|Poland)$/iu', (string) end($segments)) === 1) {
+            array_pop($segments);
+        }
+
+        if (count($segments) === 1 && preg_match('/^\s*\d{3,10}(?:-\d+)?\s+\pL/u', (string) $segments[0]) !== 1) {
+            return null;
+        }
+
+        $city = trim((string) (end($segments) ?: ''));
+        $city = trim((string) preg_replace('/^\s*\d{3,10}(?:-\d+)?\s+/u', ' ', $city));
+        if ($city !== '' && preg_match('/\pL/u', $city) === 1 && preg_match('/^[\pL\s.\'-]+$/u', $city) === 1) {
+            return $city;
+        }
+
+        return null;
     }
 
     /** The state's full name, so that a town is not priced in another state's town of the same name. */

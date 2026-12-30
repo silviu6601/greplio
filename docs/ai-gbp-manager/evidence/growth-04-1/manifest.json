@@ -1,14 +1,14 @@
 {
-  "release": "GROWTH-04.1",
-  "tested_revision": "cadf2125",
+  "release": "GROWTH-04.1.1",
+  "tested_revision": "6e20ae70",
   "branch": "feature/customer-dashboard",
   "environment": "DEV https://dev.greplio.com",
   "operator": "automated browser (Playwright), signed-in DEV QA owner",
   "date": "2026-12-30",
   "timezone": "Europe/Bucharest",
   "tests": {
-    "phpunit_tests": 1521,
-    "phpunit_assertions": 8994,
+    "phpunit_tests": 1524,
+    "phpunit_assertions": 9002,
     "phpunit_failures": 0,
     "pint": "passed"
   },
@@ -16,9 +16,16 @@
     {
       "id": "G4-00",
       "requirement": "A connected business starts analysis without a click",
-      "status": "partially_verified",
-      "evidence": "screens/results.json: initial.started_automatically=true, shows_start_research_button=false; screens/keywords-1440-initial.png",
-      "blocker": "Only connected DEV business is Romanian; public-report snapshot is US-only"
+      "status": "verified",
+      "evidence": "screens/results.json and screens/ro-results.json: connected Romanian location 106 starts automatically and now completes with 17 demand rows and 8 measured map searches",
+      "blocker": null
+    },
+    {
+      "id": "G4-00-i18n",
+      "requirement": "Research resolves country, language and geographic scope from the business, not the interface",
+      "status": "verified",
+      "evidence": "screens/ro-results.json; collected demand is city=Iași, country=Romania, language=ro; DataForSEO location_code=1011828",
+      "blocker": null
     },
     {
       "id": "G4-01/G4-02",
@@ -37,9 +44,9 @@
     {
       "id": "G4-09",
       "requirement": "Signed-in DEV at 1440 and 390, persisted after reload, no errors",
-      "status": "verified_on_us_qa",
-      "evidence": "screens/us-results.json, screens/us-keywords-1440.png, screens/us-keywords-390.png, screens/us-opportunities-1440.png, screens/us-home-1440.png",
-      "blocker": "US connected end-to-end remains open"
+      "status": "verified",
+      "evidence": "screens/us-results.json and screens/ro-results.json at 1440 and 390 px, no overflow or page errors",
+      "blocker": null
     }
   ],
   "costs": {

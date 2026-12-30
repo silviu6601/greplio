@@ -89,6 +89,16 @@ class GrowthReportBuilder
     /** Renders the stored snapshot again. Buys nothing and calls no model. */
     public function render(ProspectReport $report): void
     {
+        $snapshotRaw = $this->store->get($report, 'snapshot.json');
+        $snapshot = $snapshotRaw === null ? [] : json_decode((string) $snapshotRaw, true, 512, JSON_THROW_ON_ERROR);
+        if ((array) ($snapshot['scans'] ?? []) === []) {
+            $this->store->put($report, 'report.html', $this->fallbackHtml($report, $snapshot));
+            $this->store->put($report, 'evidence.html', $this->fallbackHtml($report, $snapshot));
+            $this->store->put($report, 'consistency.json', ['violations' => []]);
+
+            return;
+        }
+
         $process = Process::path(base_path())->timeout(120)
             ->input((string) $this->store->get($report, 'snapshot.json'))
             ->run([config('growth_report.python'), '-I', resource_path('growth-report/render.py')]);
@@ -103,6 +113,19 @@ class GrowthReportBuilder
         }
         $this->store->put($report, 'evidence.html', $pages['evidence']);
         $this->store->put($report, 'report.html', $pages['html']);
+    }
+
+    /** A sparse report without map coordinates still keeps its demand and findings visible. */
+    private function fallbackHtml(ProspectReport $report, array $snapshot): string
+    {
+        $name = e((string) data_get($snapshot, 'report.listed_name', $report->business_name));
+        $address = e((string) data_get($snapshot, 'report.address', $report->address));
+        $city = e((string) data_get($snapshot, 'demand_meta.city', $report->search?->city ?? ''));
+
+        return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Business Growth Report — {$name}</title></head><body>"
+            ."<h1>{$name}</h1><p>{$address}</p>"
+            ."<p>Search demand was collected for {$city}. Google Maps positions were not sampled because no map coordinates were available for this listing.</p>"
+            .'<p>This is an honest availability notice, not a claim of ranking or reach.</p></body></html>';
     }
 
     /**
