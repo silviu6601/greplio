@@ -1,7 +1,8 @@
 # GROWTH-04.1 / GROWTH-04.1.1 — Automatic Keyword Research
 
-DEV only. Not an independent acceptance. Tested revision `cadf2125` on branch
-`feature/customer-dashboard`, 30 December 2026 (Europe/Bucharest).
+DEV only. Not an independent acceptance. Tested revisions `cadf2125` (automatic start) and
+`db03d6f9` (international fix) on branch `feature/customer-dashboard`, 30 December 2026
+(Europe/Bucharest).
 
 ## What was built
 

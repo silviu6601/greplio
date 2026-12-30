@@ -1,6 +1,6 @@
 {
   "release": "GROWTH-04.1.1",
-  "tested_revision": "6e20ae70",
+  "tested_revision": "db03d6f9",
   "branch": "feature/customer-dashboard",
   "environment": "DEV https://dev.greplio.com",
   "operator": "automated browser (Playwright), signed-in DEV QA owner",
