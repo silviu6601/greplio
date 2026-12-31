@@ -21,7 +21,11 @@ class BusinessIntelligenceContext
     /** Changing how evidence is classified makes earlier analyses stale. */
     public const VERSION = 4;
 
-    public function __construct(private readonly BusinessTwinService $twin) {}
+    public function __construct(
+        private readonly BusinessTwinService $twin,
+        private readonly BusinessCategoryResolver $categories,
+        private readonly BusinessMarketResolver $market,
+    ) {}
 
     /** @return array<string, mixed> */
     public function build(Location $location): array
@@ -69,6 +73,17 @@ class BusinessIntelligenceContext
             'contact_url' => data_get($public, 'contact.contact_url'),
         ];
         $discrepancies = $this->discrepancies($authorized, $public);
+        $resolved = $this->categories->resolve($location);
+        $market = $this->market->resolve($location);
+        $primaryLabel = $resolved['primary']['localized_label']
+            ?? $resolved['primary']['original_label']
+            ?? $current('primary_category.displayName', 'categories.primary');
+        $additionalLabels = collect($resolved['additional'])
+            ->map(fn (array $identity): string => (string) ($identity['localized_label'] ?? $identity['original_label'] ?? ''))
+            ->filter()
+            ->values()
+            ->all();
+
         $context = [
             'identity' => [
                 'name' => data_get($authorized, 'business_name') ?: data_get($public, 'name') ?: $location->name,
@@ -90,11 +105,15 @@ class BusinessIntelligenceContext
             ],
             'contact' => $contact,
             'categories' => [
-                'primary' => $current('primary_category.displayName', 'categories.primary'),
-                'additional' => $snapshot !== null ? $this->names((array) data_get($authorized, 'secondary_categories', [])) : array_values((array) data_get($public, 'categories.additional', [])),
+                'primary' => $primaryLabel !== null && $primaryLabel !== '' ? $primaryLabel : null,
+                'additional' => $additionalLabels !== [] ? $additionalLabels : ($snapshot !== null
+                    ? $this->names((array) data_get($authorized, 'secondary_categories', []))
+                    : array_values((array) data_get($public, 'categories.additional', []))),
                 'public_primary' => data_get($public, 'categories.primary'),
                 'public_additional' => array_values((array) data_get($public, 'categories.additional', [])),
+                'canonical' => $resolved,
             ],
+            'market' => $market,
             'services' => [
                 // Null means the connected profile has not been read; an empty list means none is set.
                 'configured' => $read('service_list') ? $configured : null,

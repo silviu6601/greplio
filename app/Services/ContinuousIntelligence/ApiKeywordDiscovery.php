@@ -29,10 +29,14 @@ class ApiKeywordDiscovery
      */
     public function discover(array $observation, string $reference): array
     {
-        $language = (string) ($observation['language'] ?? '');
-        $city = (string) ($observation['city'] ?? '');
-        $country = (string) ($observation['country'] ?? '');
-        $category = (string) (collect((array) data_get($observation, 'business.categories', []))->first() ?? '');
+        $market = (array) ($observation['market'] ?? []);
+        $language = (string) ($market['language'] ?? $observation['language'] ?? '');
+        $city = (string) ($market['locality'] ?? $observation['city'] ?? '');
+        $country = (string) ($market['country'] ?? $observation['country'] ?? '');
+        $category = (string) (data_get($observation, 'business.canonical.primary.localized_label')
+            ?: data_get($observation, 'business.canonical.primary.original_label')
+            ?: collect((array) data_get($observation, 'business.categories', []))->first()
+            ?: '');
         if ($language === '' || $country === '' || $city === '' || $category === '') {
             throw new ProspectIntelligenceException('market_unresolved', 'Recurring keyword discovery needs a resolved country, city, language and category.');
         }
@@ -41,7 +45,11 @@ class ApiKeywordDiscovery
             fn (mixed $service): string => is_array($service) ? (string) ($service['name'] ?? $service['title'] ?? '') : (string) $service,
             (array) ($observation['listed_services'] ?? []),
         )));
-        $business = ['category' => $category, 'services' => array_slice($services, 0, 6)];
+        $business = [
+            'category' => $category,
+            'services' => array_slice($services, 0, 6),
+            'canonical' => data_get($observation, 'business.canonical', []),
+        ];
         $terms = $this->search->seedTerms($business, $language);
         $rows = [];
         $attempted = [];

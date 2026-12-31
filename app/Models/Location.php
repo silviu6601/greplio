@@ -27,12 +27,15 @@ class Location extends Model
         'google_location_address',
         'google_connection_status',
         'google_connected_at',
+        'search_language',
+        'secondary_search_languages',
     ];
 
     protected function casts(): array
     {
         return [
             'google_connected_at' => 'datetime',
+            'secondary_search_languages' => 'array',
         ];
     }
 

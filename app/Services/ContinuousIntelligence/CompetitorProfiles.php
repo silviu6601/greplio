@@ -8,7 +8,7 @@ namespace App\Services\ContinuousIntelligence;
  */
 class CompetitorProfiles
 {
-    public const FIELDS = ['categories', 'services', 'products', 'hours', 'posts', 'website_info'];
+    public const FIELDS = ['categories', 'category_ids', 'services', 'products', 'hours', 'posts', 'website_info'];
 
     /**
      * Profiles built from the map measurements, keeping anything collected earlier.
@@ -35,6 +35,10 @@ class CompetitorProfiles
                     'rating' => $c['rating'] ?? null, 'reviews' => $c['review_count'] ?? null, 'visibility' => [], 'sources' => [],
                 ];
                 $profile['visibility'][$keyword] = $c['top3'];
+                if (filled($c['category_ids'] ?? null) && $profile['category_ids'] === null) {
+                    $profile['category_ids'] = array_values(array_filter(array_map('strval', (array) $c['category_ids'])));
+                    $profile['sources']['category_ids'] = ['at' => $scan['observed_at'] ?? null, 'source' => 'retained'];
+                }
                 if (filled($c['category'] ?? null) && $profile['categories'] === null) {
                     $profile['categories'] = [$c['category']];
                     $profile['sources']['categories'] = ['at' => $scan['observed_at'] ?? null, 'source' => 'retained'];
@@ -97,6 +101,10 @@ class CompetitorProfiles
         $categories = array_values(array_filter([$info['category'] ?? null, ...(array) ($info['additional_categories'] ?? [])]));
         if ($categories !== []) {
             $profile = $this->record($profile, 'categories', $categories, 'provider');
+        }
+        $categoryIds = array_values(array_filter(array_map('strval', (array) ($info['category_ids'] ?? []))));
+        if ($categoryIds !== []) {
+            $profile = $this->record($profile, 'category_ids', $categoryIds, 'provider');
         }
         $services = array_values(array_filter(array_column((array) ($info['services'] ?? []), 'title')));
         if ($services !== []) {

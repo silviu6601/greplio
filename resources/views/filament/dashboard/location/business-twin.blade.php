@@ -32,6 +32,17 @@
                         __('Last AI analysis') => $when($twin['intelligence']['generated_at'] ?? null),
                         __('Next scheduled collection') => $this->nextCollection() ? $when($this->nextCollection()) : __('None'),
                         __('Outstanding tasks') => count($sync['pending_tasks']),
+                        __('Research market') => collect([
+                            data_get($twin, 'business_context.market.locality'),
+                            data_get($twin, 'business_context.market.country'),
+                        ])->filter()->implode(', ') ?: __('Not resolved yet'),
+                        __('Search language') => strtoupper((string) (data_get($twin, 'business_context.market.language') ?: __('none'))),
+                        __('Category identity') => data_get($twin, 'business_context.categories.canonical.primary.canonical_id')
+                            ?: data_get($twin, 'business_context.categories.canonical.primary.original_label')
+                            ?: __('Unresolved'),
+                        __('Category label') => data_get($twin, 'business_context.categories.canonical.primary.localized_label')
+                            ?: data_get($twin, 'business_context.categories.canonical.primary.original_label')
+                            ?: __('Unresolved'),
                     ] as $label => $value)
                         <div class="flex flex-wrap justify-between gap-x-4 py-2">
                             <dt class="greplio-supporting">{{ $label }}</dt>

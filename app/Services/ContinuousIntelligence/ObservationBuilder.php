@@ -142,7 +142,7 @@ class ObservationBuilder
                 || in_array(mb_strtolower((string) ($c['name'] ?? '')), $mine['names'], true))
             ->sortByDesc(fn (array $c): array => [(int) ($c['top_three_cells'] ?? 0), (int) ($c['review_count'] ?? 0)])
             ->map(fn (array $c): array => [
-                ...Arr::only($c, ['place_id', 'name', 'category', 'rating', 'review_count', 'website', 'cid']),
+                ...Arr::only($c, ['place_id', 'name', 'category', 'category_ids', 'rating', 'review_count', 'website', 'cid']),
                 'top3' => (int) ($c['top_three_cells'] ?? 0),
                 // Only a comparable business is a competitor; a nearby one of another trade is not.
                 'direct' => in_array($c['category'] ?? null, $directCategories, true),

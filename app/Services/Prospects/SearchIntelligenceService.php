@@ -215,24 +215,17 @@ class SearchIntelligenceService
      */
     public function localizedQueries(array $business, string $locality, string $country = 'United States', string $language = 'en'): array
     {
-        $category = $this->categoryKey($business);
-        $displayCategory = trim((string) (
-            $business['category']
-            ?? $business['primary_category']['displayName']
-            ?? $business['primary_category']['name']
-            ?? ''
-        ));
         $locality = $this->cityName($locality);
 
-        if ($category === null || $locality === '') {
+        if ($locality === '') {
             return [];
         }
 
-        $terms = self::CATEGORY_TERMS[$category][$language]
-            ?? self::CATEGORY_TERMS[$category]['en']
-            ?? [$displayCategory !== '' ? $displayCategory : $category];
-        $terms = array_values(array_filter(array_map(trim(...), $terms)));
-        $primary = $terms[0] ?? $category;
+        $terms = $this->categorySeeds($business, $language);
+        if ($terms === []) {
+            return [];
+        }
+        $primary = $terms[0] ?? '';
         $secondary = $terms[1] ?? null;
         $serviceTerms = $this->eligibleServiceTerms($business);
         $queries = [];
@@ -265,25 +258,88 @@ class SearchIntelligenceService
      */
     public function seedTerms(array $business, string $language = 'en'): array
     {
-        $category = $this->categoryKey($business);
-        if ($category === null) {
-            return [];
-        }
-        $displayCategory = trim((string) (
-            $business['category']
-            ?? $business['primary_category']['displayName']
-            ?? $business['primary_category']['name']
-            ?? ''
-        ));
-        $terms = self::CATEGORY_TERMS[$category][$language]
-            ?? self::CATEGORY_TERMS[$category]['en']
-            ?? [$displayCategory !== '' ? $displayCategory : $category];
-        $terms = array_values(array_filter(array_map(trim(...), $terms)));
-
         return array_values(array_unique([
-            ...$terms,
+            ...$this->categorySeeds($business, $language),
             ...array_map(fn (string $term): string => mb_strtolower($term), $this->eligibleServiceTerms($business)),
         ]));
+    }
+
+    /**
+     * Category search seeds for one market. Official localized labels and the business's own
+     * wording are authoritative. The CATEGORY_TERMS table below is a documented supplementary
+     * seed hint only: it never establishes a market language, never wins over an official
+     * localized label, and never falls back to English when a language is missing.
+     *
+     * @param  array<string, mixed>  $business
+     * @return array<int, string>
+     */
+    private function categorySeeds(array $business, string $language): array
+    {
+        $localized = array_values(array_filter(array_map(trim(...), $this->localizedCategoryLabels($business))));
+        $original = array_values(array_filter(array_map(trim(...), $this->originalCategoryLabels($business))));
+
+        // Supplementary seed hints, exact category key and exact language only. No `en`
+        // fallback: a missing language means the hint table has nothing to add. These hints
+        // provide local search wording for the resolved market; they never decide the
+        // category identity and never win over an official localized label.
+        $key = $this->categoryKey($business);
+        $hints = $key !== null && isset(self::CATEGORY_TERMS[$key][$language])
+            ? self::CATEGORY_TERMS[$key][$language]
+            : [];
+
+        // An English provider label is not a Romanian search seed: when official localized
+        // wording or a market-language hint exists, the original label is deliberately left out
+        // so it cannot steer discovery toward another language.
+        $seeds = $localized !== []
+            ? [...$localized, ...$hints]
+            : ($hints !== [] ? $hints : $original);
+
+        return array_values(array_unique($seeds));
+    }
+
+    /**
+     * Official localized labels carried by the effective business context.
+     *
+     * @param  array<string, mixed>  $business
+     * @return array<int, string>
+     */
+    private function localizedCategoryLabels(array $business): array
+    {
+        $labels = [];
+        $canonical = (array) ($business['canonical'] ?? []);
+        foreach ([...array_filter([$canonical['primary'] ?? null]), ...(array) ($canonical['additional'] ?? [])] as $identity) {
+            $label = is_array($identity) ? ($identity['localized_label'] ?? null) : null;
+            if (is_string($label) && trim($label) !== '') {
+                $labels[] = trim($label);
+            }
+        }
+
+        return array_values(array_unique($labels));
+    }
+
+    /**
+     * The label exactly as the provider returned it, before localization.
+     *
+     * @param  array<string, mixed>  $business
+     * @return array<int, string>
+     */
+    private function originalCategoryLabels(array $business): array
+    {
+        $labels = [];
+        $canonical = (array) ($business['canonical'] ?? []);
+        foreach ([...array_filter([$canonical['primary'] ?? null]), ...(array) ($canonical['additional'] ?? [])] as $identity) {
+            $label = is_array($identity) ? ($identity['original_label'] ?? null) : null;
+            if (is_string($label) && trim($label) !== '') {
+                $labels[] = trim($label);
+            }
+        }
+        foreach ([$business['category'] ?? null, $business['primary_category']['displayName'] ?? null] as $label) {
+            if (is_string($label) && trim($label) !== '') {
+                $labels[] = trim($label);
+            }
+        }
+
+        return array_values(array_unique($labels));
     }
 
     /**
@@ -416,10 +472,7 @@ class SearchIntelligenceService
      */
     public function searchDemand(array $business, string $locality, string $country, string $language, string $reference): array
     {
-        $seeds = array_values(array_unique(array_filter([
-            $this->categoryKey($business),
-            ...($this->eligibleServiceTerms($business)),
-        ])));
+        $seeds = array_values(array_unique(array_filter($this->seedTerms($business, $language))));
         $localized = $this->localizedQueries($business, $locality, $country, $language);
         $seeds = array_values(array_unique([...$seeds, ...$localized]));
 
@@ -479,41 +532,47 @@ class SearchIntelligenceService
      */
     private function categoryKey(array $business): ?string
     {
-        $category = mb_strtolower(trim((string) (
+        // Canonical Google identity first: a stable id, never translated and never matched
+        // by loose string similarity.
+        $identity = $business['canonical_id']
+            ?? $business['category_id']
+            ?? $business['primary_category']['name']
+            ?? null;
+        if (is_string($identity) && trim($identity) !== '') {
+            return $this->normalizeCategoryIdentity((string) $identity);
+        }
+
+        $label = mb_strtolower(trim((string) (
             $business['category']
             ?? $business['primary_category']['displayName']
             ?? $business['primary_category']['name']
             ?? ''
         )));
 
-        if ($category === '') {
+        if ($label === '') {
             return null;
         }
 
-        // Localized Google category names map to the shared English keys so
-        // Romanian and other market wording uses the right local search terms.
-        $aliases = [
-            'clinică de stomatologie' => 'dental clinic',
-            'clinica de stomatologie' => 'dental clinic',
-            'cabinet stomatologic' => 'dentist',
-            'clinică dentară' => 'dental clinic',
-            'clinica dentara' => 'dental clinic',
-            'service auto' => 'auto repair shop',
-            'salon de coafură' => 'hair salon',
-            'salon de infrumusetare' => 'beauty salon',
-        ];
-        $folded = mb_strtolower(trim((string) Str::ascii($category)));
-        if (isset($aliases[$folded])) {
-            $category = $aliases[$folded];
-        }
-
+        // Exact, case/accent-insensitive dictionary match only. A label that merely resembles
+        // another category is kept as its own label and never silently re-identified.
+        $folded = mb_strtolower(trim((string) Str::ascii($label)));
         foreach (array_keys(self::CATEGORY_TERMS) as $key) {
-            if ($category === $key || str_contains($category, $key) || str_contains($key, $category)) {
+            if ($folded === mb_strtolower(trim((string) Str::ascii($key)))) {
                 return $key;
             }
         }
 
-        return $category;
+        return $folded;
+    }
+
+    private function normalizeCategoryIdentity(string $identity): string
+    {
+        $identity = trim($identity);
+        if (preg_match('/gcid:[a-z0-9_]+/', $identity) === 1) {
+            return $identity;
+        }
+
+        return mb_strtolower($identity);
     }
 
     /**

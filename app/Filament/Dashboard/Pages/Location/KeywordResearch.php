@@ -30,6 +30,12 @@ class KeywordResearch extends LocationPage implements HasTable
         return __('What people search for when they need a business like yours, and where you can be seen more.');
     }
 
+    /** @return array<string, mixed> the effective research market for this business */
+    public function market(): array
+    {
+        return (array) ($this->observation()['market'] ?? []);
+    }
+
     /** @return array<string, array<int, array<string, mixed>>> searches by what they need next */
     public function groups(): array
     {

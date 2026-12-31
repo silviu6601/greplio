@@ -150,6 +150,15 @@ class ContinuousIntelligenceService
             $observation['owner'] = $this->intelligence->ownerProjection($location, $context);
             $observation['context_fingerprint'] = $context['fingerprint'];
             $observation['google_terms'] = array_values((array) data_get($context, 'search_intelligence.google_search_terms', []));
+            $observation['market'] = $context['market'];
+            $observation['business']['canonical'] = data_get($context, 'categories.canonical', []);
+            $localizedCategories = array_values(array_filter([
+                data_get($context, 'categories.canonical.primary.localized_label'),
+                ...array_map(fn (array $identity): ?string => $identity['localized_label'] ?? null, (array) data_get($context, 'categories.canonical.additional', [])),
+            ], fn (?string $label): bool => is_string($label) && $label !== ''));
+            if ($localizedCategories !== []) {
+                $observation['business']['categories'] = $localizedCategories;
+            }
             $observation = $paused ? $this->discovery->classify($observation) : $this->discovery->update($report, $observation);
             $observation = $this->relevance->prune($observation);
 
