@@ -2,6 +2,9 @@
 
 namespace App\Services\ContinuousIntelligence;
 
+use App\Models\ProspectReport;
+use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessment;
+use App\Services\ProfileOptimization\Score\ProfileScoreEvidence;
 use Illuminate\Support\Arr;
 
 /**
@@ -103,6 +106,119 @@ class ObservationBuilder
                 'posts' => $prepared('deliverables'),
                 'actions' => $prepared('actions'),
             ],
+        ];
+    }
+
+    /**
+     * The same observation built from retained evidence when the report presentation never
+     * finished. Every field the customer screens read comes from evidence already held, so a
+     * failed report build never hides profile facts, keywords, competitors or maps tasks.
+     *
+     * @param  array<string, mixed>  $evidence  the retained evidence behind the unfinished report
+     * @return array<string, mixed>
+     */
+    public function fromEvidence(ProspectReport $report, array $evidence): array
+    {
+        $facts = app(ProfileScoreEvidence::class)->factsFromReport($report);
+        $info = (array) data_get($evidence, 'info.items.0.items.0', []);
+        $demand = (array) data_get($evidence, 'demand', []);
+        $city = (string) ($demand['city'] ?? data_get($info, 'address_info.city') ?? $report->search?->city ?? '');
+        $country = (string) ($demand['country'] ?? data_get($info, 'address_info.country_code') ?? '');
+        $language = (string) ($demand['language'] ?? '');
+        $own = (string) ($report->place_id ?? '');
+        $website = (string) ($facts['website'] ?? data_get($info, 'url', ''));
+        $mine = [
+            'place_id' => $own,
+            'host' => $this->host($website),
+            'names' => array_values(array_filter(array_map(mb_strtolower(...), [
+                (string) ($facts['name'] ?? $report->business_name),
+                (string) $report->business_name,
+            ]))),
+        ];
+        $ranking = [];
+        foreach ((array) data_get($evidence, 'scans', []) as $keyword => $scan) {
+            if (is_array($scan)) {
+                $ranking[$keyword] = $this->scan($scan, [], $mine);
+            }
+        }
+        $volumes = collect((array) ($demand['items'] ?? []))->pluck('search_volume', 'keyword');
+        $demandRows = array_values(array_map(fn (array $item): array => [
+            'keyword' => (string) $item['keyword'],
+            'volume' => is_numeric($item['search_volume'] ?? null) ? (int) $item['search_volume'] : null,
+            'group' => 'confirm',
+            'found' => null,
+            'top3' => null,
+            'total' => null,
+            'trend' => null,
+            'need' => null,
+        ], array_values(array_filter((array) ($demand['items'] ?? []), fn (array $item): bool => filled($item['keyword'] ?? null)))));
+
+        $searchPool = [];
+        foreach ((array) data_get($evidence, 'discovery', []) as $row) {
+            $keyword = (string) ($row['keyword'] ?? '');
+            if ($keyword === '') {
+                continue;
+            }
+            $searchPool[$keyword] ??= [
+                'keyword' => $keyword,
+                'volume' => $volumes->get($keyword),
+                'confirmed' => (bool) ($row['confirmed'] ?? false),
+                'source' => (string) ($row['source'] ?? 'evidence'),
+            ];
+        }
+        foreach ($demandRows as $row) {
+            $searchPool[$row['keyword']] ??= [
+                'keyword' => $row['keyword'],
+                'volume' => $row['volume'],
+                'confirmed' => false,
+                'source' => 'evidence',
+            ];
+        }
+
+        return [
+            'observed_at' => (string) ($demand['collected_at'] ?? data_get($evidence, 'info.collected_at') ?? now()->toIso8601String()),
+            'profile_at' => data_get($evidence, 'info.collected_at'),
+            'demand_at' => data_get($demand, 'collected_at'),
+            'city' => $city,
+            'country' => $country,
+            'language' => $language,
+            'business' => [
+                'name' => (string) ($facts['name'] ?? $report->business_name),
+                'place_id' => $own,
+                'categories' => array_values(array_filter([
+                    (string) ($facts['category'] ?? ''),
+                    ...array_map(strval(...), (array) ($facts['additional_categories'] ?? [])),
+                ])),
+                'rating' => $facts['rating'] ?? null,
+                'reviews' => $facts['review_count'] ?? null,
+                'website' => $website,
+                'vertical' => app(ProfileAssessment::class)->vertical((string) ($facts['category'] ?? '')),
+                'host' => $mine['host'],
+                'own_names' => $mine['names'],
+                'direct_categories' => [],
+                'customers' => 'customers',
+                'operating' => [],
+            ],
+            'demand' => $demandRows,
+            'baseline_keywords' => array_values(array_unique(array_filter([
+                ...array_column($demandRows, 'keyword'),
+                ...array_keys($ranking),
+                ...array_column($searchPool, 'keyword'),
+            ], fn (mixed $keyword): bool => is_string($keyword) && $keyword !== ''))),
+            'history' => [],
+            'ranking' => $ranking,
+            'competitors' => $this->competitors((array) data_get($evidence, 'competitor_evidence', [])),
+            'search_pool' => array_values($searchPool),
+            'review_topics' => array_slice(array_keys((array) data_get($info, 'place_topics', [])), 0, 10),
+            'own_hours' => data_get($info, 'work_time.work_hours.timetable'),
+            'own_posts' => count((array) data_get($evidence, 'posts.items.0.items', [])),
+            'posts_observed' => data_get($evidence, 'posts.collected_at') !== null,
+            'recurring_complaints' => 0,
+            'unavailable' => array_values(array_filter((array) ($demand['failed'] ?? []))),
+            'website_services' => [],
+            'listed_services' => array_values(array_filter(array_column((array) ($info['services'] ?? []), 'title'))),
+            'priorities' => [],
+            'prepared' => ['description' => [], 'posts' => [], 'actions' => []],
         ];
     }
 

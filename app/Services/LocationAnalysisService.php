@@ -103,6 +103,12 @@ class LocationAnalysisService
                 return $this->finish($location, $pending, $user);
             }
 
+            // A build whose presentation failed still holds the evidence already bought. The
+            // intelligence engine reads that evidence directly instead of buying it again.
+            if ($pending !== null && $this->store->has($pending, 'evidence.json')) {
+                return $this->finish($location, $pending, $user);
+            }
+
             // Google's own identity comes first: without it a saved report of the same name
             // could belong to another business.
             $identity = $this->identity($location) ?? $this->readIdentity($location);
@@ -184,7 +190,7 @@ class LocationAnalysisService
     {
         $report = $this->pending($location);
 
-        if ($report !== null && $this->store->has($report, 'snapshot.json') && $this->intelligence->sourceReport($location) === null) {
+        if ($report !== null && ($this->store->has($report, 'snapshot.json') || $this->store->has($report, 'evidence.json')) && $this->intelligence->sourceReport($location) === null) {
             $this->start($location, $user);
         }
     }
@@ -211,7 +217,7 @@ class LocationAnalysisService
 
     private function finish(Location $location, ProspectReport $report, User $user): string
     {
-        if (! $this->store->has($report, 'snapshot.json')) {
+        if (! $this->store->has($report, 'snapshot.json') && ! $this->store->has($report, 'evidence.json')) {
             return self::PREPARING;
         }
 

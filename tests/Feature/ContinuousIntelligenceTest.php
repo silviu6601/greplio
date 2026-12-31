@@ -112,6 +112,49 @@ class ContinuousIntelligenceTest extends FeatureTest
         }
     }
 
+    public function test_provider_observed_competitors_survive_when_no_map_scan_completed(): void
+    {
+        $held = [
+            'rival' => [
+                'place_id' => 'rival', 'name' => 'Rapid Plumbing', 'categories' => ['Plumber'],
+                'services' => [], 'products' => null, 'hours' => null, 'posts' => null, 'website_info' => null,
+                'category_ids' => null, 'rating' => null, 'reviews' => null, 'visibility' => [],
+                'sources' => ['categories' => ['at' => null, 'source' => 'provider']],
+            ],
+        ];
+
+        $result = app(CompetitorProfiles::class)->refresh(['competitors' => $held, 'ranking' => []]);
+
+        $this->assertArrayHasKey('rival', $result);
+        $this->assertSame(['Plumber'], $result['rival']['categories']);
+    }
+
+    public function test_retained_evidence_is_usable_when_the_report_snapshot_never_finished(): void
+    {
+        $report = $this->report();
+        $store = app(GrowthReportStore::class);
+        $store->disk()->delete("{$report->uuid}/snapshot.json");
+        $at = now()->toIso8601String();
+        $store->put($report, 'evidence.json', [
+            'info' => ['collected_at' => $at, 'items' => [['items' => [['category' => 'Plumber', 'services' => [], 'url' => 'https://loop.example']]]]],
+            'demand' => ['collected_at' => $at, 'city' => 'Chicago', 'country' => 'United States', 'language' => 'en', 'items' => [], 'requested' => [], 'failed' => ['sewer repair']],
+            'discovery' => [['keyword' => 'emergency plumber', 'confirmed' => true, 'source' => 'evidence']],
+            'competitor_evidence' => [[
+                'place_id' => 'rival', 'name' => 'Rapid Plumbing', 'category' => 'Plumber', 'website' => null,
+                'categories' => ['Plumber'], 'services' => ['Drain cleaning'], 'rating' => 4.9, 'reviews' => 300,
+            ]],
+            'scans' => [],
+        ]);
+        $this->service()->link($this->location, $report);
+
+        $section = $this->check()->summary['intelligence'];
+        $observation = $section['observation'];
+
+        $this->assertArrayHasKey('rival', $observation['competitors']);
+        $this->assertSame(['Plumber'], $observation['competitors']['rival']['categories']);
+        $this->assertContains('emergency plumber', array_column($observation['discovered'], 'keyword'));
+    }
+
     public function test_competitor_gap_detection_is_market_and_language_agnostic(): void
     {
         $cases = [

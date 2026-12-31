@@ -21,7 +21,9 @@ class CompetitorProfiles
         $held = (array) ($observation['competitors'] ?? []);
         // Test values live only inside a designated simulated scenario.
         $held = $simulated ? $held : $this->genuine($held);
-        $profiles = [];
+        // Provider-observed competitors are usable before any map scan finishes. A later scan
+        // only adds measured visibility; it never deletes the profiles already held.
+        $profiles = $held;
 
         foreach ($observation['ranking'] as $keyword => $scan) {
             foreach ($scan['competitors'] as $c) {

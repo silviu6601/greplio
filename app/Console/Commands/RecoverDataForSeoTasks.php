@@ -30,7 +30,7 @@ class RecoverDataForSeoTasks extends Command
         }
 
         $rows = ProviderPurchase::query()
-            ->whereIn('status', ['submitted', 'failed'])
+            ->whereIn('status', ['submitted', 'failed', 'abandoned'])
             ->whereNotNull('task_id')
             ->where('endpoint', 'like', '%task_post')
             ->orderBy('id')

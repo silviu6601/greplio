@@ -67,14 +67,14 @@ class ContinuousIntelligenceService
 
         return ProspectReport::query()->whereKey($this->reports->claimed($user)->all())->whereNull('revoked_at')->latest('observed_at')->get()
             ->filter(fn (ProspectReport $report): bool => ($placeId !== null ? $report->place_id === $placeId : $name($location->name) !== '' && $name($report->business_name) === $name($location->name))
-                && $this->store->has($report, 'snapshot.json'))
+                && ($this->store->has($report, 'snapshot.json') || $this->store->has($report, 'evidence.json')))
             ->values()->toBase();
     }
 
     /** Ties a location to the retained evidence of the same business. */
     public function link(Location $location, ProspectReport $report): void
     {
-        if ($report->revoked_at !== null || ! $this->store->has($report, 'snapshot.json')) {
+        if ($report->revoked_at !== null || (! $this->store->has($report, 'snapshot.json') && ! $this->store->has($report, 'evidence.json'))) {
             throw new InvalidArgumentException('No retained evidence is held for that report.');
         }
         $this->context->putFact($location, self::SOURCE, ['report_id' => $report->id, 'place_id' => $report->place_id],
@@ -123,6 +123,7 @@ class ContinuousIntelligenceService
 
         try {
             $snapshot = $this->store->json($report, 'snapshot.json');
+            $evidence = $this->store->json($report, 'evidence.json');
             $simulated = $this->qa->simulated((int) $location->id);
             $readings = [$current['observation'] ?? null, $previous['observation'] ?? null];
             if ($snapshot !== []) {
@@ -132,6 +133,8 @@ class ContinuousIntelligenceService
                         : array_intersect_key($held, array_flip(['discovered', 'ai_discovery_at']));
                 }, $readings);
                 $readings[] = $this->observations->fromReport($snapshot, $this->store->json($report, 'evidence.json'));
+            } elseif ($evidence !== []) {
+                $readings[] = $this->observations->fromEvidence($report, $evidence);
             }
             // Every cycle and the report are read together; an expired report erases nothing.
             $observation = $this->merger->of($readings);
