@@ -53,6 +53,11 @@ class ObservationMerge
             $base['demand_at'] = $other['demand_at'];
             $base['history'] = [...(array) ($base['history'] ?? []), ...(array) ($other['history'] ?? [])];
         }
+        // A timestamp without at least one measured volume is an attempt, not a measurement. This
+        // also repairs older cycles that advanced demand freshness on an unavailable provider run.
+        if (! collect((array) ($base['demand'] ?? []))->contains(fn (array $row): bool => is_numeric($row['volume'] ?? null))) {
+            $base['demand_at'] = null;
+        }
 
         if ($profileIsNewer) {
             $base['profile_at'] = $other['profile_at'];
