@@ -1108,3 +1108,29 @@ views. Evidence: `evidence/growth-04-1-2/`.
 Open: full decoupling from the internal report evidence carrier, authenticated admin page capture (no admin
 credential), owner approval of prompt wording changes, processor/retention decisions, and independent
 acceptance. No new DataForSEO purchase was made for this package.
+
+## GROWTH-04.1.3 — keyword quality, service identity, rankings and automatic research closure (31 December 2026)
+
+Implemented and DEV-tested on `feature/customer-dashboard`, tested revision `f8e4076c` (not independently
+accepted). Corrects the functional findings from the GROWTH-04.1.2 review:
+
+- `KeywordRelevanceService` now uses a three-state model (relevant / candidate / irrelevant). Historical
+  report-baseline measurements are validated, never exempt; provider provenance alone does not imply
+  relevance; malformed first-party terms (`array`, `demo`, `null`, `undefined`) are filtered; and rejected
+  terms stay rejected across observation merges.
+- Recurring API discovery no longer falls back to US/en, reports completed/partial/failed per provider
+  operation, and advances freshness only for completed runs. `DataForSeoEvidenceProvider` refuses paid work
+  without a resolved country and language.
+- Owner service-confirmation questions strip price, proximity, city, urgency and opening-hours modifiers:
+  `detartraj pret` now asks about `detartraj`, and `preturi implant dentar` about `implant dentar`.
+- Romanian intent recognition covers price, emergency, repair, installation and informational searches.
+- Live cycle 99 removed `array`, `demo`, hosting terms and `centru medical de diagnostic imagistic` from the
+  clinic's active keyword research.
+
+Full suite: 1545 tests, 9092 assertions, 0 failures; Pint passed. Signed-in DEV browser checked the six
+customer screens at 1440/768/390/320 px with 0 overflow, 0 console errors and 0 page errors. Evidence:
+`evidence/growth-04-1-3/`.
+
+Open: a licensed basemap for the geographic ranking view, full decoupling from the internal report evidence
+carrier, monthly-cap parity between discovery and the collection planner, authenticated admin capture, and
+independent acceptance. GROWTH-04.2 Competitor Gap Intelligence remains the next major feature.

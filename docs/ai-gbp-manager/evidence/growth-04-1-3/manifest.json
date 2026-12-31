@@ -1,0 +1,57 @@
+{
+  "release": "growth-04-1-3",
+  "tested_sha": "f8e4076c",
+  "branch": "feature/customer-dashboard",
+  "environment": "dev",
+  "business": {
+    "location_id": 106,
+    "name": "Dental Clinic Demo Postify",
+    "market": "Romania / ro / Iași",
+    "report": 676
+  },
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "requirement": "Suspicious terms are no longer active research targets",
+      "status": "live-verified",
+      "evidence": "DB cycle 99 after free manual cycle; browser-results.json; screenshots"
+    },
+    {
+      "id": "REQ-02",
+      "requirement": "Three-state relevance lifecycle",
+      "status": "fixture-tested",
+      "evidence": "tests/Feature/KeywordRelevanceTest.php; app/Services/ContinuousIntelligence/KeywordRelevanceService.php"
+    },
+    {
+      "id": "REQ-03",
+      "requirement": "Market fallback removed from recurring discovery",
+      "status": "fixture-tested",
+      "evidence": "app/Services/ContinuousIntelligence/ApiKeywordDiscovery.php; tests/Feature/ContinuousIntelligenceTest.php"
+    },
+    {
+      "id": "REQ-04",
+      "requirement": "Service identity for owner questions",
+      "status": "live-verified",
+      "evidence": "DB GrowthOpportunity rows after cycle 99"
+    },
+    {
+      "id": "REQ-05",
+      "requirement": "Romanian intent recognition",
+      "status": "fixture-tested",
+      "evidence": "app/Services/ContinuousIntelligence/SearchQuality.php"
+    },
+    {
+      "id": "REQ-06",
+      "requirement": "Full automated suite green",
+      "status": "verified",
+      "evidence": "1545 tests, 9092 assertions, 0 failures"
+    }
+  ],
+  "artifacts": [
+    "README.md",
+    "manifest.json",
+    "browser-results.json",
+    "screenshots/",
+    "report.html"
+  ]
+}
