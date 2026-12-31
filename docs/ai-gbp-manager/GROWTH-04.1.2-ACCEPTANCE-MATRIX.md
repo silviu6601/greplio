@@ -17,7 +17,7 @@ acceptance is a separate owner/reviewer decision.
 | 9 | Business-type searches do not become service questions | Implemented; live-verified | `clinica dentara`/`cabinet stomatologic`/`medic stomatolog` no longer appear as unconfirmed-service questions. |
 | 10 | Competitor website information mapped correctly | Implemented; fixture-tested | Maps mapping now reads `url`/`domain`; test added. |
 | 11 | Competitor-derived terms can enter discovery | Implemented; fixture-tested | `ApiKeywordDiscovery` and `SearchDiscovery` accept `competitor_*` sources as unconfirmed seeds. |
-| 12 | Ranking visualization uses actual geographic points | Implemented; live-verified | Ranking page renders real point grid with top3/top10/best and metric units. |
+| 12 | Ranking visualization uses actual geographic points | Implemented; metric units live-verified | Ranking page renders a lat/lng-projected point map plus top3/top10/best summary and metric units; the map SVG compiles, but the live screenshot predates that SVG deploy. |
 | 13 | Measurement failures are not presented as poor visibility | Implemented; existing tests | `provider_failure` points render as Unavailable, distinct from Not shown. |
 | 14 | Metric units correct for Romania | Implemented; live-verified | km shown for Romania; no `miles` in the ranking page. |
 | 15 | Provider execution history complete for new operations | Implemented; fixture-tested; historical backfill | Async Maps completion now records market/duration; `dataforseo:backfill-provider-metadata` reconstructed 1837 rows. |
