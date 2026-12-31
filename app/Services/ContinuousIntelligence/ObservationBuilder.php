@@ -127,6 +127,11 @@ class ObservationBuilder
         $language = (string) ($demand['language'] ?? '');
         $own = (string) ($report->place_id ?? '');
         $website = (string) ($facts['website'] ?? data_get($info, 'url', ''));
+        $directCategories = array_values(array_unique(array_filter([
+            (string) ($facts['category'] ?? ''),
+            ...array_map(strval(...), (array) ($facts['additional_categories'] ?? [])),
+            ...array_map(strval(...), (array) data_get($info, 'additional_categories', [])),
+        ], fn (string $category): bool => $category !== '')));
         $mine = [
             'place_id' => $own,
             'host' => $this->host($website),
@@ -138,10 +143,9 @@ class ObservationBuilder
         $ranking = [];
         foreach ((array) data_get($evidence, 'scans', []) as $keyword => $scan) {
             if (is_array($scan)) {
-                $ranking[$keyword] = $this->scan($scan, [], $mine);
+                $ranking[$keyword] = $this->scan($scan, $directCategories, $mine);
             }
         }
-        $volumes = collect((array) ($demand['items'] ?? []))->pluck('search_volume', 'keyword');
         $demandRows = array_values(array_map(fn (array $item): array => [
             'keyword' => (string) $item['keyword'],
             'volume' => is_numeric($item['search_volume'] ?? null) ? (int) $item['search_volume'] : null,
@@ -153,32 +157,29 @@ class ObservationBuilder
             'need' => null,
         ], array_values(array_filter((array) ($demand['items'] ?? []), fn (array $item): bool => filled($item['keyword'] ?? null)))));
 
-        $searchPool = [];
-        foreach ((array) data_get($evidence, 'discovery', []) as $row) {
-            $keyword = (string) ($row['keyword'] ?? '');
-            if ($keyword === '') {
-                continue;
-            }
-            $searchPool[$keyword] ??= [
-                'keyword' => $keyword,
-                'volume' => $volumes->get($keyword),
-                'confirmed' => (bool) ($row['confirmed'] ?? false),
-                'source' => (string) ($row['source'] ?? 'evidence'),
-            ];
-        }
+        // Reuses the normal intent-and-evidence pool so the evidence-only path never invents a
+        // second discovery contract. Measured demand rows join as unconfirmed evidence.
+        $searchPool = collect($this->searchPool([], $evidence, []))->keyBy('keyword');
         foreach ($demandRows as $row) {
-            $searchPool[$row['keyword']] ??= [
-                'keyword' => $row['keyword'],
-                'volume' => $row['volume'],
-                'confirmed' => false,
-                'source' => 'evidence',
-            ];
+            if (! $searchPool->has($row['keyword'])) {
+                $searchPool[$row['keyword']] = [
+                    'keyword' => $row['keyword'],
+                    'volume' => $row['volume'],
+                    'confirmed' => false,
+                    'source' => 'evidence',
+                ];
+            }
         }
+        $searchPool = $searchPool->values()->all();
+        // A run with no usable volume is an attempt, not a measurement. Only a numeric figure
+        // advances demand freshness; an empty or unavailable answer never looks current.
+        $measuredDemand = collect((array) ($demand['items'] ?? []))->contains(fn (array $item): bool => is_numeric($item['search_volume'] ?? null));
+        $demandAt = $measuredDemand ? data_get($demand, 'collected_at') : null;
 
         return [
-            'observed_at' => (string) ($demand['collected_at'] ?? data_get($evidence, 'info.collected_at') ?? now()->toIso8601String()),
+            'observed_at' => (string) ($demandAt ?? data_get($evidence, 'info.collected_at') ?? now()->toIso8601String()),
             'profile_at' => data_get($evidence, 'info.collected_at'),
-            'demand_at' => data_get($demand, 'collected_at'),
+            'demand_at' => $demandAt,
             'city' => $city,
             'country' => $country,
             'language' => $language,
@@ -195,7 +196,7 @@ class ObservationBuilder
                 'vertical' => app(ProfileAssessment::class)->vertical((string) ($facts['category'] ?? '')),
                 'host' => $mine['host'],
                 'own_names' => $mine['names'],
-                'direct_categories' => [],
+                'direct_categories' => $directCategories,
                 'customers' => 'customers',
                 'operating' => [],
             ],
@@ -208,7 +209,7 @@ class ObservationBuilder
             'history' => [],
             'ranking' => $ranking,
             'competitors' => $this->competitors((array) data_get($evidence, 'competitor_evidence', [])),
-            'search_pool' => array_values($searchPool),
+            'search_pool' => $searchPool,
             'review_topics' => array_slice(array_keys((array) data_get($info, 'place_topics', [])), 0, 10),
             'own_hours' => data_get($info, 'work_time.work_hours.timetable'),
             'own_posts' => count((array) data_get($evidence, 'posts.items.0.items', [])),
@@ -241,10 +242,14 @@ class ObservationBuilder
             if ($categories === [] && filled($row['category'] ?? null)) {
                 $categories = [(string) $row['category']];
             }
+            $categoryIds = array_values(array_filter(array_map('strval', (array) ($row['category_ids'] ?? []))));
             $services = array_values(array_filter(array_map('strval', (array) ($row['services'] ?? []))));
             $sources = [];
             if ($categories !== []) {
                 $sources['categories'] = ['at' => null, 'source' => 'provider'];
+            }
+            if ($categoryIds !== []) {
+                $sources['category_ids'] = ['at' => null, 'source' => 'provider'];
             }
             if ($services !== []) {
                 $sources['services'] = ['at' => null, 'source' => 'provider'];
@@ -255,7 +260,7 @@ class ObservationBuilder
                 'cid' => $row['cid'] ?? null,
                 'website' => $row['website'] ?? null,
                 'categories' => $categories,
-                'category_ids' => null,
+                'category_ids' => $categoryIds === [] ? null : $categoryIds,
                 'services' => $services,
                 'products' => null,
                 'hours' => null,

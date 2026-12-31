@@ -73,13 +73,24 @@ class Overview extends LocationPage
             return match ($check['status'] ?? null) {
                 'pending' => __('Local search research is still collecting additional information.'),
                 'partial' => __('Part of local search research is still collecting additional information.'),
-                default => __('Local search research is up to date.'),
+                default => $this->demandMeasured($check)
+                    ? __('Local search research is up to date.')
+                    : __('Local search research is mostly complete, but search demand is still not measured.'),
             };
         }
 
         return app(LocationAnalysisService::class)->state($this->location()) === LocationAnalysisService::PREPARING
             ? __('Local search research is starting.')
             : __('Local search research has not started yet.');
+    }
+
+    /** True only when at least one search volume figure was actually measured. */
+    private function demandMeasured(?array $check): bool
+    {
+        $observation = (array) ($check['observation'] ?? []);
+
+        return filled($observation['demand_at'] ?? null)
+            || collect((array) ($observation['demand'] ?? []))->contains(fn (array $row): bool => is_numeric($row['volume'] ?? null));
     }
 
     /** @return Collection<int, array<string, mixed>> */

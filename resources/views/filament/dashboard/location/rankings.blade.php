@@ -16,25 +16,25 @@
                 $radiusMeters = (float) ($scan['radius_meters'] ?? 0);
                 $distance = $metric ? $radiusMeters / 1000 : $radiusMeters / 1609.344;
                 $unit = $metric ? __('km') : __('miles');
-                $usable = collect($scan['points'])->where('status', '!=', 'provider_failure');
-                $top3 = $usable->filter(fn (array $p): bool => $p['position'] !== null && $p['position'] <= 3)->count();
-                $top10 = $usable->filter(fn (array $p): bool => $p['position'] !== null && $p['position'] <= 10)->count();
-                $best = $usable->whereNotNull('position')->min('position');
+                $observed = collect($scan['points'])->where('status', '!=', 'provider_failure');
+                $top3 = $observed->filter(fn (array $p): bool => ($p['position'] ?? null) !== null && $p['position'] <= 3)->count();
+                $top10 = $observed->filter(fn (array $p): bool => ($p['position'] ?? null) !== null && $p['position'] <= 10)->count();
+                $best = $observed->whereNotNull('position')->min('position');
             @endphp
             <div id="map-grid" class="scroll-mt-24">
-            <x-greplio.section :title="__('Your position for “:search”', ['search' => $scan['keyword']])" :note="__('Each square is one place a customer could search from, arranged north to south, within about :distance :unit of you. Measured :date.', ['distance' => number_format($distance, 1), 'unit' => $unit, 'date' => \Illuminate\Support\Carbon::parse($scan['observed_at'])->isoFormat('LL')])">
+            <x-greplio.section :title="__('Your position for “:search”', ['search' => $scan['keyword']])" :note="__('Each square is one place a customer could search from, arranged north to south, within about :distance :unit of you. Checked :date.', ['distance' => number_format($distance, 1), 'unit' => $unit, 'date' => \Illuminate\Support\Carbon::parse($scan['observed_at'])->isoFormat('LL')])">
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="{{ __('Measurement summary') }}">
                     <div class="p-2">
                         <p class="greplio-supporting">{{ __('Top three') }}</p>
-                        <p class="font-semibold text-gray-950 dark:text-white">{{ __(':top of :total points', ['top' => $top3, 'total' => $usable->count()]) }}</p>
+                        <p class="font-semibold text-gray-950 dark:text-white">{{ $observed->isEmpty() ? __('Not measured') : __(':top of :total points', ['top' => $top3, 'total' => $observed->count()]) }}</p>
                     </div>
                     <div class="p-2">
                         <p class="greplio-supporting">{{ __('Top ten') }}</p>
-                        <p class="font-semibold text-gray-950 dark:text-white">{{ __(':top of :total points', ['top' => $top10, 'total' => $usable->count()]) }}</p>
+                        <p class="font-semibold text-gray-950 dark:text-white">{{ $observed->isEmpty() ? __('Not measured') : __(':top of :total points', ['top' => $top10, 'total' => $observed->count()]) }}</p>
                     </div>
                     <div class="p-2">
                         <p class="greplio-supporting">{{ __('Best position') }}</p>
-                        <p class="font-semibold text-gray-950 dark:text-white">{{ $best === null ? __('Not shown') : '#'.$best }}</p>
+                        <p class="font-semibold text-gray-950 dark:text-white">{{ $best === null ? ($observed->isEmpty() ? __('Unknown') : __('Not shown')) : '#'.$best }}</p>
                     </div>
                     <div class="p-2">
                         <p class="greplio-supporting">{{ __('Checked area') }}</p>

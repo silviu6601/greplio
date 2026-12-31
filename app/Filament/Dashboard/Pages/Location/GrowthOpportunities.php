@@ -8,10 +8,14 @@ use App\Services\BusinessTwin\BusinessRecommendations;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Url;
 
 /** The action plan. Answers, preparation and approval are the weekly manager's own. */
 class GrowthOpportunities extends WeeklySummary
 {
+    #[Url]
+    public ?int $opportunity = null;
+
     /** @return Collection<int, ProspectReport> */
     protected function reports(): Collection
     {
@@ -42,6 +46,12 @@ class GrowthOpportunities extends WeeklySummary
         $report = $this->reports()->firstWhere('id', $reportId) ?? abort(404);
         app(ContinuousIntelligenceService::class)->link($location, $report);
         $this->runCycle();
+    }
+
+    /** Opens the exact opportunity a competitor gap pointed at. */
+    public function openOpportunity(int $id): void
+    {
+        $this->mountTableAction('review', (string) $id);
     }
 
     protected static ?string $slug = 'locations/{location}/opportunities';

@@ -48,15 +48,19 @@ class Competitors extends LocationPage implements HasTable
         return TableStandard::rows($table, fn (): Collection => collect(app(CompetitorProfiles::class)->ranked((array) ($this->observation()['competitors'] ?? [])))
             ->map(function (array $rival): array {
                 $seen = count(array_filter($rival['visibility'] ?? []));
+                $measuredMap = collect((array) ($this->observation()['ranking'] ?? []))->contains(
+                    fn (array $scan): bool => collect($scan['points'] ?? [])->contains(fn (array $point): bool => ($point['status'] ?? null) !== 'provider_failure'),
+                );
 
-                return [...$rival, 'rating' => $rival['rating'] ?? null, 'reviews' => $rival['reviews'] ?? null, 'seen' => $seen, 'in_top' => $seen > 0 ? 'yes' : 'no'];
+                return [...$rival, 'rating' => $rival['rating'] ?? null, 'reviews' => $rival['reviews'] ?? null,
+                    'seen' => $measuredMap ? $seen : null, 'in_top' => $seen > 0 ? 'yes' : 'no'];
             })
             ->keyBy(fn (array $rival): string => md5($rival['name'])), ['name'])
             ->columns([
                 TextColumn::make('name')->label(__('Business'))->weight('semibold')->wrap()->sortable(),
                 TextColumn::make('rating')->label(__('Rating'))->sortable()->placeholder(__('Not observed'))->suffix(' ★'),
                 TextColumn::make('reviews')->label(__('Reviews'))->numeric()->sortable()->placeholder(__('Not observed')),
-                TextColumn::make('seen')->label(__('Top 3 searches'))->numeric()->sortable(),
+                TextColumn::make('seen')->label(__('Top 3 searches'))->numeric()->sortable()->placeholder(__('Not measured')),
                 TextColumn::make('categories')->label(__('Categories'))->wrap()->placeholder(__('Not observed'))
                     ->getStateUsing(fn (array $record): ?string => ($record['categories'] ?? []) ? implode(', ', array_slice($record['categories'], 0, 3)) : null),
             ])

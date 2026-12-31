@@ -19,6 +19,7 @@ class OpportunityCandidates
         private readonly QueryTaxonomy $taxonomy,
         private readonly SearchQuality $quality,
         private readonly KeywordRelevanceService $relevance,
+        private readonly SearchInterpretation $interpretation,
     ) {}
 
     /**
@@ -312,14 +313,24 @@ class OpportunityCandidates
                 continue;
             }
 
-            $name = $this->serviceName($demand['keyword'], $language);
+            $reading = $this->interpretation->interpret($demand['keyword'], $observation);
+            // "cabinet stomatologic Iași", "… prețuri" or "… non stop" name the business type,
+            // not a service the owner must confirm. Only a distinct offering is asked about.
+            if ($reading['concept'] !== SearchInterpretation::SERVICE || blank($reading['service'])) {
+                continue;
+            }
+            $name = $reading['service'];
             $rows[ServiceIdentity::canonical($name)] = ['name' => $name, 'search' => $demand['keyword'], 'source' => 'search demand', 'quote' => null, 'url' => null, 'demand' => $demand];
         }
 
         // Searches found since the report that are not confirmed as this business's work.
         foreach ((array) ($observation['discovered'] ?? []) as $search) {
             if (! $search['confirmed'] && $this->credible($search) && ! $this->saysNothingNew($search['keyword'], $known)) {
-                $name = $this->serviceName($search['keyword'], $language);
+                $reading = $this->interpretation->interpret($search['keyword'], $observation);
+                if ($reading['concept'] !== SearchInterpretation::SERVICE || blank($reading['service'])) {
+                    continue;
+                }
+                $name = $reading['service'];
                 $rows[ServiceIdentity::canonical($name)] ??= ['name' => $name, 'search' => $search['keyword'], 'source' => 'new search', 'quote' => null, 'url' => null, 'demand' => null];
             }
         }

@@ -96,6 +96,45 @@ class GrowthReportTest extends TestCase
         $this->assertStringContainsString('not in the first 20 at any of them', $html);
     }
 
+    public function test_evidence_only_observation_never_claims_unmeasured_demand_is_fresh(): void
+    {
+        $report = new ProspectReport;
+        $report->forceFill([
+            'uuid' => (string) Str::uuid(),
+            'place_id' => 'test-place',
+            'business_name' => 'Example Smiles',
+            'category' => 'Dental clinic',
+            'address' => '1 Main St, Chicago, IL 60601',
+            'business_snapshot' => [
+                'business_name' => 'Example Smiles',
+                'category' => 'Dental clinic',
+                'rating' => 4.8,
+                'review_count' => 120,
+                'address' => '1 Main St, Chicago, IL 60601',
+            ],
+        ]);
+        $evidence = [
+            'info' => ['collected_at' => '2026-12-31T05:30:00+00:00', 'items' => [['items' => [['title' => 'Example Smiles']]]]],
+            'demand' => [
+                'collected_at' => '2026-12-31T15:28:16+00:00',
+                'city' => 'Chicago',
+                'country' => 'United States',
+                'language' => 'en',
+                'items' => [],
+                'failed' => ['dental implants'],
+                'unavailable' => ['reason' => 'provider unavailable'],
+            ],
+            'discovery' => [['keyword' => 'dental implants', 'confirmed' => false, 'source' => 'autocomplete']],
+            'scans' => ['dental implants' => ['points' => [['status' => 'provider_failure', 'position' => null]]]],
+        ];
+
+        $observation = app(ObservationBuilder::class)->fromEvidence($report, $evidence);
+
+        $this->assertNull($observation['demand_at']);
+        $this->assertSame([], $observation['demand']);
+        $this->assertContains('dental clinic', array_map(mb_strtolower(...), $observation['business']['direct_categories']));
+    }
+
     public function test_the_offline_copy_and_the_evidence_and_technical_views(): void
     {
         [, $token] = $this->builtReport();

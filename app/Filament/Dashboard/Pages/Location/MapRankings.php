@@ -66,10 +66,10 @@ class MapRankings extends LocationPage implements HasTable
             ->filter(fn (?array $held): bool => $held !== null && ($held['configuration']['fingerprint'] ?? null) === $fingerprint && isset($held['observed_at']))
             ->unique('observed_at')
             ->map(function (array $held): array {
-                $usable = collect($held['points'])->where('status', '!=', 'provider_failure');
+                $observed = collect($held['points'])->where('status', '!=', 'provider_failure');
 
-                return ['at' => $held['observed_at'], 'points' => $usable->count(),
-                    'top3' => $usable->filter(fn (array $p): bool => $p['position'] !== null && $p['position'] <= 3)->count()];
+                return ['at' => $held['observed_at'], 'points' => $observed->count(),
+                    'top3' => $observed->filter(fn (array $p): bool => ($p['position'] ?? null) !== null && $p['position'] <= 3)->count()];
             })
             ->sortByDesc('at')->values()->all();
     }
@@ -78,20 +78,22 @@ class MapRankings extends LocationPage implements HasTable
     {
         return TableStandard::rows($table, fn (): Collection => collect($this->keywords())->mapWithKeys(function (string $keyword): array {
             $held = $this->observation()['ranking'][$keyword];
-            $usable = collect($held['points'])->where('status', '!=', 'provider_failure');
-            $top = $usable->filter(fn (array $p): bool => $p['position'] !== null && $p['position'] <= 3)->count();
+            $observed = collect($held['points'])->where('status', '!=', 'provider_failure');
+            $top = $observed->filter(fn (array $p): bool => ($p['position'] ?? null) !== null && $p['position'] <= 3)->count();
 
             return [md5($keyword) => [
-                'keyword' => $keyword, 'top3' => $top, 'points' => $usable->count(), 'in_top' => $top > 0 ? 'yes' : 'no',
-                'best' => $usable->whereNotNull('position')->min('position'), 'observed_at' => $held['observed_at'] ?? null,
+                'keyword' => $keyword, 'top3' => $observed->isNotEmpty() ? $top : null, 'points' => $observed->count(), 'in_top' => $top > 0 ? 'yes' : 'no',
+                'best' => $observed->whereNotNull('position')->min('position'), 'observed_at' => $observed->isNotEmpty() ? ($held['observed_at'] ?? null) : null,
             ]];
         }), ['keyword'])
             ->columns([
                 TextColumn::make('keyword')->label(__('Search'))->weight('semibold')->wrap()->sortable()
                     ->description(fn (array $record): ?string => ($this->scan()['keyword'] ?? null) === $record['keyword'] ? __('Shown on the map below') : null),
                 TextColumn::make('top3')->label(__('Top three'))->sortable()
-                    ->formatStateUsing(fn (int $state, array $record): string => __(':top of :total points', ['top' => $state, 'total' => $record['points']])),
-                TextColumn::make('best')->label(__('Best position'))->sortable()->prefix('#')->placeholder(__('Not shown')),
+                    ->placeholder(__('Not measured'))
+                    ->formatStateUsing(fn (?int $state, array $record): string => $state === null ? __('Not measured') : __(':top of :total points', ['top' => $state, 'total' => $record['points']])),
+                TextColumn::make('best')->label(__('Best position'))->sortable()->placeholder(__('Unknown'))
+                    ->formatStateUsing(fn (?int $state, array $record): string => $state === null ? ($record['points'] > 0 ? __('Not shown') : __('Unknown')) : '#'.$state),
                 TextColumn::make('observed_at')->label(__('Measured'))->date()->sortable()->placeholder(__('Not measured')),
             ])
             ->filters([

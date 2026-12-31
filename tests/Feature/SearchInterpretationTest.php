@@ -1,0 +1,140 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\ContinuousIntelligence\OpportunityCandidates;
+use App\Services\ContinuousIntelligence\SearchInterpretation;
+use App\Services\Prospects\GrowthOpportunityEngine as Engine;
+use Tests\TestCase;
+
+class SearchInterpretationTest extends TestCase
+{
+    private function observation(string $category, string $language, string $city, array $canonical = []): array
+    {
+        return [
+            'language' => $language,
+            'city' => $city,
+            'business' => [
+                'name' => 'Demo',
+                'categories' => [$category],
+                'canonical' => $canonical,
+                'direct_categories' => [$category],
+                'rating' => null,
+                'reviews' => null,
+                'vertical' => null,
+                'host' => null,
+                'own_names' => [],
+                'customers' => 'customers',
+                'operating' => [],
+            ],
+            'listed_services' => [],
+            'website_services' => [],
+            'owner' => ['offered_services' => [], 'declined_services' => []],
+            'confirmed' => [],
+            'declined' => [],
+            'unavailable' => [],
+            'demand' => [],
+            'ranking' => [],
+            'discovered' => [],
+            'rejected' => [],
+            'baseline_keywords' => [],
+            'observed_at' => '2026-12-31T00:00:00+00:00',
+            'demand_at' => null,
+            'profile_at' => null,
+            'own_hours' => null,
+            'posts_observed' => false,
+            'own_posts' => 0,
+            'recurring_complaints' => 0,
+            'priorities' => [],
+            'prepared' => ['description' => [], 'posts' => [], 'actions' => []],
+        ];
+    }
+
+    public function test_romanian_dental_category_variations_are_not_services(): void
+    {
+        $service = app(SearchInterpretation::class);
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+
+        foreach ([
+            'cabinet stomatologic Iași',
+            'cabinet stomatologic Iași Tătărași',
+            'cabinet stomatologic Iași Păcurari',
+            'cabinet stomatologic Iași prețuri',
+            'cabinet stomatologic Iași non stop',
+            'cabinet stomatologic Iași CAS',
+        ] as $keyword) {
+            $this->assertSame(SearchInterpretation::BUSINESS_TYPE, $service->interpret($keyword, $observation)['concept'], $keyword);
+        }
+    }
+
+    public function test_romanian_services_keep_one_identity_across_modifiers(): void
+    {
+        $service = app(SearchInterpretation::class);
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+
+        $this->assertSame(SearchInterpretation::SERVICE, $service->interpret('implant dentar Iași', $observation)['concept']);
+        $this->assertSame('implant dentar', $service->interpret('implant dentar Iași', $observation)['service']);
+        $this->assertSame('implant dentar', $service->interpret('prețuri implant dentar', $observation)['service']);
+    }
+
+    public function test_geographic_searches_are_not_services_for_a_plumber(): void
+    {
+        $service = app(SearchInterpretation::class);
+        $observation = $this->observation('Plumber', 'en', 'New York');
+
+        $this->assertSame(SearchInterpretation::BUSINESS_TYPE, $service->interpret('plumber Brooklyn', $observation)['concept']);
+        $this->assertSame(SearchInterpretation::BUSINESS_TYPE, $service->interpret('plumber Queens', $observation)['concept']);
+        $this->assertSame('water heater installation', $service->interpret('water heater installation', $observation)['service']);
+        $this->assertSame(SearchInterpretation::SERVICE, $service->interpret('water heater installation', $observation)['concept']);
+        $this->assertSame(SearchInterpretation::BUSINESS_TYPE, $service->interpret('24-hour plumber', $observation)['concept']);
+    }
+
+    public function test_restaurant_and_hotel_regression_examples(): void
+    {
+        $service = app(SearchInterpretation::class);
+
+        $restaurant = $this->observation('Restaurant', 'de', 'Berlin');
+        $this->assertSame(SearchInterpretation::BUSINESS_TYPE, $service->interpret('Restaurant Berlin Mitte', $restaurant)['concept']);
+        $this->assertSame(SearchInterpretation::BUSINESS_TYPE, $service->interpret('Restaurant mit Terrasse', $restaurant)['concept']);
+        $this->assertSame(SearchInterpretation::BUSINESS_TYPE, $service->interpret('Italienisches Restaurant', $restaurant)['concept']);
+
+        $hotel = $this->observation('Hotel', 'es', 'Madrid');
+        $this->assertSame(SearchInterpretation::BUSINESS_TYPE, $service->interpret('hotel cerca del centro', $hotel)['concept']);
+        $this->assertSame(SearchInterpretation::BUSINESS_TYPE, $service->interpret('hotel con piscina', $hotel)['concept']);
+        $this->assertSame(SearchInterpretation::SERVICE, $service->interpret('desayuno incluido', $hotel)['concept']);
+    }
+
+    public function test_geographic_variations_do_not_become_owner_questions(): void
+    {
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+        $observation['website_services'] = [];
+        $observation['confirmed'] = [];
+        $observation['declined'] = [];
+        $observation['discovered'] = array_map(fn (string $keyword): array => [
+            'keyword' => $keyword, 'confirmed' => false, 'source' => 'autocomplete', 'volume' => null, 'quality' => 'credible',
+        ], [
+            'cabinet stomatologic iași',
+            'cabinet stomatologic iași tătărași',
+            'cabinet stomatologic iași prețuri',
+            'implant dentar iași',
+            'prețuri implant dentar',
+        ]);
+
+        $candidates = app(OpportunityCandidates::class)->from($observation);
+        $questions = collect($candidates)
+            ->where('type', Engine::TYPE_UNCONFIRMED_SERVICE)
+            ->pluck('offering')
+            ->all();
+
+        $this->assertContains('implant dentar', $questions);
+        $this->assertNotContains('cabinet stomatologic iași', $questions);
+        $this->assertNotContains('cabinet stomatologic iași tătărași', $questions);
+        $this->assertCount(1, array_filter($questions, fn (string $question): bool => str_contains($question, 'implant dentar')));
+    }
+}

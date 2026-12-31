@@ -4,6 +4,16 @@
     <div class="greplio-page">
         @livewire(\App\Livewire\LocationAnalysisStatus::class, ['locationId' => (int) $this->locationId], key('analysis-status'))
         @php $recommendations = $this->recommendations(); @endphp
+        @if ($this->opportunity !== null)
+            @php $target = $this->growthOpportunities()->first(fn (array $row): bool => $row['model']->id === (int) $this->opportunity); @endphp
+            @if ($target !== null)
+                <x-greplio.section :title="__('The recommendation you asked about')">
+                    <p class="font-semibold text-gray-950 dark:text-white">{{ $target['model']->title }}</p>
+                    <p class="greplio-supporting">{{ $target['model']->summary }}</p>
+                    <x-filament::button wire:click="openOpportunity({{ (int) $this->opportunity }})" icon="heroicon-o-eye" class="min-h-11">{{ __('Open details') }}</x-filament::button>
+                </x-greplio.section>
+            @endif
+        @endif
         <x-greplio.section :title="__('Your business profile')">
             <ul class="divide-y divide-gray-200 dark:divide-white/10">
                 @forelse ($recommendations as $row)

@@ -244,8 +244,12 @@ class ContinuousIntelligenceService
             // A competitor gap links to the same owner action the engine just persisted, by its
             // stable key; the two screens never define "actionable" differently.
             $keys = collect($opportunities)->pluck('opportunity_key', 'offering_key');
+            $ids = GrowthOpportunity::query()->where('tenant_id', $location->tenant_id)->where('location_id', $location->id)
+                ->whereNull('superseded_at')->whereIn('opportunity_key', array_column($opportunities, 'opportunity_key'))
+                ->pluck('id', 'opportunity_key');
             foreach ($observation['competitor_gaps'] as $index => $gap) {
                 $observation['competitor_gaps'][$index]['opportunity_key'] = $keys->get($gap['offering_key'] ?? null);
+                $observation['competitor_gaps'][$index]['opportunity_id'] = $ids->get($observation['competitor_gaps'][$index]['opportunity_key']);
             }
             $advice = $this->advisor->advise($observation, $opportunities,
                 array_values(array_filter([$current['advice'] ?? null, $previous['advice'] ?? null])), (int) $location->id);

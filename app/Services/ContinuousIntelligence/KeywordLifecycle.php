@@ -26,7 +26,10 @@ class KeywordLifecycle
 
     public const MONITORING = 'monitoring';
 
-    public function __construct(private readonly SearchQuality $quality) {}
+    public function __construct(
+        private readonly SearchQuality $quality,
+        private readonly SearchInterpretation $interpretation,
+    ) {}
 
     /**
      * Searches found since the report, plus report searches the owner has since confirmed.
@@ -86,6 +89,11 @@ class KeywordLifecycle
         }
         if (($observation['business']['operating']['eligible'] ?? true) === false) {
             return $make(self::NEEDS_CONFIRMATION, 'Waiting until you confirm the business is open.');
+        }
+        // A search that only names the known business type plus its city, neighborhood, price or
+        // opening-hours qualifier stays a research candidate; it is not an unanswered service.
+        if ($this->interpretation->interpret($keyword, $observation)['concept'] === SearchInterpretation::BUSINESS_TYPE) {
+            return $make(self::DISCOVERED);
         }
         // While a question about the work it names is open, the search is neither checked nor bought.
         if (($waiting = app(OpportunityCandidates::class)->waitingOn($keyword, $observation)) !== []) {
