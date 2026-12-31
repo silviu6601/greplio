@@ -27,7 +27,8 @@ Implementation and verification record, not independent acceptance.
 
 ## Remote and download links (visible, not hidden)
 
-- Commit: https://github.com/silviu6601/greplio/commit/ca69862d043b3d039537a57d6b06e8b6a2e212df
+- Code commit: https://github.com/silviu6601/greplio/commit/7d46b922 (tested revision)
+- Branch: https://github.com/silviu6601/greplio/tree/feature/customer-dashboard
 - Evidence ZIP and its SHA-256 sidecar are served from the signed `/evidence/download/...` route on
   dev.greplio.com; the full signed URLs are provided in the delivery handoff (they are not committed,
   per the repository secret checker).
