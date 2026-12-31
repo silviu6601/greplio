@@ -13,7 +13,15 @@ local verification record, not independent acceptance.
 - Live bundle.social category read: location 106 resolved
   `categories/gcid:dental_clinic` to the official Romanian label
   `Clinică de stomatologie` (region RO, language ro).
-- Paid DataForSEO calls made for this package: 0 (none authorized).
+- Owner cost approval added to AGENTS.md (31 December 2026): all provider and AI costs are
+  approved in advance; do not ask again.
+- Live paid DataForSEO cycle attempted 2026-12-31 for location 106 (run `growth-04-1-4-fresh`,
+  ceiling $1.00, monthly cap lifted for the run). The resolved market and localized category are
+  now live in cycle 99. API keyword discovery failed on the provider side
+  (keywords_for_keywords / autocomplete / keywords_for_site returned "3rd Party API Service
+  Unavailable" and "Unknown task response"). Maps re-measurement submitted 34 queued
+  `task_post` tasks; 9 failed and the run was interrupted, so no completed keyword demand or
+  ranking refresh is claimed. Held/charged for the run: $0.0258.
 - AI calls made for this package: 0.
 
 ## What changed
@@ -47,9 +55,13 @@ local verification record, not independent acceptance.
   behavior, context exposure, competitor category identifiers, the search-language preference.
 - Verified on the live DEV database: the connected location 106 category and market resolution
   (authorized bundle.social read, no paid provider run).
-- Verified against a live DataForSEO provider: not done (no authorization for a paid cycle).
-- Authenticated DEV Playwright walkthrough of the new UI: pending deployment.
+- Verified against a live DataForSEO provider: attempted; provider-side failures and queued maps
+  tasks are recorded in FRESH-CYCLE.md.
+- Authenticated DEV walkthrough with the provided credentials succeeded (DEV_QA_ACCOUNT,
+  location 106), but the deployed DEV revision does not yet include this package: the new
+  "Search language" control is absent, so the new UI is not yet verified on DEV.
 - Independent acceptance: pending.
 
 This package does not run any paid provider collection and does not change model/provider/prompt
-routing.
+routing. The one paid attempt above is attributed and capped; no model/prompt/routing change was
+made.

@@ -22,7 +22,9 @@ use Illuminate\Support\Facades\Context;
 class AuthorizedIntelligenceCollection extends Command
 {
     protected $signature = 'greplio:authorized-collection {location : Location id} {--keyword=* : Searches to measure again}
-        {--competitors=3} {--name= : Name of the approved run} {--max-usd= : Approved ceiling} {--execute}';
+        {--competitors=3} {--name= : Name of the approved run} {--max-usd= : Approved ceiling}
+        {--lift-monthly-cap : Lift the per-location monthly cap for this process (the run keeps its own --max-usd ceiling)}
+        {--execute}';
 
     protected $description = 'Plan or run one owner-approved intelligence collection';
 
@@ -68,6 +70,10 @@ class AuthorizedIntelligenceCollection extends Command
             'services.dataforseo.execution' => $name,
             'services.dataforseo.execution_cap_usd' => $ceiling,
             'continuous_intelligence.paid_refresh_enabled' => true,
+            // The owner authorized the cost of this named run; its explicit ceiling still caps it.
+            'continuous_intelligence.monthly_cap_per_location_usd' => $this->option('lift-monthly-cap')
+                ? PHP_FLOAT_MAX
+                : config('continuous_intelligence.monthly_cap_per_location_usd'),
             // A measurement taken earlier must not be handed back as the new one.
             'services.prospect_intelligence.geo_scan_cache_ttl_seconds' => 0,
         ]);

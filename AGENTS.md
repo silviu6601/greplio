@@ -27,6 +27,16 @@ signed in on https://dev.greplio.com/dashboard. Follow
 `.agents/skills/greplio-real-test/SKILL.md`. If the test cannot run or fails, say the work is not
 complete and why.
 
+## Cost approvals (permanent owner rule, 31 December 2026)
+
+The owner approved all Greplio provider (DataForSEO, bundle.social) and AI (DeepSeek) costs for
+development, testing and DEV operation in advance. Do not stop to ask for cost approval again;
+run the authorized work and record the actual spend in the ledger and evidence. Keep the existing
+request deduplication, retry safety and per-run ceilings (for example `--max-usd` on
+`greplio:authorized-collection`) so a single mistake cannot run away, and keep the shared daily
+testing ceiling as an accounting safety guard rather than a reason to ask the owner. Owner-approved
+model, prompt and routing changes are still required exactly as described in the AI policy below.
+
 ## Release control
 
 **Mandatory feature inventory and executable delivery control:** read

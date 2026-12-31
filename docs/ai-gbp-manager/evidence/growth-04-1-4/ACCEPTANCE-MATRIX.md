@@ -16,9 +16,9 @@ reviewer decision.
 | 9 | Competitor category identifiers preserved | Implemented | `CompetitorProfiles::category_ids`, `ObservationBuilder::scan` |
 | 10 | Keyword eligibility, relevance and service identity unchanged in spirit | Implemented; regression-tested | `KeywordRelevanceTest`, `KeywordLifecycleTest`, `ApiFirstKeywordDiscoveryTest` |
 | 11 | International generalization fixtures | Implemented; tested | `industryFixtures` data provider (10 cases) |
-| 12 | Historical evidence revalidated, nothing deleted | Not yet re-run live | paid revalidation needs separate authorization; retained data untouched |
+| 12 | Historical evidence revalidated, nothing deleted | Attempted; provider-side failure | fresh cycle recorded in FRESH-CYCLE.md; retained data untouched |
 | 13 | Full automated suite green | Verified | 1564 tests, 9137 assertions, 0 failures |
-| 14 | Authenticated DEV walkthrough at 4 widths | Pending deployment | current DEV does not contain this revision |
+| 14 | Authenticated DEV walkthrough at 4 widths | Sign-in verified; new UI absent on DEV | `dev-walkthrough/walkthrough.json`; DEV still runs the pre-package revision |
 | 15 | Independent acceptance | Pending | separate reviewer required |
 
 ## Open items
