@@ -1,0 +1,89 @@
+{
+  "package": "GROWTH-04.1.4",
+  "tested_sha": "b6b89dfba604c410d5f1f6364f839e538e312f59",
+  "evidence_sha": "1a0470152e12629c95a2cdf25043f92a57cbb672",
+  "environment": "DEV database + local PHPUnit",
+  "operator": "Codex implementation agent",
+  "paid_provider_calls": 0,
+  "ai_calls": 0,
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "requirement": "Separate canonical category identity, original label, localized label and market dimensions",
+      "status": "Implemented; fixture-tested",
+      "evidence": "INVESTIGATION-AND-PLAN.md, MARKET-LANGUAGE-MATRIX.md, tests/Unit/InternationalCategoryResolutionTest.php"
+    },
+    {
+      "id": "REQ-02",
+      "requirement": "Official localized category label from bundle.social with exact identities",
+      "status": "Implemented; live-verified on location 106",
+      "evidence": "BEFORE-AFTER.md (Clinică de stomatologie)"
+    },
+    {
+      "id": "REQ-03",
+      "requirement": "No substring category matching and no hardcoded dictionary as authority",
+      "status": "Implemented; fixture-tested",
+      "evidence": "tests/Unit/InternationalCategoryResolutionTest.php"
+    },
+    {
+      "id": "REQ-04",
+      "requirement": "Market resolver never falls back to United States or English",
+      "status": "Implemented; fixture-tested",
+      "evidence": "tests/Unit/InternationalCategoryResolutionTest.php"
+    },
+    {
+      "id": "REQ-05",
+      "requirement": "Location-level search-language preference",
+      "status": "Implemented; unit tested",
+      "evidence": "BusinessProfile header action, locations.search_language"
+    },
+    {
+      "id": "REQ-06",
+      "requirement": "Business Twin shares canonical categories and market",
+      "status": "Implemented; live-verified",
+      "evidence": "BEFORE-AFTER.md"
+    },
+    {
+      "id": "REQ-07",
+      "requirement": "API-first discovery reads canonical/localized categories",
+      "status": "Implemented; fixture-tested",
+      "evidence": "ApiFirstKeywordDiscoveryTest.php"
+    },
+    {
+      "id": "REQ-08",
+      "requirement": "Provider geography and language per API family",
+      "status": "Implemented; existing",
+      "evidence": "DataForSeoClient per-family resolvers reused"
+    },
+    {
+      "id": "REQ-09",
+      "requirement": "Competitor category identifiers preserved",
+      "status": "Implemented",
+      "evidence": "CompetitorProfiles::category_ids, ObservationBuilder::scan"
+    },
+    {
+      "id": "REQ-10",
+      "requirement": "International generalization fixtures",
+      "status": "Implemented; fixture-tested",
+      "evidence": "industryFixtures data provider"
+    },
+    {
+      "id": "REQ-11",
+      "requirement": "Full automated suite green",
+      "status": "Verified",
+      "evidence": "TEST-RESULTS.md (1564 tests, 9137 assertions, 0 failures)"
+    },
+    {
+      "id": "REQ-12",
+      "requirement": "Authenticated DEV walkthrough at four widths",
+      "status": "Pending deployment",
+      "evidence": "ACCEPTANCE-MATRIX.md"
+    },
+    {
+      "id": "REQ-13",
+      "requirement": "Independent acceptance",
+      "status": "Pending",
+      "evidence": "ACCEPTANCE-MATRIX.md"
+    }
+  ]
+}

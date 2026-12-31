@@ -1,0 +1,48 @@
+{
+  "generatedAt": "2026-12-31T12:00:05.830Z",
+  "evidenceDir": "docs/ai-gbp-manager/evidence/growth-04-1-4",
+  "summary": {
+    "pass": 4,
+    "warn": 1,
+    "fail": 0
+  },
+  "checks": [
+    {
+      "id": 1,
+      "name": "checksum_verified",
+      "status": "pass",
+      "detail": "8 files verified against checksums.sha256.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "duplicate_screenshot_bytes",
+      "status": "pass",
+      "detail": "No byte-identical screenshots found.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "near_identical_screenshots",
+      "status": "pass",
+      "detail": "No near-identical screenshot pairs found.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "test_count_mismatch",
+      "status": "warn",
+      "detail": "No delivered test log counts could be parsed from evidence.",
+      "files": [
+        "docs/ai-gbp-manager/evidence/growth-04-1-4"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "sensitive_content",
+      "status": "pass",
+      "detail": "No obvious credentials, keys or long tokens found in text evidence.",
+      "files": []
+    }
+  ]
+}

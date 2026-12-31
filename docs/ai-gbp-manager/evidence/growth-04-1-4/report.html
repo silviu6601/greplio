@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GROWTH-04.1.4 — international category and market resolution</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 2rem auto; max-width: 72rem; padding: 0 1rem; color: #111827; line-height: 1.5; }
+  h1, h2 { line-height: 1.2; }
+  code { background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 0.25rem; }
+  pre { background: #f9fafb; padding: 1rem; overflow: auto; border: 1px solid #e5e7eb; border-radius: 0.4rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #e5e7eb; padding: 0.5rem; text-align: left; vertical-align: top; }
+  th { background: #f9fafb; }
+</style>
+</head>
+<body>
+<h1>GROWTH-04.1.4 — international, automatic, API-first Keyword Research closure</h1>
+<p>Branch <code>feature/customer-dashboard</code>. Tested revision
+<code>b6b89dfba604c410d5f1f6364f839e538e312f59</code>. Evidence revision
+<code>1a0470152e12629c95a2cdf25043f92a57cbb672</code>.</p>
+
+<h2>What was wrong</h2>
+<p>The connected recurring-intelligence pipeline worked from the display label
+(<code>Dental clinic</code>) and a hand-maintained multilingual dictionary. The canonical Google
+category identity (<code>categories/gcid:dental_clinic</code>) was discarded, labels were matched by
+broad substring similarity, and a missing language silently fell back to English seeds.</p>
+
+<h2>What changed</h2>
+<ul>
+<li><code>BusinessCategoryResolver</code> + <code>google_category_labels</code> keep canonical identity, original label and official localized label separate.</li>
+<li><code>BusinessMarketResolver</code> resolves country, locality, primary and secondary search languages with source and confidence, and never falls back to US/en.</li>
+<li><code>BusinessIntelligenceContext</code> now exposes <code>categories.canonical</code> and <code>market</code>.</li>
+<li>The hardcoded dictionary is demoted to an exact, market-language supplementary seed hint.</li>
+<li>Keyword discovery, relevance, the paid provider path and competitor profiles consume the same resolved context.</li>
+<li>Competitor <code>category_ids</code> are preserved; a search-language preference was added to Business Profile; Keyword Research and Business Twin display the research market.</li>
+</ul>
+
+<h2>Location 106 before and after</h2>
+<table>
+<tr><th>Field</th><th>Before</th><th>After</th></tr>
+<tr><td>Primary category label</td><td><code>Dental clinic</code></td><td><code>Clinică de stomatologie</code> (official RO label)</td></tr>
+<tr><td>Canonical identity</td><td>discarded</td><td><code>categories/gcid:dental_clinic</code></td></tr>
+<tr><td>Market</td><td>not represented</td><td>Romania / RO / iasi / <code>ro</code> / high confidence</td></tr>
+</table>
+
+<h2>Verification</h2>
+<ul>
+<li>Full PHPUnit suite: 1564 tests, 9137 assertions, 0 failures.</li>
+<li>Pint: passed on changed files.</li>
+<li>Live bundle.social category read for location 106: succeeded (authorized read, no paid provider run).</li>
+<li>Paid DataForSEO calls: 0. AI calls: 0.</li>
+</ul>
+
+<h2>Status</h2>
+<p>Implemented and fixture-tested locally; live category/market resolution verified on the DEV
+database. Authenticated DEV Playwright walkthrough of the new UI, a paid provider cycle and
+independent acceptance are pending deployment and authorization respectively.</p>
+</body>
+</html>
