@@ -1150,3 +1150,33 @@ Open: full decoupling from the internal report evidence carrier, the Google Ads 
 (`50301`, documented live-verification blocker for keyword expansion), authenticated admin capture, and
 final independent acceptance. GROWTH-04.2 remains gated on the Keyword Research foundation and collection
 reliability acceptance.
+
+## GROWTH-04.2.1 — finish the connected growth workflow (31 December 2026)
+
+Implemented on `feature/customer-dashboard`, commit `02ce185e` (pushed). **Not complete, not accepted.**
+This pass removes the all-or-nothing dependency that kept a connected business waiting on Maps and Google
+Ads before its first useful recommendations:
+
+- `GrowthReportCollector::scan()` no longer throws `provider_pending`: completed scans are persisted,
+  pending ones are labelled `scans_pending` / `scans_unavailable` (`provider_pending`), and the report
+  build finishes so the location links and the weekly manager cycle runs.
+- Failed Google Ads keyword batches are no longer recorded as `requested`, failed refreshes no longer
+  advance freshness, and empty intent is recomputed after recovery, so previously failed keywords become
+  measurable once the provider returns.
+- The no-demand Maps fallback uses the resolved market search language (`ro`/`de`/`es`/…), not the English
+  provider label; an existing queued scan is collected by its existing task id on resume.
+- `ObservationBuilder` surfaces already-held `competitor_evidence` and `discovery` rows, so Competitor
+  Intelligence and Keyword Research render without waiting for ranking or demand.
+- `OpportunityCandidates::comparisons()` uses provider-observed competitors for service/category gaps even
+  before ranking; the Competitor Intelligence gaps link to the same persisted Growth Opportunity keys.
+- `BusinessRecommendations::ensureDeterministic()` builds profile actions from stored business facts alone
+  (no AI or growth provider), hooked into twin settle and the AI failure path.
+- Home now renders one consistent research line and the analysis status no longer claims the business
+  information is not ready.
+- `greplio:reset-location-research` gained `--dry-run`, tenant-scoped report archiving and a report-level
+  Maps task check; no destructive reset was run.
+
+Full suite: 1581 tests, 9203 assertions, 0 failures; Pint passed. Verification performed locally only.
+Open: DEV deployment and the mandated signed-in Playwright verification at dev.greplio.com (deployment
+credentials are not available in this environment), the DataForSEO Google Ads outage remains a documented
+keyword-measurement limitation, authenticated admin capture, and independent review/acceptance.
