@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GROWTH-04.1.2 — Keyword Intelligence Quality, Evidence Integrity, Geographic Rankings</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 2rem auto; max-width: 980px; line-height: 1.45; color: #111; }
+    h1, h2 { line-height: 1.2; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid #ddd; padding: .45rem .55rem; vertical-align: top; text-align: left; font-size: .95rem; }
+    th { background: #f4f4f5; }
+    code { background: #f4f4f5; padding: .1rem .3rem; border-radius: 4px; }
+    .ok { color: #166534; font-weight: 600; }
+    .partial { color: #854d0e; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>GROWTH-04.1.2 — Keyword Intelligence Quality, Evidence Integrity, Geographic Rankings and Final Acceptance</h1>
+  <p>Tested revision: <code>6fb7790b</code> · Branch: <code>feature/customer-dashboard</code> · Environment: DEV</p>
+  <p>Connected business: Dental Clinic Demo Postify (location 106, Iași, Romania), retained report 676. No new DataForSEO purchase was made.</p>
+
+  <h2>Headline results</h2>
+  <ul>
+    <li>Hosting queries removed from the clinic's active demand and ranking cycle; browser checks found none on Rankings, Keywords or Competitors.</li>
+    <li>AI classification no longer overwrites provider-measured local search volumes.</li>
+    <li>AI discovery no longer confirms inferred services; prior market demand is not treated as an offering.</li>
+    <li>Business-type searches are no longer asked as service-confirmation questions.</li>
+    <li>Ranking view uses real geographic points, km for Romania, top-3/top-10/best summary, and distinct colors for result bands and unavailable points.</li>
+    <li>Async Maps provider rows now record country, language and duration; historical rows backfilled where possible.</li>
+  </ul>
+
+  <h2>Test baseline</h2>
+  <p><span class="ok">1545 tests, 9092 assertions, 0 failures.</span> Pint passed on all changed files.</p>
+
+  <h2>Live DEV browser check</h2>
+  <table>
+    <tr><th>Screen</th><th>1440</th><th>768</th><th>390</th><th>320</th><th>Overflow</th><th>Console errors</th></tr>
+    <tr><td>Home</td><td>200</td><td>200</td><td>200</td><td>200</td><td>0</td><td>0</td></tr>
+    <tr><td>Keyword Research</td><td>200</td><td>200</td><td>200</td><td>200</td><td>0</td><td>0</td></tr>
+    <tr><td>Growth Opportunities</td><td>200</td><td>200</td><td>200</td><td>200</td><td>0</td><td>0</td></tr>
+    <tr><td>Competitor Intelligence</td><td>200</td><td>200</td><td>200</td><td>200</td><td>0</td><td>0</td></tr>
+    <tr><td>Google Maps Rankings</td><td>200</td><td>200</td><td>200</td><td>200</td><td>0</td><td>0</td></tr>
+    <tr><td>Business Twin</td><td>200</td><td>200</td><td>200</td><td>200</td><td>0</td><td>0</td></tr>
+  </table>
+  <p>The single aborted request per page is the Google Analytics beacon, not an application asset.</p>
+
+  <h2>Status summary</h2>
+  <p><span class="ok">Implemented and fixture-tested:</span> relevance lifecycle, measurement integrity, confirmation hierarchy, competitor website mapping, i18n units, provider metadata, recurring API-first discovery.</p>
+  <p><span class="ok">Live-verified on DEV:</span> hosting removal, metric units, no console errors or overflow.</p>
+  <p><span class="partial">Partial:</span> full decoupling from the internal prospect-report evidence carrier; authenticated admin page capture (no admin credential); independent acceptance is pending.</p>
+
+  <h2>Evidence</h2>
+  <p>See <code>README.md</code>, <code>manifest.json</code>, <code>browser-results.json</code> and <code>screenshots/</code> in this folder. Full matrix: <code>docs/ai-gbp-manager/GROWTH-04.1.2-ACCEPTANCE-MATRIX.md</code>.</p>
+</body>
+</html>

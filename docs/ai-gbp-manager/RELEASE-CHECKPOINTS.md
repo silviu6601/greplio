@@ -1077,3 +1077,34 @@ research pipeline and were exercised end to end on connected location 106 (Denta
 Open: full decoupling from the internal report carrier (acceptance #5), admin-page browser capture (no admin
 credential available), the 31 December 05:22 Bucharest unattended Twin run (separate acceptance), owner approval
 of the two research prompt drafts, processor/retention decisions, and independent acceptance.
+
+## GROWTH-04.1.2 — keyword quality, evidence integrity, rankings and final acceptance (31 December 2026)
+
+Implemented and DEV-tested on `feature/customer-dashboard`, tested revision `6fb7790b` (not independently
+accepted). This pass corrects the defects found in the independent investigation of GROWTH-04.1.1:
+
+- `KeywordRelevanceService` now reconciles both new and existing observations with one industry-agnostic
+  relevance lifecycle. Hosting terms for the dental clinic were pruned from demand and ranking; report-baseline
+  measurements and provider-suggested terms are preserved, and rejected terms are revalidated before paid work.
+- AI classification can no longer overwrite measured local search volumes; measurements are re-attached to every
+  portfolio group after classification.
+- AI discovery can no longer confirm an inferred service, and prior market demand is no longer treated as an
+  offering. Business-type searches (e.g. `clinica dentara`, `cabinet stomatologic`, `medic stomatolog`) are no
+  longer asked as service-confirmation questions.
+- Competitor Maps website mapping now reads the documented `url`/`domain` fields.
+- Ranking visualization uses real geographic points, kilometre units for Romania, top-3/top-10/best summary, and
+  distinct colors for 1-3, 4-10, 11-20, not found and unavailable points.
+- Async Maps provider rows now record country, language and duration; `dataforseo:backfill-provider-metadata`
+  reconstructed 1837 historical rows from retained task parameters.
+- Recurring API-first keyword discovery is wired behind the existing `continuous_intelligence.paid_refresh_enabled`
+  gate and reuses the purchase ledger; it was not run live-paid to avoid an unnecessary purchase.
+- An unresolvable market now fails explicitly instead of silently becoming the United States.
+
+Full suite: 1545 tests, 9092 assertions, 0 failures; Pint passed. Signed-in DEV browser checked Home, Keyword
+Research, Growth Opportunities, Competitor Intelligence, Google Maps Rankings and Business Twin at
+1440/768/390/320 px with 0 overflow, 0 console errors, 0 page errors and no hosting keywords in the active
+views. Evidence: `evidence/growth-04-1-2/`.
+
+Open: full decoupling from the internal report evidence carrier, authenticated admin page capture (no admin
+credential), owner approval of prompt wording changes, processor/retention decisions, and independent
+acceptance. No new DataForSEO purchase was made for this package.

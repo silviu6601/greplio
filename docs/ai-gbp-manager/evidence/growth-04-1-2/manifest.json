@@ -1,0 +1,92 @@
+{
+  "release": "growth-04-1-2",
+  "tested_sha": "6fb7790b",
+  "branch": "feature/customer-dashboard",
+  "environment": "dev",
+  "generated_at": "2026-12-31T00:00:00Z",
+  "business": {
+    "location_id": 106,
+    "name": "Dental Clinic Demo Postify",
+    "market": "Romania / ro / Iași",
+    "report": 676
+  },
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "requirement": "Hosting queries are no longer active research targets for the dental clinic",
+      "status": "live-verified",
+      "evidence": "browser-results.json; screenshots/rankings-*.png; DB cycle 99 pruned"
+    },
+    {
+      "id": "REQ-02",
+      "requirement": "Rejected terms cannot trigger another ranking purchase",
+      "status": "fixture-tested",
+      "evidence": "tests/Feature/KeywordRelevanceTest.php; app/Services/ContinuousIntelligence/DataForSeoEvidenceProvider.php"
+    },
+    {
+      "id": "REQ-03",
+      "requirement": "Original measured search volumes survive AI interpretation",
+      "status": "fixture-tested",
+      "evidence": "tests/Unit/KeywordIntelligenceServiceTest.php::test_stored_local_demand_survives_ai_reclassification_for_candidate_services"
+    },
+    {
+      "id": "REQ-04",
+      "requirement": "AI can no longer confirm an inferred service",
+      "status": "fixture-tested",
+      "evidence": "app/Services/GrowthReport/GrowthReportCollector.php::groundAiConfirmations; app/Services/ContinuousIntelligence/SearchDiscovery.php"
+    },
+    {
+      "id": "REQ-05",
+      "requirement": "Business-type searches are not service questions",
+      "status": "live-verified",
+      "evidence": "DB GrowthOpportunity rows for location 106 after cycle 99"
+    },
+    {
+      "id": "REQ-06",
+      "requirement": "Competitor website mapping uses documented url/domain fields",
+      "status": "fixture-tested",
+      "evidence": "app/Services/GrowthReport/GrowthReportCollector.php::competitorEvidence; tests/Feature/ApiFirstKeywordDiscoveryTest.php"
+    },
+    {
+      "id": "REQ-07",
+      "requirement": "Ranking visualization uses geographic points and metric units",
+      "status": "live-verified",
+      "evidence": "resources/views/filament/dashboard/location/rankings.blade.php; browser-results.json (milesMention=false)"
+    },
+    {
+      "id": "REQ-08",
+      "requirement": "Provider execution metadata recorded for async operations",
+      "status": "fixture-tested + historical backfill",
+      "evidence": "tests/Unit/DataForSeoClientTest.php::test_an_async_maps_purchase_records_market_and_duration_metadata; app/Console/Commands/BackfillProviderMetadata.php"
+    },
+    {
+      "id": "REQ-09",
+      "requirement": "Unresolvable market is never silently the United States",
+      "status": "fixture-tested",
+      "evidence": "tests/Unit/SearchIntelligenceServiceTest.php::test_an_unresolvable_market_is_never_silently_treated_as_the_united_states"
+    },
+    {
+      "id": "REQ-10",
+      "requirement": "Recurring API-first discovery is wired and purchase-safe",
+      "status": "implemented; not live-paid",
+      "evidence": "app/Services/ContinuousIntelligence/ApiKeywordDiscovery.php; app/Services/ContinuousIntelligence/SearchDiscovery.php"
+    },
+    {
+      "id": "REQ-11",
+      "requirement": "Full automated suite green",
+      "status": "verified",
+      "evidence": "1545 tests, 9092 assertions, 0 failures"
+    },
+    {
+      "id": "REQ-12",
+      "requirement": "Independent acceptance",
+      "status": "pending-independent-review"
+    }
+  ],
+  "artifacts": [
+    "README.md",
+    "manifest.json",
+    "browser-results.json",
+    "screenshots/"
+  ]
+}

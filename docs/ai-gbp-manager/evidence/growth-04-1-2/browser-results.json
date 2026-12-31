@@ -1,0 +1,410 @@
+[
+  {
+    "viewport": "1440",
+    "slug": "overview",
+    "title": "Home",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/overview",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709531867&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=45289745.1798709532&frm=0&pscdl=noapi&rcb=7&sr=1440x1000&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938465~115938468~120385422~124411064~125040403~125040411&sid=1798709531&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=334 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/overview-1440.png"
+  },
+  {
+    "viewport": "1440",
+    "slug": "keywords",
+    "title": "Keyword Research",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/keywords",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709531867&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=45289745.1798709532&frm=0&pscdl=noapi&rcb=7&sr=1440x1000&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938465~115938468~120385422~124411064~125040403~125040411&sid=1798709531&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=334 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/keywords-1440.png"
+  },
+  {
+    "viewport": "1440",
+    "slug": "opportunities",
+    "title": "Growth Opportunities",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/opportunities",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": true,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709531867&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=45289745.1798709532&frm=0&pscdl=noapi&rcb=7&sr=1440x1000&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938465~115938468~120385422~124411064~125040403~125040411&sid=1798709531&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=334 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/opportunities-1440.png"
+  },
+  {
+    "viewport": "1440",
+    "slug": "competitors",
+    "title": "Competitor Intelligence",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/competitors",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709531867&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=45289745.1798709532&frm=0&pscdl=noapi&rcb=7&sr=1440x1000&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938465~115938468~120385422~124411064~125040403~125040411&sid=1798709531&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=334 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/competitors-1440.png"
+  },
+  {
+    "viewport": "1440",
+    "slug": "rankings",
+    "title": "Google Maps Rankings",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/rankings",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709531867&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=45289745.1798709532&frm=0&pscdl=noapi&rcb=7&sr=1440x1000&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938465~115938468~120385422~124411064~125040403~125040411&sid=1798709531&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=334 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/rankings-1440.png"
+  },
+  {
+    "viewport": "1440",
+    "slug": "business-twin",
+    "title": "Business Twin",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/business-twin",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709531867&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=45289745.1798709532&frm=0&pscdl=noapi&rcb=7&sr=1440x1000&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938465~115938468~120385422~124411064~125040403~125040411&sid=1798709531&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=334 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/business-twin-1440.png"
+  },
+  {
+    "viewport": "768",
+    "slug": "overview",
+    "title": "Home",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/overview",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1h1z88_G-XXXXXza208xf1&_p=1798709544431&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=2141744146.1798709545&frm=0&pscdl=noapi&rcb=17&sr=768x900&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115616985~115938466~115938469~120385423~124411062~125040403~125040411&sid=1798709544&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=327 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/overview-768.png"
+  },
+  {
+    "viewport": "768",
+    "slug": "keywords",
+    "title": "Keyword Research",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/keywords",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1h1z88_G-XXXXXza208xf1&_p=1798709544431&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=2141744146.1798709545&frm=0&pscdl=noapi&rcb=17&sr=768x900&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115616985~115938466~115938469~120385423~124411062~125040403~125040411&sid=1798709544&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=327 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/keywords-768.png"
+  },
+  {
+    "viewport": "768",
+    "slug": "opportunities",
+    "title": "Growth Opportunities",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/opportunities",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": true,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1h1z88_G-XXXXXza208xf1&_p=1798709544431&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=2141744146.1798709545&frm=0&pscdl=noapi&rcb=17&sr=768x900&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115616985~115938466~115938469~120385423~124411062~125040403~125040411&sid=1798709544&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=327 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/opportunities-768.png"
+  },
+  {
+    "viewport": "768",
+    "slug": "competitors",
+    "title": "Competitor Intelligence",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/competitors",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1h1z88_G-XXXXXza208xf1&_p=1798709544431&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=2141744146.1798709545&frm=0&pscdl=noapi&rcb=17&sr=768x900&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115616985~115938466~115938469~120385423~124411062~125040403~125040411&sid=1798709544&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=327 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/competitors-768.png"
+  },
+  {
+    "viewport": "768",
+    "slug": "rankings",
+    "title": "Google Maps Rankings",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/rankings",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1h1z88_G-XXXXXza208xf1&_p=1798709544431&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=2141744146.1798709545&frm=0&pscdl=noapi&rcb=17&sr=768x900&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115616985~115938466~115938469~120385423~124411062~125040403~125040411&sid=1798709544&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=327 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/rankings-768.png"
+  },
+  {
+    "viewport": "768",
+    "slug": "business-twin",
+    "title": "Business Twin",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/business-twin",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1h1z88_G-XXXXXza208xf1&_p=1798709544431&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=2141744146.1798709545&frm=0&pscdl=noapi&rcb=17&sr=768x900&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115616985~115938466~115938469~120385423~124411062~125040403~125040411&sid=1798709544&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=327 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/business-twin-768.png"
+  },
+  {
+    "viewport": "390",
+    "slug": "overview",
+    "title": "Home",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/overview",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709556858&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=1054814355.1798709557&frm=0&pscdl=noapi&rcb=9&sr=390x844&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938465~115938468~120385423~125040403~125040411&sid=1798709556&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=312 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/overview-390.png"
+  },
+  {
+    "viewport": "390",
+    "slug": "keywords",
+    "title": "Keyword Research",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/keywords",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709556858&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=1054814355.1798709557&frm=0&pscdl=noapi&rcb=9&sr=390x844&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938465~115938468~120385423~125040403~125040411&sid=1798709556&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=312 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/keywords-390.png"
+  },
+  {
+    "viewport": "390",
+    "slug": "opportunities",
+    "title": "Growth Opportunities",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/opportunities",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": true,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709556858&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=1054814355.1798709557&frm=0&pscdl=noapi&rcb=9&sr=390x844&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938465~115938468~120385423~125040403~125040411&sid=1798709556&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=312 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/opportunities-390.png"
+  },
+  {
+    "viewport": "390",
+    "slug": "competitors",
+    "title": "Competitor Intelligence",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/competitors",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709556858&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=1054814355.1798709557&frm=0&pscdl=noapi&rcb=9&sr=390x844&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938465~115938468~120385423~125040403~125040411&sid=1798709556&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=312 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/competitors-390.png"
+  },
+  {
+    "viewport": "390",
+    "slug": "rankings",
+    "title": "Google Maps Rankings",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/rankings",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709556858&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=1054814355.1798709557&frm=0&pscdl=noapi&rcb=9&sr=390x844&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938465~115938468~120385423~125040403~125040411&sid=1798709556&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=312 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/rankings-390.png"
+  },
+  {
+    "viewport": "390",
+    "slug": "business-twin",
+    "title": "Business Twin",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/business-twin",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709556858&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=1054814355.1798709557&frm=0&pscdl=noapi&rcb=9&sr=390x844&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938465~115938468~120385423~125040403~125040411&sid=1798709556&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=312 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/business-twin-390.png"
+  },
+  {
+    "viewport": "320",
+    "slug": "overview",
+    "title": "Home",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/overview",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709569433&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=662281797.1798709570&frm=0&pscdl=noapi&rcb=13&sr=320x568&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938466~115938468~120385423~124896446~125040403~125040411&sid=1798709569&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=326 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/overview-320.png"
+  },
+  {
+    "viewport": "320",
+    "slug": "keywords",
+    "title": "Keyword Research",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/keywords",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709569433&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=662281797.1798709570&frm=0&pscdl=noapi&rcb=13&sr=320x568&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938466~115938468~120385423~124896446~125040403~125040411&sid=1798709569&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=326 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/keywords-320.png"
+  },
+  {
+    "viewport": "320",
+    "slug": "opportunities",
+    "title": "Growth Opportunities",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/opportunities",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": true,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709569433&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=662281797.1798709570&frm=0&pscdl=noapi&rcb=13&sr=320x568&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938466~115938468~120385423~124896446~125040403~125040411&sid=1798709569&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=326 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/opportunities-320.png"
+  },
+  {
+    "viewport": "320",
+    "slug": "competitors",
+    "title": "Competitor Intelligence",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/competitors",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709569433&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=662281797.1798709570&frm=0&pscdl=noapi&rcb=13&sr=320x568&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938466~115938468~120385423~124896446~125040403~125040411&sid=1798709569&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=326 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/competitors-320.png"
+  },
+  {
+    "viewport": "320",
+    "slug": "rankings",
+    "title": "Google Maps Rankings",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/rankings",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709569433&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=662281797.1798709570&frm=0&pscdl=noapi&rcb=13&sr=320x568&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938466~115938468~120385423~124896446~125040403~125040411&sid=1798709569&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=326 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/rankings-320.png"
+  },
+  {
+    "viewport": "320",
+    "slug": "business-twin",
+    "title": "Business Twin",
+    "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/business-twin",
+    "httpStatus": 200,
+    "overflow": 0,
+    "hostingMention": false,
+    "milesMention": false,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "failedRequestsList": [
+      "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798709569433&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=662281797.1798709570&frm=0&pscdl=noapi&rcb=13&sr=320x568&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938466~115938468~120385423~124896446~125040403~125040411&sid=1798709569&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=326 :: net::ERR_ABORTED"
+    ],
+    "screenshot": "screenshots/business-twin-320.png"
+  }
+]
