@@ -1,0 +1,53 @@
+{
+  "generated_at": "2026-12-31T20:40:00+02:00",
+  "tested_sha": "038ee56a",
+  "branch": "feature/customer-dashboard",
+  "environment": "dev.greplio.com",
+  "operator": "automated browser + implementation CLI",
+  "location": 106,
+  "requirements": [
+    {
+      "id": "G4.3.1-INVESTIGATION",
+      "title": "Pre-implementation investigation from live database and retained purchases",
+      "status": "pass",
+      "evidence": ["../../GROWTH-04.3.1-INVESTIGATION.md", "provider-trace.json"]
+    },
+    {
+      "id": "G4.3.1-RECOVERY",
+      "title": "Abandoned scan re-collected for free from completed provider tasks",
+      "status": "pass",
+      "evidence": ["provider-trace.json", "dev-walkthrough/walkthrough.json"]
+    },
+    {
+      "id": "G4.3.1-COMPETITORS",
+      "title": "Competitor ratings, review counts and categories persisted and displayed",
+      "status": "pass",
+      "evidence": ["dev-walkthrough/walkthrough.json", "provider-trace.json"]
+    },
+    {
+      "id": "G4.3.1-PRIMARY",
+      "title": "Primary category measured on Maps without Google Ads demand",
+      "status": "partial",
+      "evidence": ["provider-trace.json"],
+      "gap": "18 primary-search Maps tasks submitted; still queued at the provider (40601) at capture time."
+    },
+    {
+      "id": "G4.3.1-TESTS",
+      "title": "Full PHPUnit suite and Pint green",
+      "status": "pass",
+      "evidence": ["test-results.txt"]
+    },
+    {
+      "id": "G4.3.1-BROWSER",
+      "title": "Signed-in DEV walkthrough at 1440/768/390/320 with exact opportunity navigation",
+      "status": "pass",
+      "evidence": ["dev-walkthrough/walkthrough.json", "dev-walkthrough/screenshots/"]
+    },
+    {
+      "id": "G4.3.1-INDEPENDENT",
+      "title": "Independent review and visual acceptance",
+      "status": "pending",
+      "evidence": []
+    }
+  ]
+}

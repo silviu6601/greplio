@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GROWTH-04.3.1 — Automatic Maps Measurement and Competitor Intelligence</title>
+<style>
+  :root { color-scheme: light; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; background: #f7f7f8; color: #111827; line-height: 1.55; }
+  main { max-width: 920px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  h2 { font-size: 1.25rem; margin: 28px 0 8px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; }
+  .meta { color: #6b7280; margin-bottom: 24px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 18px 20px; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; background: #fff; }
+  th, td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; vertical-align: top; font-size: .92rem; }
+  th { background: #f9fafb; }
+  code { background: #f3f4f6; padding: 1px 5px; border-radius: 5px; font-size: .9em; }
+  ul { margin: 8px 0 8px 20px; }
+  a { color: #0f766e; }
+  .pass { color: #15803d; font-weight: 600; }
+  .warn { color: #b45309; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>GROWTH-04.3.1 — Automatic Maps Measurement and Competitor Intelligence</h1>
+  <p class="meta">Tested revision <code>038ee56a</code> · branch <code>feature/customer-dashboard</code> · dev.greplio.com · 2026-12-31 · connected location 106 (Dental Clinic Demo Postify, Romania / ro / Iași)</p>
+
+  <h2>Outcome</h2>
+  <div class="card">
+    <p>Real DataForSEO Maps results now reach the customer dashboard through the existing pipeline. The previously abandoned grid for <code>dental clinic near me</code> was re-collected for free from completed provider tasks and now renders as a real measurement: <strong>9 of 9 points observed, top three 0 of 9, top ten 1 of 9, best position #9</strong> (2026-12-31). Competitor ratings, review counts and categories from the same listings are persisted and shown. The primary category searches <code>clinică de stomatologie</code> and <code>dental clinic</code> were submitted as new Standard asynchronous Maps grids without waiting for Google Ads demand.</p>
+  </div>
+
+  <h2>What was wrong (from the live database, not summaries)</h2>
+  <div class="card">
+    <ul>
+      <li>The nine async Maps tasks completed at the provider but the scan was abandoned after 60 minutes, recorded as all <code>provider_failure</code>, and then skipped forever by the planner.</li>
+      <li><code>KeywordLifecycle</code> classified an all-failed scan as <code>MEASURED</code>.</li>
+      <li><code>direct_categories</code> was empty, so every Maps competitor was filtered out before its rating/review count could be saved.</li>
+      <li>Competitor profiles came only from <code>competitor_evidence</code>, which has no rating or review count.</li>
+      <li>The primary category was never a confirmed, demand-independent search target.</li>
+      <li>Home said research was “mostly complete” based only on discovery succeeding.</li>
+    </ul>
+  </div>
+
+  <h2>What changed</h2>
+  <div class="card">
+    <ul>
+      <li><code>MeasurementState</code>: one interpretation of observed / failed / pending points across planner, merger, lifecycle and screens.</li>
+      <li><code>CollectionPlanner</code>: failed scans become eligible again; a free re-read when the provider tasks are already completed, otherwise a priced retry. Failed scans never advance freshness.</li>
+      <li><code>KeywordLifecycle</code>: an all-failed scan is <code>ATTEMPTED</code>, never <code>MEASURED</code>; the primary category reaches <code>AWAITING_MAP</code> without demand.</li>
+      <li><code>KeywordSeedDiscovery</code> / <code>SearchDiscovery</code>: the primary category is a confirmed, demand-independent search target.</li>
+      <li><code>ObservationBuilder</code> / <code>CompetitorProfiles</code> / <code>GeographicRankingScanService</code>: map <code>rating.value</code> → rating, <code>rating.votes_count</code> → reviews, plus categories, category ids, address, coordinates and domain; dedupe by place id and preserve previously observed valid values.</li>
+      <li><code>ContinuousIntelligenceService</code>: localize direct categories and merge Maps competitors back into the profile list after collection.</li>
+      <li>Screens: truthful per-dimension Home line, Maps coverage and unavailable counts, Keyword Research Maps visibility, competitor ratings, conditional gap wording.</li>
+    </ul>
+  </div>
+
+  <h2>Provider execution trace (sanitized)</h2>
+  <table>
+    <tr><th>Operation</th><th>Result</th><th>USD</th></tr>
+    <tr><td>keywords_for_keywords/live</td><td>1327 rows</td><td>0.09000</td></tr>
+    <tr><td>keywords_for_site/live</td><td>9 rows</td><td>0.09000</td></tr>
+    <tr><td>search_volume/live</td><td>37 rows (retry succeeded after 50301)</td><td>0.09000</td></tr>
+    <tr><td>my_business_info/live × 3</td><td>competitor listings</td><td>0.01620</td></tr>
+    <tr><td>maps/task_post × 18</td><td>primary searches submitted</td><td>0.01080</td></tr>
+    <tr><td>failed keyword/volume calls</td><td>recorded, no charge</td><td>0.00000</td></tr>
+    <tr><td><strong>Total new spend</strong></td><td></td><td><strong>0.29160</strong></td></tr>
+  </table>
+
+  <h2>Signed-in DEV browser checks</h2>
+  <table>
+    <tr><th>Check</th><th>Result</th></tr>
+    <tr><td>Home, Keyword Research, Google Maps Rankings, Competitor Intelligence, Growth Opportunities at 1440/768/390/320 px</td><td class="pass">6 / 6 pass</td></tr>
+    <tr><td>Console errors / page errors</td><td class="pass">0 / 0</td></tr>
+    <tr><td>Horizontal overflow at every viewport</td><td class="pass">none</td></tr>
+    <tr><td>Exact persisted opportunity navigation</td><td class="pass">Opportunity #1497 opened</td></tr>
+    <tr><td>External Google Analytics request</td><td class="warn">one aborted (third-party, not the app)</td></tr>
+  </table>
+
+  <h2>Regression suite</h2>
+  <p>Full PHPUnit suite: <strong>1595 tests, 9253 assertions, 0 failures</strong>. Pint passed on all changed files. See <code>test-results.txt</code> in the evidence archive.</p>
+
+  <h2>What remains</h2>
+  <ul>
+    <li>The two fresh primary-category grids are queued at the provider (40601) and are recovered for free by the every-minute scheduler.</li>
+    <li>Independent review and independent visual acceptance have not been performed by the implementing agent.</li>
+  </ul>
+</main>
+</body>
+</html>

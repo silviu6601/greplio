@@ -1239,3 +1239,38 @@ https://dev.greplio.com/growth-04-3-evidence/greplio-growth-04-3-evidence.zip
 Open: re-exercise the async grid recovery end to end on a fresh grid; persist the now-demonstrated
 live competitor ratings/reviews into the Competitor Intelligence screen; simplify notifications
 further; authenticated admin capture remains blocked; independent acceptance is still required.
+
+## GROWTH-04.3.1 — complete Maps measurement and competitor intelligence (31 December 2026)
+
+Implemented and DEV-verified on `feature/customer-dashboard`, tested revision `038ee56a`
+(pushed; not independently accepted). A focused completion, not a redesign:
+
+- One measurement truth (`MeasurementState`): only `observed` points count. An all-failed scan is
+  `ATTEMPTED`, never `MEASURED`; pending/malformed points never count as success.
+- `CollectionPlanner` re-plans failed scans instead of skipping them forever. When the provider
+  tasks already completed, the retry is free (ledger re-read); otherwise it is priced and respects
+  the existing caps.
+- The primary category becomes a confirmed, demand-independent search target
+  (`KeywordSeedDiscovery`/`SearchDiscovery`/`KeywordLifecycle`), so Maps measurement no longer
+  waits on Google Ads demand.
+- `ObservationBuilder`/`CompetitorProfiles`/`GeographicRankingScanService` persist
+  `rating.value`/`rating.votes_count`, categories, category ids, address, coordinates and domain;
+  one place id = one competitor; a missing new rating never erases a held valid rating.
+- `ContinuousIntelligenceService` localizes direct categories and merges Maps competitors back
+  into the profile list after collection.
+- Home reports each research dimension truthfully; Rankings shows coverage and unavailable counts;
+  Keyword Research shows Maps visibility; Competitor Intelligence shows ratings/reviews and
+  conditional gap wording.
+
+Real verification on location 106: the abandoned `dental clinic near me` grid (purchases
+1945–1953) was re-collected for free and now renders 9 of 9 points (top 3 0, top 10 1, best #9).
+`clinică de stomatologie` and `dental clinic` were submitted as fresh Standard asynchronous grids
+(18 tasks) without demand; they were still queued at the provider (40601) at capture time and are
+recovered for free by the every-minute `dataforseo:recover-tasks` scheduler. New DEV provider
+spend: USD 0.2916. Full suite: 1595 tests, 9253 assertions, 0 failures; Pint passed. Signed-in DEV
+Playwright: 6/6 checks, 0 console/page errors, no horizontal overflow, exact opportunity #1497
+navigation. Evidence: `docs/ai-gbp-manager/evidence/growth-04-3-1/`; report and ZIP:
+https://dev.greplio.com/growth-04-3-1-evidence/
+
+Open: the two fresh Romanian primary grids remain queued at the provider at capture time;
+independent review and independent visual acceptance are still required.

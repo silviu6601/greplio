@@ -1,0 +1,360 @@
+{
+    "generated_at": "2026-12-31T20:34:57+00:00",
+    "business": "ChIJfx_KMpz7ykARATwionDgu34",
+    "location": 106,
+    "market": {
+        "country": "Romania",
+        "country_code": "RO",
+        "language": "ro",
+        "locality": "iasi"
+    },
+    "purchases": [
+        {
+            "id": 1962,
+            "endpoint": "v3/keywords_data/google_ads/keywords_for_keywords/live",
+            "status": "failed",
+            "task_id": null,
+            "cost_usd": "0.00000",
+            "returned_records": null,
+            "keyword": null,
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:13:56+00:00"
+        },
+        {
+            "id": 1963,
+            "endpoint": "v3/keywords_data/google_ads/keywords_for_site/live",
+            "status": "completed",
+            "task_id": "12312014-1121-0369-0000-4fc74a30a170",
+            "cost_usd": "0.09000",
+            "returned_records": 9,
+            "keyword": null,
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:14:01+00:00"
+        },
+        {
+            "id": 1964,
+            "endpoint": "v3/keywords_data/google_ads/keywords_for_keywords/live",
+            "status": "completed",
+            "task_id": "12312016-1121-0368-0000-f7f70a0f8460",
+            "cost_usd": "0.09000",
+            "returned_records": 1327,
+            "keyword": null,
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:16:12+00:00"
+        },
+        {
+            "id": 1965,
+            "endpoint": "v3/keywords_data/google_ads/search_volume/live",
+            "status": "failed",
+            "task_id": null,
+            "cost_usd": "0.00000",
+            "returned_records": null,
+            "keyword": null,
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:16:22+00:00"
+        },
+        {
+            "id": 1966,
+            "endpoint": "v3/business_data/google/my_business_info/live",
+            "status": "completed",
+            "task_id": "12312016-1121-0572-0000-301e8397f80b",
+            "cost_usd": "0.00540",
+            "returned_records": 1,
+            "keyword": "place_id:ChIJkZHGPZ77ykARAd4A56iCQYQ",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:16:26+00:00"
+        },
+        {
+            "id": 1967,
+            "endpoint": "v3/business_data/google/my_business_updates/task_post",
+            "status": "completed",
+            "task_id": "12312016-1121-0243-0000-f7030719cf40",
+            "cost_usd": "0.00000",
+            "returned_records": 1,
+            "keyword": "place_id:ChIJkZHGPZ77ykARAd4A56iCQYQ",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:16:54+00:00"
+        },
+        {
+            "id": 1968,
+            "endpoint": "v3/business_data/google/my_business_updates/task_post",
+            "status": "completed",
+            "task_id": "12312017-1121-0243-0000-aebd1e4764a6",
+            "cost_usd": "0.00000",
+            "returned_records": 0,
+            "keyword": "place_id:ChIJWynyHJD7ykARucF4Q2x8LJE",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:17:43+00:00"
+        },
+        {
+            "id": 1969,
+            "endpoint": "v3/business_data/google/my_business_info/live",
+            "status": "completed",
+            "task_id": "12312018-1121-0572-0000-0b65521c89bd",
+            "cost_usd": "0.00540",
+            "returned_records": 1,
+            "keyword": "place_id:ChIJHc5n5QP7ykARQ-OCQQJpjwk",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:18:31+00:00"
+        },
+        {
+            "id": 1970,
+            "endpoint": "v3/business_data/google/my_business_updates/task_post",
+            "status": "completed",
+            "task_id": "12312019-1121-0243-0000-28c1c2d1f195",
+            "cost_usd": "0.00000",
+            "returned_records": 0,
+            "keyword": "place_id:ChIJHc5n5QP7ykARQ-OCQQJpjwk",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:19:00+00:00"
+        },
+        {
+            "id": 1971,
+            "endpoint": "v3/keywords_data/google_ads/search_volume/live",
+            "status": "completed",
+            "task_id": "12312020-1121-0367-0000-d1ca8c0cffa1",
+            "cost_usd": "0.09000",
+            "returned_records": 37,
+            "keyword": null,
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:39+00:00"
+        },
+        {
+            "id": 1972,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-e99d499cea16",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "clinică de stomatologie",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:41+00:00"
+        },
+        {
+            "id": 1973,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-2cd7a74efa11",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "clinică de stomatologie",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:41+00:00"
+        },
+        {
+            "id": 1974,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-8972dc06280e",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "clinică de stomatologie",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:41+00:00"
+        },
+        {
+            "id": 1975,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-d4743fcdeaba",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "clinică de stomatologie",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:41+00:00"
+        },
+        {
+            "id": 1976,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-375ba62d08d9",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "clinică de stomatologie",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:41+00:00"
+        },
+        {
+            "id": 1977,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-ca8774d62875",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "clinică de stomatologie",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:41+00:00"
+        },
+        {
+            "id": 1978,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-ecd90d0ee893",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "clinică de stomatologie",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:41+00:00"
+        },
+        {
+            "id": 1979,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-2782e43576f7",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "clinică de stomatologie",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:41+00:00"
+        },
+        {
+            "id": 1980,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-d6817d261a07",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "clinică de stomatologie",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:41+00:00"
+        },
+        {
+            "id": 1981,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-997745b0b5ae",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "dental clinic",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:42+00:00"
+        },
+        {
+            "id": 1982,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-4e030fecb238",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "dental clinic",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:42+00:00"
+        },
+        {
+            "id": 1983,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-8ea4cedab52e",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "dental clinic",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:42+00:00"
+        },
+        {
+            "id": 1984,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-97926858d4d1",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "dental clinic",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:42+00:00"
+        },
+        {
+            "id": 1985,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-35f7ffe15a13",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "dental clinic",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:42+00:00"
+        },
+        {
+            "id": 1986,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-0893ba70aaba",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "dental clinic",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:42+00:00"
+        },
+        {
+            "id": 1987,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-1668da62eb65",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "dental clinic",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:42+00:00"
+        },
+        {
+            "id": 1988,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-8c7866273a4e",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "dental clinic",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:42+00:00"
+        },
+        {
+            "id": 1989,
+            "endpoint": "v3/serp/google/maps/task_post",
+            "status": "submitted",
+            "task_id": "12312020-1121-0066-0000-5ae2a1dc5e70",
+            "cost_usd": "0.00060",
+            "returned_records": null,
+            "keyword": "dental clinic",
+            "language_code": "ro",
+            "created_at": "2026-12-31T20:20:42+00:00"
+        }
+    ],
+    "recovered_sample": {
+        "source_purchase": 1945,
+        "keyword": "dental clinic near me",
+        "listings": [
+            {
+                "title": "Clinica Dentară Pretty Smile Rediu",
+                "category": "Clinică de stomatologie",
+                "place_id": "ChIJv16yRgDjykARhg9Uu3uwFR8",
+                "cid": "2239890435157004166",
+                "rating": 5,
+                "votes_count": 113,
+                "address": "Şoseaua Rediu 167, 707405 Valea Lupului",
+                "url": "https://www.prettysmile.ro/",
+                "rank_group": 1
+            },
+            {
+                "title": "Clinica Azimut Dent",
+                "category": "Stomatolog",
+                "place_id": "ChIJIfzPOADjykARo0Xli2__M-Y",
+                "cid": "16587882707089180067",
+                "rating": 5,
+                "votes_count": 116,
+                "address": "Aleea Mihail Sadoveanu 57, 700489 Iași",
+                "url": "https://azimutdent.ro/despre-noi/",
+                "rank_group": 2
+            },
+            {
+                "title": "Dental Zone Clinic - Valea Lupului",
+                "category": "Clinică de stomatologie",
+                "place_id": "ChIJb9akqH_lykARQ9rARma3srQ",
+                "cid": "13020671122583116355",
+                "rating": 5,
+                "votes_count": 209,
+                "address": "Strada Nufarului 9 bloc, soleia 7, 707410 Valea Lupului",
+                "url": null,
+                "rank_group": 3
+            }
+        ]
+    }
+}
