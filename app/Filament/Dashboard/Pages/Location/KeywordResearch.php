@@ -98,7 +98,8 @@ class KeywordResearch extends LocationPage implements HasTable
                 'mapped' => $mapped,
                 'measurement_status' => $mapped ? 'measured' : ($pending ? 'pending' : ($unavailable ? 'unavailable' : (($scan['observed_at'] ?? null) !== null ? 'attempted' : null))),
             ];
-        })->sortByDesc(fn (array $row): int => (int) ($row['volume'] ?? -1))->groupBy(fn (array $row): string => $group($row['state']))->map->values()->map->all()->all();
+        })->sortByDesc(fn (array $row): int => (($row['mapped'] ?? false) ? 1_000_000_000 : 0) + (int) ($row['volume'] ?? -1))
+            ->groupBy(fn (array $row): string => $group($row['state']))->map->values()->map->all()->all();
     }
 
     public function table(Table $table): Table
