@@ -1,0 +1,151 @@
+{
+  "generatedAt": "2026-12-31T20:41:40.653Z",
+  "base": "https://dev.greplio.com",
+  "tenant": "2411b9d8-ec49-11f1-99f0-920008085082",
+  "location": "106",
+  "screens": [
+    {
+      "id": "home",
+      "title": "Home",
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/overview",
+      "bodyText": "Skip to content Greplio Business: Dental Clinic Demo Postify Connected to Google 28 Tom Toe Workspace Main Home Businesses & Locations Growth Growth Opportunities Keyword Research Competitor Intelligence Google Maps Rankings Google Profile Business Profile Categories Services Products Reputation Reviews Get More Reviews Content Posts & Calendar Photos & Media Monitoring Profile Protection Performance Reports Advanced Management Home Dental Clinic Demo Postify Your business information is ready Google Business Profile connected Done Importing business information Done Gathering recent customer reviews (0 reviews) Done What needs your attention 1 profile protection finding needs review 17 recommendations need your answer 10 short questions about your business Where you can attract more customers I've looked at your profile and found 9 ways to improve it. Check anything I have wrong. Add the services you offer Customers can only find you for what your profile says you offer. Tell me your services and I will keep the profile accurate. Confirm your opening hours Missing or wrong hours can turn customers away. Confirm them once and I will keep them current. Add a description A short description tells customers what makes your business useful before they call or visit. See all opportunities How it is going What I am doing for you I've reviewed your Google profile. I've found 9 improvements. I've checked your latest reviews. I need you to confirm your services. I last checked this business on December 31, 2026. Business information ready. Local keywords discovered. Monthly search demand is available. Local competitors discovered. Google Maps measurements are available. See what I checked Work completed 1 weekly check this month. Is your business more visible? There is no measured change to report yet. Calls, clicks and directions Keyword research Competitor intelligence Improve my profile Performance",
+      "screenshots": {
+        "320": "screenshots/home-320.png",
+        "390": "screenshots/home-390.png",
+        "768": "screenshots/home-768.png",
+        "1440": "screenshots/home-1440.png"
+      },
+      "horizontalOverflow": {
+        "320": false,
+        "390": false,
+        "768": false,
+        "1440": false
+      }
+    },
+    {
+      "id": "keywords",
+      "title": "Keyword Research",
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/keywords",
+      "bodyText": "Skip to content Greplio Business: Dental Clinic Demo Postify Connected to Google 28 Tom Toe Workspace Main Home Businesses & Locations Growth Growth Opportunities Keyword Research Competitor Intelligence Google Maps Rankings Google Profile Business Profile Categories Services Products Reputation Reviews Get More Reviews Content Posts & Calendar Photos & Media Monitoring Profile Protection Performance Reports Advanced Management Keyword Research What people search for when they need a business like yours, and where you can be seen more. Research market Keyword ideas and search volumes use this market. Your dashboard language is separate. iasi, Romania · RO Search 42 results Search Searches per month Trend Top three on the map Status dentist I am not sure customers search this way. 590 — Not checked New idea stomatolog 260 — Not checked New idea cabinet stomatologic iasi non stop 110 — Not checked New idea cabinet medical I am not sure customers search this way. 110 — Not checked New idea dental clinic 90 — Not checked Not checked yet cabinet stomatologic iasi tatarasi 40 — Not checked New idea cabinet stomatologic iasi pacurari 20 — Not checked New idea cabinet stomatologic iasi gara 20 — Not checked New idea clinică de stomatologie 20 — Not checked Not checked yet cabinet stomatologic iași 10 — Not checked New idea Showing 1 to 10 of 42 results Per page 10 25 50 1 2 3 4 5 See what I recommend",
+      "screenshots": {
+        "320": "screenshots/keywords-320.png",
+        "390": "screenshots/keywords-390.png",
+        "768": "screenshots/keywords-768.png",
+        "1440": "screenshots/keywords-1440.png"
+      },
+      "horizontalOverflow": {
+        "320": false,
+        "390": false,
+        "768": false,
+        "1440": false
+      }
+    },
+    {
+      "id": "rankings",
+      "title": "Google Maps Rankings",
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/rankings",
+      "bodyText": "Skip to content Greplio Business: Dental Clinic Demo Postify Connected to Google 28 Tom Toe Workspace Main Home Businesses & Locations Growth Growth Opportunities Keyword Research Competitor Intelligence Google Maps Rankings Google Profile Business Profile Categories Services Products Reputation Reviews Get More Reviews Content Posts & Calendar Photos & Media Monitoring Profile Protection Performance Reports Advanced Management Google Maps Rankings Where you appear on Google Maps when customers near you search. Search 1 result Search Top three Best position Measured Actions dental clinic near me Shown on the map below 0 of 9 points #9 Dec 31, 2026 Show map Showing 1 result Per page 10 25 50 Your position for “dental clinic near me” Each square is one place a customer could search from, arranged north to south, within about 3.0 km of you. Checked December 31, 2026. Measurement coverage: 9 of 9 points. Top three 0 of 9 points Top ten 1 of 9 points Best position #9 Checked area 3.0 km Not shown Not shown Not shown Not shown #9 Not shown Not shown Not shown Not shown Map of measured points The blue marker is your business. Each dot is one measured geographic point. Top three Top ten 11–20 Not shown Unavailable Your business Change over time This is the first measurement I can compare against. A later one with the same settings will show the change. Who appears in the top three Dental Zone Clinic - Valea Lupului Top three at 3 points · 5 stars, 209 reviews Story Top three at 2 points · 5 stars, 174 reviews Iasi Dental Clinic Top three at 2 points · 4.7 stars, 137 reviews White Star Dent Top three at 1 points · 4.9 stars, 1,110 reviews LIFE Dental Spa - Iasi Top three at 1 points · 4.9 stars, 970 reviews",
+      "screenshots": {
+        "320": "screenshots/rankings-320.png",
+        "390": "screenshots/rankings-390.png",
+        "768": "screenshots/rankings-768.png",
+        "1440": "screenshots/rankings-1440.png"
+      },
+      "horizontalOverflow": {
+        "320": false,
+        "390": false,
+        "768": false,
+        "1440": false
+      }
+    },
+    {
+      "id": "competitors",
+      "title": "Competitor Intelligence",
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/competitors",
+      "bodyText": "Skip to content Greplio Business: Dental Clinic Demo Postify Connected to Google 28 Tom Toe Workspace Main Home Businesses & Locations Growth Growth Opportunities Keyword Research Competitor Intelligence Google Maps Rankings Google Profile Business Profile Categories Services Products Reputation Reviews Get More Reviews Content Posts & Calendar Photos & Media Monitoring Profile Protection Performance Reports Advanced Management Competitor Intelligence Businesses customers see when they could be seeing you. Where competitors are stronger Does the category “Stomatolog” describe your business? 7 comparable businesses observed in your market show it, including CMI Ichim Lucian and Aident - Cabinet Stomatologic. Your profile evidence does not. Customers can only match you to what your profile says. This is a difference, not the cause of any ranking. Tell me whether it is true for you. Nothing is added unless you say yes. Review this in Growth Opportunities Does the category “Stomatolog estetician” describe your business? 2 comparable businesses observed in your market show it, including Aident - Cabinet Stomatologic and Maxident - Clinică Stomatologică din Iași. Your profile evidence does not. Customers can only match you to what your profile says. This is a difference, not the cause of any ranking. Tell me whether it is true for you. Nothing is added unless you say yes. Review this in Growth Opportunities Search 19 results Business Rating Reviews Top 3 searches Categories Actions CMI Ichim Lucian 4.6 ★ 101 0 Stomatolog Details Aident - Cabinet Stomatologic 4.5 ★ 15 0 Clinică de stomatologie, Stomatolog estetician, Medic parodontolog implantolog Details Cabinet Not observed Not observed 0 Stomatolog Details Cabinet Non Stop Not observed Not observed 0 Serviciu stomatologic de urgență Details Cabinet Stomatologic Dr. Bosânceanu Irina – Endodonție & Stomatologie Generală Iași Not observed Not observed 0 Stomatolog, Clinică de stomatologie, Stomatolog specializat în endodonție Details Cabinet Stomatologic Miadent Not observed Not observed 0 Clinică de stomatologie Details Cabinet Stomatologic-Elite Diomed Not observed Not observed 0 Stomatolog Details Cabinetele stomatologice NON STOP Esthetics Iasi Not observed Not observed 0 Clinică de stomatologie Details Centrul de implantologie MARIODENT Not observed Not observed 0 Clinică de stomatologie Details Clinica Magda ",
+      "screenshots": {
+        "320": "screenshots/competitors-320.png",
+        "390": "screenshots/competitors-390.png",
+        "768": "screenshots/competitors-768.png",
+        "1440": "screenshots/competitors-1440.png"
+      },
+      "horizontalOverflow": {
+        "320": false,
+        "390": false,
+        "768": false,
+        "1440": false
+      }
+    },
+    {
+      "id": "opportunity-detail",
+      "title": "Growth Opportunity detail",
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/opportunities?opportunity=1497",
+      "bodyText": "Skip to content Greplio Business: Dental Clinic Demo Postify Connected to Google 28 Tom Toe Workspace Main Home Businesses & Locations Growth Growth Opportunities Keyword Research Competitor Intelligence Google Maps Rankings Google Profile Business Profile Categories Services Products Reputation Reviews Get More Reviews Content Posts & Calendar Photos & Media Monitoring Profile Protection Performance Reports Advanced Management Growth Opportunities What could help you attract more customers, what I will prepare and what needs your answer. The recommendation you asked about Opportunity #1497 · 3b5798d7e3b4f735aa80e1e69b9aafc234daece06037332e5189e23560e38ce3 Does the category “Stomatolog” describe your business? 7 comparable businesses observed in your market show it, including CMI Ichim Lucian and Aident - Cabinet Stomatologic. Your profile evidence does not. Open details 7 comparable businesses observed in your market show it, including CMI Ichim Lucian and Aident - Cabinet Stomatologic. Your profile evidence does not. Why it matters: Customers can only match you to what your profile says. This is a difference, not the cause of any ranking. Next step: Tell me whether it is true for you. Nothing is added unless you say yes. For your business: Seven comparable businesses show the category “Stomatolog,” while your profile evidence does not. I need you to confirm whether it describes your business, because customers can only match you to what your profile says. Evidence Status: Requires confirmation Yes, it describes us No Ask me later Your business profile Add the services you offer Customers can only find you for what your profile says you offer. Tell me your services and I will keep the profile accurate. Needs your answer · Found December 31, 2026 Open Later Not for me Confirm your opening hours Missing or wrong hours can turn customers away. Confirm them once and I will keep them current. Needs your answer · Found December 31, 2026 Open Later Not for me Add a description A short description tells customers what makes your business useful before they call or visit. Needs your answer · Found December 31, 2026 Open Later Not for me Add photos Photos show customers the real business and help them choose you. Add a few recent, honest photos. Needs your answer · Found December 31, 2026 Open Later Not for me Review your website link A correct website link sends cus",
+      "screenshots": {
+        "390": "screenshots/opportunity-detail-390.png",
+        "1440": "screenshots/opportunity-detail-1440.png"
+      },
+      "horizontalOverflow": {
+        "390": false,
+        "1440": false
+      }
+    },
+    {
+      "id": "opportunities",
+      "title": "Growth Opportunities",
+      "url": "https://dev.greplio.com/dashboard/2411b9d8-ec49-11f1-99f0-920008085082/locations/106/opportunities",
+      "bodyText": "Skip to content Greplio Business: Dental Clinic Demo Postify Connected to Google 28 Tom Toe Workspace Main Home Businesses & Locations Growth Growth Opportunities Keyword Research Competitor Intelligence Google Maps Rankings Google Profile Business Profile Categories Services Products Reputation Reviews Get More Reviews Content Posts & Calendar Photos & Media Monitoring Profile Protection Performance Reports Advanced Management Growth Opportunities What could help you attract more customers, what I will prepare and what needs your answer. Your business profile Add the services you offer Customers can only find you for what your profile says you offer. Tell me your services and I will keep the profile accurate. Needs your answer · Found December 31, 2026 Open Later Not for me Confirm your opening hours Missing or wrong hours can turn customers away. Confirm them once and I will keep them current. Needs your answer · Found December 31, 2026 Open Later Not for me Add a description A short description tells customers what makes your business useful before they call or visit. Needs your answer · Found December 31, 2026 Open Later Not for me Add photos Photos show customers the real business and help them choose you. Add a few recent, honest photos. Needs your answer · Found December 31, 2026 Open Later Not for me Review your website link A correct website link sends customers to the real business. Check that the address is yours. Needs your answer · Found December 31, 2026 Open Later Not for me Add a booking link A booking link turns interest into an appointment. Add the link customers should use. Needs your answer · Found December 31, 2026 Open Later Not for me Keep collecting honest reviews Customers compare reviews before choosing. Ask every real customer for an honest review. New · Found December 31, 2026 Open Later Not for me Add relevant categories Categories decide which searches can show your business. Add only categories that describe it. Needs your answer · Found December 31, 2026 Open Later Not for me Complete your business attributes Attributes such as accessibility or payment options help customers know what to expect. Needs your answer · Found December 31, 2026 Open Later Not for me Check my opportunities now Pause checks Your next actions 1. Does the category “Stomatolog” describe your business? (Requires confirmation) 2. Does the category “Stomato",
+      "screenshots": {
+        "320": "screenshots/opportunities-320.png",
+        "390": "screenshots/opportunities-390.png",
+        "768": "screenshots/opportunities-768.png",
+        "1440": "screenshots/opportunities-1440.png"
+      },
+      "horizontalOverflow": {
+        "320": false,
+        "390": false,
+        "768": false,
+        "1440": false
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "home-http",
+      "pass": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "home-research-truth",
+      "pass": true,
+      "detail": "Skip to content Greplio Business: Dental Clinic Demo Postify Connected to Google 28 Tom Toe Workspace Main Home Businesses & Locations Growth Growth Opportunities Keyword Research Competitor Intelligence Google Maps Rankings Google Profile Business Profile Categories Services Products Reputation Reviews Get More Reviews Content Posts & Calendar Photos & Media Monitoring Profile Protection Performa"
+    },
+    {
+      "name": "keywords-market",
+      "pass": true,
+      "detail": "Skip to content Greplio Business: Dental Clinic Demo Postify Connected to Google 28 Tom Toe Workspace Main Home Businesses & Locations Growth Growth Opportunities Keyword Research Competitor Intelligence Google Maps Rankings Google Profile Business Profile Categories Services Products Reputation Rev"
+    },
+    {
+      "name": "rankings-coverage",
+      "pass": true,
+      "detail": "Skip to content Greplio Business: Dental Clinic Demo Postify Connected to Google 28 Tom Toe Workspace Main Home Businesses & Locations Growth Growth Opportunities Keyword Research Competitor Intelligence Google Maps Rankings Google Profile Business Profile Categories Services Products Reputation Reviews Get More Reviews Content Posts & Calendar Photos & Media Monitoring Profile Protection Performa"
+    },
+    {
+      "name": "competitor-ratings",
+      "pass": true,
+      "detail": "Skip to content Greplio Business: Dental Clinic Demo Postify Connected to Google 28 Tom Toe Workspace Main Home Businesses & Locations Growth Growth Opportunities Keyword Research Competitor Intelligence Google Maps Rankings Google Profile Business Profile Categories Services Products Reputation Reviews Get More Reviews Content Posts & Calendar Photos & Media Monitoring Profile Protection Performance Reports Advanced Management Competitor Intelligence Businesses customers see when they could be "
+    },
+    {
+      "name": "opportunity-exact",
+      "pass": true,
+      "detail": "Skip to content Greplio Business: Dental Clinic Demo Postify Connected to Google 28 Tom Toe Workspace Main Home Businesses & Locations Growth Growth Opportunities Keyword Research Competitor Intelligence Google Maps Rankings Google Profile Business Profile Categories Services Products Reputation Rev"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [
+    "POST https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6ch0h2z88_G-XXXXXza208xf1&_p=1798749669834&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=1407040022.1798749670&frm=0&pscdl=noapi&rcb=18&sr=1440x1000&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938465~115938469~119404696~120385422~125040403~125040411&sid=1798749669&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=440 net::ERR_ABORTED"
+  ],
+  "passed": 6,
+  "failed": 0
+}
