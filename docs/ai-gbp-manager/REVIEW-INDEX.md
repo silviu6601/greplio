@@ -1562,3 +1562,10 @@ Report: `evidence/business-twin-03-3/closure/README.md`. Not independently accep
 
 Report: https://dev.greplio.com/ui-review/project-investigation-2026-12-30/index.html
 Evidence: `evidence/project-investigation-2026-12-30/`. Investigation; awaiting owner review. Scheduler fix applied afterwards on owner approval (272032c7).
+
+## GROWTH-04.4 — from local intelligence to actionable business improvements (31 December 2026)
+
+Report: https://dev.greplio.com/growth-04-4-evidence/report.html
+Evidence: `evidence/growth-04-4/`; ZIP:
+https://dev.greplio.com/growth-04-4-evidence/greplio-growth-04-4-evidence.zip
+Tested revision `585352a3`. DEV-verified; awaiting independent review and independent visual acceptance.

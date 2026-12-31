@@ -1274,3 +1274,40 @@ https://dev.greplio.com/growth-04-3-1-evidence/
 
 Open: the two fresh Romanian primary grids remain queued at the provider at capture time;
 independent review and independent visual acceptance are still required.
+
+## GROWTH-04.4 — from local intelligence to actionable business improvements (31 December 2026)
+
+Implemented and DEV-verified on `feature/customer-dashboard`, tested revision `585352a3`
+(pushed; not independently accepted). A focused correction, not a new engine:
+
+- One shared competitor collection: every observed Maps business is kept with a
+  `comparable` flag, identity is normalized by place id and CID, and the Competitor
+  Intelligence screen prioritizes genuine competitors. The five ranking leaders for
+  location 106 now appear with rating, review count and measured visibility, while
+  businesses merely seen in results stay separate and are excluded from comparisons.
+- Newer valid observations win and missing fields never overwrite held values.
+- Keyword classification is deterministic and industry-agnostic: category labels are
+  matched directly, informational/navigation wording stays rejected even with measured
+  volume, branded searches (own or competitor) and single ambiguous words no longer
+  become service-confirmation questions.
+- Keyword Research now surfaces measured, pending and unavailable ranking searches
+  without a discovery or demand row, and sorts measured searches first. `dental clinic
+  near me` is visible with its exact map link.
+- A shared service inventory on Services and Business Twin gives one confirm, decline,
+  not-sure or custom-add decision per offering, persisted through the existing service
+  decision records and reused by every screen.
+
+Real verification on location 106: the recovered `dental clinic near me` measurement is
+preserved (9 points, top3 0, top10 1, best #9); the competitor count reconciled from 19
+to 24 with the five ranking leaders present; the 12 previously inappropriate
+service questions are gone (2 category questions remain on the Categories screen).
+The 18 fresh Romanian primary-category grids are still pending at the provider and are
+not repurchased; the every-minute free recovery keeps retrying. New DEV provider spend:
+USD 0.1053; AI spend USD 0.00. Full suite: 1598 tests, 9270 assertions, 0 failures;
+Pint passed. Signed-in DEV Playwright: 28 captures at 1440/768/390/320, 0 console/page
+errors, 0 failed requests, no horizontal overflow. Evidence:
+`docs/ai-gbp-manager/evidence/growth-04-4/`; report and ZIP:
+https://dev.greplio.com/growth-04-4-evidence/
+
+Open: the 18 fresh Romanian primary grids remain pending at the provider; independent
+review and independent visual acceptance are still required.

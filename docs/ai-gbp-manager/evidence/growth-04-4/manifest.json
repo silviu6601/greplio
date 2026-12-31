@@ -1,0 +1,113 @@
+{
+  "release": "GROWTH-04.4",
+  "tested_sha": "585352a3",
+  "environment": "https://dev.greplio.com",
+  "captured_at": "2026-12-31T23:30:00+00:00",
+  "operator": "automated_browser",
+  "business_case": "location 106 Dental Clinic Demo Postify (RO dental)",
+  "data_origin": "retained DataForSEO/bundle.social evidence",
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "task": "Preserve the recovered dental clinic near me measurement",
+      "expected": "9 points, 0 top 3, 1 top 10, best #9",
+      "observed": "pass",
+      "evidence": "walkthrough.json"
+    },
+    {
+      "id": "REQ-02",
+      "task": "Recover pending primary-category Maps grids for free",
+      "expected": "18 tasks collected through dataforseo:recover-tasks",
+      "observed": "blocked_external",
+      "evidence": "provider ledger; scheduler keeps retrying"
+    },
+    {
+      "id": "REQ-03",
+      "task": "Retained Romanian measurements reusable without new spend",
+      "expected": "no repurchase of 1913-1931",
+      "observed": "pass",
+      "evidence": "provider ledger"
+    },
+    {
+      "id": "REQ-04",
+      "task": "Ranking leaders reconcile with Competitor Intelligence",
+      "expected": "five leaders present with visibility",
+      "observed": "pass",
+      "evidence": "competitors-1440.png"
+    },
+    {
+      "id": "REQ-05",
+      "task": "Distinguish comparable from merely-seen businesses",
+      "expected": "comparable flag and filtered comparisons",
+      "observed": "pass",
+      "evidence": "ContinuousIntelligenceTest"
+    },
+    {
+      "id": "REQ-06",
+      "task": "Newer valid observation wins; missing never overwrites",
+      "expected": "latest rating retained",
+      "observed": "pass",
+      "evidence": "ContinuousIntelligenceTest"
+    },
+    {
+      "id": "REQ-07",
+      "task": "Branded/informational/ambiguous searches not asked as services",
+      "expected": "no service-confirmation question",
+      "observed": "pass",
+      "evidence": "SearchInterpretationTest"
+    },
+    {
+      "id": "REQ-08",
+      "task": "Measured keyword without demand/discovery row visible",
+      "expected": "visible in Keyword Research",
+      "observed": "pass",
+      "evidence": "keywords-1440.png"
+    },
+    {
+      "id": "REQ-09",
+      "task": "One canonical owner answer per service",
+      "expected": "one persistent identity reused by screens",
+      "observed": "pass",
+      "evidence": "services-1440.png"
+    },
+    {
+      "id": "REQ-10",
+      "task": "Existing configured services not re-confirmed",
+      "expected": "configured state shown, no duplicate question",
+      "observed": "pass",
+      "evidence": "ServiceInventoryService"
+    },
+    {
+      "id": "REQ-11",
+      "task": "No unsupported service-list write",
+      "expected": "no draft operation",
+      "observed": "pass",
+      "evidence": "ProfileOpportunityService editable()"
+    },
+    {
+      "id": "REQ-12",
+      "task": "Cross-industry regression",
+      "expected": "RO dental, EN plumbing, DE restaurant, ES hospitality, product business",
+      "observed": "pass",
+      "evidence": "phpunit log"
+    },
+    {
+      "id": "REQ-13",
+      "task": "Full suite and Pint",
+      "expected": "green",
+      "observed": "1598 tests, 9270 assertions, 0 failures",
+      "evidence": "phpunit log"
+    },
+    {
+      "id": "REQ-14",
+      "task": "Signed-in DEV browser 1440/768/390/320",
+      "expected": "no errors or overflow",
+      "observed": "28 screenshots, 0 console/page errors, 0 overflow",
+      "evidence": "walkthrough.json"
+    }
+  ],
+  "costs": {
+    "dataforseo_usd": 0.1053,
+    "ai_usd": 0.0
+  }
+}

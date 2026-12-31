@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GROWTH-04.4 — Delivery report</title>
+  <style>
+    :root { color-scheme: light; --bg:#f7f7f8; --card:#fff; --ink:#171717; --muted:#6b7280; --line:#e5e7eb; --ok:#15803d; --bad:#b91c1c; --warn:#b45309; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+    main { max-width:1080px; margin:0 auto; padding:32px 20px 80px; }
+    h1,h2,h3 { line-height:1.2; }
+    h1 { font-size:28px; margin:0 0 8px; }
+    h2 { font-size:20px; margin:28px 0 10px; }
+    .meta { color:var(--muted); margin-bottom:24px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin:14px 0; }
+    table { border-collapse:collapse; width:100%; background:var(--card); }
+    th, td { border-bottom:1px solid var(--line); padding:9px 10px; text-align:left; vertical-align:top; font-size:14px; }
+    th { color:var(--muted); font-weight:600; }
+    .pass { color:var(--ok); font-weight:600; }
+    .blocked { color:var(--warn); font-weight:600; }
+    .pending { color:var(--bad); font-weight:600; }
+    img { max-width:100%; border:1px solid var(--line); border-radius:10px; margin:8px 0; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    @media (max-width:720px){ .grid{grid-template-columns:1fr;} }
+    code { background:#f3f4f6; padding:1px 5px; border-radius:5px; font-size:13px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>GROWTH-04.4 — From local intelligence to actionable business improvements</h1>
+  <p class="meta">
+    Tested revision <code>585352a3</code> · <code>https://dev.greplio.com</code> ·
+    Location 106 "Dental Clinic Demo Postify" (Iași, Romania) ·
+    Operator: automated Playwright browser
+  </p>
+
+  <div class="card">
+    <h2>What changed</h2>
+    <p>One shared competitor collection now reconciles the Maps ranking leaders with Competitor
+    Intelligence. Businesses seen in results stay distinct from comparable competitors. Keyword
+    classification keeps branded, informational and ambiguous searches out of owner questions, and a
+    measured search can no longer disappear from Keyword Research. A shared service inventory on
+    Services and Business Twin gives one confirm/decline/not-sure decision per offering.</p>
+  </div>
+
+  <h2>Requirement status</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>REQ-01</td><td>Preserve recovered <code>dental clinic near me</code> measurement</td><td class="pass">Pass</td></tr>
+      <tr><td>REQ-02</td><td>Recover 18 pending primary-category Maps grids for free</td><td class="blocked">Blocked (provider still pending)</td></tr>
+      <tr><td>REQ-03</td><td>Retained Romanian measurements reusable without new spend</td><td class="pass">Pass</td></tr>
+      <tr><td>REQ-04</td><td>Ranking leaders reconcile with Competitor Intelligence</td><td class="pass">Pass</td></tr>
+      <tr><td>REQ-05</td><td>Comparable vs merely-seen distinction</td><td class="pass">Pass</td></tr>
+      <tr><td>REQ-06</td><td>Newer valid observation wins; missing never overwrites</td><td class="pass">Pass</td></tr>
+      <tr><td>REQ-07</td><td>Branded/informational/ambiguous searches not asked as services</td><td class="pass">Pass</td></tr>
+      <tr><td>REQ-08</td><td>Measured keyword visible in Keyword Research</td><td class="pass">Pass</td></tr>
+      <tr><td>REQ-09</td><td>One canonical owner answer per service</td><td class="pass">Pass</td></tr>
+      <tr><td>REQ-10</td><td>Existing configured services not re-confirmed</td><td class="pass">Pass</td></tr>
+      <tr><td>REQ-11</td><td>No unsupported Google write</td><td class="pass">Pass</td></tr>
+      <tr><td>REQ-12</td><td>Cross-industry regression coverage</td><td class="pass">Pass</td></tr>
+      <tr><td>REQ-13</td><td>Full suite and Pint</td><td class="pass">Pass (1598 tests)</td></tr>
+      <tr><td>REQ-14</td><td>Signed-in DEV browser 1440/768/390/320</td><td class="pass">Pass</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Costs</h2>
+  <div class="card">
+    <p>DataForSEO DEV spend for this package: <strong>USD 0.1053</strong> (normal cycle reads).
+    AI spend: <strong>USD 0.00</strong>. The 18 pending Maps grids were submitted in GROWTH-04.3.1
+    and are not repurchased; recovery reads are free.</p>
+  </div>
+
+  <h2>Key screens</h2>
+  <div class="grid">
+    <div>
+      <h3>Competitor Intelligence</h3>
+      <img src="screenshots/competitors-1440.png" alt="Competitor Intelligence desktop">
+    </div>
+    <div>
+      <h3>Keyword Research</h3>
+      <img src="screenshots/keywords-1440.png" alt="Keyword Research desktop">
+    </div>
+    <div>
+      <h3>Services</h3>
+      <img src="screenshots/services-1440.png" alt="Services desktop">
+    </div>
+    <div>
+      <h3>Google Maps Rankings</h3>
+      <img src="screenshots/rankings-1440.png" alt="Google Maps Rankings desktop">
+    </div>
+  </div>
+
+  <h2>Remaining limitations</h2>
+  <div class="card">
+    <p>The provider has not yet returned results for the 18 fresh Romanian primary-category Maps
+    grids; the every-minute <code>dataforseo:recover-tasks</code> scheduler keeps retrying them for
+    free. Independent review and independent visual acceptance remain required.</p>
+  </div>
+</main>
+</body>
+</html>
