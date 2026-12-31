@@ -6,6 +6,7 @@ use App\Models\ProspectReport;
 use App\Services\ProfileOptimization\Score\Assessment\ProfileAssessment;
 use App\Services\ProfileOptimization\Score\ProfileScoreEvidence;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 /**
  * The compact, self-contained record of what was known about a business at one moment.
@@ -40,6 +41,7 @@ class ObservationBuilder
         // Twin and related listings of the same business are never its competitors.
         $mine = [
             'place_id' => $own,
+            'cid' => (string) data_get($snapshot, 'report.cid', ''),
             'host' => $this->host(data_get($snapshot, 'report.website')),
             'names' => array_map(mb_strtolower(...), array_values(array_filter([data_get($snapshot, 'report.name'), data_get($snapshot, 'report.listed_name'),
                 ...array_column((array) data_get($snapshot, 'result.related_listings', []), 'name')]))),
@@ -67,6 +69,7 @@ class ObservationBuilder
             'business' => [
                 'name' => (string) data_get($snapshot, 'report.name'),
                 'place_id' => $own,
+                'cid' => (string) data_get($snapshot, 'report.cid', ''),
                 'categories' => array_values((array) ($snapshot['own_categories'] ?? [])),
                 'rating' => data_get($snapshot, 'report.rating'),
                 'reviews' => data_get($snapshot, 'report.reviews'),
@@ -130,10 +133,12 @@ class ObservationBuilder
         $directCategories = array_values(array_unique(array_filter([
             (string) ($facts['category'] ?? ''),
             ...array_map(strval(...), (array) ($facts['additional_categories'] ?? [])),
+            (string) data_get($info, 'category', ''),
             ...array_map(strval(...), (array) data_get($info, 'additional_categories', [])),
         ], fn (string $category): bool => $category !== '')));
         $mine = [
             'place_id' => $own,
+            'cid' => (string) ($report->cid ?? ''),
             'host' => $this->host($website),
             'names' => array_values(array_filter(array_map(mb_strtolower(...), [
                 (string) ($facts['name'] ?? $report->business_name),
@@ -186,6 +191,7 @@ class ObservationBuilder
             'business' => [
                 'name' => (string) ($facts['name'] ?? $report->business_name),
                 'place_id' => $own,
+                'cid' => (string) ($report->cid ?? data_get($info, 'cid', '')),
                 'categories' => array_values(array_filter([
                     (string) ($facts['category'] ?? ''),
                     ...array_map(strval(...), (array) ($facts['additional_categories'] ?? [])),
@@ -324,14 +330,17 @@ class ObservationBuilder
     {
         $competitors = collect((array) ($scan['competitors'] ?? []))
             ->reject(fn (array $c): bool => ($c['place_id'] ?? null) === $mine['place_id']
+                || (filled($mine['cid'] ?? null) && ($c['cid'] ?? null) !== null && hash_equals((string) $mine['cid'], (string) $c['cid']))
                 || $mine['host'] !== null && $this->host($c['website'] ?? null) === $mine['host']
                 || in_array(mb_strtolower((string) ($c['name'] ?? '')), $mine['names'], true))
             ->sortByDesc(fn (array $c): array => [(int) ($c['top_three_cells'] ?? 0), (int) ($c['review_count'] ?? 0)])
             ->map(fn (array $c): array => [
-                ...Arr::only($c, ['place_id', 'name', 'category', 'category_ids', 'rating', 'review_count', 'website', 'cid']),
+                ...Arr::only($c, ['place_id', 'name', 'cid', 'category', 'additional_categories', 'category_ids', 'rating', 'review_count', 'website', 'domain', 'address', 'latitude', 'longitude']),
                 'top3' => (int) ($c['top_three_cells'] ?? 0),
+                'top10' => (int) ($c['top_ten_cells'] ?? 0),
+                'points' => (int) ($c['top_ten_cells'] ?? 0),
                 // Only a comparable business is a competitor; a nearby one of another trade is not.
-                'direct' => in_array($c['category'] ?? null, $directCategories, true),
+                'direct' => $this->isDirectCompetitor($c, $directCategories),
             ])
             ->filter(fn (array $c): bool => $c['direct'])
             ->take(5)
@@ -353,5 +362,50 @@ class ObservationBuilder
         $host = parse_url((string) $url, PHP_URL_HOST);
 
         return is_string($host) ? preg_replace('/^www\./', '', mb_strtolower($host)) : null;
+    }
+
+    /**
+     * A competitor belongs to the business's own trade when one of its categories matches one of
+     * the business's categories. Labels are compared after case and diacritic folding, and
+     * canonical `gcid:` identities are compared by their slug so a localized provider label is
+     * never mistaken for another trade.
+     *
+     * @param  array<string, mixed>  $competitor
+     * @param  array<int, string>  $direct
+     */
+    private function isDirectCompetitor(array $competitor, array $direct): bool
+    {
+        $their = $this->categoryTokens([
+            $competitor['category'] ?? null,
+            ...(array) ($competitor['additional_categories'] ?? []),
+            ...(array) ($competitor['category_ids'] ?? []),
+        ]);
+        $ours = $this->categoryTokens($direct);
+
+        return $their !== [] && array_intersect($their, $ours) !== [];
+    }
+
+    /**
+     * @param  array<int, mixed>  $categories
+     * @return array<int, string>
+     */
+    private function categoryTokens(array $categories): array
+    {
+        $tokens = [];
+        foreach ($categories as $category) {
+            $value = trim((string) $category);
+            if ($value === '') {
+                continue;
+            }
+            $folded = mb_strtolower(Str::ascii($value));
+            $tokens[] = $folded;
+            if (preg_match('/gcid:([a-z0-9_]+)/i', $folded, $matches) === 1) {
+                $tokens[] = $matches[1];
+            } elseif (str_contains($value, ':')) {
+                $tokens[] = mb_strtolower(Str::ascii(trim(substr($value, (int) strrpos($value, ':') + 1))));
+            }
+        }
+
+        return array_values(array_unique(array_filter($tokens)));
     }
 }

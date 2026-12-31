@@ -37,8 +37,8 @@ class ObservationMerge
         foreach ((array) ($other['ranking'] ?? []) as $keyword => $scan) {
             $held = $base['ranking'][$keyword] ?? null;
             $scanIsNewer = $newer($scan['observed_at'] ?? null, $held['observed_at'] ?? null);
-            $heldUsable = $held === null ? 0 : $this->usablePoints($held);
-            $scanUsable = $this->usablePoints($scan);
+            $heldUsable = $held === null ? 0 : MeasurementState::usablePoints($held);
+            $scanUsable = MeasurementState::usablePoints($scan);
             // A successful reading always beats an unavailable attempt, whatever their timestamps.
             if ($held === null || ($heldUsable === 0 && $scanUsable > 0)) {
                 if ($held !== null && $heldUsable === 0 && $scanUsable > 0) {
@@ -129,11 +129,5 @@ class ObservationMerge
 
         // Parts an older version did not keep are taken from whichever reading has them.
         return $base + $other;
-    }
-
-    /** @param  array<string, mixed>  $scan */
-    private function usablePoints(array $scan): int
-    {
-        return count(array_filter((array) ($scan['points'] ?? []), fn (array $point): bool => ($point['status'] ?? null) !== 'provider_failure'));
     }
 }

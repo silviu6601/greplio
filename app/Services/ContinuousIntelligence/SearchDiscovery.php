@@ -47,7 +47,7 @@ class SearchDiscovery
         // Evidence the owner or Google confirmed joins the pool without AI, and
         // actual competitor evidence joins it as unconfirmed ideas to research.
         foreach ($this->seedDiscovery->seeds($observation) as $seed) {
-            if (in_array($seed['source'], ['listed_service', 'owner_confirmed', 'competitor_category', 'competitor_service', 'competitor_website'], true)) {
+            if (in_array($seed['source'], ['primary_category', 'listed_service', 'owner_confirmed', 'competitor_category', 'competitor_service', 'competitor_website'], true)) {
                 $pool[] = ['keyword' => $seed['keyword'], 'volume' => null, 'confirmed' => $seed['confirmed'], 'source' => $seed['source']];
             }
         }

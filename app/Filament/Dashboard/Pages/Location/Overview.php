@@ -7,6 +7,7 @@ use App\Services\BusinessTwin\BusinessIntelligenceContext;
 use App\Services\BusinessTwin\BusinessRecommendations;
 use App\Services\BusinessTwin\BusinessTwinService;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
+use App\Services\ContinuousIntelligence\MeasurementState;
 use App\Services\LocationAnalysisService;
 use App\Services\MonthlyManager\MonthlyPerformanceReportService;
 use App\Services\OwnerAttention;
@@ -64,24 +65,33 @@ class Overview extends LocationPage
         };
     }
 
-    /** One consistent research line: a pending provider never hides work that is already done. */
+    /** One truthful research line, one clause per persisted fact, never claiming completion from discovery alone. */
     public function researchLine(): string
     {
         $check = $this->check();
 
-        if ($check !== null) {
-            return match ($check['status'] ?? null) {
-                'pending' => __('Local search research is still collecting additional information.'),
-                'partial' => __('Part of local search research is still collecting additional information.'),
-                default => $this->demandMeasured($check)
-                    ? __('Local search research is up to date.')
-                    : __('Local search research is mostly complete, but search demand is still not measured.'),
-            };
+        if ($check === null) {
+            return app(LocationAnalysisService::class)->state($this->location()) === LocationAnalysisService::PREPARING
+                ? __('Local search research is starting.')
+                : __('Local search research has not started yet.');
         }
 
-        return app(LocationAnalysisService::class)->state($this->location()) === LocationAnalysisService::PREPARING
-            ? __('Local search research is starting.')
-            : __('Local search research has not started yet.');
+        $observation = (array) ($check['observation'] ?? []);
+        $twinReady = app(BusinessTwinService::class)->intelligence($this->location())['state'] === 'completed';
+        $keywords = collect((array) ($observation['discovered'] ?? []))->isNotEmpty();
+        $competitors = collect((array) ($observation['competitors'] ?? []))->isNotEmpty();
+        $maps = collect((array) ($observation['ranking'] ?? []))->contains(fn (array $scan): bool => MeasurementState::isMeasured($scan));
+        $demand = $this->demandMeasured($check);
+
+        $lines = array_values(array_filter([
+            $twinReady ? __('Business information ready.') : __('Business information is not ready yet.'),
+            $keywords ? __('Local keywords discovered.') : __('Keyword discovery has not produced searches yet.'),
+            $demand ? __('Monthly search demand is available.') : __('Monthly search demand is temporarily unavailable.'),
+            $competitors ? __('Local competitors discovered.') : __('No competitors discovered yet.'),
+            $maps ? __('Google Maps measurements are available.') : __('Google Maps measurement has not returned usable points yet.'),
+        ]));
+
+        return implode(' ', $lines);
     }
 
     /** True only when at least one search volume figure was actually measured. */

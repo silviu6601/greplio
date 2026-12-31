@@ -371,7 +371,7 @@ class ContinuousIntelligenceTest extends FeatureTest
     public function test_new_searches_are_discovered_between_report_builds_without_buying(): void
     {
         $this->check();
-        $this->assertSame([], $this->check()->summary['intelligence']['observation']['discovered']);
+        $this->assertSame(['plumber'], array_column($this->check()->summary['intelligence']['observation']['discovered'], 'keyword'));
         $this->travel(7)->days();
         // Simulated: newer retained evidence names two searches the report did not show.
         $this->store($this->report, ['result' => ['assessed_at' => now()->toIso8601String()]], ['intent' => ['acquisition_keywords' => [
@@ -382,8 +382,9 @@ class ContinuousIntelligenceTest extends FeatureTest
 
         $section = $this->check(trigger: 'scheduled')->summary['intelligence'];
 
-        // A rival's name and a rewording of a tracked search are not new searches.
-        $this->assertSame(['burst pipe repair'], array_column($section['observation']['discovered'], 'keyword'));
+        // The primary category is a confirmed search target; a rival's name and a rewording of a
+        // tracked search are not new searches.
+        $this->assertSame(['plumber', 'burst pipe repair'], array_column($section['observation']['discovered'], 'keyword'));
         $this->assertContains('new_search', array_column($section['changes']['items'], 'kind'));
         $this->assertContains('New search to check: “burst pipe repair”', $this->service()->opportunities($this->location)->pluck('title'));
     }

@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Pages\Location;
 
 use App\Filament\Dashboard\Support\TableStandard;
 use App\Services\ContinuousIntelligence\CompetitorProfiles;
+use App\Services\ContinuousIntelligence\MeasurementState;
 use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -49,7 +50,7 @@ class Competitors extends LocationPage implements HasTable
             ->map(function (array $rival): array {
                 $seen = count(array_filter($rival['visibility'] ?? []));
                 $measuredMap = collect((array) ($this->observation()['ranking'] ?? []))->contains(
-                    fn (array $scan): bool => collect($scan['points'] ?? [])->contains(fn (array $point): bool => ($point['status'] ?? null) !== 'provider_failure'),
+                    fn (array $scan): bool => MeasurementState::isMeasured($scan),
                 );
 
                 return [...$rival, 'rating' => $rival['rating'] ?? null, 'reviews' => $rival['reviews'] ?? null,

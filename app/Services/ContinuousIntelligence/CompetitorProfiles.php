@@ -27,23 +27,51 @@ class CompetitorProfiles
 
         foreach ($observation['ranking'] as $keyword => $scan) {
             foreach ($scan['competitors'] as $c) {
-                $id = (string) ($c['place_id'] ?? '');
+                $id = $this->identity($c);
                 if ($id === '') {
                     continue;
                 }
                 $profile = $profiles[$id] ?? [
-                    'place_id' => $id, 'name' => $c['name'], 'cid' => $c['cid'] ?? null, 'website' => $c['website'] ?? null,
+                    'place_id' => $c['place_id'] ?? null, 'name' => $c['name'], 'cid' => $c['cid'] ?? null, 'website' => $c['website'] ?? null,
                     ...array_fill_keys(self::FIELDS, null),
                     'rating' => $c['rating'] ?? null, 'reviews' => $c['review_count'] ?? null, 'visibility' => [], 'sources' => [],
                 ];
                 $profile['visibility'][$keyword] = $c['top3'];
-                if (filled($c['category_ids'] ?? null) && $profile['category_ids'] === null) {
-                    $profile['category_ids'] = array_values(array_filter(array_map('strval', (array) $c['category_ids'])));
-                    $profile['sources']['category_ids'] = ['at' => $scan['observed_at'] ?? null, 'source' => 'retained'];
+                $at = $scan['observed_at'] ?? now()->toIso8601String();
+
+                // A valid Maps reading fills a missing field or a newer one; a listing without a
+                // rating never erases a previously observed valid rating.
+                foreach (['rating', 'reviews'] as $field) {
+                    $value = $field === 'rating' ? ($c['rating'] ?? null) : ($c['review_count'] ?? null);
+                    $numeric = is_numeric($value);
+                    $heldAt = (string) ($profile['sources'][$field]['at'] ?? '');
+                    if ($numeric && (($profile[$field] ?? null) === null || (string) $at > $heldAt)) {
+                        $profile[$field] = $field === 'rating' ? (float) $value : (int) $value;
+                        $profile['sources'][$field] = ['at' => $at, 'source' => 'maps'];
+                    }
                 }
-                if (filled($c['category'] ?? null) && $profile['categories'] === null) {
-                    $profile['categories'] = [$c['category']];
-                    $profile['sources']['categories'] = ['at' => $scan['observed_at'] ?? null, 'source' => 'retained'];
+
+                $profile['categories'] = array_values(array_unique([
+                    ...(array) ($profile['categories'] ?? []),
+                    ...array_values(array_filter([$c['category'] ?? null, ...(array) ($c['additional_categories'] ?? [])], fn (mixed $v): bool => is_string($v) && $v !== '')),
+                ]));
+                if (filled($profile['categories'])) {
+                    $profile['sources']['categories'] = ['at' => $at, 'source' => 'maps'];
+                }
+                if (filled($c['category_ids'] ?? null)) {
+                    $profile['category_ids'] = array_values(array_unique([
+                        ...(array) ($profile['category_ids'] ?? []),
+                        ...array_values(array_filter(array_map('strval', (array) $c['category_ids']))),
+                    ]));
+                    $profile['sources']['category_ids'] = ['at' => $at, 'source' => 'maps'];
+                }
+                if (filled($c['website'] ?? null) && blank($profile['website'] ?? null)) {
+                    $profile['website'] = $c['website'];
+                }
+                foreach (['domain', 'address', 'latitude', 'longitude'] as $field) {
+                    if (filled($c[$field] ?? null) && blank($profile[$field] ?? null)) {
+                        $profile[$field] = $c[$field];
+                    }
                 }
                 $profiles[$id] = $profile;
             }
@@ -59,6 +87,18 @@ class CompetitorProfiles
         }
 
         return $this->ranked($profiles);
+    }
+
+    /** One authoritative identity per listing: place id first, then the Google client id. */
+    private function identity(array $listing): string
+    {
+        $placeId = trim((string) ($listing['place_id'] ?? ''));
+        if ($placeId !== '') {
+            return $placeId;
+        }
+        $cid = trim((string) ($listing['cid'] ?? ''));
+
+        return $cid === '' ? '' : 'cid:'.$cid;
     }
 
     public function holdsSimulated(array $profiles): bool

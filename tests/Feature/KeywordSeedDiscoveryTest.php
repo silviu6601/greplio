@@ -24,8 +24,10 @@ class KeywordSeedDiscoveryTest extends FeatureTest
         $seeds = collect(app(KeywordSeedDiscovery::class)->seeds($observation))->keyBy('keyword');
 
         $this->assertSame('dental clinic', $seeds->get('dental clinic')['keyword']);
-        $this->assertFalse($seeds->get('dental clinic')['confirmed']);
-        $this->assertSame('category', $seeds->get('dental clinic')['source']);
+        $this->assertTrue($seeds->get('dental clinic')['confirmed']);
+        $this->assertSame('primary_category', $seeds->get('dental clinic')['source']);
+        $this->assertFalse($seeds->get('orthodontist')['confirmed']);
+        $this->assertSame('category', $seeds->get('orthodontist')['source']);
 
         $this->assertSame('teeth whitening', $seeds->get('teeth whitening')['keyword']);
         $this->assertTrue($seeds->get('teeth whitening')['confirmed']);
@@ -57,8 +59,30 @@ class KeywordSeedDiscoveryTest extends FeatureTest
         $confirmed = app(KeywordSeedDiscovery::class)->confirmedSeeds($observation);
 
         $this->assertSame(
-            ['drain cleaning', 'water heater installation'],
+            ['plumber', 'drain cleaning', 'water heater installation'],
             array_column($confirmed, 'keyword'),
         );
+    }
+
+    public function test_the_primary_category_is_a_confirmed_search_target(): void
+    {
+        $observation = [
+            'business' => [
+                'categories' => ['Clinică de stomatologie'],
+                'canonical' => ['primary' => ['localized_label' => 'Clinică de stomatologie', 'original_label' => 'Dental clinic']],
+            ],
+            'listed_services' => [],
+            'owner' => ['offered_services' => []],
+            'website_services' => [],
+            'google_terms' => [],
+            'demand' => [],
+            'discovered' => [],
+        ];
+
+        $seed = collect(app(KeywordSeedDiscovery::class)->seeds($observation))->firstWhere('keyword', 'clinică de stomatologie');
+
+        $this->assertNotNull($seed);
+        $this->assertTrue($seed['confirmed']);
+        $this->assertSame('primary_category', $seed['source']);
     }
 }

@@ -238,7 +238,12 @@ class KeywordLifecycleTest extends FeatureTest
         $plan = app(CollectionPlanner::class)->plan($observation);
 
         $this->assertNull($plan['freshness']['ranking']['observed_at'] ?? null);
-        $this->assertNotContains('ranking', array_column($plan['items'], 'kind'));
+        // The failed attempt is never marked measured, but it is also never made permanently
+        // ineligible: it is re-planned so a completed provider task can be collected for free.
+        $retry = collect($plan['items'])->firstWhere('keyword', 'drain cleaning');
+        $this->assertNotNull($retry);
+        $this->assertSame('ranking', $retry['kind']);
+        $this->assertTrue($retry['retry_failed'] ?? false);
     }
 
     public function test_a_newer_unavailable_scan_keeps_the_last_successful_measurement(): void
@@ -256,6 +261,42 @@ class KeywordLifecycleTest extends FeatureTest
 
         $this->assertSame(9, collect($merged['ranking']['drain cleaning']['points'])->where('status', '!=', 'provider_failure')->count());
         $this->assertSame('2026-12-31T00:00:00+00:00', $merged['ranking']['drain cleaning']['last_attempt'] ?? null);
+    }
+
+    public function test_an_all_failed_scan_is_attempted_never_measured(): void
+    {
+        $observation = $this->observation();
+        $observation['discovered'] = [['keyword' => 'drain cleaning', 'volume' => 300, 'confirmed' => true, 'quality' => 'credible']];
+        $observation['ranking']['drain cleaning'] = [
+            'keyword' => 'drain cleaning',
+            'observed_at' => '2026-12-31T16:30:09+00:00',
+            'radius_meters' => 5000,
+            'grid' => ['rows' => 3, 'columns' => 3],
+            'configuration' => ['latitude' => 41.8, 'longitude' => -87.6, 'language' => 'en', 'country' => 'US'],
+            'points' => array_fill(0, 9, ['status' => 'provider_failure', 'position' => null]),
+            'competitors' => [],
+        ];
+
+        $state = app(KeywordLifecycle::class)->state(
+            ['keyword' => 'drain cleaning', 'volume' => 300, 'confirmed' => true, 'quality' => 'credible'],
+            $observation,
+        );
+
+        $this->assertSame(KeywordLifecycle::ATTEMPTED, $state['state']);
+    }
+
+    public function test_the_primary_category_is_measured_on_maps_even_without_demand(): void
+    {
+        $observation = $this->observation();
+        $observation['business']['canonical'] = ['primary' => [
+            'canonical_id' => 'categories/gcid:dental_clinic',
+            'localized_label' => 'Clinică de stomatologie',
+            'original_label' => 'Dental clinic',
+        ]];
+        $observation['discovered'] = [['keyword' => 'clinică de stomatologie', 'volume' => null, 'confirmed' => true, 'quality' => 'credible', 'source' => 'primary_category']];
+
+        $this->assertSame(['clinică de stomatologie'], app(KeywordLifecycle::class)->awaitingMap($observation));
+        $this->assertSame('awaiting_map', app(KeywordLifecycle::class)->rows($observation)[0]['state']);
     }
 
     private function scan(string $keyword, ?int $position): array

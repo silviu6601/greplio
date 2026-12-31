@@ -16,13 +16,23 @@
                 $radiusMeters = (float) ($scan['radius_meters'] ?? 0);
                 $distance = $metric ? $radiusMeters / 1000 : $radiusMeters / 1609.344;
                 $unit = $metric ? __('km') : __('miles');
-                $observed = collect($scan['points'])->where('status', '!=', 'provider_failure');
+                $observed = collect(\App\Services\ContinuousIntelligence\MeasurementState::observedPoints($scan));
+                $requested = count($scan['points'] ?? []);
+                $unavailable = $requested - $observed->count();
                 $top3 = $observed->filter(fn (array $p): bool => ($p['position'] ?? null) !== null && $p['position'] <= 3)->count();
                 $top10 = $observed->filter(fn (array $p): bool => ($p['position'] ?? null) !== null && $p['position'] <= 10)->count();
                 $best = $observed->whereNotNull('position')->min('position');
             @endphp
             <div id="map-grid" class="scroll-mt-24">
             <x-greplio.section :title="__('Your position for “:search”', ['search' => $scan['keyword']])" :note="__('Each square is one place a customer could search from, arranged north to south, within about :distance :unit of you. Checked :date.', ['distance' => number_format($distance, 1), 'unit' => $unit, 'date' => \Illuminate\Support\Carbon::parse($scan['observed_at'])->isoFormat('LL')])">
+                <p class="greplio-body">
+                    @if ($observed->isEmpty())
+                        {{ __('Measurement coverage: none of the requested points could be read.') }}
+                    @else
+                        {{ __('Measurement coverage: :observed of :requested points.', ['observed' => $observed->count(), 'requested' => $requested]) }}
+                        @if ($unavailable > 0){{ trans_choice(':count point is unavailable.|:count points are unavailable.', $unavailable) }}@endif
+                    @endif
+                </p>
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="{{ __('Measurement summary') }}">
                     <div class="p-2">
                         <p class="greplio-supporting">{{ __('Top three') }}</p>

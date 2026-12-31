@@ -3,6 +3,7 @@
 namespace App\Services\ContinuousIntelligence;
 
 use App\Models\ProviderPurchase;
+use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\Prospects\ProspectSettingsService;
 use Illuminate\Support\Carbon;
 
@@ -18,6 +19,8 @@ class CollectionPlanner
         $units = config('continuous_intelligence.unit_usd');
         $items = [];
         $freshness = [];
+        // Nothing new is measured for a business that may not be operating.
+        $open = ($observation['business']['operating']['eligible'] ?? true) !== false;
         $age = function (string $kind, ?string $at) use (&$freshness): bool {
             $limit = (int) config("continuous_intelligence.freshness_days.{$kind}");
             $due = $at === null ? null : Carbon::parse($at)->addDays($limit);
@@ -31,11 +34,23 @@ class CollectionPlanner
         };
 
         foreach ($observation['ranking'] as $keyword => $scan) {
-            $usable = $this->usablePoints($scan);
+            $usable = MeasurementState::usablePoints($scan);
             // A scan whose points all failed is an attempt, not a measurement. It never advances
-            // ranking freshness and is not re-priced as though a successful grid already exists.
+            // ranking freshness. It stays eligible for collection or a later attempt instead of
+            // becoming permanently unmeasurable.
             if ($usable === 0) {
                 $age('ranking', null);
+                if ($open) {
+                    // A failed scan is an attempt, not a measurement. It stays eligible: when the
+                    // provider tasks are already completed the ledger re-reads them for free, and
+                    // only a genuinely missing point is priced as a new purchase.
+                    $points = max(1, count((array) ($scan['points'] ?? [])));
+                    $recoverable = $this->recoverablePoints($scan, $keyword, $observation);
+                    $items[] = ['kind' => 'ranking', 'keyword' => $keyword, 'points' => $points,
+                        'estimated_usd' => $recoverable >= $points ? 0.0 : round($points * $units['map_point'], 4),
+                        'retry_failed' => true, 'recoverable_points' => $recoverable];
+                }
+
                 continue;
             }
             if ($age('ranking', $scan['observed_at'] ?? null)) {
@@ -43,8 +58,6 @@ class CollectionPlanner
             }
         }
         $lifecycle = app(KeywordLifecycle::class);
-        // Nothing new is measured for a business that may not be operating.
-        $open = ($observation['business']['operating']['eligible'] ?? true) !== false;
         $waiting = $open ? $lifecycle->awaitingDemand($observation) : [];
         $demandStale = $age('demand', $observation['demand_at'] ?? null);
         if ($demandStale) {
@@ -125,9 +138,45 @@ class CollectionPlanner
         return $spent + $estimated > (float) config('continuous_intelligence.monthly_cap_per_location_usd') ? 'monthly_cap' : null;
     }
 
-    /** @param  array<string, mixed>  $scan */
-    private function usablePoints(array $scan): int
+    /**
+     * How many failed points of a scan already have a completed, still-valid provider result, so
+     * re-running the scan reads them without buying anything again.
+     *
+     * @param  array<string, mixed>  $scan
+     * @param  array<string, mixed>  $observation
+     */
+    private function recoverablePoints(array $scan, string $keyword, array $observation): int
     {
-        return count(array_filter((array) ($scan['points'] ?? []), fn (array $point): bool => ($point['status'] ?? null) !== 'provider_failure'));
+        $language = (string) ($scan['configuration']['language'] ?? $observation['market']['language'] ?? $observation['language'] ?? '');
+        $business = (string) ($observation['business']['place_id'] ?? '');
+        if ($language === '' || $business === '') {
+            return 0;
+        }
+        $wanted = collect((array) ($scan['points'] ?? []))
+            ->filter(fn (array $p): bool => is_numeric($p['lat'] ?? null) && is_numeric($p['lng'] ?? null))
+            ->map(fn (array $p): string => number_format((float) $p['lat'], 6, '.', '').','.number_format((float) $p['lng'], 6, '.', '').','.DataForSeoClient::mapZoom().'z')
+            ->values()
+            ->all();
+        if ($wanted === []) {
+            return 0;
+        }
+
+        $found = ProviderPurchase::query()
+            ->whereIn('endpoint', ['v3/serp/google/maps/task_post', 'v3/serp/google/maps/live/advanced'])
+            ->where('status', 'completed')
+            ->where('business', $business)
+            ->where('valid_until', '>', now())
+            ->whereRaw('lower(json_unquote(json_extract(params, "$.keyword"))) = ?', [mb_strtolower($keyword)])
+            ->whereRaw('lower(json_unquote(json_extract(params, "$.language_code"))) = ?', [mb_strtolower($language)])
+            ->pluck('params');
+
+        $held = $found
+            ->map(fn (mixed $params): array => is_array($params) ? $params : (array) json_decode((string) $params, true))
+            ->pluck('location_coordinate')
+            ->filter()
+            ->unique()
+            ->all();
+
+        return count(array_intersect($wanted, array_map('strval', $held)));
     }
 }

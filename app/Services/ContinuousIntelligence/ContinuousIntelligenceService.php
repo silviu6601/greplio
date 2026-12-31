@@ -162,6 +162,16 @@ class ContinuousIntelligenceService
             if ($localizedCategories !== []) {
                 $observation['business']['categories'] = $localizedCategories;
             }
+            // Scan competitors are matched against the business's own categories. The provider
+            // returns localized category labels, so both the localized labels and the canonical
+            // Google identities are kept here; the earlier direct categories (from retained
+            // evidence) stay too, so a successful scan never filters its own trade out.
+            $observation['business']['direct_categories'] = array_values(array_unique(array_filter([
+                ...(array) ($observation['business']['direct_categories'] ?? []),
+                ...$localizedCategories,
+                (string) data_get($context, 'categories.canonical.primary.canonical_id'),
+                ...array_map(fn (array $identity): ?string => $identity['canonical_id'] ?? null, (array) data_get($context, 'categories.canonical.additional', [])),
+            ], fn (mixed $category): bool => is_string($category) && $category !== '')));
             $observation = $paused ? $this->discovery->classify($observation) : $this->discovery->update($report, $observation);
 
             if ($this->confirmedOpen($location)) {
@@ -237,6 +247,10 @@ class ContinuousIntelligenceService
                 $plan = $this->planner->plan($observation);
                 $plan['blocked'] = $plan['blocked'] ?? ($paused ? $blocked : null);
             }
+            // A Maps scan collected just above contributes its ratings, review counts and
+            // categories to the same competitor profiles, without erasing held fields.
+            $observation['competitors'] = $this->competitors->refresh($observation, $simulated);
+            $observation['competitor_gaps'] = $this->candidates->gaps($observation);
 
             $opportunities = $this->engine->monitor($report, $this->candidates->from($observation), (int) $location->tenant_id, (int) $location->id,
                 (string) config('continuous_intelligence.version'), $observation['observed_at']);

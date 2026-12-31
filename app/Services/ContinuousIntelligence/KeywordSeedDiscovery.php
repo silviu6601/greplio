@@ -20,6 +20,18 @@ class KeywordSeedDiscovery
     {
         $rows = [];
 
+        // The primary category is Google's own fact about this business, so it is a confirmed
+        // local search target and is never asked about as though it were an extra service.
+        $primary = (array) data_get($observation, 'business.canonical.primary', []);
+        foreach ([$primary['localized_label'] ?? null, $primary['original_label'] ?? null] as $label) {
+            if (is_string($label) && trim($label) !== '') {
+                $this->add($rows, trim($label), true, 'primary_category');
+            }
+        }
+        if ($rows === [] && filled($first = collect((array) data_get($observation, 'business.categories', []))->first())) {
+            $this->add($rows, (string) $first, true, 'primary_category');
+        }
+
         foreach ((array) data_get($observation, 'business.categories', []) as $category) {
             $this->add($rows, (string) $category, false, 'category');
         }

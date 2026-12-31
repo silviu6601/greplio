@@ -3,6 +3,7 @@
         $mine = $this->observation()['business'] ?? [];
         $changes = collect($this->check()['changes']['items'] ?? [])->where('kind', 'competitor');
         $gaps = $this->gaps();
+        $hasRanking = collect($this->observation()['ranking'] ?? [])->contains(fn (array $scan): bool => \App\Services\ContinuousIntelligence\MeasurementState::isMeasured($scan));
     @endphp
 
     <div class="greplio-page">
@@ -21,7 +22,7 @@
             @endif
 
             @if ($gaps !== [])
-                <x-greplio.section :title="__('Where competitors are stronger')">
+                <x-greplio.section :title="$hasRanking ? __('Where competitors are stronger') : __('Profile differences to investigate')">
                     <div class="divide-y divide-gray-100 dark:divide-gray-800">
                         @foreach ($gaps as $gap)
                             <div class="py-4 first:pt-0 last:pb-0">

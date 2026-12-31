@@ -22,6 +22,8 @@ class KeywordLifecycle
 
     public const MEASURED = 'measured';
 
+    public const ATTEMPTED = 'attempted';
+
     public const ACTIONABLE = 'actionable';
 
     public const MONITORING = 'monitoring';
@@ -78,17 +80,22 @@ class KeywordLifecycle
             return $make(self::DISCOVERED, 'I am not sure customers search this way.');
         }
         if ($scan = $observation['ranking'][$keyword] ?? null) {
-            $points = array_filter($scan['points'], fn (array $p): bool => ($p['status'] ?? null) !== 'provider_failure');
+            $points = MeasurementState::observedPoints($scan);
             $top = count(array_filter($points, fn (array $p): bool => $p['position'] !== null && $p['position'] <= 3));
 
             return match (true) {
-                $points === [] => $make(self::MEASURED, 'The map measurement did not return usable points.'),
+                $points === [] => $make(self::ATTEMPTED, 'The last map measurement attempt failed; I will try again.'),
                 $top / count($points) >= config('continuous_intelligence.rules.strength_top3_share') => $make(self::MONITORING),
                 default => $make(self::ACTIONABLE),
             };
         }
         if (($observation['business']['operating']['eligible'] ?? true) === false) {
             return $make(self::NEEDS_CONFIRMATION, 'Waiting until you confirm the business is open.');
+        }
+        // The primary business category is a confirmed fact, not an additional service to ask
+        // about. It can be measured on Maps even while Google Ads demand is unavailable.
+        if ($this->isPrimaryCategorySearch($keyword, $observation)) {
+            return $make(self::AWAITING_MAP);
         }
         // A search that only names the known business type plus its city, neighborhood, price or
         // opening-hours qualifier stays a research candidate; it is not an unanswered service.
@@ -115,6 +122,30 @@ class KeywordLifecycle
         }
 
         return $make(self::AWAITING_MAP);
+    }
+
+    /** The primary category itself, matched by its official localized or configured label. */
+    private function isPrimaryCategorySearch(string $keyword, array $observation): bool
+    {
+        $primary = (array) data_get($observation, 'business.canonical.primary', []);
+        $labels = array_values(array_filter([
+            $primary['localized_label'] ?? null,
+            $primary['original_label'] ?? null,
+            collect((array) data_get($observation, 'business.categories', []))->first(),
+        ], fn (mixed $label): bool => is_string($label) && trim($label) !== ''));
+        if ($labels === []) {
+            return false;
+        }
+        $normalizer = app(KeywordNormalizer::class);
+        $folded = $normalizer->canonical($keyword);
+
+        foreach ($labels as $label) {
+            if ($folded !== '' && $folded === $normalizer->canonical((string) $label)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return array<int, string> */

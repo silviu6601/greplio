@@ -208,6 +208,8 @@ class GeographicRankingScanService
                         'latitude' => is_numeric($item['latitude'] ?? null) ? (float) $item['latitude'] : null,
                         'longitude' => is_numeric($item['longitude'] ?? null) ? (float) $item['longitude'] : null,
                         'category' => (string) ($item['category'] ?? ''),
+                        'additional_categories' => array_values(array_filter(array_map('strval', (array) ($item['additional_categories'] ?? [])))),
+                        'category_ids' => array_values(array_filter(array_map('strval', (array) ($item['category_ids'] ?? [])))),
                         'rating' => is_numeric(data_get($item, 'rating.value')) ? (float) data_get($item, 'rating.value') : null,
                         'review_count' => is_numeric(data_get($item, 'rating.votes_count')) ? (int) data_get($item, 'rating.votes_count') : null,
                         'top_three_cells' => 0,

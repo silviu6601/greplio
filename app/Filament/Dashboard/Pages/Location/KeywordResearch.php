@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Pages\Location;
 
 use App\Filament\Dashboard\Support\TableStandard;
 use App\Services\ContinuousIntelligence\KeywordLifecycle;
+use App\Services\ContinuousIntelligence\MeasurementState;
 use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -65,13 +66,18 @@ class KeywordResearch extends LocationPage implements HasTable
             default => 'unmeasured',
         };
 
-        return $rows->values()->map(fn (array $row): array => [
-            ...$row,
-            'trend' => $demand[$row['keyword']]['trend'] ?? null,
-            'top3' => $demand[$row['keyword']]['top3'] ?? null,
-            'points' => $demand[$row['keyword']]['total'] ?? null,
-            'mapped' => isset($observation['ranking'][$row['keyword']]),
-        ])->sortByDesc(fn (array $row): int => (int) ($row['volume'] ?? -1))->groupBy(fn (array $row): string => $group($row['state']))->map->values()->map->all()->all();
+        return $rows->values()->map(function (array $row) use ($demand, $observation): array {
+            $scan = $observation['ranking'][$row['keyword']] ?? null;
+            $mapped = $scan !== null && MeasurementState::isMeasured($scan);
+
+            return [
+                ...$row,
+                'trend' => $demand[$row['keyword']]['trend'] ?? null,
+                'top3' => $mapped ? MeasurementState::within($scan, 3) : ($demand[$row['keyword']]['top3'] ?? null),
+                'points' => $mapped ? MeasurementState::usablePoints($scan) : ($demand[$row['keyword']]['total'] ?? null),
+                'mapped' => $mapped,
+            ];
+        })->sortByDesc(fn (array $row): int => (int) ($row['volume'] ?? -1))->groupBy(fn (array $row): string => $group($row['state']))->map->values()->map->all()->all();
     }
 
     public function table(Table $table): Table

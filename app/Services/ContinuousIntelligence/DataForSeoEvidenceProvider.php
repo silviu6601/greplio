@@ -121,7 +121,7 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
                 throw new RuntimeException('The measurement is not complete yet.');
             }
             $fresh = $this->observations->scan($scan, $observation['business']['direct_categories'],
-                ['place_id' => $observation['business']['place_id'], 'host' => $observation['business']['host'], 'names' => $observation['business']['own_names']]);
+                ['place_id' => $observation['business']['place_id'], 'cid' => (string) ($observation['business']['cid'] ?? ''), 'host' => $observation['business']['host'], 'names' => $observation['business']['own_names']]);
             if ($mismatch) {
                 $fresh['rebaselined'] = true;
                 $fresh['previous'] = [...(array) ($held['previous'] ?? []), Arr::only($held, ['keyword', 'configuration', 'observed_at', 'points', 'grid', 'radius_meters'])];

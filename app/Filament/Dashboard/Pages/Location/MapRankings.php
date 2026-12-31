@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Pages\Location;
 
 use App\Filament\Dashboard\Support\TableStandard;
+use App\Services\ContinuousIntelligence\MeasurementState;
 use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -66,7 +67,7 @@ class MapRankings extends LocationPage implements HasTable
             ->filter(fn (?array $held): bool => $held !== null && ($held['configuration']['fingerprint'] ?? null) === $fingerprint && isset($held['observed_at']))
             ->unique('observed_at')
             ->map(function (array $held): array {
-                $observed = collect($held['points'])->where('status', '!=', 'provider_failure');
+                $observed = collect(MeasurementState::observedPoints($held));
 
                 return ['at' => $held['observed_at'], 'points' => $observed->count(),
                     'top3' => $observed->filter(fn (array $p): bool => ($p['position'] ?? null) !== null && $p['position'] <= 3)->count()];
@@ -78,7 +79,7 @@ class MapRankings extends LocationPage implements HasTable
     {
         return TableStandard::rows($table, fn (): Collection => collect($this->keywords())->mapWithKeys(function (string $keyword): array {
             $held = $this->observation()['ranking'][$keyword];
-            $observed = collect($held['points'])->where('status', '!=', 'provider_failure');
+            $observed = collect(MeasurementState::observedPoints($held));
             $top = $observed->filter(fn (array $p): bool => ($p['position'] ?? null) !== null && $p['position'] <= 3)->count();
 
             return [md5($keyword) => [
