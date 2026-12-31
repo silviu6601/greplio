@@ -1,0 +1,26 @@
+{
+  "package": "GROWTH-04.1.5",
+  "branch": "feature/customer-dashboard",
+  "investigated_sha": "e3dd93e693ba1f2badde1e217216b94b7285fbe7",
+  "tested_sha": "7d46b922",
+  "environment": "DEV (dev.greplio.com) + local PHPUnit",
+  "operator": "Codex implementation agent; independent review by separate reviewer agent",
+  "full_suite": "1574 tests, 9173 assertions, 0 failures",
+  "pint": "passed",
+  "requirements": [
+    {"id": "REQ-01", "requirement": "Investigate, explore and plan before editing", "status": "done", "evidence": "INVESTIGATION-AND-PLAN.md"},
+    {"id": "REQ-02", "requirement": "Recover the previous paid collection against provider records", "status": "done", "evidence": "PREVIOUS-TASK-RECONCILIATION.md"},
+    {"id": "REQ-03", "requirement": "Establish the exact cause of the three keyword failures", "status": "done", "evidence": "PROVIDER-STATUS-AND-REQUEST-EVIDENCE.md"},
+    {"id": "REQ-04", "requirement": "Queued collection genuinely asynchronous and restart-safe", "status": "done", "evidence": "BEFORE-AFTER-COLLECTION-ARCHITECTURE.md, routes/console.php, RecoverDataForSeoTasks.php"},
+    {"id": "REQ-05", "requirement": "Correct task identity and deduplication", "status": "done", "evidence": "DataForSeoPurchaseLedgerTest.php"},
+    {"id": "REQ-06", "requirement": "Correct recurring measurement integrity", "status": "done", "evidence": "KeywordLifecycleTest.php, KeywordRelevanceService.php, DataForSeoEvidenceProvider.php"},
+    {"id": "REQ-07", "requirement": "Complete international category edge cases", "status": "done", "evidence": "INTERNATIONAL-REGRESSION-MATRIX.md, InternationalCategoryResolutionTest.php"},
+    {"id": "REQ-08", "requirement": "Provider geography and localized discovery", "status": "done", "evidence": "DataForSeoClientTest.php, PROVIDER-STATUS-AND-REQUEST-EVIDENCE.md"},
+    {"id": "REQ-09", "requirement": "Remove unnecessary ProspectReport dependencies", "status": "partial", "evidence": "ACCEPTANCE-MATRIX.md (documented follow-up)"},
+    {"id": "REQ-10", "requirement": "Cost policy without new limits", "status": "done", "evidence": "COST-RECONCILIATION.md"},
+    {"id": "REQ-11", "requirement": "DeepSeek Flash AI strategy unchanged", "status": "done", "evidence": "no model/provider/prompt/routing change"},
+    {"id": "REQ-12", "requirement": "Deploy and real DEV verification", "status": "done", "evidence": "dev-walkthrough/walkthrough.json + screenshots"},
+    {"id": "REQ-13", "requirement": "Fresh real provider cycle with recovery", "status": "done with documented Google Ads outage", "evidence": "FRESH-CYCLE.md, COST-RECONCILIATION.md"},
+    {"id": "REQ-14", "requirement": "Independent acceptance and delivery", "status": "independent review complete, findings fixed", "evidence": "independent-review.md, report.html, report.pdf, growth-04-1-5-evidence.zip"}
+  ]
+}

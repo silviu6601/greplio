@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GROWTH-04.1.5 — DataForSEO collection reliability, task recovery and international keyword research closure</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #1b1f24; margin: 0; background: #f7f7f8; }
+  .page { max-width: 920px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 28px; line-height: 1.2; }
+  h2 { font-size: 20px; margin-top: 32px; border-bottom: 1px solid #e4e6ea; padding-bottom: 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 20px; background: #fff; }
+  th, td { border: 1px solid #e4e6ea; padding: 8px 10px; text-align: left; font-size: 14px; vertical-align: top; }
+  th { background: #f0f1f3; }
+  code { background: #eef0f2; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  .ok { color: #147d4c; font-weight: 600; }
+  .warn { color: #9a6a00; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="page">
+<h1>GROWTH-04.1.5 — DataForSEO collection reliability, task recovery and international keyword research closure</h1>
+<p>Branch <code>feature/customer-dashboard</code> · investigated revision <code>e3dd93e6</code> · final implementation revision <code>7d46b922</code> · 31 December 2026.</p>
+
+<h2>Outcome</h2>
+<p>The recurring keyword intelligence engine now submits Maps work asynchronously, persists every paid task with its provider identity, recovers completed results with free reads through a scheduled worker, and reconciles failures against the provider's own records. Demand and ranking measurements no longer silently lose valid data, and international category/market resolution keeps canonical identities and localized labels separate.</p>
+
+<h2>Root causes fixed</h2>
+<table>
+<tr><th>Finding</th><th>Cause</th><th>Fix</th></tr>
+<tr><td>Fresh keyword collection failed</td><td>Provider <code>50301</code> Google Ads outage; Greplio did not retain the numeric status</td><td>Retain <code>provider_status_code</code>/<code>provider_status_message</code>; record exact failures</td></tr>
+<tr><td>34+9 Maps tasks unresolved</td><td>Synchronous polling gave up; <code>50000</code> task ids were marked failed and discarded</td><td>Keep any task id recoverable; scheduled <code>dataforseo:recover-tasks</code>; recovered all 43</td></tr>
+<tr><td>Renamed resume could re-buy</td><td>Run name was part of the purchase identity</td><td>Identity excludes run name; explicit fresh flag supersedes only completed answers</td></tr>
+<tr><td>Absent demand overwrote valid volume</td><td>Missing provider row wrote <code>volume=null</code> + checked</td><td>measured / no_data / missing states; never overwrite valid data</td></tr>
+<tr><td>Ranking could compare incompatible markets</td><td>Old scan language/country reused</td><td>Re-baseline on market change; preserve old scan as history</td></tr>
+<tr><td>Declined keywords could re-enter</td><td>Declined decisions applied after relevance pruning</td><td>Apply declined first; a baseline cannot re-enter a declined keyword</td></tr>
+</table>
+
+<h2>Previous run reconciliation</h2>
+<table>
+<tr><th>Category</th><th>Count</th><th>Provider outcome</th><th>Reconciled</th></tr>
+<tr><td>Maps <code>task_post</code></td><td>43</td><td>43 completed (<code>20000</code>)</td><td>43 recovered, no replacement purchase</td></tr>
+<tr><td>Autocomplete</td><td>2</td><td>completed, charged</td><td>cost corrected to $0.002 each</td></tr>
+<tr><td>Google Ads keyword calls</td><td>4</td><td><code>50301</code>, uncharged</td><td>unchanged, diagnostics retained</td></tr>
+</table>
+<p>Actual charge for the interrupted run: <strong>$0.0298</strong> (was reported $0.0258). One interrupted $0.018 reservation was settled to the actual $0.0054.</p>
+
+<h2>Fresh authorized cycle</h2>
+<p>Run <code>growth-04-1-5-fresh</code>, ceiling $1.00. Market Romania/RO/Iași/<code>ro</code>; category <code>Clinică de stomatologie</code>. 27 Maps tasks submitted async and all completed; business info and updates completed. Ledger: 37 rows, <strong>$0.0443</strong>. The cycle progressed from <code>pending</code> to <code>completed</code> as recovered results arrived. Google Ads keyword expansion remains blocked by the provider's <code>50301</code> outage (documented).</p>
+
+<h2>Verification</h2>
+<table>
+<tr><th>Check</th><th>Result</th></tr>
+<tr><td>Full PHPUnit suite</td><td class="ok">1574 tests, 9173 assertions, 0 failures</td></tr>
+<tr><td>Pint</td><td class="ok">passed</td></tr>
+<tr><td>Signed-in DEV browser</td><td class="ok">9 screens × 1440/768/390/320, 0 console/page/network errors</td></tr>
+<tr><td>Search-language persistence</td><td class="ok">save → reload → persisted, restored to <code>ro</code></td></tr>
+<tr><td>Admin Provider Operations browser pass</td><td class="warn">page implemented; no admin credential available</td></tr>
+<tr><td>Independent review</td><td class="ok">complete; findings fixed and re-verified</td></tr>
+</table>
+
+<p>See the accompanying markdown evidence files for the full reconciliation, cost, provider status, architecture and acceptance matrices.</p>
+</div>
+</body>
+</html>

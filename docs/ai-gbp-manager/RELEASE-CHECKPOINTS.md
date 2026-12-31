@@ -1134,3 +1134,19 @@ customer screens at 1440/768/390/320 px with 0 overflow, 0 console errors and 0 
 Open: a licensed basemap for the geographic ranking view, full decoupling from the internal report evidence
 carrier, monthly-cap parity between discovery and the collection planner, authenticated admin capture, and
 independent acceptance. GROWTH-04.2 Competitor Gap Intelligence remains the next major feature.
+
+## GROWTH-04.1.5 — collection reliability, task recovery and international closure (31 December 2026)
+
+Tested revision `7d46b922` on `feature/customer-dashboard`. Recovered the interrupted
+`growth-04-1-4-fresh` run (all 43 Maps tasks, $0.0298 actual); separated purchase identity from run
+identity; made recurring Maps collection asynchronous with a scheduled free `dataforseo:recover-tasks`
+recovery; retained provider numeric status codes; corrected demand/ranking measurement integrity; and
+completed the international category edge cases. Independent reviewer verified the original defects were
+fixed and found three follow-up items, all fixed and re-verified. Full suite: 1574 tests, 9173 assertions,
+0 failures; Pint passed; signed-in DEV browser checked 9 screens at 1440/768/390/320 px with 0 errors.
+Evidence: `evidence/growth-04-1-5/`.
+
+Open: full decoupling from the internal report evidence carrier, the Google Ads keyword dataset outage
+(`50301`, documented live-verification blocker for keyword expansion), authenticated admin capture, and
+final independent acceptance. GROWTH-04.2 remains gated on the Keyword Research foundation and collection
+reliability acceptance.
