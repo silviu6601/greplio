@@ -73,6 +73,41 @@ class DataForSeoClientTest extends TestCase
         $this->assertSame(0.0015, $response['cost_usd']);
     }
 
+    public function test_an_async_maps_purchase_records_market_and_duration_metadata(): void
+    {
+        Http::fake([
+            '*/v3/serp/google/locations' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'result' => [['location_code' => 1011828, 'location_name' => 'Iasi,Iasi County,Romania', 'location_type' => 'City']],
+                ]],
+            ]),
+            '*/v3/serp/google/maps/live/advanced' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'status_code' => 20000,
+                    'cost' => 0.002,
+                    'id' => 'maps-task-1',
+                    'result' => [['title' => 'Demo Dental', 'place_id' => 'demo', 'rank_group' => 2]],
+                ]],
+            ], 200),
+        ]);
+
+        Context::add('provider_country', 'Romania');
+        Context::add('provider_language', 'ro');
+        Context::add('provider_business', 'place-1');
+        app(DataForSeoClient::class)->googleMapsLiveAdvancedBatch([
+            ['keyword' => 'dentist Iasi', 'location_name' => 'Iasi', 'language' => 'ro', 'depth' => 20, 'coordinates' => [47.15, 27.58]],
+        ]);
+
+        $purchase = ProviderPurchase::query()->latest('id')->firstOrFail();
+        $this->assertSame('Romania', $purchase->country_code);
+        $this->assertSame('ro', $purchase->language_code);
+        $this->assertIsInt($purchase->duration_ms);
+        $this->assertSame(1, $purchase->returned_records);
+        $this->assertSame('completed', $purchase->status);
+    }
+
     public function test_business_info_uses_a_resolved_business_location_name(): void
     {
         Http::fake([

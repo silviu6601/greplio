@@ -38,8 +38,8 @@ class KeywordSeedDiscoveryTest extends FeatureTest
         $this->assertSame('website', $seeds->get('invisalign')['source']);
 
         $this->assertSame('google_terms', $seeds->get('stomatologie')['source']);
-        $this->assertTrue($seeds->get('dentist')['confirmed']);
-        $this->assertSame('prior', $seeds->get('dentist')['source']);
+        $this->assertFalse($seeds->get('dentist')['confirmed']);
+        $this->assertSame('prior_demand', $seeds->get('dentist')['source']);
     }
 
     public function test_confirmed_seeds_are_only_google_or_owner_confirmed_offerings(): void

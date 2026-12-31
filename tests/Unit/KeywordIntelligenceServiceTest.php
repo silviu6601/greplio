@@ -469,6 +469,29 @@ class KeywordIntelligenceServiceTest extends TestCase
         $this->assertContains('how much does teeth whitening cost', collect($result['informational_topics'])->pluck('keyword')->all());
     }
 
+    public function test_stored_local_demand_survives_ai_reclassification_for_candidate_services(): void
+    {
+        $service = app(KeywordIntelligenceService::class);
+        $method = new ReflectionMethod($service, 'withStoredDemand');
+
+        $portfolios = [
+            'candidate_services' => [
+                ['keyword' => 'cabinet stomatologic', 'search_volume_local' => null],
+                ['keyword' => 'urgente stomatologice', 'search_volume_local' => null],
+            ],
+        ];
+        $stored = [
+            'cabinet stomatologic' => ['search_volume_local' => 590, 'search_volume_national' => null],
+            'urgente stomatologice' => ['search_volume_local' => 10, 'search_volume_national' => null],
+        ];
+
+        $result = $method->invoke($service, $portfolios, $stored);
+
+        $this->assertSame(590, $result['candidate_services'][0]['search_volume_local']);
+        $this->assertSame('local', $result['candidate_services'][0]['demand_scope']);
+        $this->assertSame(10, $result['candidate_services'][1]['search_volume_local']);
+    }
+
     public function test_own_brand_is_separated_from_acquisition(): void
     {
         $provider = [

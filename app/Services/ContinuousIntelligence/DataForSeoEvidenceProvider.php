@@ -32,6 +32,19 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
         $country = (string) ($observation['country'] ?? 'United States');
         $language = (string) ($observation['language'] ?? 'en');
 
+        // Revalidate relevance before any paid keyword or ranking operation: an
+        // excluded phrase must never regain eligibility from a historical row.
+        if (isset($item['keyword'])) {
+            $keyword = (string) $item['keyword'];
+            $discovered = collect((array) ($observation['discovered'] ?? []))->firstWhere('keyword', $keyword);
+            $source = is_array($discovered) ? ($discovered['source'] ?? null) : null;
+            $confirmed = is_array($discovered) && ($discovered['confirmed'] ?? false) === true;
+            $baseline = in_array($keyword, (array) ($observation['baseline_keywords'] ?? []), true);
+            if (! $baseline && ! $confirmed && ! app(KeywordRelevanceService::class)->relevant($keyword, $observation, is_string($source) ? $source : null)) {
+                return $observation;
+            }
+        }
+
         if ($item['kind'] === 'new_demand') {
             $keywords = app(KeywordLifecycle::class)->awaitingDemand($observation);
             $found = collect($this->client->keywordSearchVolumeLive($keywords, $observation['city'], $country, $language)['items'])->keyBy('keyword');

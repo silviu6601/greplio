@@ -4,6 +4,7 @@ namespace App\Services\GrowthReport;
 
 use App\Models\ProspectReport;
 use App\Services\ContinuousIntelligence\KeywordNormalizer;
+use App\Services\ContinuousIntelligence\KeywordRelevanceService;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\DataForSeo\PurchaseLedger;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
@@ -183,6 +184,7 @@ class GrowthReportCollector
             ], $report->uuid);
 
             $proposed = [...$api, ...$competitorTerms, ...$ai];
+            $proposed = $this->groundAiConfirmations($proposed, $facts, $language);
             $save('discovery', array_values(array_column($proposed, null, 'keyword')));
             $save('discovery_refreshed', $resume);
         }
@@ -221,6 +223,31 @@ class GrowthReportCollector
         $this->scan($report, $evidence, $facts, $info, $advertised, $vertical, $internal, $save, $resume);
 
         return self::measuredOnly($evidence);
+    }
+
+    /**
+     * An AI hypothesis never becomes an owner-confirmed offering. It may only
+     * confirm the business type when the phrase is the category itself.
+     *
+     * @param  array<int, array{keyword: string, confirmed: bool, source?: string}>  $proposed
+     * @param  array<string, mixed>  $facts
+     * @return array<int, array<string, mixed>>
+     */
+    private function groundAiConfirmations(array $proposed, array $facts, string $language): array
+    {
+        $relevance = app(KeywordRelevanceService::class);
+        $observation = [
+            'language' => $language,
+            'business' => ['categories' => [(string) $facts['category']], 'name' => ''],
+        ];
+
+        return array_map(function (array $row) use ($relevance, $observation): array {
+            if (($row['source'] ?? '') === 'ai') {
+                $row['confirmed'] = $relevance->isBusinessTypeTerm((string) $row['keyword'], $observation);
+            }
+
+            return $row;
+        }, $proposed);
     }
 
     /** @return array<int, string>  keywords this report wants and has not yet been priced for */
@@ -293,7 +320,7 @@ class GrowthReportCollector
         if ($terms !== []) {
             try {
                 $answer = $this->buy($report, 'kw_for_keywords', 0.01, $internal, fn (): array => $this->client->keywordsForKeywordsLive(
-                    array_slice($terms, 0, 10), $country, $language, $city, $region, ['relevance,desc', 'keyword_info.search_volume,desc'],
+                    array_slice($terms, 0, 10), $country, $language, $city, $region, 'relevance',
                 ));
                 $rows = [...$rows, ...$this->keywordRows($answer['items'] ?? [], 'keywords_for_keywords')];
             } catch (Throwable $exception) {
@@ -374,7 +401,10 @@ class GrowthReportCollector
                         'name' => (string) ($item['title'] ?? ''),
                         'place_id' => $placeId,
                         'category' => $item['category'] ?? null,
-                        'website' => $item['website'] ?? null,
+                        // DataForSEO Maps returns `url` and `domain`; `website` is not a documented field.
+                        'website' => $item['url'] ?? $item['domain'] ?? $item['website'] ?? null,
+                        'domain' => $item['domain'] ?? null,
+                        'cid' => $item['cid'] ?? null,
                         'categories' => [],
                         'services' => [],
                         'queries' => [],

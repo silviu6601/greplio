@@ -46,7 +46,7 @@ class SearchIntelligenceService
      */
     private const CATEGORY_TERMS = [
         'dental clinic' => [
-            'ro' => ['cabinet stomatologic', 'clinica stomatologica'],
+            'ro' => ['cabinet stomatologic', 'clinica stomatologica', 'clinica dentara', 'dentist', 'stomatolog', 'medic stomatolog'],
             'es' => ['clinica dental'],
             'de' => ['zahnklinik', 'zahnarztpraxis'],
             'fr' => ['clinique dentaire'],
@@ -56,7 +56,7 @@ class SearchIntelligenceService
             'pl' => ['gabinet stomatologiczny'],
         ],
         'dentist' => [
-            'ro' => ['dentist', 'cabinet stomatologic'],
+            'ro' => ['dentist', 'stomatolog', 'cabinet stomatologic', 'medic stomatolog'],
             'es' => ['dentista'],
             'de' => ['zahnarzt'],
             'fr' => ['dentiste'],
@@ -177,7 +177,15 @@ class SearchIntelligenceService
         // the coordinates. A free-text address alone never implies a country.
         if ($locale === null) {
             $locale = $this->localeFromAddress($address.' '.(string) $locality)
-                ?? self::REGION_TO_LOCALE[$preflight->countryFromCoordinates($latitude, $longitude) ?? 'US'];
+                ?? self::REGION_TO_LOCALE[$preflight->countryFromCoordinates($latitude, $longitude) ?? '']
+                ?? null;
+        }
+
+        if ($locale === null) {
+            throw new ProspectIntelligenceException(
+                'unresolved_market',
+                'The business market could not be established from its country, address or coordinates.',
+            );
         }
 
         // Measurements use the language customers search in, not the interface
@@ -480,6 +488,23 @@ class SearchIntelligenceService
 
         if ($category === '') {
             return null;
+        }
+
+        // Localized Google category names map to the shared English keys so
+        // Romanian and other market wording uses the right local search terms.
+        $aliases = [
+            'clinică de stomatologie' => 'dental clinic',
+            'clinica de stomatologie' => 'dental clinic',
+            'cabinet stomatologic' => 'dentist',
+            'clinică dentară' => 'dental clinic',
+            'clinica dentara' => 'dental clinic',
+            'service auto' => 'auto repair shop',
+            'salon de coafură' => 'hair salon',
+            'salon de infrumusetare' => 'beauty salon',
+        ];
+        $folded = mb_strtolower(trim((string) Str::ascii($category)));
+        if (isset($aliases[$folded])) {
+            $category = $aliases[$folded];
         }
 
         foreach (array_keys(self::CATEGORY_TERMS) as $key) {

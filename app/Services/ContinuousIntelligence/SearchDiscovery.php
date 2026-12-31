@@ -22,6 +22,8 @@ class SearchDiscovery
         private readonly SimulatedExecutionGuard $deployment,
         private readonly KeywordNormalizer $normalizer,
         private readonly KeywordSeedDiscovery $seedDiscovery,
+        private readonly KeywordRelevanceService $relevance,
+        private readonly ApiKeywordDiscovery $apiDiscovery,
     ) {}
 
     /**
@@ -50,10 +52,28 @@ class SearchDiscovery
             }
         }
 
+        // Provider-first recurring discovery. The existing paid switch gates it,
+        // so a schedule alone can never spend; each result keeps its source.
+        if ($this->apiDiscoveryDue($observation)) {
+            try {
+                foreach ($this->apiDiscovery->discover($observation, 'intelligence:'.$report->uuid.':api-discovery') as $row) {
+                    $pool[] = ['keyword' => $row['keyword'], 'volume' => $row['volume'] ?? null, 'confirmed' => false, 'source' => $row['source']];
+                }
+                $observation['api_discovery_at'] = now()->toIso8601String();
+                $observation['api_discovery_fingerprint'] = $observation['context_fingerprint'] ?? null;
+            } catch (Throwable $exception) {
+                // Discovery from held evidence still works; the provider is tried again next time.
+                report($exception);
+            }
+        }
+
         if ($this->aiDue($observation)) {
             try {
                 foreach ($this->keywords->propose($this->context($observation), $report->uuid) as $row) {
-                    $pool[] = ['keyword' => $row['keyword'], 'volume' => null, 'confirmed' => $row['confirmed'], 'source' => 'ai'];
+                    // AI may name the business type, but it can never confirm a service.
+                    $confirmed = $this->relevance->isBusinessTypeTerm((string) $row['keyword'], $observation)
+                        && (bool) ($row['confirmed'] ?? false);
+                    $pool[] = ['keyword' => $row['keyword'], 'volume' => null, 'confirmed' => $confirmed, 'source' => 'ai'];
                 }
                 $observation['ai_discovery_at'] = now()->toIso8601String();
                 $observation['discovery_fingerprint'] = $observation['context_fingerprint'] ?? null;
@@ -91,11 +111,16 @@ class SearchDiscovery
 
         foreach ($pool as $row) {
             $k = $key((string) $row['keyword']);
-            if ($k === '' || isset($known[$k]) || isset($kept[$k]) || $this->namesACompetitor($row['keyword'], $observation)) {
+            $source = (string) ($row['source'] ?? '');
+            // AI and website ideas are only kept when they share the business's
+            // own vocabulary; provider-suggested terms stay as unconfirmed ideas.
+            if ($k === '' || isset($known[$k]) || isset($kept[$k])
+                || $this->namesACompetitor($row['keyword'], $observation)
+                || ! $this->relevance->relevant((string) $row['keyword'], $observation, $source)) {
                 continue;
             }
             $kept[$k] = ['keyword' => mb_strtolower((string) $row['keyword']), 'volume' => $row['volume'] ?? null,
-                'confirmed' => (bool) ($row['confirmed'] ?? false), 'source' => $row['source'], 'first_seen' => now()->toIso8601String()];
+                'confirmed' => (bool) ($row['confirmed'] ?? false), 'source' => $source, 'first_seen' => now()->toIso8601String()];
         }
 
         // The oldest leave first, so discovery never stops.
@@ -160,6 +185,18 @@ class SearchDiscovery
         return config('continuous_intelligence.ai_enabled') && $this->settings->aiEnabled()
             && ($this->deployment->isDevelopmentDeployment() || $this->keywords->approved())
             && ($last === null || $contextChanged || now()->subDays((int) config('continuous_intelligence.freshness_days.discovery'))->toIso8601String() > $last);
+    }
+
+    private function apiDiscoveryDue(array $observation): bool
+    {
+        if (! config('continuous_intelligence.paid_refresh_enabled')) {
+            return false;
+        }
+        $last = $observation['api_discovery_at'] ?? null;
+        $contextChanged = ($observation['api_discovery_fingerprint'] ?? null) !== ($observation['context_fingerprint'] ?? null);
+
+        return $last === null || $contextChanged
+            || now()->subDays((int) config('continuous_intelligence.freshness_days.discovery'))->toIso8601String() > $last;
     }
 
     /** @return array<string, mixed> */

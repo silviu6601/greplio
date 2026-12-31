@@ -51,6 +51,7 @@ class ContinuousIntelligenceService
         private readonly ObservationMerge $merger,
         private readonly ProspectReportAccessService $reports,
         private readonly BusinessIntelligenceContext $intelligence,
+        private readonly KeywordRelevanceService $relevance,
     ) {}
 
     /**
@@ -150,6 +151,7 @@ class ContinuousIntelligenceService
             $observation['context_fingerprint'] = $context['fingerprint'];
             $observation['google_terms'] = array_values((array) data_get($context, 'search_intelligence.google_search_terms', []));
             $observation = $paused ? $this->discovery->classify($observation) : $this->discovery->update($report, $observation);
+            $observation = $this->relevance->prune($observation);
 
             if ($this->confirmedOpen($location)) {
                 $observation['business']['operating']['eligible'] = true;

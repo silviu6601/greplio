@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Services\Prospects\ProspectIntelligenceException;
 use App\Services\Prospects\SearchIntelligenceService;
 use Tests\TestCase;
 
@@ -120,5 +121,13 @@ class SearchIntelligenceServiceTest extends TestCase
             $this->assertStringNotContainsString('County', $query);
             $this->assertStringNotContainsString(',', $query);
         }
+    }
+
+    public function test_an_unresolvable_market_is_never_silently_treated_as_the_united_states(): void
+    {
+        $this->expectException(ProspectIntelligenceException::class);
+        $this->expectExceptionMessage('The business market could not be established');
+
+        app(SearchIntelligenceService::class)->resolveContext(null, null, 'Somewhere', 'No recognized country wording');
     }
 }

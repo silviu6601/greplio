@@ -92,7 +92,7 @@ class ObservationMerge
         }
         $base['discovered'] = $discovered->values()->all();
 
-        foreach (['ai_discovery_at', 'discovered_demand_at'] as $field) {
+        foreach (['ai_discovery_at', 'api_discovery_at', 'api_discovery_fingerprint', 'discovered_demand_at'] as $field) {
             if ($newer($other[$field] ?? null, $base[$field] ?? null)) {
                 $base[$field] = $other[$field];
             }

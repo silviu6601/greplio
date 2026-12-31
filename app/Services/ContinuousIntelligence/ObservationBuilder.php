@@ -73,6 +73,12 @@ class ObservationBuilder
                 'operating' => Arr::only((array) data_get($snapshot, 'result.operating', []), ['eligible', 'state', 'note']),
             ],
             'demand' => $demand,
+            // Report measurements are the trusted baseline: a later, unrelated
+            // observation must never delete them, and relevance pruning keeps them.
+            'baseline_keywords' => array_values(array_unique(array_filter([
+                ...array_column($demand, 'keyword'),
+                ...array_keys((array) ($snapshot['scans'] ?? [])),
+            ], fn (mixed $keyword): bool => is_string($keyword) && $keyword !== ''))),
             'history' => $history,
             'ranking' => $ranking,
             'search_pool' => $this->searchPool($snapshot, $evidence, $wanted),

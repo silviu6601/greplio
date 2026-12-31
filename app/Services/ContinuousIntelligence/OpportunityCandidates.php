@@ -15,7 +15,11 @@ use Illuminate\Support\Str;
  */
 class OpportunityCandidates
 {
-    public function __construct(private readonly QueryTaxonomy $taxonomy, private readonly SearchQuality $quality) {}
+    public function __construct(
+        private readonly QueryTaxonomy $taxonomy,
+        private readonly SearchQuality $quality,
+        private readonly KeywordRelevanceService $relevance,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $observation
@@ -264,6 +268,9 @@ class OpportunityCandidates
 
         foreach ($observation['website_services'] as $service) {
             $name = (string) $service['name'];
+            if ($name === '' || $this->relevance->isBusinessTypeTerm($name, $observation)) {
+                continue;
+            }
             $rows[$name] = ['name' => $name, 'source' => 'website', 'quote' => $service['quote'] ?? null, 'url' => $service['url'] ?? null,
                 'demand' => $this->related($observation, $name)];
         }
@@ -271,7 +278,10 @@ class OpportunityCandidates
         $known = $this->stems(implode(' ', [...$observation['business']['categories'], ...array_column($observation['website_services'], 'name')]));
 
         foreach ($observation['demand'] as $demand) {
-            if ($demand['group'] !== 'confirm' || $this->saysNothingNew($demand['keyword'], $known) || collect($rows)->contains(fn (array $r): bool => ($r['demand']['keyword'] ?? null) === $demand['keyword'])) {
+            if ($demand['group'] !== 'confirm'
+                || $this->saysNothingNew($demand['keyword'], $known)
+                || $this->relevance->isBusinessTypeTerm($demand['keyword'], $observation)
+                || collect($rows)->contains(fn (array $r): bool => ($r['demand']['keyword'] ?? null) === $demand['keyword'])) {
                 continue;
             }
 
@@ -563,20 +573,26 @@ class OpportunityCandidates
 
         return array_map(function (array $priority) use ($observation): array {
             $area = (string) $priority['area'];
+            $improvement = (string) $priority['improvement'];
+            $usPostalWording = stripos($improvement, 'state') !== false && stripos($improvement, 'ZIP') !== false;
+            $usLike = in_array(strtoupper((string) ($observation['country'] ?? 'United States')), ['US', 'USA', 'UNITED STATES', 'CA'], true);
+            if ($area === 'address' && $usPostalWording && ! $usLike) {
+                $improvement = 'Complete the street, city and postal code shown on your listing.';
+            }
             $prepared = match ($area) {
                 'description' => $observation['prepared']['description'][0] ?? null,
                 'posts' => $observation['prepared']['posts'][0] ?? null,
                 default => null,
             };
 
-            return $this->candidate(Engine::TYPE_PROFILE_IMPROVEMENT, 'profile:'.$area, rtrim((string) $priority['improvement'], '.'), [
+            return $this->candidate(Engine::TYPE_PROFILE_IMPROVEMENT, 'profile:'.$area, rtrim($improvement, '.'), [
                 'summary' => 'Found in the profile assessment: '.$area.'.',
                 'why_it_matters' => 'A complete, accurate profile helps '.$observation['business']['customers'].' decide to contact you.',
                 'recommended_improvement' => match (true) {
                     // Wording that is ready only needs checking; repeating the title says nothing.
                     $prepared !== null => 'Check the wording below and approve it only if it is accurate.',
-                    str_starts_with((string) $priority['improvement'], 'Approve a short') => 'Publish a short, factual post about something current.',
-                    default => (string) $priority['improvement'],
+                    str_starts_with($improvement, 'Approve a short') => 'Publish a short, factual post about something current.',
+                    default => $improvement,
                 },
                 'owner_involvement' => 'approval',
                 'evidence' => ['area' => $area, 'needs' => $priority['needs'] ?? null],

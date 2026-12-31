@@ -45,7 +45,8 @@ class KeywordSeedDiscovery
         }
 
         foreach ((array) ($observation['demand'] ?? []) as $row) {
-            $this->add($rows, (string) ($row['keyword'] ?? ''), true, 'prior');
+            // Market demand proves people search, not that this business offers it.
+            $this->add($rows, (string) ($row['keyword'] ?? ''), false, 'prior_demand');
         }
 
         foreach ((array) ($observation['discovered'] ?? []) as $row) {

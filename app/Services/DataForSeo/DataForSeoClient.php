@@ -378,6 +378,7 @@ class DataForSeoClient
                 continue;
             }
 
+            $startedAt = microtime(true);
             $pool = Http::pool(function (Pool $pool) use ($buying, $path): void {
                 foreach ($buying as $index => [$purchase, $payload]) {
                     $pool->as($index)->baseUrl(rtrim((string) config('services.dataforseo.base_url'), '/'))
@@ -390,7 +391,9 @@ class DataForSeoClient
                 }
             });
 
-            foreach ($buying as $index => [$purchase]) {
+            $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
+
+            foreach ($buying as $index => [$purchase, $payload]) {
                 $response = $pool[$index] ?? null;
                 $json = $response instanceof Response ? $response->json() : null;
 
@@ -415,7 +418,11 @@ class DataForSeoClient
                 }
 
                 $items = $status === 40102 ? [] : array_values((array) ($task['result'] ?? []));
-                $this->ledger->completed($purchase, $items, $cost, $task['id'] ?? null);
+                $this->ledger->completed($purchase, $items, $cost, $task['id'] ?? null, null, [
+                    'duration_ms' => $durationMs,
+                    'country_code' => Context::get('provider_country'),
+                    'language_code' => $payload['language_code'] ?? Context::get('provider_language'),
+                ]);
                 $results[$index] = ['items' => $items, 'cost_usd' => $cost, 'raw_status' => $response->status(), 'error' => null];
             }
         }
@@ -492,7 +499,11 @@ class DataForSeoClient
 
                 if (in_array($status, [20000, 40102], true)) {
                     $items = $status === 40102 ? [] : array_values((array) ($task['result'] ?? []));
-                    $this->ledger->completed($purchase, $items, null);
+                    $this->ledger->completed($purchase, $items, null, null, null, [
+                        'duration_ms' => (int) $purchase->created_at->diffInMilliseconds(now()),
+                        'country_code' => Context::get('provider_country'),
+                        'language_code' => $purchase->params['language_code'] ?? Context::get('provider_language'),
+                    ]);
                     $results[$index] = ['items' => $items, 'cost_usd' => $cost, 'raw_status' => 200, 'error' => null];
                     unset($waiting[$index]);
                 } elseif ($status >= 40000 && ! in_array($status, [40201, 40202, 40601, 40602], true)) {
@@ -720,7 +731,7 @@ class DataForSeoClient
         string $languageCode,
         ?string $cityName = null,
         ?string $regionName = null,
-        ?array $sortBy = null,
+        ?string $sortBy = null,
     ): array {
         $keywords = collect($keywords)
             ->filter(fn ($keyword): bool => is_string($keyword) && trim($keyword) !== '')
@@ -740,6 +751,9 @@ class DataForSeoClient
                 ? $this->resolveAdsLocationCode($cityName, $countryName, $regionName)
                 : $this->resolveAdsCountryLocationCode($countryName),
             'language_code' => $languageCode,
+            'sort_by' => in_array($sortBy, ['relevance', 'search_volume', 'competition_index', 'low_top_of_page_bid', 'high_top_of_page_bid'], true)
+                ? $sortBy
+                : 'relevance',
         ]];
 
         if ($payload[0]['location_code'] === null) {
@@ -761,7 +775,7 @@ class DataForSeoClient
         string $targetType = 'site',
         ?string $cityName = null,
         ?string $regionName = null,
-        ?array $sortBy = null,
+        ?string $sortBy = null,
     ): array {
         $target = trim($target);
         if ($target === '') {
@@ -775,7 +789,9 @@ class DataForSeoClient
                 ? $this->resolveAdsLocationCode($cityName, $countryName, $regionName)
                 : $this->resolveAdsCountryLocationCode($countryName),
             'language_code' => $languageCode,
-            'sort_by' => $sortBy ?? 'relevance',
+            'sort_by' => in_array($sortBy, ['relevance', 'search_volume', 'competition_index', 'low_top_of_page_bid', 'high_top_of_page_bid'], true)
+                ? $sortBy
+                : 'relevance',
         ]];
 
         if ($payload[0]['location_code'] === null) {

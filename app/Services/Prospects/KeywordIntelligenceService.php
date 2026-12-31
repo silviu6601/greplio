@@ -144,15 +144,10 @@ class KeywordIntelligenceService
 
         $portfolios = $this->taxonomy->reassess($this->portfolios($assessed['candidates']), $business, $locality);
         $portfolios = $this->filterCandidateServices($portfolios, $business);
-        $withDemand = fn (array $rows): array => array_map(function (array $row) use ($stored): array {
-            $known = $stored[$this->canonicalKeyword((string) $row['keyword'])] ?? [];
-            $row['search_volume_local'] = $known['search_volume_local'] ?? null;
-            $row['search_volume_national'] = $known['search_volume_national'] ?? $row['search_volume_national'] ?? null;
-            $row['demand_scope'] = $this->demandScope($row);
-
-            return $row;
-        }, $rows);
-        $acquisition = $this->prioritize($withDemand($portfolios['acquisition_keywords']), $business, $locality);
+        // The provider's actual local demand is attached after AI interpretation, so
+        // classification never overwrites a measured value with a null or a guess.
+        $portfolios = $this->withStoredDemand($portfolios, $stored);
+        $acquisition = $this->prioritize($portfolios['acquisition_keywords'], $business, $locality);
         [$acquisition, $duplicateRows] = $this->collapseAcquisition($acquisition, $business, $locality);
         $portfolios['acquisition_keywords'] = $acquisition;
 
@@ -169,7 +164,6 @@ class KeywordIntelligenceService
             ...$demand,
             ...$portfolios,
             'status' => $this->portfolioStatus($assessed['intelligence'], $acquisition, $providerFailed, $hasIncomplete),
-            'own_brand_keywords' => $withDemand($portfolios['own_brand_keywords']),
             'keywords' => $acquisition,
             'acquisition_keywords' => $acquisition,
             'geo_tracking_candidates' => $this->selectGeoTracking($acquisition, $business, $locality),
@@ -214,19 +208,16 @@ class KeywordIntelligenceService
         $assessed = $this->classify($candidates, $business, $locality, $country, $language);
         $portfolios = $this->taxonomy->reassess($this->portfolios($assessed['candidates']), $business, $locality);
         $portfolios = $this->filterCandidateServices($portfolios, $business);
-        // One volume request covers acquisition and brand terms alike.
-        $measured = collect($this->attachLocalDemand(
-            [...$portfolios['acquisition_keywords'], ...$portfolios['own_brand_keywords']],
-            $locality,
-            $country,
-            $language,
-        ));
-        $acquisition = $this->prioritize(
-            $measured->take(count($portfolios['acquisition_keywords']))->values()->all(),
-            $business,
-            $locality,
-        );
-        $portfolios['own_brand_keywords'] = $measured->slice(count($portfolios['acquisition_keywords']))->values()->all();
+        // One volume request covers acquisition, brand and candidate-service terms alike,
+        // so the actual local measurements survive into every portfolio group.
+        $volumeRows = [
+            ...$portfolios['acquisition_keywords'],
+            ...$portfolios['own_brand_keywords'],
+            ...$portfolios['candidate_services'],
+        ];
+        $localVolumes = $this->fetchLocalVolumes(array_column($volumeRows, 'keyword'), $locality, $country, $language);
+        $portfolios = $this->withLocalVolumes($portfolios, $localVolumes);
+        $acquisition = $this->prioritize($portfolios['acquisition_keywords'], $business, $locality);
         [$acquisition, $duplicateRows] = $this->collapseAcquisition($acquisition, $business, $locality);
         $portfolios['acquisition_keywords'] = $acquisition;
 
@@ -1337,51 +1328,83 @@ class KeywordIntelligenceService
     }
 
     /**
-     * @param  array<int, array<string, mixed>>  $accepted
-     * @return array<int, array<string, mixed>>
+     * @param  array<int, string>  $keywords
+     * @return array<string, int|null>
      */
-    private function attachLocalDemand(array $accepted, string $locality, string $country, string $language): array
+    private function fetchLocalVolumes(array $keywords, string $locality, string $country, string $language): array
     {
-        if ($accepted === []) {
-            return $accepted;
+        $keywords = array_values(array_unique(array_filter(
+            array_map(fn (string $keyword): string => trim($keyword), $keywords),
+            fn (string $keyword): bool => $keyword !== '',
+        )));
+
+        if ($keywords === [] || trim($locality) === '') {
+            return [];
         }
 
-        $localVolumes = [];
+        try {
+            $response = $this->once('search_volume', [$keywords, $locality, $country, $language], fn (): array => $this->client->keywordSearchVolumeLive(
+                $keywords,
+                $this->cityName($locality),
+                $country,
+                $language,
+            ));
+            $volumes = collect((array) data_get($response, 'items', []))
+                ->mapWithKeys(fn (array $item): array => [
+                    $this->canonicalKeyword((string) ($item['keyword'] ?? '')) => is_numeric(data_get($item, 'search_volume'))
+                        ? (int) data_get($item, 'search_volume')
+                        : null,
+                ])
+                ->all();
+            $this->recordRequest('keywords_data/google_ads/search_volume', ['keywords' => $keywords, 'city' => $locality, 'country' => $country, 'language' => $language], count($volumes), $response['cost_usd'] ?? null);
 
-        if (trim($locality) !== '') {
-            try {
-                $keywords = collect($accepted)->pluck('keyword')->all();
-                $response = $this->once('search_volume', [$keywords, $locality, $country, $language], fn (): array => $this->client->keywordSearchVolumeLive(
-                    $keywords,
-                    $this->cityName($locality),
-                    $country,
-                    $language,
-                ));
-                $localVolumes = collect((array) data_get($response, 'items', []))
-                    ->mapWithKeys(fn (array $item): array => [
-                        $this->canonicalKeyword((string) ($item['keyword'] ?? '')) => is_numeric(data_get($item, 'search_volume'))
-                            ? (int) data_get($item, 'search_volume')
-                            : null,
-                    ])
-                    ->all();
-                $this->recordRequest('keywords_data/google_ads/search_volume', ['keywords' => collect($accepted)->pluck('keyword')->all(), 'city' => $locality, 'country' => $country, 'language' => $language], count($localVolumes), $response['cost_usd'] ?? null);
-            } catch (Throwable $exception) {
-                $localVolumes = [];
-                $this->recordRequest('keywords_data/google_ads/search_volume', ['city' => $locality, 'error' => mb_substr($exception->getMessage(), 0, 160)], 0, null);
-            }
+            return $volumes;
+        } catch (Throwable $exception) {
+            $this->recordRequest('keywords_data/google_ads/search_volume', ['city' => $locality, 'error' => mb_substr($exception->getMessage(), 0, 160)], 0, null);
+
+            return [];
         }
+    }
 
-        return collect($accepted)
-            ->map(function (array $candidate) use ($localVolumes): array {
-                $key = $this->canonicalKeyword((string) $candidate['keyword']);
-                $candidate['search_volume_local'] = array_key_exists($key, $localVolumes)
-                    ? $localVolumes[$key]
-                    : null;
+    /**
+     * @param  array<string, mixed>  $portfolios
+     * @param  array<string, int|null>  $localVolumes
+     * @return array<string, mixed>
+     */
+    private function withLocalVolumes(array $portfolios, array $localVolumes): array
+    {
+        foreach (['acquisition_keywords', 'own_brand_keywords', 'candidate_services', 'informational_topics'] as $group) {
+            $portfolios[$group] = array_map(function (array $candidate) use ($localVolumes): array {
+                $key = $this->canonicalKeyword((string) ($candidate['keyword'] ?? ''));
+                $candidate['search_volume_local'] = array_key_exists($key, $localVolumes) ? $localVolumes[$key] : null;
                 $candidate['demand_scope'] = $this->demandScope($candidate);
 
                 return $candidate;
-            })
-            ->all();
+            }, (array) ($portfolios[$group] ?? []));
+        }
+
+        return $portfolios;
+    }
+
+    /**
+     * @param  array<string, mixed>  $portfolios
+     * @param  array<string, array<string, mixed>>  $stored
+     * @return array<string, mixed>
+     */
+    private function withStoredDemand(array $portfolios, array $stored): array
+    {
+        foreach (['acquisition_keywords', 'own_brand_keywords', 'candidate_services', 'informational_topics'] as $group) {
+            $portfolios[$group] = array_map(function (array $candidate) use ($stored): array {
+                $known = $stored[$this->canonicalKeyword((string) ($candidate['keyword'] ?? ''))] ?? [];
+                $candidate['search_volume_local'] = $known['search_volume_local'] ?? null;
+                $candidate['search_volume_national'] = $known['search_volume_national'] ?? $candidate['search_volume_national'] ?? null;
+                $candidate['demand_scope'] = $this->demandScope($candidate);
+
+                return $candidate;
+            }, (array) ($portfolios[$group] ?? []));
+        }
+
+        return $portfolios;
     }
 
     /**
