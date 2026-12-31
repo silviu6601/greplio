@@ -19,6 +19,10 @@ class SearchInterpretation
 
     public const SERVICE = 'service';
 
+    public const OWN_BRAND = 'own_brand';
+
+    public const COMPETITOR_BRAND = 'competitor_brand';
+
     public const UNKNOWN = 'unknown';
 
     public function __construct(
@@ -34,6 +38,9 @@ class SearchInterpretation
     {
         $language = mb_strtolower((string) ($observation['language'] ?? 'en'));
         $tokens = $this->tokens($keyword);
+        if ($this->informational($keyword, $language)) {
+            return [...$this->result(self::UNKNOWN, null, ['informational'], []), 'informational' => true];
+        }
         $categories = $this->categoryPhrases($observation, $language);
         $phrases = $this->phraseTokens($categories);
         usort($phrases, fn (array $a, array $b): int => count($b) <=> count($a));
@@ -63,6 +70,9 @@ class SearchInterpretation
 
         // No category phrase. The words that survive modifier stripping are the offering.
         $stripped = $this->stripModifiers($tokens, $observation, $language, false);
+        if ($brand = $this->brand($keyword, $observation, $language)) {
+            return $this->result($brand['kind'], null, [...$stripped['modifiers'], 'brand'], $stripped['operational']);
+        }
         $offering = implode(' ', $stripped['unknown']);
         if ($offering === '') {
             return $this->result(self::UNKNOWN, null, $stripped['modifiers'], $stripped['operational']);
@@ -71,8 +81,129 @@ class SearchInterpretation
             || $this->relevance->isBusinessTypeTerm($offering, $observation)) {
             return $this->result(self::BUSINESS_TYPE, null, $stripped['modifiers'], $stripped['operational']);
         }
+        // A single word that is not already part of the business's own vocabulary is ambiguous
+        // research material, never a service to ask the owner about.
+        if (count($stripped['unknown']) === 1) {
+            return $this->result(self::UNKNOWN, null, $stripped['modifiers'], $stripped['operational']);
+        }
 
         return $this->result(self::SERVICE, $offering, $stripped['modifiers'], $stripped['operational']);
+    }
+
+    /** Phrases that ask for information or navigation, never for a local service. */
+    private function informational(string $keyword, string $language): bool
+    {
+        $folded = $this->normalizer->fold($keyword);
+
+        return preg_match('/\b(how (to|do|long|much)|what is|what are|why|tutorial|definition|diy|chords?|tabs|meaning)\b/u', $folded) === 1
+            || preg_match('/\b(cum (se|sa)|ce este|ce inseamna|cat dureaza|cat costa|vindecare|simptome|cauze|recenzii|pareri|opinii|review|reviews|turism(ul)?|tourism)\b/u', $folded) === 1
+            || preg_match('/\bwww\b|\.ro\b|\.com\b/u', $folded) === 1;
+    }
+
+    /**
+     * A leading word that is not part of the business vocabulary before a business-type word is
+     * a brand, not an offering: "velvet stomatologie" and "zeeddent clinic" name another
+     * business, while "white dental clinic preturi" names a competitor with commercial intent.
+     *
+     * @return ?array{kind: string, brand: string}
+     */
+    private function brand(string $keyword, array $observation, string $language): ?array
+    {
+        $tokens = $this->tokens($keyword);
+        if ($tokens === []) {
+            return null;
+        }
+        $business = $this->businessTypeTokens($observation, $language);
+        $own = $this->ownBrandTokens($observation, $language);
+        $known = $this->knownBrandTokens($observation, $language);
+        $stop = array_flip($this->normalizer->stopwords($language));
+        $words = $this->modifierWords($language);
+        $skip = array_flip([...$stop, ...$words['price'], ...$words['hours'], ...$words['urgency'], ...$words['insurance'], ...$words['appointment'], ...$words['proximity']]);
+
+        foreach ($tokens as $index => $token) {
+            if (! isset($business[$token])) {
+                continue;
+            }
+            $prefix = array_values(array_filter(
+                array_slice($tokens, 0, $index),
+                fn (string $word): bool => ! isset($skip[$word]) && ! $this->isPlaceToken($word, $this->normalizer->fold((string) ($observation['city'] ?? '')), $this->normalizer->fold((string) data_get($observation, 'market.locality', ''))),
+            ));
+            if ($prefix === []) {
+                return null;
+            }
+            $brand = implode(' ', $prefix);
+            if (in_array($brand, $own, true)) {
+                return ['kind' => self::OWN_BRAND, 'brand' => $brand];
+            }
+            if (in_array($brand, $known, true)) {
+                return ['kind' => self::COMPETITOR_BRAND, 'brand' => $brand];
+            }
+
+            return ['kind' => self::COMPETITOR_BRAND, 'brand' => $brand];
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array<string, true> significant business-type words from category labels and seeds
+     */
+    private function businessTypeTokens(array $observation, string $language): array
+    {
+        $tokens = [];
+        foreach ($this->categoryPhrases($observation, $language) as $phrase) {
+            foreach ($this->tokens($phrase) as $word) {
+                $tokens[$word] = true;
+            }
+        }
+
+        return $tokens;
+    }
+
+    /** @return array<int, string> own-brand significant word sequences */
+    private function ownBrandTokens(array $observation, string $language): array
+    {
+        $names = array_values(array_filter([
+            (string) data_get($observation, 'business.name', ''),
+            ...(array) data_get($observation, 'business.own_names', []),
+        ], fn (string $name): bool => trim($name) !== ''));
+        $stop = array_flip($this->normalizer->stopwords($language));
+        $out = [];
+        foreach ($names as $name) {
+            $words = array_values(array_filter(
+                $this->tokens($name),
+                fn (string $word): bool => mb_strlen($word) >= 3 && ! isset($stop[$word]),
+            ));
+            if ($words !== []) {
+                $out[] = implode(' ', $words);
+            }
+        }
+
+        return array_values(array_unique($out));
+    }
+
+    /** @return array<int, string> competitor brands held in the shared profiles */
+    private function knownBrandTokens(array $observation, string $language): array
+    {
+        $stop = array_flip($this->normalizer->stopwords($language));
+        $out = [];
+        foreach ((array) ($observation['competitors'] ?? []) as $profile) {
+            $words = array_values(array_filter(
+                $this->tokens((string) ($profile['name'] ?? '')),
+                fn (string $word): bool => mb_strlen($word) >= 3 && ! isset($stop[$word]),
+            ));
+            if ($words !== []) {
+                $out[] = implode(' ', $words);
+            }
+            foreach (['website', 'domain'] as $field) {
+                $host = parse_url((string) ($profile[$field] ?? ''), PHP_URL_HOST);
+                if (is_string($host) && $host !== '') {
+                    $out[] = $this->normalizer->fold(preg_replace('/^www\./', '', $host));
+                }
+            }
+        }
+
+        return array_values(array_unique(array_filter($out)));
     }
 
     /**
@@ -114,7 +245,9 @@ class SearchInterpretation
             }
         }
 
-        return array_values(array_unique($phrases));
+        // The labels themselves are how customers name the business type ("dental clinic"), so
+        // they are matched before any seed expansion.
+        return array_values(array_unique([...$labels, ...$phrases]));
     }
 
     /**

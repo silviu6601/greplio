@@ -97,6 +97,10 @@ class KeywordLifecycle
         if ($this->isPrimaryCategorySearch($keyword, $observation)) {
             return $make(self::AWAITING_MAP);
         }
+        // A search naming this business or a known competitor is navigational, not an offering.
+        if (in_array($this->interpretation->interpret($keyword, $observation)['concept'], [SearchInterpretation::OWN_BRAND, SearchInterpretation::COMPETITOR_BRAND], true)) {
+            return $make(self::DISCOVERED, 'This names a business rather than a service.');
+        }
         // A search that only names the known business type plus its city, neighborhood, price or
         // opening-hours qualifier stays a research candidate; it is not an unanswered service.
         if ($this->interpretation->interpret($keyword, $observation)['concept'] === SearchInterpretation::BUSINESS_TYPE) {

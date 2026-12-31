@@ -57,9 +57,27 @@ class KeywordResearch extends LocationPage implements HasTable
             }
         }
 
+        // A measured Maps search must never disappear just because it has no current discovery or
+        // demand row. Ranking, pending and unavailable searches join the same customer-facing list.
+        foreach (array_keys((array) ($observation['ranking'] ?? [])) as $keyword) {
+            if (! $rows->has($keyword)) {
+                $held = $observation['ranking'][$keyword];
+                $rows[$keyword] = ['keyword' => $keyword, 'volume' => $demand[$keyword]['volume'] ?? null, ...$lifecycle->state([
+                    'keyword' => $keyword, 'volume' => $demand[$keyword]['volume'] ?? null, 'confirmed' => true, 'quality' => 'credible',
+                ], $observation), 'observed_at' => $held['observed_at'] ?? null];
+            }
+        }
+        foreach (array_keys((array) ($observation['pending_measurements'] ?? [])) as $keyword) {
+            $rows[$keyword] ??= ['keyword' => $keyword, 'volume' => null, 'state' => KeywordLifecycle::AWAITING_MAP, 'reason' => null, 'intent' => 'local service discovery'];
+        }
+        foreach ((array) ($observation['unavailable'] ?? []) as $keyword) {
+            $rows[(string) $keyword] ??= ['keyword' => (string) $keyword, 'volume' => null, 'state' => KeywordLifecycle::AWAITING_MAP, 'reason' => null, 'intent' => 'local service discovery', 'unavailable' => true];
+        }
+
         $group = fn (string $state): string => match ($state) {
             KeywordLifecycle::ACTIONABLE => 'weak',
             KeywordLifecycle::MONITORING => 'strong',
+            KeywordLifecycle::MEASURED => 'measured',
             KeywordLifecycle::NEEDS_CONFIRMATION => 'confirm',
             KeywordLifecycle::DISCOVERED => 'discovered',
             KeywordLifecycle::REJECTED => 'excluded',
@@ -69,6 +87,8 @@ class KeywordResearch extends LocationPage implements HasTable
         return $rows->values()->map(function (array $row) use ($demand, $observation): array {
             $scan = $observation['ranking'][$row['keyword']] ?? null;
             $mapped = $scan !== null && MeasurementState::isMeasured($scan);
+            $pending = isset($observation['pending_measurements'][$row['keyword']]);
+            $unavailable = (bool) ($row['unavailable'] ?? false);
 
             return [
                 ...$row,
@@ -76,6 +96,7 @@ class KeywordResearch extends LocationPage implements HasTable
                 'top3' => $mapped ? MeasurementState::within($scan, 3) : ($demand[$row['keyword']]['top3'] ?? null),
                 'points' => $mapped ? MeasurementState::usablePoints($scan) : ($demand[$row['keyword']]['total'] ?? null),
                 'mapped' => $mapped,
+                'measurement_status' => $mapped ? 'measured' : ($pending ? 'pending' : ($unavailable ? 'unavailable' : (($scan['observed_at'] ?? null) !== null ? 'attempted' : null))),
             ];
         })->sortByDesc(fn (array $row): int => (int) ($row['volume'] ?? -1))->groupBy(fn (array $row): string => $group($row['state']))->map->values()->map->all()->all();
     }
@@ -86,6 +107,7 @@ class KeywordResearch extends LocationPage implements HasTable
             'weak' => [__('Be seen more'), __('Often outside the top three on the map.'), 'warning'],
             'confirm' => [__('Needs your answer'), __('I work on these once you confirm you offer them.'), 'primary'],
             'strong' => [__('Showing well'), __('I keep watching these.'), 'success'],
+            'measured' => [__('Measured'), __('Your map position is measured.'), 'gray'],
             'unmeasured' => [__('Not checked yet'), __('Map position not measured.'), 'gray'],
             'discovered' => [__('New idea'), __('Not sure about these yet.'), 'gray'],
             'excluded' => [__('Left out'), __('Does not fit your business.'), 'gray'],

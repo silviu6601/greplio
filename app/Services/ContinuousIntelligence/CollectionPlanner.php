@@ -93,7 +93,11 @@ class CollectionPlanner
         }
 
         // The most visible comparable businesses; their website is public and costs nothing to read.
-        foreach (array_slice((array) ($observation['competitors'] ?? []), 0, config('continuous_intelligence.limits.competitors'), true) as $id => $competitor) {
+        $competitors = array_filter(
+            array_slice((array) ($observation['competitors'] ?? []), 0, config('continuous_intelligence.limits.competitors'), true),
+            fn (array $competitor): bool => ($competitor['comparable'] ?? true) === true,
+        );
+        foreach ($competitors as $id => $competitor) {
             $base = ['place_id' => $id, 'name' => $competitor['name']];
             if ($age('competitor', $competitor['sources']['hours']['at'] ?? null)) {
                 $items[] = ['kind' => 'competitor_listing', ...$base, 'estimated_usd' => $units['listing']];

@@ -340,10 +340,12 @@ class ObservationBuilder
                 'top10' => (int) ($c['top_ten_cells'] ?? 0),
                 'points' => (int) ($c['top_ten_cells'] ?? 0),
                 // Only a comparable business is a competitor; a nearby one of another trade is not.
+                // The distinction is preserved, not used to delete the observation: a business
+                // discovered in the surrounding market is still shown as "seen in results", while
+                // only a comparable business counts as a competitor.
                 'direct' => $this->isDirectCompetitor($c, $directCategories),
+                'comparable' => $this->isDirectCompetitor($c, $directCategories),
             ])
-            ->filter(fn (array $c): bool => $c['direct'])
-            ->take(5)
             ->values()
             ->all();
 

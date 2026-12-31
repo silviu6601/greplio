@@ -51,6 +51,9 @@
                     @endforeach
                 </dl>
             </x-greplio.section>
+            <x-greplio.section :title="__('Services you offer')">
+                @livewire(\App\Livewire\ServiceInventory::class, ['locationId' => (int) $this->business()->id], key('service-inventory'))
+            </x-greplio.section>
             <x-greplio.section :title="__('Latest successful observations')">
                 <ul class="{{ $list }}">
                     @forelse ($sync['latest_successes'] as $operation => $success)

@@ -243,7 +243,7 @@ class OpportunityCandidates
 
             $share = $top3 / $total;
             $strong = $share >= config('continuous_intelligence.rules.strength_top3_share');
-            $rival = $scan['competitors'][0] ?? null;
+            $rival = collect($scan['competitors'] ?? [])->firstWhere(fn (array $c): bool => ($c['comparable'] ?? $c['direct'] ?? true) === true);
             $measured = "In the top three at {$top3} of {$total} points checked for \u{201C}{$keyword}\u{201D}".($found === 0 ? '; not found in the results sampled at any of them.' : '.');
             $rivalLine = $rival && $rival['top3'] > $top3
                 ? " {$rival['name']} appeared in the top three at {$rival['top3']} of the same points."
@@ -445,7 +445,7 @@ class OpportunityCandidates
     {
         // Provider-observed profiles are gaps even before a ranking scan completes; only wording
         // about the top three needs measured visibility.
-        $competitors = array_values((array) ($observation['competitors'] ?? []));
+        $competitors = $this->comparable($observation);
         $rows = [];
         $names = fn (array $list): string => implode(' and ', array_slice(array_column($list, 'name'), 0, 2));
         $simulated = fn (array $list, string $field): bool => collect($list)->contains(fn (array $c): bool => ($c['sources'][$field]['source'] ?? null) === 'simulated');
@@ -532,7 +532,7 @@ class OpportunityCandidates
     {
         $reviews = $observation['business']['reviews'];
         $rivals = collect($observation['ranking'])->flatMap(fn (array $s): array => $s['competitors'])
-            ->filter(fn (array $c): bool => $c['top3'] > 0 && $c['review_count'] !== null)
+            ->filter(fn (array $c): bool => ($c['comparable'] ?? $c['direct'] ?? true) === true && $c['top3'] > 0 && $c['review_count'] !== null)
             ->unique('place_id');
 
         if ($reviews === null || $rivals->count() < 3) {
@@ -723,6 +723,15 @@ class OpportunityCandidates
             count(array_filter($points, fn (array $p): bool => $p['position'] !== null && $p['position'] <= 3)),
             count($points),
         ];
+    }
+
+    /** Only businesses in the same trade drive comparisons; others are seen, not compared. */
+    private function comparable(array $observation): array
+    {
+        return array_values(array_filter(
+            (array) ($observation['competitors'] ?? []),
+            fn (array $competitor): bool => ($competitor['comparable'] ?? true) === true,
+        ));
     }
 
     /** Ready-to-approve text already drafted from this business's own evidence, when one fits. */

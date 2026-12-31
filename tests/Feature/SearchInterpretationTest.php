@@ -156,4 +156,48 @@ class SearchInterpretationTest extends TestCase
         $this->assertSame(SearchQuality::UNCERTAIN, $byKeyword['dental services']['quality']);
         $this->assertSame(SearchQuality::CREDIBLE, $byKeyword['cabinet stomatologic']['quality']);
     }
+
+    public function test_branded_and_informational_searches_never_become_owner_questions(): void
+    {
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+        $observation['discovered'] = array_map(fn (string $keyword): array => [
+            'keyword' => $keyword, 'confirmed' => false, 'source' => 'keywords_for_keywords', 'volume' => 10, 'quality' => 'credible',
+        ], [
+            'white dental clinic preturi',
+            'velvet stomatologie',
+            'zeeddent clinic recenzii',
+            'vindecare extractie masea de minte',
+            'turism dentar',
+            'turism stomatologic',
+            'zeeddent',
+        ]);
+
+        $candidates = app(OpportunityCandidates::class)->from($observation);
+        $questions = collect($candidates)->where('type', Engine::TYPE_UNCONFIRMED_SERVICE)->pluck('offering')->all();
+
+        $this->assertNotContains('white dental clinic', $questions);
+        $this->assertNotContains('velvet stomatologie', $questions);
+        $this->assertNotContains('zeeddent', $questions);
+        $this->assertNotContains('vindecare extractie masea de minte', $questions);
+        $this->assertNotContains('turism dentar', $questions);
+        $this->assertNotContains('turism stomatologic', $questions);
+    }
+
+    public function test_equivalent_service_phrases_share_one_question(): void
+    {
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+        $observation['discovered'] = [
+            ['keyword' => 'implant dentar iași', 'confirmed' => false, 'source' => 'autocomplete', 'volume' => null, 'quality' => 'credible'],
+            ['keyword' => 'prețuri implant dentar', 'confirmed' => false, 'source' => 'keywords_for_keywords', 'volume' => null, 'quality' => 'credible'],
+        ];
+
+        $candidates = app(OpportunityCandidates::class)->from($observation);
+        $questions = collect($candidates)->where('type', Engine::TYPE_UNCONFIRMED_SERVICE)->pluck('offering')->all();
+
+        $this->assertCount(1, array_values(array_filter($questions, fn (string $question): bool => str_contains($question, 'implant dentar'))));
+    }
 }

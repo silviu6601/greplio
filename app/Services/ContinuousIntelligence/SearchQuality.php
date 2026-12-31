@@ -51,7 +51,7 @@ class SearchQuality
     {
         $keyword = mb_strtolower($keyword);
         foreach ([
-            'information' => '/\b(how (to|do)|what is|meaning|definition|tutorial|diy|chords?|tabs|cum (se|sa)|ce este|ce inseamna)\b/u',
+            'information' => '/\b(how (to|do|long|much)|what is|what are|why|meaning|definition|tutorial|diy|chords?|tabs|cum (se|sa)|ce este|ce inseamna|cat dureaza|vindecare|simptome|cauze|recenzii|pareri|opinii|turism(ul)?|tourism)\b/u',
             'emergency' => '/\b(emergency|urgent|24 ?(hour|hr|7)|urgente?|non stop|de urgenta)\b/u',
             'repair' => '/\b(repair\w*|fix\w*|reparatii?|repara\w*)\b/u',
             'installation' => '/\binstall\w*|montaj|instalare\w*\b/u',

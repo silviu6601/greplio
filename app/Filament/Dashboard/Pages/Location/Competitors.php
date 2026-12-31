@@ -54,11 +54,24 @@ class Competitors extends LocationPage implements HasTable
                 );
 
                 return [...$rival, 'rating' => $rival['rating'] ?? null, 'reviews' => $rival['reviews'] ?? null,
-                    'seen' => $measuredMap ? $seen : null, 'in_top' => $seen > 0 ? 'yes' : 'no'];
+                    'seen' => $measuredMap ? $seen : null, 'in_top' => $seen > 0 ? 'yes' : 'no',
+                    'comparable' => (bool) ($rival['comparable'] ?? false)];
             })
-            ->keyBy(fn (array $rival): string => md5($rival['name'])), ['name'])
+            ->keyBy(function (array $rival): string {
+                if (filled($rival['place_id'] ?? null)) {
+                    return (string) $rival['place_id'];
+                }
+                if (filled($rival['cid'] ?? null)) {
+                    return 'cid:'.$rival['cid'];
+                }
+
+                return md5($rival['name']);
+            }), ['name'])
             ->columns([
                 TextColumn::make('name')->label(__('Business'))->weight('semibold')->wrap()->sortable(),
+                TextColumn::make('comparable')->label(__('Comparison'))->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Competitor') : __('Seen in results'))
+                    ->color(fn (bool $state): string => $state ? 'danger' : 'gray'),
                 TextColumn::make('rating')->label(__('Rating'))->sortable()->placeholder(__('Not observed'))->suffix(' ★'),
                 TextColumn::make('reviews')->label(__('Reviews'))->numeric()->sortable()->placeholder(__('Not observed')),
                 TextColumn::make('seen')->label(__('Top 3 searches'))->numeric()->sortable()->placeholder(__('Not measured')),

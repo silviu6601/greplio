@@ -47,6 +47,9 @@
                     </ul>
                 </x-greplio.section>
             @endif
+            @if ($this instanceof \App\Filament\Dashboard\Pages\Location\Services)
+                @livewire(\App\Livewire\ServiceInventory::class, ['locationId' => (int) $location->id], key('service-inventory'))
+            @endif
             @php $tabled = $this instanceof \Filament\Tables\Contracts\HasTable; @endphp
             @if ($tabled)
                 {{ $this->table }}

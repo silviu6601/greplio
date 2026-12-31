@@ -129,6 +129,41 @@ class ContinuousIntelligenceTest extends FeatureTest
         $this->assertSame(['Plumber'], $result['rival']['categories']);
     }
 
+    public function test_map_businesses_are_kept_but_only_the_comparable_ones_rank_as_competitors(): void
+    {
+        $held = [
+            'cid:123' => [
+                'place_id' => null, 'name' => 'Rival Plumbers', 'cid' => 123, 'categories' => ['Plumber'],
+                'services' => null, 'products' => null, 'hours' => null, 'posts' => null, 'website_info' => null,
+                'category_ids' => null, 'rating' => null, 'reviews' => null, 'visibility' => [],
+                'sources' => ['categories' => ['at' => null, 'source' => 'provider']],
+            ],
+        ];
+        $observation = [
+            'competitors' => $held,
+            'business' => ['categories' => ['Plumber'], 'direct_categories' => ['Plumber']],
+            'ranking' => ['emergency plumber' => [
+                'observed_at' => '2026-12-31T00:00:00+00:00',
+                'competitors' => [
+                    ['place_id' => 'pid-123', 'name' => 'Rival Plumbers', 'cid' => 123, 'category' => 'Plumber', 'rating' => 4.8, 'review_count' => 120, 'top3' => 2, 'direct' => true, 'comparable' => true],
+                    ['place_id' => 'cafe', 'name' => 'Corner Cafe', 'cid' => 456, 'category' => 'Cafe', 'rating' => 4.9, 'review_count' => 500, 'top3' => 9, 'direct' => false, 'comparable' => false],
+                ],
+            ]],
+        ];
+
+        $result = app(CompetitorProfiles::class)->refresh($observation);
+
+        $this->assertArrayHasKey('cid:123', $result);
+        $this->assertSame('pid-123', $result['cid:123']['place_id']);
+        $this->assertSame('Rival Plumbers', $result['cid:123']['name']);
+        $this->assertSame(4.8, $result['cid:123']['rating']);
+        $this->assertTrue($result['cid:123']['comparable']);
+        $this->assertArrayHasKey('cafe', $result);
+        $this->assertFalse($result['cafe']['comparable']);
+        // Comparable businesses come first, whatever their visibility.
+        $this->assertSame('cid:123', array_key_first($result));
+    }
+
     public function test_retained_evidence_is_usable_when_the_report_snapshot_never_finished(): void
     {
         $report = $this->report();
