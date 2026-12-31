@@ -118,7 +118,7 @@ class KeywordResearch extends LocationPage implements HasTable
         return TableStandard::rows($table, fn (): Collection => collect($this->groups())
             ->flatMap(fn (array $rows, string $group): array => collect($rows)->map(fn (array $row): array => [...$row, 'status' => $group])->all())
             ->keyBy(fn (array $row): string => md5($row['keyword']))
-            ->sortByDesc(fn (array $row): int => (int) ($row['volume'] ?? -1)), ['keyword'])
+            ->sortByDesc(fn (array $row): int => (($row['mapped'] ?? false) ? 1_000_000_000 : 0) + (int) ($row['volume'] ?? -1)), ['keyword'])
             ->columns([
                 TextColumn::make('keyword')->label(__('Search'))->weight('semibold')->wrap()->sortable()
                     ->description(fn (array $record): ?string => ($record['reason'] ?? null) ? __($record['reason']) : null),
