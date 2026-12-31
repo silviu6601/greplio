@@ -58,6 +58,60 @@
                     @endforeach
                 </div>
             </x-greplio.section>
+
+            @php
+                $mapPoints = collect($scan['points'])->filter(fn (array $p): bool => is_numeric($p['lat'] ?? null) && is_numeric($p['lng'] ?? null))->values();
+                $businessLat = (float) ($scan['configuration']['latitude'] ?? $scan['configuration']['centre']['lat'] ?? $mapPoints->avg('lat'));
+                $businessLng = (float) ($scan['configuration']['longitude'] ?? $scan['configuration']['centre']['lng'] ?? $mapPoints->avg('lng'));
+                $allLat = $mapPoints->pluck('lat')->merge([$businessLat]);
+                $allLng = $mapPoints->pluck('lng')->merge([$businessLng]);
+                $minLat = (float) $allLat->min();
+                $maxLat = (float) $allLat->max();
+                $minLng = (float) $allLng->min();
+                $maxLng = (float) $allLng->max();
+                $latSpan = max(0.0001, $maxLat - $minLat);
+                $lngSpan = max(0.0001, $maxLng - $minLng);
+                $project = function (float $lat, float $lng) use ($minLat, $maxLat, $minLng, $maxLng, $latSpan, $lngSpan): array {
+                    $padding = 36;
+                    $x = $padding + (($lng - $minLng) / $lngSpan) * (600 - 2 * $padding);
+                    $y = 400 - $padding - (($lat - $minLat) / $latSpan) * (400 - 2 * $padding);
+
+                    return [round($x, 2), round($y, 2)];
+                };
+            @endphp
+
+            <x-greplio.section :title="__('Map of measured points')" :note="__('The blue marker is your business. Each dot is one measured geographic point.')">
+                <svg viewBox="0 0 600 400" role="img" aria-label="{{ __('Geographic map of measured points') }}" class="h-auto w-full">
+                    <rect x="0" y="0" width="600" height="400" fill="#F7F7F8" stroke="#D1D5DB" stroke-width="1"></rect>
+                    @foreach ($mapPoints as $point)
+                        @php
+                            [$x, $y] = $project((float) $point['lat'], (float) $point['lng']);
+                            $status = $point['status'] ?? 'observed';
+                            $position = $point['position'];
+                            $fill = $status === 'provider_failure' ? '#9CA3AF'
+                                : ($position === null ? '#DC2626'
+                                : ($position <= 3 ? '#16A34A'
+                                : ($position <= 10 ? '#86EFAC'
+                                : ($position <= 20 ? '#F59E0B' : '#DC2626'))));
+                        @endphp
+                        <circle cx="{{ $x }}" cy="{{ $y }}" r="6" fill="{{ $fill }}" stroke="#FFFFFF" stroke-width="1">
+                            <title>#{{ $position ?? __('Not shown') }}</title>
+                        </circle>
+                    @endforeach
+                    @php [$bx, $by] = $project($businessLat, $businessLng); @endphp
+                    <circle cx="{{ $bx }}" cy="{{ $by }}" r="8" fill="#2563EB" stroke="#FFFFFF" stroke-width="2">
+                        <title>{{ __('Your business') }}</title>
+                    </circle>
+                </svg>
+                <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-700 dark:text-gray-300">
+                    <li><span class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-green-600 align-middle"></span>{{ __('Top three') }}</li>
+                    <li><span class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-green-300 align-middle"></span>{{ __('Top ten') }}</li>
+                    <li><span class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-amber-500 align-middle"></span>{{ __('11–20') }}</li>
+                    <li><span class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-red-600 align-middle"></span>{{ __('Not shown') }}</li>
+                    <li><span class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-gray-400 align-middle"></span>{{ __('Unavailable') }}</li>
+                    <li><span class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-blue-600 align-middle"></span>{{ __('Your business') }}</li>
+                </ul>
+            </x-greplio.section>
             </div>
 
             <x-greplio.section :title="__('Change over time')">
