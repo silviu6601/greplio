@@ -157,9 +157,16 @@ class SearchDiscovery
 
     private function classified(array $rows, array $observation): array
     {
-        // Measured demand settles whether a phrase is searched, never whose customers are searching.
-        $rows = array_map(fn (array $row): array => [...$row, 'quality' => ($row['volume'] ?? 0) > 0 && $this->quality->ambiguity((string) $row['keyword'], $observation) === null
-            ? SearchQuality::CREDIBLE : $this->quality->of((string) $row['keyword'], $observation)], $rows);
+        // Measured demand settles whether a phrase is searched, never whose customers are
+        // searching. Information, contact and navigation wording stays rejected even with volume.
+        $rows = array_map(function (array $row) use ($observation): array {
+            $quality = $this->quality->of((string) $row['keyword'], $observation);
+            if ($quality !== SearchQuality::REJECTED && ($row['volume'] ?? 0) > 0 && $this->quality->ambiguity((string) $row['keyword'], $observation) === null) {
+                $quality = SearchQuality::CREDIBLE;
+            }
+
+            return [...$row, 'quality' => $quality];
+        }, $rows);
         // AI/legacy suggestions in a secondary language are research material, not primary
         // measurement targets. A first-party observed search keeps its source and stays.
         $rows = array_map(function (array $row) use ($observation): array {

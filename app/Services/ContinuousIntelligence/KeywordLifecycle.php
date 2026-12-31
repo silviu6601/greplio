@@ -106,6 +106,14 @@ class KeywordLifecycle
         if ($this->interpretation->interpret($keyword, $observation)['concept'] === SearchInterpretation::BUSINESS_TYPE) {
             return $make(self::DISCOVERED);
         }
+        $reading = $this->interpretation->interpret($keyword, $observation);
+        // Information, navigation and ambiguous wording stay research candidates; only a distinct
+        // service reading can become an owner question or a measurement target.
+        if ($reading['concept'] !== SearchInterpretation::SERVICE) {
+            return $make(self::DISCOVERED, ($reading['informational'] ?? false)
+                ? 'This asks for information rather than a service.'
+                : 'I keep this as research because I cannot confidently read it as a service.');
+        }
         // A competitor category or service is asked once, as a comparison finding on the
         // Competitor Intelligence and Growth Opportunities screens, not as a keyword question.
         if (in_array($row['source'] ?? null, ['competitor_category', 'competitor_service'], true)) {
