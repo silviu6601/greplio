@@ -1211,3 +1211,31 @@ Open: the nine Maps tasks in purchases 1945–1953 completed at the provider wit
 screen now reports this truthfully); a dedicated insurance-affiliation question is not implemented;
 authenticated admin-page capture remains blocked by the missing admin credential; and independent
 acceptance is still required.
+
+## GROWTH-04.3 — real local search intelligence and measurement integrity (31 December 2026)
+
+Implemented and DEV-verified on `feature/customer-dashboard`, tested revision `2800f195` (not
+independently accepted). A focused correction, not a redesign:
+
+- One measurement truth: an all-unavailable Maps scan no longer advances ranking freshness and reads
+  as "Map positions: not measured yet" on Growth Opportunities, matching Google Maps Rankings. A
+  newer failed attempt no longer overwrites the last successful measurement; the failure is recorded
+  separately and the SVG labels unavailable points as unavailable.
+- Legacy discovery rows without provenance are no longer owner/Google-confirmed. AI/legacy English
+  suggestions stay uncertain in a Romanian market, while observed first-party search terms remain
+  evidence and replace legacy/AI wording for the same phrase.
+- Competitor gap links land on the exact persisted Growth Opportunity; its details and id render on
+  the page, and the browser check confirms the navigation.
+- A real DataForSEO Live Advanced diagnostic for `cabinet stomatologic` at the business coordinates
+  returned 20 result rows including rating, review count, category and place ID. A 3×3 diagnostic
+  batch returned 162 rows across 8 of 9 points for USD 0.014, isolating the earlier empty grid to the
+  async task/provider state rather than the response parser.
+
+Full suite: 1592 tests, 9241 assertions, 0 failures; Pint passed. Signed-in DEV Playwright verified
+the five customer screens at 1440/768/390/320 px with 0 console/page/network errors and all nine
+machine checks passing. Evidence: `docs/ai-gbp-manager/evidence/growth-04-3/`; ZIP:
+https://dev.greplio.com/growth-04-3-evidence/greplio-growth-04-3-evidence.zip
+
+Open: re-exercise the async grid recovery end to end on a fresh grid; persist the now-demonstrated
+live competitor ratings/reviews into the Competitor Intelligence screen; simplify notifications
+further; authenticated admin capture remains blocked; independent acceptance is still required.

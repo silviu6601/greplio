@@ -1,0 +1,35 @@
+{
+  "provider": "dataforseo",
+  "operation": "maps/live/advanced diagnostic",
+  "business": "ChIJfx_KMpz7ykARATwionDgu34",
+  "market": {
+    "country": "Romania",
+    "language": "ro",
+    "locality": "Iași",
+    "coordinates": [47.1746429, 27.5560337]
+  },
+  "single_point": {
+    "keyword": "cabinet stomatologic",
+    "depth": 20,
+    "result_rows": 20,
+    "sample": {
+      "title": "iDENTA | Clinica Stomatologică - Dr. Mihaela Sălceanu",
+      "place_id": "ChIJL1rlAV37ykARJQCVSHGSH5c",
+      "category": "Clinică de stomatologie",
+      "rating_value": 4.8,
+      "review_count": 52
+    }
+  },
+  "nine_point_batch": {
+    "keyword": "cabinet stomatologic",
+    "points_requested": 9,
+    "points_with_results": 8,
+    "provider_unavailable": 1,
+    "result_rows": 162,
+    "cost_usd": 0.014
+  },
+  "notes": [
+    "The earlier nine async Maps tasks (purchases 1945-1953) completed at the provider but returned no usable points; the live endpoint returns full competitor data for the same market.",
+    "No AI volume estimate was produced for the missing Google Ads demand."
+  ]
+}

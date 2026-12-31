@@ -1,0 +1,40 @@
+{
+  "generated_at": "2026-12-31T21:20:00+02:00",
+  "tested_sha": "2800f195",
+  "environment": "dev.greplio.com",
+  "operator": "automated browser",
+  "location": 106,
+  "test_count": "summary 1592/9241",
+  "requirements": [
+    {
+      "id": "G4.3-MAPS-TRUTH",
+      "title": "Every customer page reports the same Maps measurement truth",
+      "status": "pass",
+      "evidence": ["dev-walkthrough/walkthrough.json"]
+    },
+    {
+      "id": "G4.3-KEYWORD-LANG",
+      "title": "Secondary-language AI suggestions stay uncertain in a Romanian market",
+      "status": "pass",
+      "evidence": ["dev-walkthrough/walkthrough.json"]
+    },
+    {
+      "id": "G4.3-GAP-LINK",
+      "title": "Competitor gaps open the exact persisted opportunity",
+      "status": "pass",
+      "evidence": ["dev-walkthrough/walkthrough.json"]
+    },
+    {
+      "id": "G4.3-PROVIDER",
+      "title": "Live Maps diagnostic demonstrates real local result data",
+      "status": "pass",
+      "evidence": ["diagnostic-provider.json"]
+    },
+    {
+      "id": "G4.3-TESTS",
+      "title": "Full regression suite green on the final revision",
+      "status": "pass",
+      "evidence": ["test-results.txt"]
+    }
+  ]
+}
