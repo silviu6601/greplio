@@ -70,6 +70,32 @@ class OpportunityCandidates
     }
 
     /**
+     * The competitor-derived findings shown on the Competitor Intelligence screen. These are the
+     * same deterministic candidates the Growth Opportunity Engine sees, so one finding never tells
+     * two different stories.
+     *
+     * @param  array<string, mixed>  $observation
+     * @return array<int, array<string, mixed>>
+     */
+    public function gaps(array $observation): array
+    {
+        $rows = [...$this->searches($observation), ...$this->comparisons($observation), ...$this->trust($observation)];
+
+        return array_values(array_filter($rows, function (array $candidate): bool {
+            if ($candidate['type'] === Engine::TYPE_UNCONFIRMED_SERVICE) {
+                return in_array($candidate['evidence']['source'] ?? null, ['category', 'competitors'], true);
+            }
+
+            return in_array($candidate['type'], [
+                Engine::TYPE_WEAK_VISIBILITY,
+                Engine::TYPE_COMPETITOR_GAP,
+                Engine::TYPE_PROFILE_IMPROVEMENT,
+                Engine::TYPE_CONTENT,
+            ], true);
+        }));
+    }
+
+    /**
      * Nothing may present a service as offered before the owner says so: a declined one disappears,
      * and wording that names an unanswered one is held back until it is answered.
      */

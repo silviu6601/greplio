@@ -178,6 +178,9 @@ class ContinuousIntelligenceService
             // Declined work must already be excluded when relevance is reconciled, so a historical
             // baseline or confirmed row can never put it back in the active plan.
             $observation = $this->relevance->prune($observation);
+            // Competitor Intelligence shows the same evidence-backed findings the opportunity
+            // engine prioritizes; the screen never invents a separate gap list.
+            $observation['competitor_gaps'] = $this->candidates->gaps($observation);
 
             $plan = $this->planner->plan($observation);
             $collected = [];

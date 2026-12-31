@@ -191,9 +191,30 @@ class GrowthReportCollector
         $price = fn (array $keywords): array => $this->buy($report, 'demand', 0.1, $internal, fn () => $this->client->keywordSearchVolumeLive($keywords, $city, $country, $language, $region));
         if (! isset($evidence['demand'])) {
             $keywords = $this->wanted($report, $facts, $advertised, $evidence, $city, $country, $language);
-            $response = $price($keywords);
-            $save('demand', ['source' => 'Google Ads keyword volume', 'collected_at' => now()->toIso8601String(), 'city' => $city, 'country' => $country, 'language' => $language,
-                'location_code' => $this->client->resolveAdsLocationCode($city, $country, $region), 'region' => $region, 'requested' => $keywords, 'items' => $response['items']]);
+            try {
+                $response = $price($keywords);
+                $save('demand', ['source' => 'Google Ads keyword volume', 'collected_at' => now()->toIso8601String(), 'city' => $city, 'country' => $country, 'language' => $language,
+                    'location_code' => $this->client->resolveAdsLocationCode($city, $country, $region), 'region' => $region, 'requested' => $keywords, 'items' => $response['items']]);
+            } catch (Throwable $exception) {
+                // A provider outage for one dataset must not invalidate the profile, keywords, competitors or website evidence.
+                report($exception);
+                $save('demand', [
+                    'source' => 'Google Ads keyword volume',
+                    'collected_at' => now()->toIso8601String(),
+                    'city' => $city,
+                    'country' => $country,
+                    'language' => $language,
+                    'location_code' => $this->client->resolveAdsLocationCode($city, $country, $region),
+                    'region' => $region,
+                    'requested' => $keywords,
+                    'items' => [],
+                    'unavailable' => [
+                        'reason' => 'The Google Ads keyword volume endpoint could not be read for this run.',
+                        'message' => $exception->getMessage(),
+                        'failed_at' => now()->toIso8601String(),
+                    ],
+                ]);
+            }
         } elseif ($resume) {
             $new = array_values(array_diff($this->wanted($report, $facts, $advertised, $evidence, $city, $country, $language), (array) ($evidence['demand']['requested'] ?? [])));
             if ($new !== []) {
@@ -209,8 +230,10 @@ class GrowthReportCollector
                 }
             }
         }
-        if (! isset($evidence['intent'])) {
+        if (! isset($evidence['intent']) && ! empty(data_get($evidence, 'demand.items', []))) {
             $save('intent', $this->classify($report, $evidence, $country, $language));
+        } elseif (! isset($evidence['intent'])) {
+            $save('intent', []);
         }
         $collectedInfo = (array) data_get($evidence, 'info.items.0.items.0', []);
         if ((float) data_get($report->business_snapshot, 'location.latitude') === 0.0
@@ -636,8 +659,9 @@ class GrowthReportCollector
         if ($pending) {
             throw new ProfileOptimizationException('provider_pending', 'Some requests are still queued at the provider. Run again to collect them; nothing is bought twice.');
         }
+        $save('scans', $scans);
         if ($scans === []) {
-            throw new RuntimeException('No search could be measured on the map.');
+            $save('scans_unavailable', ['reason' => 'No map measurement could be completed for this run.', 'at' => now()->toIso8601String()]);
         }
     }
 

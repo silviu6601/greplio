@@ -2,6 +2,7 @@
     @php
         $mine = $this->observation()['business'] ?? [];
         $changes = collect($this->check()['changes']['items'] ?? [])->where('kind', 'competitor');
+        $gaps = $this->gaps();
     @endphp
 
     <div class="greplio-page">
@@ -16,6 +17,20 @@
                     <ul class="list-inside list-disc text-sm text-gray-700 dark:text-gray-300">
                         @foreach ($changes as $change)<li>{{ $change['text'] }}</li>@endforeach
                     </ul>
+                </x-greplio.section>
+            @endif
+
+            @if ($gaps !== [])
+                <x-greplio.section :title="__('Where competitors are stronger')">
+                    <div class="divide-y divide-gray-100 dark:divide-gray-800">
+                        @foreach ($gaps as $gap)
+                            <div class="py-4 first:pt-0 last:pb-0">
+                                <p class="text-sm font-semibold text-gray-950 dark:text-white">{{ $gap['title'] }}</p>
+                                <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">{{ $gap['summary'] }}</p>
+                                <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">{{ $gap['recommended_improvement'] }}</p>
+                            </div>
+                        @endforeach
+                    </div>
                 </x-greplio.section>
             @endif
 

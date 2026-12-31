@@ -100,6 +100,33 @@ class ContinuousIntelligenceTest extends FeatureTest
         $this->assertSame([(int) $this->location->tenant_id], $rows->pluck('tenant_id')->unique()->all());
     }
 
+    public function test_competitor_intelligence_exposes_the_same_findings_the_engine_prioritizes(): void
+    {
+        $section = $this->check()->summary['intelligence'];
+        $gaps = $section['observation']['competitor_gaps'];
+        $titles = $this->service()->opportunities($this->location)->pluck('title');
+
+        $this->assertNotEmpty($gaps);
+        foreach ($gaps as $gap) {
+            $this->assertContains($gap['title'], $titles);
+        }
+    }
+
+    public function test_competitor_gap_detection_is_market_and_language_agnostic(): void
+    {
+        $cases = [
+            ['language' => 'ro', 'city' => 'Iași', 'category' => 'Dental clinic', 'service' => 'Implant dentar'],
+            ['language' => 'en', 'city' => 'Austin', 'category' => 'Plumber', 'service' => 'Leak detection'],
+            ['language' => 'de', 'city' => 'Berlin', 'category' => 'Restaurant', 'service' => 'Catering'],
+            ['language' => 'es', 'city' => 'Madrid', 'category' => 'Hotel', 'service' => 'Room service'],
+        ];
+
+        foreach ($cases as $case) {
+            $gaps = app(OpportunityCandidates::class)->gaps($this->competitorObservation($case));
+            $this->assertContains('Do you offer “'.$case['service'].'”?', array_column($gaps, 'title'));
+        }
+    }
+
     public function test_running_again_does_not_duplicate_cycles_or_opportunities(): void
     {
         $first = $this->check();
@@ -763,6 +790,48 @@ class ContinuousIntelligenceTest extends FeatureTest
             'demand' => [['keyword' => $search, 'volume' => 100, 'group' => 'customer']],
             'ranking' => [$search => ['points' => [$point], 'competitors' => []]],
             'prepared' => ['description' => [], 'posts' => [['title' => "Post: {$search}", 'text' => $search.'. We also do '.implode(', ', $pending).'.']]]];
+    }
+
+    /** @param  array{language: string, city: string, category: string, service: string}  $case */
+    private function competitorObservation(array $case): array
+    {
+        $keyword = mb_strtolower($case['category'].' '.$case['city']);
+        $rivals = [];
+        foreach (['Rival One', 'Rival Two'] as $name) {
+            $rivals[] = [
+                'place_id' => strtolower(str_replace(' ', '-', $name)),
+                'name' => $name,
+                'visibility' => [$keyword => 2],
+                'categories' => [$case['category']],
+                'services' => [$case['service']],
+                'sources' => ['services' => ['source' => 'provider']],
+                'rating' => 4.5,
+                'reviews' => 120,
+            ];
+        }
+
+        return [
+            'city' => $case['city'],
+            'language' => $case['language'],
+            'observed_at' => now()->toIso8601String(),
+            'demand_at' => now()->toIso8601String(),
+            'listed_services' => [],
+            'website_services' => [],
+            'history' => [],
+            'unavailable' => [],
+            'confirmed' => [],
+            'declined' => [],
+            'owner' => ['offered_services' => [], 'declined_services' => []],
+            'business' => ['name' => 'Example Business', 'categories' => [$case['category']], 'reviews' => null, 'customers' => 'customers', 'operating' => ['eligible' => true]],
+            'demand' => [],
+            'ranking' => [$keyword => ['points' => [], 'competitors' => array_map(fn (array $r): array => ['place_id' => $r['place_id'], 'name' => $r['name'], 'top3' => 2, 'review_count' => 120], $rivals)]],
+            'competitors' => array_column($rivals, null, 'place_id'),
+            'prepared' => ['description' => [], 'posts' => []],
+            'own_hours' => null,
+            'profile_at' => null,
+            'posts_observed' => false,
+            'own_posts' => 0,
+        ];
     }
 
     private function service(): ContinuousIntelligenceService

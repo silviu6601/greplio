@@ -37,6 +37,12 @@ class Competitors extends LocationPage implements HasTable
         return array_slice(app(CompetitorProfiles::class)->ranked((array) ($this->observation()['competitors'] ?? [])), 0, 10, true);
     }
 
+    /** @return array<int, array<string, mixed>> */
+    public function gaps(): array
+    {
+        return (array) ($this->observation()['competitor_gaps'] ?? []);
+    }
+
     public function table(Table $table): Table
     {
         return TableStandard::rows($table, fn (): Collection => collect(app(CompetitorProfiles::class)->ranked((array) ($this->observation()['competitors'] ?? [])))
