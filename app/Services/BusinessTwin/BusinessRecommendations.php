@@ -43,6 +43,21 @@ class BusinessRecommendations
 
     private const DECIDED = ['rejected', 'deferred'];
 
+    /** Deterministic wording used when the AI assessment has not produced a topic yet. */
+    public const DETERMINISTIC = [
+        'services' => ['Add the services you offer', 'Customers can only find you for what your profile says you offer. Tell me your services and I will keep the profile accurate.'],
+        'opening_hours' => ['Confirm your opening hours', 'Missing or wrong hours can turn customers away. Confirm them once and I will keep them current.'],
+        'phone' => ['Check your phone number', 'A working phone number lets customers reach you. Check that the number on your profile is correct.'],
+        'website' => ['Review your website link', 'A correct website link sends customers to the real business. Check that the address is yours.'],
+        'description' => ['Add a description', 'A short description tells customers what makes your business useful before they call or visit.'],
+        'photos' => ['Add photos', 'Photos show customers the real business and help them choose you. Add a few recent, honest photos.'],
+        'booking' => ['Add a booking link', 'A booking link turns interest into an appointment. Add the link customers should use.'],
+        'review_replies' => ['Reply to recent reviews', 'A personal reply shows customers you are listening. I can prepare drafts for you to approve.'],
+        'reviews' => ['Keep collecting honest reviews', 'Customers compare reviews before choosing. Ask every real customer for an honest review.'],
+        'categories' => ['Add relevant categories', 'Categories decide which searches can show your business. Add only categories that describe it.'],
+        'attributes' => ['Complete your business attributes', 'Attributes such as accessibility or payment options help customers know what to expect.'],
+    ];
+
     public function __construct(
         private readonly BusinessIntelligenceContext $context,
         private readonly LocationAccessService $access,
@@ -75,6 +90,50 @@ class BusinessRecommendations
         ];
 
         return array_values(array_keys(array_filter($applies)));
+    }
+
+    /**
+     * Builds the profile recommendations that are already supported by stored business facts,
+     * without any AI or growth-provider dependency. Existing AI or decided records are left
+     * untouched, so this is only ever a fallback and never rewrites better wording.
+     */
+    public function ensureDeterministic(Location $location): void
+    {
+        $supported = $this->supported($location);
+        $existing = $this->query($location)->whereNull('superseded_at')->pluck('opportunity_key')->flip();
+        $seen = [];
+
+        foreach ($supported as $topic) {
+            $key = 'analysis:'.$topic;
+            if (isset($seen[$topic]) || $existing->has($key)) {
+                continue;
+            }
+            $seen[$topic] = true;
+            [$title, $why] = self::DETERMINISTIC[$topic] ?? [null, null];
+            if ($title === null || $why === null) {
+                continue;
+            }
+            [$priority, $area, $involvement] = self::TOPICS[$topic];
+            $record = GrowthOpportunity::query()->firstOrNew([
+                'business_key' => 'location:'.$location->getKey(), 'opportunity_key' => $key, 'scope_key' => 'location:'.$location->getKey(),
+            ]);
+            if ($record->exists) {
+                continue;
+            }
+            $record->forceFill([
+                'uuid' => (string) Str::uuid(),
+                'tenant_id' => $location->tenant_id, 'location_id' => $location->getKey(), 'type' => self::TYPE,
+                'title' => $title, 'summary' => $why, 'why_it_matters' => $why,
+                'evidence' => [
+                    'topic' => $topic, 'source' => 'business_analysis', 'keys' => [],
+                    'can_change' => $area !== null && (ProfileOpportunityService::AREAS[$area]['action'] ?? null) !== null,
+                    'revision' => 'deterministic:'.BusinessIntelligenceContext::VERSION,
+                ],
+                'score' => ['high' => 80, 'medium' => 50, 'low' => 20][$priority], 'score_breakdown' => [], 'priority' => $priority,
+                'owner_involvement' => $involvement,
+                'lifecycle_state' => 'new', 'detected_at' => now(), 'evidence_freshness_at' => now(), 'superseded_at' => null,
+            ])->save();
+        }
     }
 
     /** @param  array<int, mixed>  $opportunities  verified statements from the newest analysis */

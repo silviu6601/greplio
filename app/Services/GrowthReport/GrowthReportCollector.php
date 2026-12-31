@@ -198,15 +198,17 @@ class GrowthReportCollector
             } catch (Throwable $exception) {
                 // A provider outage for one dataset must not invalidate the profile, keywords, competitors or website evidence.
                 report($exception);
+                // A failed request is never recorded as requested: it stays measurable when the
+                // provider recovers, and its freshness timestamp must not advance.
                 $save('demand', [
                     'source' => 'Google Ads keyword volume',
-                    'collected_at' => now()->toIso8601String(),
                     'city' => $city,
                     'country' => $country,
                     'language' => $language,
                     'location_code' => $this->client->resolveAdsLocationCode($city, $country, $region),
                     'region' => $region,
-                    'requested' => $keywords,
+                    'requested' => [],
+                    'failed' => $keywords,
                     'items' => [],
                     'unavailable' => [
                         'reason' => 'The Google Ads keyword volume endpoint could not be read for this run.',
@@ -216,23 +218,30 @@ class GrowthReportCollector
                 ]);
             }
         } elseif ($resume) {
-            $new = array_values(array_diff($this->wanted($report, $facts, $advertised, $evidence, $city, $country, $language), (array) ($evidence['demand']['requested'] ?? [])));
+            // A previous outage is retried with the rest: nothing already priced is bought again,
+            // but the keywords that failed last time are measurable once the provider is back.
+            $priced = isset($evidence['demand']['unavailable']) ? [] : (array) ($evidence['demand']['requested'] ?? []);
+            $new = array_values(array_diff($this->wanted($report, $facts, $advertised, $evidence, $city, $country, $language), $priced));
             if ($new !== []) {
                 try {
                     $items = $price($new)['items'];
-                    if (isset($evidence['intent'])) {
-                        $save('intent', array_merge_recursive($evidence['intent'], $this->classify($report, ['demand' => [...$evidence['demand'], 'items' => $items]], $country, $language)));
-                    }
-                    $save('demand', [...$evidence['demand'], 'requested' => [...$evidence['demand']['requested'], ...$new], 'items' => [...$evidence['demand']['items'], ...$items]]);
+                    $save('demand', [
+                        ...$evidence['demand'],
+                        'collected_at' => now()->toIso8601String(),
+                        'requested' => [...$priced, ...$new],
+                        'failed' => array_values(array_diff((array) ($evidence['demand']['failed'] ?? []), $new)),
+                        'items' => [...$evidence['demand']['items'], ...$items],
+                        'unavailable' => null,
+                    ]);
                 } catch (Throwable $exception) {
                     // The searches already priced are still measured.
                     report($exception);
                 }
             }
         }
-        if (! isset($evidence['intent']) && ! empty(data_get($evidence, 'demand.items', []))) {
+        if (empty($evidence['intent'] ?? null) && ! empty(data_get($evidence, 'demand.items', []))) {
             $save('intent', $this->classify($report, $evidence, $country, $language));
-        } elseif (! isset($evidence['intent'])) {
+        } elseif (empty($evidence['intent'] ?? null)) {
             $save('intent', []);
         }
         $collectedInfo = (array) data_get($evidence, 'info.items.0.items.0', []);
@@ -287,6 +296,24 @@ class GrowthReportCollector
         $language = (string) ($evidence['demand']['language'] ?? 'en');
 
         return array_values(array_diff($this->wanted($report, $facts, $advertised, $evidence, $city, $country, $language), (array) ($evidence['demand']['requested'] ?? [])));
+    }
+
+    /**
+     * The local-language search used when demand is unavailable. Official localized category
+     * wording and the resolved market decide it; the English provider label is never assumed.
+     *
+     * @param  array<string, mixed>  $facts
+     * @param  array<int, string>  $advertised
+     * @return array<int, string>
+     */
+    private function localizedFallbackKeywords(array $facts, array $advertised, string $city, string $country, string $language): array
+    {
+        $queries = app(SearchIntelligenceService::class)->localizedQueries([
+            'category' => (string) ($facts['category'] ?? ''),
+            'services' => $advertised,
+        ], $city, $country, $language);
+
+        return array_slice($queries, 0, 1) ?: [mb_strtolower(trim((string) ($facts['category'] ?? ''))).' near me'];
     }
 
     /** @return array<int, string>  the searches whose demand is worth knowing for this business */
@@ -558,7 +585,9 @@ class GrowthReportCollector
         usort($rows, fn (array $a, array $b): int => [$a['group'] === 'confirm', -$a['volume']] <=> [$b['group'] === 'confirm', -$b['volume']]);
         $keywords = self::distinctIntents($rows, (string) $facts['category'], config('growth_report.max_scans'), (string) $evidence['demand']['city'], (string) $report->business_name);
         // A business with no measurable demand is still shown where it stands for its own category.
-        $keywords = $keywords ?: [mb_strtolower((string) $facts['category']).' near me'];
+        // The default seed uses the resolved search language, never the English provider label.
+        $heldScans = (array) ($evidence['scans'] ?? []);
+        $keywords = $keywords ?: ($resume && $heldScans !== [] ? array_keys($heldScans) : $this->localizedFallbackKeywords($facts, $advertised, (string) ($evidence['demand']['city'] ?? ''), (string) ($evidence['demand']['country'] ?? 'United States'), (string) ($evidence['demand']['language'] ?? 'en')));
 
         $lat = (float) data_get($business, 'location.latitude');
         $lng = (float) data_get($business, 'location.longitude');
@@ -656,12 +685,21 @@ class GrowthReportCollector
                 $save('scans_wider', $wider);
             }
         }
-        if ($pending) {
-            throw new ProfileOptimizationException('provider_pending', 'Some requests are still queued at the provider. Run again to collect them; nothing is bought twice.');
-        }
         $save('scans', $scans);
-        if ($scans === []) {
-            $save('scans_unavailable', ['reason' => 'No map measurement could be completed for this run.', 'at' => now()->toIso8601String()]);
+        // Queued work is kept as held evidence, never mistaken for absence: completed scans stay
+        // visible, pending ones are labelled, and the report finishes without the all-or-nothing wait.
+        if ($pending) {
+            $save('scans_pending', array_values(array_unique([
+                ...(array) ($evidence['scans_pending'] ?? []),
+                ...array_keys(array_filter($scans, self::pending(...))),
+            ])));
+        }
+        if (array_filter($scans, self::measured(...)) === []) {
+            $save('scans_unavailable', [
+                'reason' => $pending ? 'provider_pending' : 'No map measurement could be completed for this run.',
+                ...($pending ? ['pending' => array_keys(array_filter($scans, self::pending(...)))] : []),
+                'at' => now()->toIso8601String(),
+            ]);
         }
     }
 

@@ -27,7 +27,9 @@
                             <div class="py-4 first:pt-0 last:pb-0">
                                 <p class="text-sm font-semibold text-gray-950 dark:text-white">{{ $gap['title'] }}</p>
                                 <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">{{ $gap['summary'] }}</p>
-                                <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">{{ $gap['recommended_improvement'] }}</p>
+                                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ $gap['why_it_matters'] }}</p>
+                                <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">{{ $gap['recommended_improvement'] }}</p>
+                                <x-filament::link :href="\App\Filament\Dashboard\Pages\Location\GrowthOpportunities::getUrl(['location' => $this->locationId])" class="min-h-11">{{ __('Review this in Growth Opportunities') }}</x-filament::link>
                             </div>
                         @endforeach
                     </div>

@@ -426,7 +426,9 @@ class OpportunityCandidates
     /** What several comparable businesses show and this one does not. A difference, never a cause. */
     private function comparisons(array $observation): array
     {
-        $competitors = array_values(array_filter((array) ($observation['competitors'] ?? []), fn (array $c): bool => array_sum($c['visibility']) > 0));
+        // Provider-observed profiles are gaps even before a ranking scan completes; only wording
+        // about the top three needs measured visibility.
+        $competitors = array_values((array) ($observation['competitors'] ?? []));
         $rows = [];
         $names = fn (array $list): string => implode(' and ', array_slice(array_column($list, 'name'), 0, 2));
         $simulated = fn (array $list, string $field): bool => collect($list)->contains(fn (array $c): bool => ($c['sources'][$field]['source'] ?? null) === 'simulated');
@@ -449,9 +451,10 @@ class OpportunityCandidates
         foreach (['category' => ['categories', $observation['business']['categories'], 'Does the category “%s” describe your business?'],
             'competitors' => ['services', [...$observation['listed_services'], ...array_column($observation['website_services'], 'name')], 'Do you offer “%s”?']] as $source => [$field, $own, $title]) {
             foreach (array_slice($gap($field, $own), 0, config('continuous_intelligence.limits.category'), true) as $value => $who) {
+                $seen = count(array_filter($who, fn (array $c): bool => array_sum((array) ($c['visibility'] ?? [])) > 0));
                 $rows[] = $this->candidate(Engine::TYPE_UNCONFIRMED_SERVICE, $source.':'.$value, sprintf($title, $value), [
                     'service' => (string) $value,
-                    'summary' => count($who).' comparable businesses seen in the top three show it, including '.$names($who).'. Your profile evidence does not.',
+                    'summary' => count($who).' comparable businesses '.($seen > 0 ? 'seen in the top three show it' : 'observed in your market show it').', including '.$names($who).'. Your profile evidence does not.',
                     'why_it_matters' => 'Customers can only match you to what your profile says. This is a difference, not the cause of any ranking.',
                     'recommended_improvement' => 'Tell me whether it is true for you. Nothing is added unless you say yes.',
                     'owner_involvement' => 'service_confirmation',

@@ -63,7 +63,7 @@
                 @if ($checked)
                     <p class="greplio-supporting">{{ __('I last checked this business on :date.', ['date' => $checked]) }}</p>
                 @endif
-                <p class="greplio-supporting">{{ $this->hasOpportunityCheck() ? __('Local search and competitor research is running too.') : __('Local search and competitor research is a separate check that has not started yet.') }}</p>
+                <p class="greplio-supporting">{{ $this->researchLine() }}</p>
                 <x-filament::link :href="\App\Filament\Dashboard\Pages\Location\GrowthOpportunities::getUrl($id)" class="min-h-11">{{ $this->hasOpportunityCheck() ? __('See what I checked') : __('Set up opportunity checks') }}</x-filament::link>
                 </div>
                 <div class="space-y-2">

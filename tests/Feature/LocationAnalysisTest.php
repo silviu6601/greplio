@@ -116,14 +116,14 @@ class LocationAnalysisTest extends FeatureTest
         $this->location->forceFill(['google_connection_status' => 'connected', 'google_location_id' => 'accounts/1/locations/42'])->save();
 
         Livewire::test(LocationAnalysisStatus::class, ['locationId' => $this->location->id])
-            ->assertSee('I am analyzing your business')
+            ->assertSee('Local search research is starting')
             ->assertDontSee('Start research');
 
         Queue::assertPushed(BuildProspectReportJob::class, 1);
 
         // Opening the page again while the first analysis is running never queues it twice.
         Livewire::test(LocationAnalysisStatus::class, ['locationId' => $this->location->id])
-            ->assertSee('I am analyzing your business');
+            ->assertSee('Local search research is starting');
 
         Queue::assertPushed(BuildProspectReportJob::class, 1);
     }
@@ -176,7 +176,7 @@ class LocationAnalysisTest extends FeatureTest
 
         $this->assertSame(LocationAnalysisService::FAILED, $this->analysis()->state($this->location));
         Livewire::test(LocationAnalysisStatus::class, ['locationId' => $this->location->id])
-            ->assertSee('The analysis did not finish')->call('start')->assertSee('I am analyzing your business');
+            ->assertSee('The analysis did not finish')->call('start')->assertSee('Local search research is starting');
         Queue::assertPushed(BuildProspectReportJob::class, 2);
     }
 

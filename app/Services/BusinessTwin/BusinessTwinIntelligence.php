@@ -56,6 +56,9 @@ class BusinessTwinIntelligence
             $assessment = $this->assessments->run($location, 'daily', $fingerprint);
         } catch (Throwable $exception) {
             report($exception);
+            // Profile opportunities are available from the stored business facts alone; the AI
+            // wording can follow later without blocking the owner's first useful action.
+            app(BusinessRecommendations::class)->ensureDeterministic($location);
             $this->close($run, 'failed', $exception instanceof AiBrainException ? $exception->category : 'The analysis could not be completed.');
 
             return;

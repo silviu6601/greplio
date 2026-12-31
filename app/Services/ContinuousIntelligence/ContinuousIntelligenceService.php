@@ -238,6 +238,12 @@ class ContinuousIntelligenceService
             $opportunities = $this->engine->monitor($report, $this->candidates->from($observation), (int) $location->tenant_id, (int) $location->id,
                 (string) config('continuous_intelligence.version'), $observation['observed_at']);
             $titles = array_column($opportunities, 'title', 'opportunity_key');
+            // A competitor gap links to the same owner action the engine just persisted, by its
+            // stable key; the two screens never define "actionable" differently.
+            $keys = collect($opportunities)->pluck('opportunity_key', 'offering_key');
+            foreach ($observation['competitor_gaps'] as $index => $gap) {
+                $observation['competitor_gaps'][$index]['opportunity_key'] = $keys->get($gap['offering_key'] ?? null);
+            }
             $advice = $this->advisor->advise($observation, $opportunities,
                 array_values(array_filter([$current['advice'] ?? null, $previous['advice'] ?? null])), (int) $location->id);
             $this->advisor->apply($advice, (int) $location->tenant_id, (int) $location->id);

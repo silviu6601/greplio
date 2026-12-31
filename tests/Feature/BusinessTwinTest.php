@@ -12,11 +12,13 @@ use App\Models\BusinessReview;
 use App\Models\BusinessReviewImport;
 use App\Models\BusinessTwinRun;
 use App\Models\BusinessTwinVersion;
+use App\Models\GrowthOpportunity;
 use App\Models\Location;
 use App\Models\ProfileSnapshot;
 use App\Models\ProviderPurchase;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\BusinessManager\BusinessAssessmentService;
+use App\Services\BusinessTwin\BusinessRecommendations;
 use App\Services\BusinessTwin\BusinessTwinIntelligence;
 use App\Services\BusinessTwin\BusinessTwinService;
 use App\Services\BusinessTwin\BusinessTwinSync;
@@ -107,6 +109,18 @@ class BusinessTwinTest extends FeatureTest
     private function posts(string $needle): int
     {
         return Http::recorded(fn (Request $request): bool => $request->method() === 'POST' && str_contains($request->url(), $needle))->count();
+    }
+
+    public function test_profile_opportunities_are_available_from_business_facts_alone(): void
+    {
+        $location = $this->location();
+
+        app(BusinessRecommendations::class)->ensureDeterministic($location);
+
+        $rows = GrowthOpportunity::query()->where('location_id', $location->id)->where('type', 'profile_analysis')->whereNull('superseded_at')->get();
+        $this->assertNotEmpty($rows);
+        $this->assertSame(['new'], $rows->pluck('lifecycle_state')->unique()->values()->all());
+        $this->assertNotNull($rows->first(fn (GrowthOpportunity $row): bool => data_get($row->evidence, 'topic') === 'services'));
     }
 
     public function test_onboarding_collects_the_listing_and_newest_reviews_into_one_twin(): void

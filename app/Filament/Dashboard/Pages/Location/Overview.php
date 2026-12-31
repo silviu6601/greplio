@@ -7,6 +7,7 @@ use App\Services\BusinessTwin\BusinessIntelligenceContext;
 use App\Services\BusinessTwin\BusinessRecommendations;
 use App\Services\BusinessTwin\BusinessTwinService;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
+use App\Services\LocationAnalysisService;
 use App\Services\MonthlyManager\MonthlyPerformanceReportService;
 use App\Services\OwnerAttention;
 use Illuminate\Support\Carbon;
@@ -55,10 +56,30 @@ class Overview extends LocationPage
     public function emptyOpportunities(): string
     {
         return app(BusinessRecommendations::class)->unfinishedReview($this->location()) ?? match (true) {
-            ! $this->hasOpportunityCheck() => __('I need a first look at this business before I can recommend anything.'),
+            ! $this->hasOpportunityCheck() => app(LocationAnalysisService::class)->state($this->location()) === LocationAnalysisService::PREPARING
+                ? __('Local search research is starting. Your profile recommendations appear here once I have reviewed the business.')
+                : __('I need a first look at this business before I can recommend anything.'),
             ($this->check()['status'] ?? null) === 'partial' => __('Part of my last check did not complete, so there may be more to recommend.'),
             default => __('My last check found nothing new to recommend.'),
         };
+    }
+
+    /** One consistent research line: a pending provider never hides work that is already done. */
+    public function researchLine(): string
+    {
+        $check = $this->check();
+
+        if ($check !== null) {
+            return match ($check['status'] ?? null) {
+                'pending' => __('Local search research is still collecting additional information.'),
+                'partial' => __('Part of local search research is still collecting additional information.'),
+                default => __('Local search research is up to date.'),
+            };
+        }
+
+        return app(LocationAnalysisService::class)->state($this->location()) === LocationAnalysisService::PREPARING
+            ? __('Local search research is starting.')
+            : __('Local search research has not started yet.');
     }
 
     /** @return Collection<int, array<string, mixed>> */

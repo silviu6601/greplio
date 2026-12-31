@@ -2,14 +2,14 @@
     @if ($state !== 'ready')
         <div @if ($state === 'preparing') wire:poll.15s @endif>
             <x-greplio.section :title="match ($state) {
-                'preparing' => __('I am analyzing your business'),
+                'preparing' => __('Local search research is starting'),
                 'failed' => __('The analysis did not finish'),
                 'paused' => __('New analyses are paused'),
                 'needs_profile' => __('I need your Google profile first'),
                 default => __('Local search and competitor research'),
             }">
                 <p class="greplio-body" role="status">{{ match ($state) {
-                    'preparing' => __('This usually takes a few minutes. You can leave this page; the results appear here when they are ready.'),
+                    'preparing' => __('Your business information is ready. I am collecting what customers search for, who you compete with and where you appear on the map. This usually takes a few minutes.'),
                     'failed' => __('Nothing was lost. You can try again now.'),
                     'paused' => __('I cannot collect new search data right now. Your profile is saved, and you can start the analysis once collection is back on.'),
                     'needs_profile' => $connectUrl ? __('Connect Google so I know which business to analyze.') : __('I have not read your Google profile yet. I can read it now and start the analysis.'),

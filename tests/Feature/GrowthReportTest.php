@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\AiBrain\AiProviderResult;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\PromptRegistryService;
+use App\Services\ContinuousIntelligence\ObservationBuilder;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\GrowthReport\GeographicScope;
 use App\Services\GrowthReport\GrowthReportAssessor;
@@ -177,6 +178,62 @@ class GrowthReportTest extends TestCase
         $this->assertTrue(GrowthReportCollector::measured(['points' => [...array_fill(0, 95, $point('observed')), ...array_fill(0, 5, $point('provider_failure'))]]));
         $this->assertFalse(GrowthReportCollector::measured(['points' => [...array_fill(0, 94, $point('observed')), ...array_fill(0, 6, $point('provider_failure'))]]));
         $this->assertFalse(GrowthReportCollector::measured([]));
+    }
+
+    public function test_pending_maps_are_labelled_instead_of_blocking_the_build(): void
+    {
+        $evidence = GrowthReportCollector::measuredOnly([
+            'demand' => ['items' => []],
+            'scans' => ['cabinet stomatologic Iasi' => ['points' => [['status' => 'provider_failure', 'error' => 'pending_at_provider']]]],
+            'scans_unavailable' => ['reason' => 'provider_pending', 'pending' => ['cabinet stomatologic Iasi']],
+        ]);
+
+        $this->assertSame([], $evidence['scans']);
+        $this->assertSame('provider_pending', $evidence['scans_unavailable']['reason']);
+        $this->assertSame(['cabinet stomatologic Iasi'], $evidence['scans_unavailable']['pending']);
+    }
+
+    public function test_held_competitor_and_discovery_evidence_reaches_the_observation_without_ranking(): void
+    {
+        $snapshot = [
+            'result' => ['context' => ['city' => 'Iasi', 'website_services' => []], 'assessed_at' => now()->toIso8601String(), 'operating' => ['eligible' => true]],
+            'report' => ['name' => 'Dental Clinic Demo Postify', 'listed_name' => 'Dental Clinic Demo Postify', 'place_id' => 'ChIJfx_KMpz7ykARATwionDgu34', 'website' => 'https://dentalpostify.com', 'rating' => null, 'reviews' => null],
+            'collected' => ['info' => ['items' => [['items' => []]]], 'posts' => [], 'reviews' => []],
+            'web' => [],
+            'scans' => [],
+            'unavailable' => [],
+            'own_categories' => ['Clinică de stomatologie'],
+            'direct_categories' => ['Clinică de stomatologie'],
+            'demand' => [],
+            'demand_meta' => ['city' => 'Iasi', 'country' => 'Romania', 'language' => 'ro', 'collected_at' => null],
+            'ai' => [],
+        ];
+        $evidence = [
+            'demand' => ['items' => []],
+            'discovery' => [['keyword' => 'cabinet stomatologic Iasi', 'confirmed' => false, 'source' => 'api']],
+            'competitor_evidence' => [[
+                'name' => 'CMI Ichim Lucian', 'place_id' => 'ChIJWynyHJD7ykARucF4Q2x8LJE', 'category' => 'Stomatolog',
+                'categories' => ['Stomatolog'], 'services' => [], 'website' => 'https://facebook.com/stomatolog',
+            ]],
+        ];
+
+        $observation = app(ObservationBuilder::class)->fromReport($snapshot, $evidence);
+
+        $this->assertSame([], $observation['ranking']);
+        $this->assertArrayHasKey('ChIJWynyHJD7ykARucF4Q2x8LJE', $observation['competitors']);
+        $this->assertSame(['Stomatolog'], $observation['competitors']['ChIJWynyHJD7ykARucF4Q2x8LJE']['categories']);
+        $this->assertSame('provider', $observation['competitors']['ChIJWynyHJD7ykARucF4Q2x8LJE']['sources']['categories']['source']);
+        $this->assertSame([['keyword' => 'cabinet stomatologic Iasi', 'volume' => null, 'confirmed' => false, 'source' => 'api']], $observation['search_pool']);
+    }
+
+    public function test_a_romanian_business_without_demand_gets_a_romanian_default_search(): void
+    {
+        $method = new ReflectionMethod(GrowthReportCollector::class, 'localizedFallbackKeywords');
+        $keywords = $method->invoke(app(GrowthReportCollector::class), ['category' => 'Dental clinic'], [], 'Iasi', 'Romania', 'ro');
+
+        $this->assertNotContains('dental clinic near me', $keywords);
+        $this->assertNotEmpty($keywords);
+        $this->assertStringContainsString('Iasi', $keywords[0]);
     }
 
     public function test_an_expired_or_revoked_report_serves_nothing_and_keeps_no_files(): void

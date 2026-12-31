@@ -50,6 +50,9 @@ class ObservationBuilder
             fn (array $item): array => Arr::only($item, ['title', 'text', 'owner_confirmation']),
             (array) data_get($snapshot, "ai.{$task}.items", []),
         ));
+        // Competitors observed by the API-first discovery are shown as soon as they are held,
+        // before any ranking scan completes. A later scan only adds measured visibility.
+        $competitors = $this->competitors((array) ($evidence['competitor_evidence'] ?? []));
 
         return [
             'observed_at' => (string) data_get($snapshot, 'result.assessed_at'),
@@ -81,6 +84,7 @@ class ObservationBuilder
             ], fn (mixed $keyword): bool => is_string($keyword) && $keyword !== ''))),
             'history' => $history,
             'ranking' => $ranking,
+            'competitors' => $competitors,
             'search_pool' => $this->searchPool($snapshot, $evidence, $wanted),
             'review_topics' => array_slice(array_keys((array) data_get($evidence, 'info.items.0.items.0.place_topics', [])), 0, 10),
             'own_hours' => data_get($evidence, 'info.items.0.items.0.work_time.work_hours.timetable'),
@@ -100,6 +104,55 @@ class ObservationBuilder
                 'actions' => $prepared('actions'),
             ],
         ];
+    }
+
+    /**
+     * Provider-observed comparable businesses as profiles, without map visibility. Fields are
+     * kept null when they were never observed; the source records when and from where.
+     *
+     * @param  array<int, array<string, mixed>>  $evidence
+     * @return array<string, array<string, mixed>>
+     */
+    private function competitors(array $evidence): array
+    {
+        $profiles = [];
+        foreach ($evidence as $row) {
+            $id = (string) ($row['place_id'] ?? '');
+            if ($id === '') {
+                continue;
+            }
+            $categories = array_values(array_filter(array_map('strval', (array) ($row['categories'] ?? []))));
+            if ($categories === [] && filled($row['category'] ?? null)) {
+                $categories = [(string) $row['category']];
+            }
+            $services = array_values(array_filter(array_map('strval', (array) ($row['services'] ?? []))));
+            $sources = [];
+            if ($categories !== []) {
+                $sources['categories'] = ['at' => null, 'source' => 'provider'];
+            }
+            if ($services !== []) {
+                $sources['services'] = ['at' => null, 'source' => 'provider'];
+            }
+            $profiles[$id] = [
+                'place_id' => $id,
+                'name' => (string) ($row['name'] ?? ''),
+                'cid' => $row['cid'] ?? null,
+                'website' => $row['website'] ?? null,
+                'categories' => $categories,
+                'category_ids' => null,
+                'services' => $services,
+                'products' => null,
+                'hours' => null,
+                'posts' => null,
+                'website_info' => null,
+                'rating' => isset($row['rating']) && is_numeric($row['rating']) ? (float) $row['rating'] : null,
+                'reviews' => isset($row['reviews']) && is_numeric($row['reviews']) ? (int) $row['reviews'] : null,
+                'visibility' => [],
+                'sources' => $sources,
+            ];
+        }
+
+        return $profiles;
     }
 
     /**
@@ -123,6 +176,12 @@ class ObservationBuilder
                 $keyword = (string) ($row['keyword'] ?? '');
                 $add($keyword, $volumes->get($keyword), ! ($row['requires_confirmation'] ?? true), 'evidence');
             }
+        }
+        // API and competitor discoveries join the pool as unconfirmed ideas, so keyword research
+        // shows what was found even before demand or ranking are available.
+        foreach ((array) ($evidence['discovery'] ?? []) as $row) {
+            $keyword = (string) ($row['keyword'] ?? '');
+            $add($keyword, $volumes->get($keyword), (bool) ($row['confirmed'] ?? false), (string) ($row['source'] ?? 'evidence'));
         }
 
         return array_values($pool);

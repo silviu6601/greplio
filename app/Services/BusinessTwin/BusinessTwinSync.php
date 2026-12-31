@@ -104,6 +104,9 @@ class BusinessTwinSync
             ->where('source', '!=', 'greplio')->whereIn('status', BusinessTwinRun::OPEN)->exists();
 
         if (! $waiting && $this->twin->latest($location) !== null) {
+            // Useful profile actions exist from the stored business facts alone, before any AI
+            // wording or growth-provider operation; the AI assessment can refine them later.
+            app(BusinessRecommendations::class)->ensureDeterministic($location);
             PrepareTwinIntelligence::dispatch($location->getKey(), $trigger)->onQueue('ai');
         }
     }

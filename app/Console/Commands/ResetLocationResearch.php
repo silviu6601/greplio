@@ -14,7 +14,9 @@ use App\Models\PhotoRequest;
 use App\Models\ProspectReport;
 use App\Models\ProviderPurchase;
 use App\Models\WeeklyManagerCycle;
+use App\Services\Prospects\ProspectReportAccessService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ResetLocationResearch extends Command
 {
-    protected $signature = 'greplio:reset-location-research {location : Location id to reset} {--force : Confirm the destructive reset}';
+    protected $signature = 'greplio:reset-location-research {location : Location id to reset} {--force : Confirm the destructive reset} {--dry-run : List what would be archived and cleared without changing anything}';
 
     protected $description = 'Clear the derived research and growth state for one location only, preserving identity, facts and audit history';
 
@@ -37,6 +39,12 @@ class ResetLocationResearch extends Command
         $location = Location::query()->findOrFail((int) $this->argument('location'));
 
         $this->line('Resetting research state for location '.$location->id.' ('.$location->name.') in tenant '.$location->tenant_id.'.');
+
+        if ($this->option('dry-run')) {
+            $this->inventory($location);
+
+            return self::SUCCESS;
+        }
 
         if (! $this->option('force')) {
             $this->error('This clears derived research data. Re-run with --force after confirming the location id.');
@@ -64,6 +72,18 @@ class ResetLocationResearch extends Command
         return self::SUCCESS;
     }
 
+    /** Read-only inventory: what a reset would preserve, archive and clear, plus provider tasks. */
+    private function inventory(Location $location): void
+    {
+        $placeId = $this->placeId($location);
+        $this->line('Dry run: nothing was changed.');
+        $this->line('Tenant and location: tenant='.$location->tenant_id.' location='.$location->id.' place_id='.($placeId ?? 'none').'.');
+        $this->line('Would preserve: Google connection, workspace membership, '.$location->businessFacts()->count().' business facts, owner decisions, profile snapshots and audits, reviews, provider cost records and AI execution history.');
+        $this->line('Would archive (revoke, never delete) '.$this->reportTargets($location)->count().' retained report(s) claimed by this tenant.');
+        $this->line('Would clear: '.json_encode($this->counts($location), JSON_UNESCAPED_SLASHES).'.');
+        $this->reconcileProviderTasks($location);
+    }
+
     /** @return array<string, int> */
     private function counts(Location $location): array
     {
@@ -88,9 +108,14 @@ class ResetLocationResearch extends Command
             ->whereIn('task_id', BusinessTwinRun::query()->where('location_id', $location->id)->pluck('provider_task_id')->filter())
             ->whereNotIn('status', ['completed', 'failed', 'cancelled'])
             ->count();
+        $reportTasks = $this->placeId($location) === null ? 0 : ProviderPurchase::query()
+            ->where('business', $this->placeId($location))
+            ->where('endpoint', 'like', '%task_post')
+            ->whereIn('status', ['submitted', 'failed', 'ambiguous'])
+            ->count();
 
-        if ($open > 0) {
-            $this->warn('Found '.$open.' provider purchase(s) not yet settled. They are left untouched; reconcile them before starting a fresh paid run.');
+        if ($open > 0 || $reportTasks > 0) {
+            $this->warn('Found '.$open.' twin provider task(s) and '.$reportTasks.' report-level Maps task(s) not yet settled. They are left untouched; reconcile them before starting a fresh paid run.');
         } else {
             $this->line('Provider purchase reconciliation: no outstanding paid tasks for this location.');
         }
@@ -98,7 +123,7 @@ class ResetLocationResearch extends Command
 
     private function archiveReports(Location $location): void
     {
-        $placeId = data_get($location->profileSnapshots()->whereNotNull('normalized->metadata->placeId')->latest('captured_at')->first()?->normalized, 'metadata.placeId');
+        $placeId = $this->placeId($location);
 
         if ($placeId === null) {
             $this->line('No Google place id is held for this location; no retained report was archived.');
@@ -106,13 +131,48 @@ class ResetLocationResearch extends Command
             return;
         }
 
-        $reports = ProspectReport::query()->where('place_id', $placeId)->whereNull('revoked_at')->get();
+        $reports = $this->reportTargets($location);
 
         foreach ($reports as $report) {
             $report->forceFill(['revoked_at' => now(), 'status' => 'revoked'])->save();
         }
 
         $this->line('Archived '.$reports->count().' retained report(s) for this business identity.');
+    }
+
+    /** Only reports this tenant actually relies on are archived; another tenant's evidence stays. */
+    private function reportTargets(Location $location): Collection
+    {
+        $placeId = $this->placeId($location);
+        if ($placeId === null) {
+            return collect();
+        }
+
+        $access = app(ProspectReportAccessService::class);
+        $claimed = $location->tenant?->users()->get()
+            ->flatMap(fn ($user): Collection => $access->claimed($user))
+            ->unique()
+            ->all();
+        $sourceIds = BusinessFact::query()->whereBelongsTo($location)
+            ->whereIn('key', ['intelligence.source_report', 'intelligence.analysis'])
+            ->whereNull('superseded_at')
+            ->pluck('value')
+            ->map(fn ($value): mixed => is_array($value) ? ($value['report_id'] ?? null) : null)
+            ->filter()
+            ->values()
+            ->all();
+
+        return ProspectReport::query()->where('place_id', $placeId)->whereNull('revoked_at')
+            ->where(fn ($query) => $query->whereIn('id', $claimed)
+                ->orWhereIn('id', $sourceIds))
+            ->get();
+    }
+
+    private function placeId(Location $location): ?string
+    {
+        $placeId = data_get($location->profileSnapshots()->whereNotNull('normalized->metadata->placeId')->latest('captured_at')->first()?->normalized, 'metadata.placeId');
+
+        return is_string($placeId) && $placeId !== '' ? $placeId : null;
     }
 
     private function detachSource(Location $location): void
@@ -131,6 +191,6 @@ class ResetLocationResearch extends Command
         BusinessAction::query()->where('location_id', $location->id)->delete();
         BusinessGrowthPlan::query()->where('location_id', $location->id)->delete();
         WeeklyManagerCycle::query()->where('location_id', $location->id)->delete();
-        GrowthOpportunity::query()->where('location_id', $location->id)->delete();
+        GrowthOpportunity::query()->where('location_id', $location->id)->where('tenant_id', $location->tenant_id)->delete();
     }
 }
