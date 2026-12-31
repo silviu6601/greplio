@@ -3,6 +3,7 @@
 namespace App\Services\ContinuousIntelligence;
 
 use App\Services\DataForSeo\DataForSeoClient;
+use App\Services\Prospects\ProspectIntelligenceException;
 use App\Services\Prospects\SearchIntelligenceService;
 use Illuminate\Support\Facades\Context;
 use Throwable;
@@ -10,9 +11,8 @@ use Throwable;
 /**
  * Deterministic, provider-first keyword discovery for a recurring connected
  * business cycle. Every returned row keeps its source and stays unconfirmed;
- * the AI fallback is only used for semantic gaps. This is intentionally
- * separate from the report-bound collector so a location without a prospect
- * report can still discover and research its market.
+ * the AI fallback is only used for semantic gaps. Discovery never falls back
+ * to a US/en market and reports exactly which provider operations succeeded.
  */
 class ApiKeywordDiscovery
 {
@@ -25,14 +25,18 @@ class ApiKeywordDiscovery
 
     /**
      * @param  array<string, mixed>  $observation
-     * @return array<int, array{keyword: string, confirmed: bool, source: string, volume: int|null}>
+     * @return array{rows: array<int, array{keyword: string, confirmed: bool, source: string, volume: int|null}>, status: string, attempted: array<int, string>, succeeded: array<int, string>}
      */
     public function discover(array $observation, string $reference): array
     {
-        $language = (string) ($observation['language'] ?? 'en');
+        $language = (string) ($observation['language'] ?? '');
         $city = (string) ($observation['city'] ?? '');
-        $country = (string) ($observation['country'] ?? 'United States');
+        $country = (string) ($observation['country'] ?? '');
         $category = (string) (collect((array) data_get($observation, 'business.categories', []))->first() ?? '');
+        if ($language === '' || $country === '' || $city === '' || $category === '') {
+            throw new ProspectIntelligenceException('market_unresolved', 'Recurring keyword discovery needs a resolved country, city, language and category.');
+        }
+
         $services = array_values(array_filter(array_map(
             fn (mixed $service): string => is_array($service) ? (string) ($service['name'] ?? $service['title'] ?? '') : (string) $service,
             (array) ($observation['listed_services'] ?? []),
@@ -40,6 +44,8 @@ class ApiKeywordDiscovery
         $business = ['category' => $category, 'services' => array_slice($services, 0, 6)];
         $terms = $this->search->seedTerms($business, $language);
         $rows = [];
+        $attempted = [];
+        $succeeded = [];
 
         Context::add('provider_reference', $reference);
         Context::add('provider_business', (string) data_get($observation, 'business.place_id', ''));
@@ -47,29 +53,33 @@ class ApiKeywordDiscovery
         Context::add('provider_language', $language);
 
         if ($terms !== []) {
+            $attempted[] = 'keywords_for_keywords';
             try {
                 $answer = $this->client->keywordsForKeywordsLive(
                     array_slice($terms, 0, 10),
                     $country,
                     $language,
-                    $city !== '' ? $city : null,
+                    $city,
                     null,
                     'relevance',
                 );
                 $rows = [...$rows, ...$this->keywordRows($answer['items'] ?? [], 'keywords_for_keywords')];
+                $succeeded[] = 'keywords_for_keywords';
             } catch (Throwable $exception) {
                 report($exception);
             }
         }
 
         $autocompleteSeed = $terms[0] ?? null;
-        if ($autocompleteSeed !== null && $city !== '') {
+        if ($autocompleteSeed !== null) {
+            $attempted[] = 'autocomplete';
             try {
                 $answer = $this->client->autocompleteLive($autocompleteSeed, $city, $language);
                 $rows = [...$rows, ...$this->keywordRows(
                     array_map(fn (array $item): array => ['keyword' => $item['suggestion'] ?? ''], $answer['items'] ?? []),
                     'autocomplete',
                 )];
+                $succeeded[] = 'autocomplete';
             } catch (Throwable $exception) {
                 report($exception);
             }
@@ -77,18 +87,29 @@ class ApiKeywordDiscovery
 
         $website = (string) data_get($observation, 'business.website', '');
         if ($website !== '' && parse_url($website, PHP_URL_HOST) !== null) {
+            $attempted[] = 'keywords_for_site';
             try {
-                $answer = $this->client->keywordsForSiteLive($website, $country, $language, 'site', $city !== '' ? $city : null, null, 'relevance');
+                $answer = $this->client->keywordsForSiteLive($website, $country, $language, 'site', $city, null, 'relevance');
                 $rows = [...$rows, ...array_values(array_filter(
                     $this->keywordRows($answer['items'] ?? [], 'keywords_for_site'),
-                    fn (array $row): bool => $this->relevance->relevant((string) $row['keyword'], $observation, 'keywords_for_site'),
+                    fn (array $row): bool => $this->relevance->state((string) $row['keyword'], $observation, 'keywords_for_site') === KeywordRelevanceService::RELEVANT,
                 ))];
+                $succeeded[] = 'keywords_for_site';
             } catch (Throwable $exception) {
                 report($exception);
             }
         }
 
-        return $this->dedupeRows($rows);
+        $status = $attempted === [] || $succeeded === $attempted
+            ? 'completed'
+            : ($succeeded === [] ? 'failed' : 'partial');
+
+        return [
+            'rows' => $this->dedupeRows($rows),
+            'status' => $status,
+            'attempted' => $attempted,
+            'succeeded' => $succeeded,
+        ];
     }
 
     /**

@@ -82,24 +82,24 @@
 
             <x-greplio.section :title="__('Map of measured points')" :note="__('The blue marker is your business. Each dot is one measured geographic point.')">
                 <svg viewBox="0 0 600 400" role="img" aria-label="{{ __('Geographic map of measured points') }}" class="h-auto w-full">
-                    <rect x="0" y="0" width="600" height="400" fill="#F7F7F8" stroke="#D1D5DB" stroke-width="1"></rect>
+                    <rect x="0" y="0" width="600" height="400" fill="rgb(247,247,248)" stroke="rgb(209,213,219)" stroke-width="1"></rect>
                     @foreach ($mapPoints as $point)
                         @php
                             [$x, $y] = $project((float) $point['lat'], (float) $point['lng']);
                             $status = $point['status'] ?? 'observed';
                             $position = $point['position'];
-                            $fill = $status === 'provider_failure' ? '#9CA3AF'
-                                : ($position === null ? '#DC2626'
-                                : ($position <= 3 ? '#16A34A'
-                                : ($position <= 10 ? '#86EFAC'
-                                : ($position <= 20 ? '#F59E0B' : '#DC2626'))));
+                            $fill = $status === 'provider_failure' ? 'rgb(156,163,175)'
+                                : ($position === null ? 'rgb(220,38,38)'
+                                : ($position <= 3 ? 'rgb(22,163,74)'
+                                : ($position <= 10 ? 'rgb(134,239,172)'
+                                : ($position <= 20 ? 'rgb(245,158,11)' : 'rgb(220,38,38)'))));
                         @endphp
-                        <circle cx="{{ $x }}" cy="{{ $y }}" r="6" fill="{{ $fill }}" stroke="#FFFFFF" stroke-width="1">
+                        <circle cx="{{ $x }}" cy="{{ $y }}" r="6" fill="{{ $fill }}" stroke="white" stroke-width="1">
                             <title>#{{ $position ?? __('Not shown') }}</title>
                         </circle>
                     @endforeach
                     @php [$bx, $by] = $project($businessLat, $businessLng); @endphp
-                    <circle cx="{{ $bx }}" cy="{{ $by }}" r="8" fill="#2563EB" stroke="#FFFFFF" stroke-width="2">
+                    <circle cx="{{ $bx }}" cy="{{ $by }}" r="9" fill="rgba(37,99,235,0.12)" stroke="rgb(37,99,235)" stroke-width="2.5">
                         <title>{{ __('Your business') }}</title>
                     </circle>
                 </svg>

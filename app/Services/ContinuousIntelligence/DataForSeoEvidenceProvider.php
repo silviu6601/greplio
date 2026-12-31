@@ -26,11 +26,14 @@ class DataForSeoEvidenceProvider implements EvidenceProvider
         Context::add('provider_reference', 'intelligence:'.$report->id);
         Context::add('provider_business', $observation['business']['place_id']);
         Context::add('provider_country', (string) ($observation['country'] ?? ''));
-        Context::add('provider_language', (string) ($observation['language'] ?? 'en'));
+        Context::add('provider_language', (string) ($observation['language'] ?? ''));
         Context::add('maps_mode', (string) config('growth_report.grid.mode'));
         $now = now()->toIso8601String();
-        $country = (string) ($observation['country'] ?? 'United States');
-        $language = (string) ($observation['language'] ?? 'en');
+        $country = (string) ($observation['country'] ?? '');
+        $language = (string) ($observation['language'] ?? '');
+        if ($country === '' || $language === '') {
+            throw new RuntimeException('The research market country and language are required before any paid operation.');
+        }
 
         // Revalidate relevance before any paid keyword or ranking operation: an
         // excluded phrase must never regain eligibility from a historical row.

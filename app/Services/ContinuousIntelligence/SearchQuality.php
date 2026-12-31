@@ -51,12 +51,12 @@ class SearchQuality
     {
         $keyword = mb_strtolower($keyword);
         foreach ([
-            'information' => '/\b(how (to|do)|what is|meaning|definition|tutorial|diy|chords?|tabs)\b/u',
-            'emergency' => '/\b(emergency|urgent|24 ?(hour|hr|7))\b/u',
-            'repair' => '/\b(repair\w*|fix\w*)\b/u',
-            'installation' => '/\binstall\w*\b/u',
-            'replacement' => '/\breplac\w*\b/u',
-            'product' => '/\b(buy|for sale|order|delivery|used|price)\b/u',
+            'information' => '/\b(how (to|do)|what is|meaning|definition|tutorial|diy|chords?|tabs|cum (se|sa)|ce este|ce inseamna)\b/u',
+            'emergency' => '/\b(emergency|urgent|24 ?(hour|hr|7)|urgente?|non stop|de urgenta)\b/u',
+            'repair' => '/\b(repair\w*|fix\w*|reparatii?|repara\w*)\b/u',
+            'installation' => '/\binstall\w*|montaj|instalare\w*\b/u',
+            'replacement' => '/\breplac\w*|inlocuir\w*\b/u',
+            'product' => '/\b(buy|for sale|order|delivery|used|price|pret|preturi|cumpar\w*|vanzare)\b/u',
         ] as $intent => $pattern) {
             if (preg_match($pattern, $keyword) === 1) {
                 return $intent;

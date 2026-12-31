@@ -264,10 +264,11 @@ class OpportunityCandidates
         // A service already on the connected Google profile is not a question for the owner.
         $listed = array_map(fn (string $s): string => ServiceIdentity::canonical($s), [...$observation['listed_services'], ...($observation['owner']['configured_services'] ?? [])]);
         $categories = array_map(fn (string $s): string => ServiceIdentity::canonical($s), $observation['business']['categories']);
+        $language = (string) ($observation['language'] ?? 'en');
         $rows = [];
 
         foreach ($observation['website_services'] as $service) {
-            $name = (string) $service['name'];
+            $name = $this->serviceName((string) $service['name'], $language);
             if ($name === '' || $this->relevance->isBusinessTypeTerm($name, $observation)) {
                 continue;
             }
@@ -285,13 +286,15 @@ class OpportunityCandidates
                 continue;
             }
 
-            $rows[$demand['keyword']] = ['name' => $demand['keyword'], 'source' => 'search demand', 'quote' => null, 'url' => null, 'demand' => $demand];
+            $name = $this->serviceName($demand['keyword'], $language);
+            $rows[ServiceIdentity::canonical($name)] = ['name' => $name, 'search' => $demand['keyword'], 'source' => 'search demand', 'quote' => null, 'url' => null, 'demand' => $demand];
         }
 
         // Searches found since the report that are not confirmed as this business's work.
         foreach ((array) ($observation['discovered'] ?? []) as $search) {
             if (! $search['confirmed'] && $this->credible($search) && ! $this->saysNothingNew($search['keyword'], $known)) {
-                $rows[$search['keyword']] ??= ['name' => $search['keyword'], 'source' => 'new search', 'quote' => null, 'url' => null, 'demand' => null];
+                $name = $this->serviceName($search['keyword'], $language);
+                $rows[ServiceIdentity::canonical($name)] ??= ['name' => $name, 'search' => $search['keyword'], 'source' => 'new search', 'quote' => null, 'url' => null, 'demand' => null];
             }
         }
 
@@ -309,7 +312,9 @@ class OpportunityCandidates
                 'summary' => match ($row['source']) {
                     'website' => 'Your website mentions it. ',
                     'new search' => 'I found it as a related search. ',
-                    default => 'Customers search for it. ',
+                    default => isset($row['search']) && $row['search'] !== $row['name']
+                        ? 'Customers search for '.$row['search'].'. '
+                        : 'Customers search for it. ',
                 }
                     .'It is not confirmed on the Google profile evidence.',
                 'why_it_matters' => isset($demand['volume'])
@@ -327,6 +332,41 @@ class OpportunityCandidates
                 'success_measurement' => ['Once listed, measure the related search and compare over time.'],
             ]);
         }, array_slice($rows, 0, config('continuous_intelligence.limits.confirm')));
+    }
+
+    /**
+     * The canonical offering a search names, with price, proximity, city,
+     * opening-hours and urgency modifiers removed. The exact search wording is
+     * preserved separately in the opportunity evidence.
+     */
+    private function serviceName(string $search, string $language): string
+    {
+        $search = trim((string) $search);
+        if ($search === '') {
+            return '';
+        }
+
+        $patterns = [
+            'ro' => ['\bpret(uri|ul)?\b', '\bpreturi\b', '\bcost(uri|ul)?\b', '\btarif(e)?\b', '\baproape\b', '\bde mine\b', '\bnon stop\b', '\b24( de ore|h)?\b', '\bprogramari\b'],
+            'en' => ['\bprice(s)?\b', '\bcost(s)?\b', '\brate(s)?\b', '\bcheap\b', '\baffordable\b', '\bhow much\b', '\bnear me\b', '\bnearby\b', '\b24 hour(s)?\b', '\bopen now\b'],
+            'es' => ['\bprecio(s)?\b', '\bcoste(s)?\b', '\btarifa(s)?\b', '\bbarato(s)?\b', '\bcerca\b', '\bcerca de mi\b'],
+            'de' => ['\bpreis(e)?\b', '\bkosten\b', '\bgünstig\b', '\bin der nähe\b'],
+            'fr' => ['\bprix\b', '\bcouts?\b', '\btarifs?\b', '\bpas cher\b', '\bprès de\b'],
+            'it' => ['\bprezzo\b', '\bprezzi\b', '\bcosto\b', '\btariffe\b', '\beconomico\b', '\bvicino a\b'],
+            'pt' => ['\bpreço(s)?\b', '\bcusto(s)?\b', '\btarifa(s)?\b', '\bbarato(s)?\b', '\bperto de\b'],
+            'nl' => ['\bprijs\b', '\bprijzen\b', '\bkosten\b', '\bgoedkoop\b', '\bin de buurt\b'],
+            'pl' => ['\bcena\b', '\bceny\b', '\bkoszt\b', '\btanio\b', '\bw pobliżu\b'],
+        ];
+        $language = mb_strtolower($language);
+        $patterns = $patterns[$language] ?? $patterns['en'];
+        $cleaned = (string) preg_replace(array_map(fn (string $p): string => '/'.$p.'/iu', $patterns), ' ', $search);
+        $cleaned = trim((string) preg_replace('/\s+/u', ' ', $cleaned), " \t\n\r\0\x0B-");
+
+        if ($cleaned === '') {
+            return $search;
+        }
+
+        return $cleaned;
     }
 
     /** Searches found since the report: offered work is queued for measurement, the rest is asked. */

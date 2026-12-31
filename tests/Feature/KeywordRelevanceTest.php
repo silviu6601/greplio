@@ -29,8 +29,8 @@ class KeywordRelevanceTest extends TestCase
         $relevance = app(KeywordRelevanceService::class);
         $observation = $this->observation();
 
-        $this->assertFalse($relevance->relevant('hosting space', $observation, 'ai'));
-        $this->assertFalse($relevance->relevant('manage hosting', $observation, 'website'));
+        $this->assertSame('irrelevant', $relevance->state('hosting space', $observation, 'ai'));
+        $this->assertSame('irrelevant', $relevance->state('manage hosting', $observation, 'website'));
         $this->assertTrue($relevance->relevant('radiografie dentara', $observation));
         $this->assertTrue($relevance->relevant('dentist near me', $observation));
     }
@@ -40,7 +40,7 @@ class KeywordRelevanceTest extends TestCase
         $relevance = app(KeywordRelevanceService::class);
         $observation = $this->observation('Web hosting', 'en');
 
-        $this->assertTrue($relevance->relevant('hosting space', $observation, 'ai'));
+        $this->assertSame('relevant', $relevance->state('hosting space', $observation, 'ai'));
         $this->assertTrue($relevance->relevant('cpanel hosting', $observation));
     }
 
@@ -49,8 +49,8 @@ class KeywordRelevanceTest extends TestCase
         $relevance = app(KeywordRelevanceService::class);
         $observation = $this->observation();
 
-        $this->assertTrue($relevance->relevant('braces', $observation, 'keywords_for_keywords'));
-        $this->assertFalse($relevance->relevant('braces', $observation, 'ai'));
+        $this->assertSame('candidate', $relevance->state('braces', $observation, 'keywords_for_keywords'));
+        $this->assertSame('irrelevant', $relevance->state('braces', $observation, 'ai'));
     }
 
     public function test_prune_removes_unrelated_observations_but_keeps_report_baseline(): void

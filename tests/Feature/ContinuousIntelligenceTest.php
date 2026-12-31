@@ -570,7 +570,7 @@ class ContinuousIntelligenceTest extends FeatureTest
             ->andReturn(['items' => [['keyword' => 'burst pipe repair', 'search_volume' => 90, 'monthly_searches' => []]]]));
         $observation = ['city' => 'Chicago', 'demand' => [], 'history' => [], 'discovered' => [['keyword' => 'burst pipe repair', 'volume' => null]]];
 
-        $result = app(DataForSeoEvidenceProvider::class)->collect($this->report, ['kind' => 'demand'], [...$observation, 'business' => ['place_id' => 'own']]);
+        $result = app(DataForSeoEvidenceProvider::class)->collect($this->report, ['kind' => 'demand'], [...$observation, 'business' => ['place_id' => 'own'], 'country' => 'United States', 'language' => 'en']);
 
         $this->assertSame(90, $result['discovered'][0]['volume']);
     }

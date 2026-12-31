@@ -92,12 +92,17 @@ class ObservationMerge
         }
         $base['discovered'] = $discovered->values()->all();
 
-        foreach (['ai_discovery_at', 'api_discovery_at', 'api_discovery_fingerprint', 'discovered_demand_at'] as $field) {
+        foreach (['ai_discovery_at', 'api_discovery_at', 'api_discovery_fingerprint', 'api_discovery_status', 'discovered_demand_at'] as $field) {
             if ($newer($other[$field] ?? null, $base[$field] ?? null)) {
                 $base[$field] = $other[$field];
             }
         }
+        $base['api_discovery_succeeded'] = array_values(array_unique([
+            ...(array) ($base['api_discovery_succeeded'] ?? []),
+            ...(array) ($other['api_discovery_succeeded'] ?? []),
+        ]));
         $base['rejected'] = array_values(array_unique([...(array) ($base['rejected'] ?? []), ...(array) ($other['rejected'] ?? [])]));
+        $base['candidate_keywords'] = array_values(array_unique([...(array) ($base['candidate_keywords'] ?? []), ...(array) ($other['candidate_keywords'] ?? [])]));
 
         // Parts an older version did not keep are taken from whichever reading has them.
         return $base + $other;

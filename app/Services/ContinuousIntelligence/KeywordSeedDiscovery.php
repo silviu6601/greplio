@@ -41,6 +41,9 @@ class KeywordSeedDiscovery
             $keyword = is_array($term)
                 ? (string) ($term['searchKeyword'] ?? $term['keyword'] ?? $term['query'] ?? $term['value'] ?? '')
                 : (string) $term;
+            if (! $this->looksLikeSearch($keyword)) {
+                continue;
+            }
             $this->add($rows, $keyword, false, 'google_terms');
         }
 
@@ -101,5 +104,17 @@ class KeywordSeedDiscovery
         if (! isset($rows[$canonical]) || $confirmed && ! $rows[$canonical]['confirmed']) {
             $rows[$canonical] = ['keyword' => $canonical, 'confirmed' => $confirmed, 'source' => $source];
         }
+    }
+
+    private function looksLikeSearch(string $keyword): bool
+    {
+        $keyword = trim($keyword);
+        if ($keyword === '' || mb_strlen($keyword) > 80 || preg_match('/\pL/u', $keyword) !== 1) {
+            return false;
+        }
+        $words = preg_split('/\s+/u', $keyword, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return count($words) <= 10
+            && ! (count($words) === 1 && in_array($this->normalizer->fold($keyword), ['array', 'demo', 'null', 'undefined', 'test', 'sample'], true));
     }
 }

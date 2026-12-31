@@ -178,7 +178,7 @@ class KeywordLifecycleTest extends FeatureTest
     {
         $now = now()->toIso8601String();
 
-        return ['observed_at' => $now, 'demand_at' => $now, 'profile_at' => $now, 'city' => 'Chicago', 'history' => [], 'unavailable' => [], 'competitors' => [],
+        return ['observed_at' => $now, 'demand_at' => $now, 'profile_at' => $now, 'city' => 'Chicago', 'country' => 'United States', 'language' => 'en', 'history' => [], 'unavailable' => [], 'competitors' => [],
             'business' => ['place_id' => 'own', 'host' => null, 'own_names' => [], 'direct_categories' => [], 'categories' => ['Plumber'], 'vertical' => 'home_services'],
             'demand' => [['keyword' => 'emergency plumber', 'volume' => 500, 'group' => 'customer']],
             'ranking' => ['emergency plumber' => $this->scan('emergency plumber', 2)]];

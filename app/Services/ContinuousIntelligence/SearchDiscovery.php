@@ -56,11 +56,16 @@ class SearchDiscovery
         // so a schedule alone can never spend; each result keeps its source.
         if ($this->apiDiscoveryDue($observation)) {
             try {
-                foreach ($this->apiDiscovery->discover($observation, 'intelligence:'.$report->uuid.':api-discovery') as $row) {
+                $answer = $this->apiDiscovery->discover($observation, 'intelligence:'.$report->uuid.':api-discovery');
+                foreach ($answer['rows'] as $row) {
                     $pool[] = ['keyword' => $row['keyword'], 'volume' => $row['volume'] ?? null, 'confirmed' => false, 'source' => $row['source']];
                 }
-                $observation['api_discovery_at'] = now()->toIso8601String();
-                $observation['api_discovery_fingerprint'] = $observation['context_fingerprint'] ?? null;
+                $observation['api_discovery_status'] = $answer['status'];
+                $observation['api_discovery_succeeded'] = $answer['succeeded'];
+                if ($answer['status'] === 'completed') {
+                    $observation['api_discovery_at'] = now()->toIso8601String();
+                    $observation['api_discovery_fingerprint'] = $observation['context_fingerprint'] ?? null;
+                }
             } catch (Throwable $exception) {
                 // Discovery from held evidence still works; the provider is tried again next time.
                 report($exception);
@@ -114,9 +119,10 @@ class SearchDiscovery
             $source = (string) ($row['source'] ?? '');
             // AI and website ideas are only kept when they share the business's
             // own vocabulary; provider-suggested terms stay as unconfirmed ideas.
+            $state = $this->relevance->state((string) $row['keyword'], $observation, $source);
             if ($k === '' || isset($known[$k]) || isset($kept[$k])
                 || $this->namesACompetitor($row['keyword'], $observation)
-                || ! $this->relevance->relevant((string) $row['keyword'], $observation, $source)) {
+                || ($source !== 'evidence' && $state === KeywordRelevanceService::IRRELEVANT)) {
                 continue;
             }
             $kept[$k] = ['keyword' => mb_strtolower((string) $row['keyword']), 'volume' => $row['volume'] ?? null,
