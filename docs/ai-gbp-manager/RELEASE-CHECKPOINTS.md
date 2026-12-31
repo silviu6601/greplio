@@ -1180,3 +1180,34 @@ Full suite: 1581 tests, 9203 assertions, 0 failures; Pint passed. Verification p
 Open: DEV deployment and the mandated signed-in Playwright verification at dev.greplio.com (deployment
 credentials are not available in this environment), the DataForSEO Google Ads outage remains a documented
 keyword-measurement limitation, authenticated admin capture, and independent review/acceptance.
+
+## GROWTH-04.2.2 — keyword meaning, measurement status and DEV acceptance (31 December 2026)
+
+Implemented and DEV-verified on `feature/customer-dashboard`, tested revision `ee0f678b` (not
+independently accepted). Continues the evidence-only recovery from `e5112d35` without a new engine:
+
+- `SearchInterpretation` separates business category, service identity, geographic modifier, price,
+  opening-hours, urgency and insurance modifiers. `cabinet stomatologic Iași`, `… Tătărași`,
+  `… prețuri`, `… non stop` and `… CAS` remain research candidates without becoming owner questions;
+  `implant dentar Iași` and `prețuri implant dentar` share one `implant dentar` question. Competitor
+  categories/services are asked once through the comparison findings, not again as keyword questions.
+- `ObservationBuilder::fromEvidence` reuses the normal intent/evidence pool, passes real direct
+  categories into scan competitor filtering, maps retained competitor fields faithfully, and never
+  advances demand freshness without at least one measured volume. `ObservationMerge` repairs the older
+  false-fresh demand timestamps.
+- Maps screens distinguish an observed point from a failed point: an all-unavailable scan now reads
+  "Not measured"/"Unknown" instead of "0 of 0", while an observed not-found point stays a valid
+  `0 of N` negative. Home and the working-on list no longer claim research is up to date when demand
+  is unmeasured.
+- Competitor gap cards link to the exact persisted Growth Opportunity and open its details directly.
+
+Full suite: 1589 tests, 9235 assertions, 0 failures; Pint passed. Signed-in DEV Playwright verified Home,
+Keyword Research, Growth Opportunities, Competitor Intelligence and Google Maps Rankings at
+1440/768/390/320 px after a fresh owner-visible cycle on location 106, with 0 console/page/network errors.
+Evidence: `docs/ai-gbp-manager/evidence/growth-04-2-2/`; ZIP:
+https://dev.greplio.com/growth-04-2-2-evidence/greplio-growth-04-2-2-evidence.zip
+
+Open: the nine Maps tasks in purchases 1945–1953 completed at the provider with no usable points (the
+screen now reports this truthfully); a dedicated insurance-affiliation question is not implemented;
+authenticated admin-page capture remains blocked by the missing admin credential; and independent
+acceptance is still required.

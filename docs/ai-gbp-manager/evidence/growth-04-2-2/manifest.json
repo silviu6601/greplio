@@ -1,0 +1,40 @@
+{
+  "generated_at": "2026-12-31T20:50:00+02:00",
+  "tested_sha": "ee0f678b",
+  "environment": "dev.greplio.com",
+  "operator": "automated browser",
+  "location": 106,
+  "test_count": "summary 1589/9235",
+  "requirements": [
+    {
+      "id": "G4.2.2-KW-INTERP",
+      "title": "Geographical keyword variations are not service questions",
+      "status": "pass",
+      "evidence": ["dev-walkthrough/walkthrough.json"]
+    },
+    {
+      "id": "G4.2.2-DEMAND-FRESH",
+      "title": "Unmeasured demand never reads as measured or current",
+      "status": "pass",
+      "evidence": ["dev-walkthrough/walkthrough.json"]
+    },
+    {
+      "id": "G4.2.2-MAPS-STATUS",
+      "title": "Failed Maps points never become a completed negative ranking",
+      "status": "pass",
+      "evidence": ["dev-walkthrough/walkthrough.json"]
+    },
+    {
+      "id": "G4.2.2-GAP-LINK",
+      "title": "Competitor gaps link to the exact persisted opportunity",
+      "status": "pass",
+      "evidence": ["dev-walkthrough/walkthrough.json"]
+    },
+    {
+      "id": "G4.2.2-TESTS",
+      "title": "Full regression suite green on the final revision",
+      "status": "pass",
+      "evidence": ["test-results.txt"]
+    }
+  ]
+}
