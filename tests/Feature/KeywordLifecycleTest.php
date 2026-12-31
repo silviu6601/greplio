@@ -196,6 +196,32 @@ class KeywordLifecycleTest extends FeatureTest
         $this->assertArrayNotHasKey('drain cleaning', $after['pending_measurements']);
     }
 
+    public function test_a_pending_first_measurement_of_a_new_keyword_stays_planned(): void
+    {
+        $observation = $this->observation();
+        $observation['pending_measurements'] = ['new drain service' => ['kind' => 'new_ranking', 'since' => now()->toIso8601String()]];
+
+        $item = collect(app(CollectionPlanner::class)->plan($observation)['items'])->firstWhere('keyword', 'new drain service');
+
+        $this->assertNotNull($item);
+        $this->assertSame('new_ranking', $item['kind']);
+        $this->assertSame(9, $item['points']);
+    }
+
+    public function test_a_cleared_pending_measurement_is_not_resurrected_by_an_older_reading(): void
+    {
+        $new = $this->observation();
+        $new['observed_at'] = '2026-12-30T00:00:00+00:00';
+        $new['pending_measurements'] = [];
+        $old = $this->observation();
+        $old['observed_at'] = '2026-12-29T00:00:00+00:00';
+        $old['pending_measurements'] = ['drain cleaning' => ['kind' => 'ranking']];
+
+        $merged = app(ObservationMerge::class)->of([$old, $new]);
+
+        $this->assertSame([], $merged['pending_measurements']);
+    }
+
     private function scan(string $keyword, ?int $position): array
     {
         $points = array_map(fn (int $i): array => ['row' => intdiv($i, 3), 'column' => $i % 3, 'lat' => 41.8, 'lng' => -87.6, 'position' => $position, 'status' => 'observed'], range(0, 8));

@@ -579,6 +579,10 @@ class DataForSeoClient
         try {
             $json = $this->request('get', $getPath.'/'.rawurlencode((string) $row->task_id));
         } catch (ProfileOptimizationException) {
+            if ($this->ledger->abandonIfStale($row)) {
+                return ['state' => 'abandoned', 'code' => 0, 'items' => [], 'cost_usd' => null];
+            }
+
             return ['state' => 'pending', 'code' => 0, 'items' => [], 'cost_usd' => null];
         }
         $task = (array) data_get($json, 'tasks.0', []);

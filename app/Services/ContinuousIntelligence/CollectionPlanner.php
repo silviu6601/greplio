@@ -56,12 +56,17 @@ class CollectionPlanner
         // A paid Maps task submitted by an earlier cycle and since completed is collected now
         // regardless of freshness, so queued collection actually progresses.
         foreach ((array) ($observation['pending_measurements'] ?? []) as $keyword => $pending) {
-            if (! is_string($keyword) || ! isset($observation['ranking'][$keyword])) {
+            if (! is_string($keyword)) {
                 continue;
             }
-            $points = count($observation['ranking'][$keyword]['points'] ?? []);
             $kind = is_array($pending) ? ($pending['kind'] ?? 'ranking') : 'ranking';
-            $items[] = ['kind' => $kind, 'keyword' => $keyword, 'points' => $points, 'estimated_usd' => round($points * $units['map_point'], 4)];
+            if (isset($observation['ranking'][$keyword])) {
+                $points = count($observation['ranking'][$keyword]['points'] ?? []);
+                $items[] = ['kind' => $kind, 'keyword' => $keyword, 'points' => $points, 'estimated_usd' => round($points * $units['map_point'], 4)];
+            } elseif ($kind === 'new_ranking') {
+                // A brand-new keyword queued at the provider keeps its first measurement.
+                $items[] = ['kind' => 'new_ranking', 'keyword' => $keyword, 'points' => 9, 'estimated_usd' => round(9 * $units['map_point'], 4)];
+            }
         }
         if ($age('profile', $observation['profile_at'] ?? null)) {
             $items[] = ['kind' => 'profile', 'estimated_usd' => $units['listing']];
