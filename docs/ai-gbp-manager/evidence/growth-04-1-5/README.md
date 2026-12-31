@@ -24,3 +24,10 @@ Implementation and verification record, not independent acceptance.
 - independent-review.md (separate reviewer)
 - manifest.json, checksums.sha256, report.html, report.pdf, growth-04-1-5-evidence.zip
 - dev-walkthrough/ (screenshots + walkthrough.json)
+
+## Remote and download links (visible, not hidden)
+
+- Commit: https://github.com/silviu6601/greplio/commit/ca69862d043b3d039537a57d6b06e8b6a2e212df
+- Evidence ZIP and its SHA-256 sidecar are served from the signed `/evidence/download/...` route on
+  dev.greplio.com; the full signed URLs are provided in the delivery handoff (they are not committed,
+  per the repository secret checker).
