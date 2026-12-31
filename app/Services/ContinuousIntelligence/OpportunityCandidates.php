@@ -326,6 +326,12 @@ class OpportunityCandidates
         // Searches found since the report that are not confirmed as this business's work.
         foreach ((array) ($observation['discovered'] ?? []) as $search) {
             if (! $search['confirmed'] && $this->credible($search) && ! $this->saysNothingNew($search['keyword'], $known)) {
+                // Competitor categories and services are already asked through the comparison
+                // findings ("Does the category … describe you?" / "Do you offer …?"); treating them
+                // again as new searches would duplicate the same owner decision in two places.
+                if (in_array($search['source'] ?? null, ['competitor_category', 'competitor_service'], true)) {
+                    continue;
+                }
                 $reading = $this->interpretation->interpret($search['keyword'], $observation);
                 if ($reading['concept'] !== SearchInterpretation::SERVICE || blank($reading['service'])) {
                     continue;

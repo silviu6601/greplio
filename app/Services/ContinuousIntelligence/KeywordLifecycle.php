@@ -95,6 +95,11 @@ class KeywordLifecycle
         if ($this->interpretation->interpret($keyword, $observation)['concept'] === SearchInterpretation::BUSINESS_TYPE) {
             return $make(self::DISCOVERED);
         }
+        // A competitor category or service is asked once, as a comparison finding on the
+        // Competitor Intelligence and Growth Opportunities screens, not as a keyword question.
+        if (in_array($row['source'] ?? null, ['competitor_category', 'competitor_service'], true)) {
+            return $make(self::DISCOVERED);
+        }
         // While a question about the work it names is open, the search is neither checked nor bought.
         if (($waiting = app(OpportunityCandidates::class)->waitingOn($keyword, $observation)) !== []) {
             return $make(self::NEEDS_CONFIRMATION, 'Tell me whether you offer '.implode(', ', $waiting).'.');
