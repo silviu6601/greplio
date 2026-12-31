@@ -35,6 +35,7 @@ class CollectionPlanner
             // A scan whose points all failed is an attempt, not a measurement. It never advances
             // ranking freshness and is not re-priced as though a successful grid already exists.
             if ($usable === 0) {
+                $age('ranking', null);
                 continue;
             }
             if ($age('ranking', $scan['observed_at'] ?? null)) {

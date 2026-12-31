@@ -70,7 +70,30 @@ const checks = {
         states.opportunities[1440].text + states.keywords[1440].text,
     ),
     demand_not_up_to_date_when_unmeasured: !/local search research is up to date/i.test(states.home[1440].text),
+    map_positions_not_falsely_current: !/map positions:\s*measured/i.test(states.opportunities[1440].text),
+    map_positions_not_measured_yet: /map positions:\s*not measured yet/i.test(states.opportunities[1440].text),
+    no_english_service_questions: !/(do you offer\s*[“"]?(root canal specialist|emergency dental care|dental services))/i.test(states.opportunities[1440].text),
 };
+
+// The retained failed scan must be labelled Unavailable inside the SVG, not "Not shown".
+await page.setViewportSize({ width: 1440, height: 900 });
+await open(`/dashboard/${tenant}/locations/${location}/rankings`);
+checks.svg_unavailable_titles = await page.evaluate(() => [...document.querySelectorAll('#map-grid svg title')]
+    .map((node) => node.textContent)
+    .filter((text) => /unavailable/i.test(text || '')).length > 0);
+
+// Following a competitor gap must land on the exact persisted opportunity and show its id.
+await open(`/dashboard/${tenant}/locations/${location}/competitors`);
+const gapLink = page.locator('a[href*="opportunity="]').first();
+if (await gapLink.count()) {
+    await gapLink.click();
+    await settle();
+    checks.competitor_gap_opens_exact_opportunity = /opportunity=\d+/.test(page.url())
+        && /the recommendation you asked about/i.test(await page.locator('main').innerText())
+        && /opportunity #\d+/i.test(await page.locator('main').innerText());
+} else {
+    checks.competitor_gap_opens_exact_opportunity = false;
+}
 
 fs.writeFileSync('docs/ai-gbp-manager/evidence/growth-04-2-2/dev-walkthrough/walkthrough.json', JSON.stringify({
     generatedAt: new Date().toISOString(),
