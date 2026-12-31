@@ -34,6 +34,12 @@ class PurchaseLedger
         $key = $this->key($endpoint, $params);
         $row = ProviderPurchase::query()->where('active_key', $key)->first();
 
+        // An explicit fresh run supersedes a completed answer so the same measurement can be taken
+        // again; a task already queued at the provider is still fetched, never bought a second time.
+        if ($row !== null && $row->status === 'completed' && $this->fresh()) {
+            ProviderPurchase::query()->whereKey($row->id)->update(['active_key' => null]);
+            $row = null;
+        }
         if ($row !== null && $row->status === 'completed' && ($row->result === null || $row->valid_until->isPast())) {
             ProviderPurchase::query()->whereKey($row->id)->update(['active_key' => null]);
             $row = null;
@@ -121,9 +127,15 @@ class PurchaseLedger
     }
 
     /** The provider answered and said no. A charge already on record is never lowered. */
-    public function failed(ProviderPurchase $row, string $reason, ?float $cost = 0.0): void
+    public function failed(ProviderPurchase $row, string $reason, ?float $cost = 0.0, ?int $providerStatus = null, ?string $providerMessage = null): void
     {
-        $row->update(['status' => 'failed', 'cost_usd' => max((float) $row->cost_usd, (float) $cost), 'error' => mb_substr($reason, 0, 300)]);
+        $row->update([
+            'status' => 'failed',
+            'cost_usd' => max((float) $row->cost_usd, (float) $cost),
+            'error' => mb_substr($reason, 0, 300),
+            'provider_status_code' => $providerStatus,
+            'provider_status_message' => $providerMessage === null ? null : mb_substr($providerMessage, 0, 300),
+        ]);
     }
 
     /**
@@ -142,9 +154,14 @@ class PurchaseLedger
     }
 
     /** No usable answer: the provider may or may not have charged. */
-    public function ambiguous(ProviderPurchase $row, string $reason): void
+    public function ambiguous(ProviderPurchase $row, string $reason, ?int $providerStatus = null, ?string $providerMessage = null): void
     {
-        $row->update(['status' => 'ambiguous', 'error' => mb_substr($reason, 0, 300)]);
+        $row->update([
+            'status' => 'ambiguous',
+            'error' => mb_substr($reason, 0, 300),
+            'provider_status_code' => $providerStatus,
+            'provider_status_message' => $providerMessage === null ? null : mb_substr($providerMessage, 0, 300),
+        ]);
         Log::warning('DataForSEO request has no answer; held for reconciliation.', ['purchase' => $row->id]);
     }
 
@@ -198,6 +215,12 @@ class PurchaseLedger
         return $execution === '' ? $reference : $execution.':'.($reference ?? '-');
     }
 
+    /** An approved run asks for a fresh measurement rather than the last cached answer. */
+    public function fresh(): bool
+    {
+        return (bool) Context::get('provider_fresh');
+    }
+
     /** Sent to the provider with the request, so a shared account can be attributed. */
     public function tag(): string
     {
@@ -247,8 +270,7 @@ class PurchaseLedger
             $params['keywords'] = collect($params['keywords'])->map(fn ($k): string => mb_strtolower(trim((string) $k)))->sort()->values()->all();
         }
         ksort($params);
-        $period = (string) Context::get('provider_period', '');
 
-        return hash('sha256', $endpoint.'|'.json_encode($params).($period === '' ? '' : '|'.$period));
+        return hash('sha256', $endpoint.'|'.json_encode($params));
     }
 }

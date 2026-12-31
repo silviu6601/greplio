@@ -234,4 +234,43 @@ class InternationalCategoryResolutionTest extends TestCase
         $this->assertSame('', $resolved['primary']['canonical_id']);
         $this->assertSame(BusinessCategoryResolver::STATUS_LABEL_ONLY, $resolved['primary']['resolution']);
     }
+
+    public function test_category_identity_normalizes_across_provider_formats(): void
+    {
+        $method = new \ReflectionMethod(BusinessCategoryResolver::class, 'canonicalId');
+        $method->setAccessible(true);
+        $resolver = app(BusinessCategoryResolver::class);
+
+        $this->assertSame('categories/gcid:dental_clinic', $method->invoke($resolver, 'categories/gcid:dental_clinic'));
+        $this->assertSame('categories/gcid:dental_clinic', $method->invoke($resolver, 'gcid:dental_clinic'));
+        $this->assertSame('categories/gcid:dental_clinic', $method->invoke($resolver, 'categories/gcid:dental_clinic '));
+        // Numeric DataForSEO category ids are a different format and never compare equal to gcid.
+        $this->assertSame('1016', $method->invoke($resolver, '1016'));
+    }
+
+    public function test_the_primary_category_is_not_repeated_among_additional_categories(): void
+    {
+        $location = Location::factory()->create([
+            'bundle_team_id' => null,
+            'google_connection_status' => 'connected',
+            'google_location_id' => 'locations/1',
+        ]);
+        ProfileSnapshot::factory()->create([
+            'location_id' => $location->id,
+            'tenant_id' => $location->tenant_id,
+            'provider' => 'bundle_social',
+            'status' => 'completed',
+            'normalized' => [
+                'primary_category' => ['name' => 'categories/gcid:dental_clinic', 'displayName' => 'Dental clinic'],
+                'secondary_categories' => [
+                    ['name' => 'gcid:dental_clinic', 'displayName' => 'Dental clinic'],
+                    ['name' => 'categories/gcid:dental_surgeon', 'displayName' => 'Dental surgeon'],
+                ],
+            ],
+        ]);
+
+        $resolved = app(BusinessCategoryResolver::class)->resolve($location);
+
+        $this->assertSame(['categories/gcid:dental_surgeon'], array_column($resolved['additional'], 'canonical_id'));
+    }
 }

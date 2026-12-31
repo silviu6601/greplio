@@ -103,6 +103,8 @@ class ObservationMerge
         ]));
         $base['rejected'] = array_values(array_unique([...(array) ($base['rejected'] ?? []), ...(array) ($other['rejected'] ?? [])]));
         $base['candidate_keywords'] = array_values(array_unique([...(array) ($base['candidate_keywords'] ?? []), ...(array) ($other['candidate_keywords'] ?? [])]));
+        // Measurements still queued with the provider stay on record across cycles.
+        $base['pending_measurements'] = [...(array) ($base['pending_measurements'] ?? []), ...(array) ($other['pending_measurements'] ?? [])];
 
         // Parts an older version did not keep are taken from whichever reading has them.
         return $base + $other;

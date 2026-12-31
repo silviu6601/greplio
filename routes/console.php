@@ -99,6 +99,12 @@ Schedule::command('business-twin:reconcile')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Free reads of paid tasks that completed after their synchronous wait ended.
+Schedule::command('dataforseo:recover-tasks')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::command('horizon:snapshot')->everyFiveMinutes();
 
 Schedule::command('maintenance:monitor-tmp-space')

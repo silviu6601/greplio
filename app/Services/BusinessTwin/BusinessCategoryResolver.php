@@ -51,6 +51,14 @@ class BusinessCategoryResolver
             $primary = $public['primary'];
         }
         $additional = $this->mergeAdditional($additional, $public['additional'] ?? []);
+        // The primary category is never an additional category: the same identity cannot be both.
+        $primaryId = (string) ($primary['canonical_id'] ?? '');
+        if ($primaryId !== '') {
+            $additional = array_values(array_filter(
+                $additional,
+                fn (array $identity): bool => $this->canonicalId((string) ($identity['canonical_id'] ?? '')) !== $this->canonicalId($primaryId),
+            ));
+        }
 
         $market = $this->market->resolve($location);
         $region = (string) ($market['country_code'] ?? '');
@@ -133,7 +141,17 @@ class BusinessCategoryResolver
             ->where('region', $region)
             ->where('language', $language)
             ->first();
-        if ($cached !== null) {
+        $stale = $cached !== null && ($cached->observed_at === null || $cached->observed_at->lt(now()->subDays((int) config('services.business_twin.category_label_stale_days', 30))));
+        if ($cached !== null && ! $stale) {
+            $identity['localized_label'] = $cached->localized_label;
+            $identity['localized_source'] = $cached->source;
+            $identity['localized_observed_at'] = $cached->observed_at?->toIso8601String();
+            $identity['resolution'] = self::STATUS_LOCALIZED;
+
+            return $identity;
+        }
+        if ($cached !== null && $stale && ! $this->client->isConfigured()) {
+            // Still the best known label when the provider cannot be asked again.
             $identity['localized_label'] = $cached->localized_label;
             $identity['localized_source'] = $cached->source;
             $identity['localized_observed_at'] = $cached->observed_at?->toIso8601String();
@@ -321,12 +339,11 @@ class BusinessCategoryResolver
         if ($value === '') {
             return '';
         }
-        // Google category identities always look like `categories/gcid:...`.
-        if (preg_match('/gcid:[a-z0-9_]+/', $value) === 1) {
-            return $value;
-        }
-        if (Str::startsWith($value, 'categories/')) {
-            return $value;
+        // Google category identities always normalize to `categories/gcid:<slug>` regardless of
+        // whether the provider sent `categories/gcid:...` or just `gcid:...`. Numeric DataForSEO
+        // category ids stay distinct and are never compared as though they were the same format.
+        if (preg_match('/gcid:([a-z0-9_]+)/', $value, $matches) === 1) {
+            return 'categories/gcid:'.$matches[1];
         }
 
         return $value;

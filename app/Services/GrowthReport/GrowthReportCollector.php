@@ -331,7 +331,7 @@ class GrowthReportCollector
         $autocompleteSeed = $localized[0] ?? ($terms[0] ?? null);
         if ($autocompleteSeed !== null) {
             try {
-                $answer = $this->buy($report, 'kw_autocomplete', 0.002, $internal, fn (): array => $this->client->autocompleteLive($autocompleteSeed, $city, $language));
+                $answer = $this->buy($report, 'kw_autocomplete', 0.002, $internal, fn (): array => $this->client->autocompleteLive($autocompleteSeed, $city, $language, 'gws-wiz-serp', $country));
                 $rows = [...$rows, ...$this->keywordRows(array_map(fn (array $item): array => ['keyword' => $item['suggestion'] ?? ''], $answer['items'] ?? []), 'autocomplete')];
             } catch (Throwable $exception) {
                 report($exception);

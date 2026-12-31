@@ -160,7 +160,6 @@ class ContinuousIntelligenceService
                 $observation['business']['categories'] = $localizedCategories;
             }
             $observation = $paused ? $this->discovery->classify($observation) : $this->discovery->update($report, $observation);
-            $observation = $this->relevance->prune($observation);
 
             if ($this->confirmedOpen($location)) {
                 $observation['business']['operating']['eligible'] = true;
@@ -170,10 +169,20 @@ class ContinuousIntelligenceService
                 ->where('subject_type', 'service')->whereNull('superseded_at')->get();
             $observation['confirmed'] = $answers->where('decision', GrowthOpportunityDecision::YES)->pluck('subject_key')->values()->all();
             $observation['declined'] = $answers->where('decision', GrowthOpportunityDecision::NO)->pluck('subject_key')->values()->all();
+            // Older cycles recorded only a pending label; recover it into the measurement intent.
+            foreach ((array) ($previous['pending'] ?? $current['pending'] ?? []) as $label) {
+                if (preg_match('/^ranking:\s*(.+)$/', (string) $label, $match) === 1 && ! isset($observation['pending_measurements'][$match[1]])) {
+                    $observation['pending_measurements'][$match[1]] = ['kind' => 'ranking', 'since' => now()->toIso8601String()];
+                }
+            }
+            // Declined work must already be excluded when relevance is reconciled, so a historical
+            // baseline or confirmed row can never put it back in the active plan.
+            $observation = $this->relevance->prune($observation);
 
             $plan = $this->planner->plan($observation);
             $collected = [];
             $failures = [];
+            $pending = [];
 
             if ($paused) {
                 $plan['blocked'] = 'paused';
@@ -182,9 +191,12 @@ class ContinuousIntelligenceService
             foreach ($plan['items'] as $item) {
                 $label = $item['kind'].(isset($item['keyword']) || isset($item['name']) ? ': '.($item['keyword'] ?? $item['name']) : '');
                 $free = $item['estimated_usd'] == 0;
+                // A measurement already paid for and queued is collected (a free read) even while
+                // new paid refresh is switched off or paused; only genuinely new spend is blocked.
+                $recovering = isset($item['keyword']) && isset($observation['pending_measurements'][$item['keyword']]);
                 // A simulated record buys nothing and renews competitor observations only.
                 $competitor = str_starts_with($item['kind'], 'competitor_') && $item['kind'] !== 'competitor_website';
-                if ($paused || ! $free && ($simulated ? ! $competitor : $plan['blocked'] !== null)) {
+                if ($paused && ! $recovering || ! $free && ! $recovering && ($simulated ? ! $competitor : $plan['blocked'] !== null)) {
                     continue;
                 }
                 try {
@@ -200,6 +212,13 @@ class ContinuousIntelligenceService
                         $observation = $provider->collect($report, $item, $observation);
                     }
                     $collected[] = $label.($simulated && $competitor ? ' (simulated)' : '');
+                } catch (ProviderPendingException) {
+                    // Paid for and queued: not a failure, and fetched by the scheduled recovery pass.
+                    $pending[] = $label;
+                    if (isset($item['keyword'])) {
+                        // Remember what was submitted so a later cycle collects its completed result.
+                        $observation['pending_measurements'][$item['keyword']] = ['kind' => $item['kind'], 'since' => now()->toIso8601String()];
+                    }
                 } catch (Throwable $exception) {
                     // One failure keeps the older evidence and is retried by the next check.
                     report($exception);
@@ -222,7 +241,7 @@ class ContinuousIntelligenceService
 
             return [
                 'rules_version' => config('continuous_intelligence.version'),
-                'status' => $failures === [] ? 'completed' : 'partial',
+                'status' => $failures === [] ? ($pending === [] ? 'completed' : 'pending') : 'partial',
                 'report_id' => $report->id,
                 'checked_at' => now()->toIso8601String(),
                 'next_check_at' => now()->next('Monday')->setTime(8, 0)->toIso8601String(),
@@ -232,6 +251,7 @@ class ContinuousIntelligenceService
                 'plan' => $plan,
                 'collected' => $collected,
                 'failures' => $failures,
+                'pending' => $pending,
                 'advice' => $advice,
                 // Follows the data: a simulated value stays labeled after the test setting is removed.
                 'simulated' => $this->competitors->holdsSimulated($observation['competitors']),

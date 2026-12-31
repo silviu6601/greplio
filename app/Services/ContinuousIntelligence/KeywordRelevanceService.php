@@ -2,6 +2,7 @@
 
 namespace App\Services\ContinuousIntelligence;
 
+use App\Services\BusinessManager\ServiceIdentity;
 use App\Services\Prospects\SearchIntelligenceService;
 use Illuminate\Support\Str;
 
@@ -96,6 +97,9 @@ class KeywordRelevanceService
      */
     public function state(string $keyword, array $observation, ?string $source = null): string
     {
+        if ($this->declined($keyword, $observation)) {
+            return self::IRRELEVANT;
+        }
         if (! $this->looksLikeSearch($keyword, (string) ($observation['language'] ?? 'en'))) {
             return self::IRRELEVANT;
         }
@@ -110,6 +114,15 @@ class KeywordRelevanceService
         }
 
         return self::IRRELEVANT;
+    }
+
+    /** An owner-declined service can never re-enter as an active or candidate search. */
+    public function declined(string $keyword, array $observation): bool
+    {
+        $key = ServiceIdentity::canonical($keyword);
+
+        return collect((array) ($observation['declined'] ?? []))
+            ->contains(fn (string $declined): bool => ServiceIdentity::canonical($declined) === $key);
     }
 
     /**
@@ -189,6 +202,9 @@ class KeywordRelevanceService
         }
 
         $stateFor = function (string $keyword, ?string $source = null) use ($sources, $observation, $baseline): string {
+            if ($this->declined($keyword, $observation)) {
+                return self::IRRELEVANT;
+            }
             $state = $this->state($keyword, $observation, $source ?? ($sources[$keyword] ?? null));
 
             // A measured report baseline is market evidence for this business;

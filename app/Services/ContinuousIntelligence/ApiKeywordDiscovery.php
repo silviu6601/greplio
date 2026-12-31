@@ -82,7 +82,7 @@ class ApiKeywordDiscovery
         if ($autocompleteSeed !== null) {
             $attempted[] = 'autocomplete';
             try {
-                $answer = $this->client->autocompleteLive($autocompleteSeed, $city, $language);
+                $answer = $this->client->autocompleteLive($autocompleteSeed, $city, $language, 'gws-wiz-serp', $country);
                 $rows = [...$rows, ...$this->keywordRows(
                     array_map(fn (array $item): array => ['keyword' => $item['suggestion'] ?? ''], $answer['items'] ?? []),
                     'autocomplete',

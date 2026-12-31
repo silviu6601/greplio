@@ -301,8 +301,6 @@ class DataForSeoClient
      */
     public function googleMapsLiveAdvancedBatch(array $searches, int $concurrency = 6): array
     {
-        $this->assertSpendingAllowed();
-
         if (! $this->isConfigured()) {
             throw new ProfileOptimizationException('provider_not_configured', 'Public business observation is not configured.');
         }
@@ -373,11 +371,13 @@ class DataForSeoClient
                 continue;
             }
             if ($standard) {
+                $this->assertSpendingAllowed();
                 $waiting += $this->queueSearches($path, $buying, $results);
 
                 continue;
             }
 
+            $this->assertSpendingAllowed();
             $startedAt = microtime(true);
             $pool = Http::pool(function (Pool $pool) use ($buying, $path): void {
                 foreach ($buying as $index => [$purchase, $payload]) {
@@ -456,17 +456,27 @@ class DataForSeoClient
         foreach ($indexes as $position => $index) {
             [$purchase] = $buying[$index];
             $task = (array) data_get($json, "tasks.{$position}", []);
+            $taskStatus = (int) ($task['status_code'] ?? 0);
+            $taskMessage = (string) ($task['status_message'] ?? $json['status_message'] ?? '');
 
             if (! is_array($json) || $status === 0 || ($status === 20000 && $task === [])) {
-                $this->ledger->ambiguous($purchase, 'No answer to the submission.');
+                $this->ledger->ambiguous($purchase, 'No answer to the submission.', $status === 0 ? null : $status);
                 $results[$index]['error'] = 'provider_unavailable';
-            } elseif (filled($task['id'] ?? null) && (int) ($task['status_code'] ?? 0) === 20100) {
+            } elseif (filled($task['id'] ?? null)) {
+                // Any task id is recoverable by a free read. A submission reported as an internal
+                // error (50000) has been observed to complete anyway, so it is never written off here.
                 $cost = is_numeric($task['cost'] ?? null) ? (float) $task['cost'] : null;
                 $this->ledger->submitted($purchase, (string) $task['id'], $cost);
+                if ($taskStatus !== 20100 && $taskStatus !== 0) {
+                    ProviderPurchase::query()->whereKey($purchase->id)->update([
+                        'provider_status_code' => $taskStatus,
+                        'provider_status_message' => mb_substr($taskMessage, 0, 300),
+                    ]);
+                }
                 $waiting[$index] = [$purchase, (float) $cost];
             } else {
-                $this->ledger->failed($purchase, (string) ($task['status_message'] ?? $json['status_message'] ?? ''), (float) ($task['cost'] ?? 0));
-                $this->noteRefusal((int) ($task['status_code'] ?? $status));
+                $this->ledger->failed($purchase, $taskMessage !== '' ? $taskMessage : 'Unknown task response', (float) ($task['cost'] ?? 0), $taskStatus, $taskMessage);
+                $this->noteRefusal($taskStatus !== 0 ? $taskStatus : $status);
                 $results[$index]['error'] = 'provider_task_error';
             }
         }
@@ -483,7 +493,11 @@ class DataForSeoClient
      */
     private function collectSearches(array $waiting, array &$results): void
     {
-        $deadline = now()->addSeconds((int) config('services.dataforseo.standard_wait_seconds', 600));
+        // Recurring intelligence can release its worker immediately and let the scheduled
+        // recovery command finish the reads; the ordinary report path keeps a bounded wait.
+        $waitSeconds = Context::get('maps_wait_seconds');
+        $waitSeconds = $waitSeconds === null ? (int) config('services.dataforseo.standard_wait_seconds', 600) : (int) $waitSeconds;
+        $deadline = now()->addSeconds($waitSeconds);
 
         $unready = [];
 
@@ -507,7 +521,7 @@ class DataForSeoClient
                     $results[$index] = ['items' => $items, 'cost_usd' => $cost, 'raw_status' => 200, 'error' => null];
                     unset($waiting[$index]);
                 } elseif ($status >= 40000 && ! in_array($status, [40201, 40202, 40601, 40602], true)) {
-                    $this->ledger->failed($purchase, (string) ($task['status_message'] ?? ''), $cost);
+                    $this->ledger->failed($purchase, (string) ($task['status_message'] ?? 'Unknown task error'), $cost, $status, (string) ($task['status_message'] ?? ''));
                     $results[$index]['error'] = 'provider_task_error';
                     unset($waiting[$index]);
                 } elseif (in_array($status, [40601, 40602], true)) {
@@ -547,6 +561,56 @@ class DataForSeoClient
         }
 
         return array_values(array_filter((array) $response->json('tasks.0.result', [])));
+    }
+
+    /**
+     * One free read of a queued task by its identifier. Completes the ledger row when the provider
+     * has an answer, records a definitive failure, or leaves it pending for a later pass.
+     *
+     * @return array{state: string, code: int, items: array<int, mixed>, cost_usd: float|null}
+     */
+    public function recoverTask(ProviderPurchase $row): array
+    {
+        $getPath = $this->taskGetPath($row->endpoint);
+        if ($getPath === null) {
+            return ['state' => 'unsupported', 'code' => 0, 'items' => [], 'cost_usd' => null];
+        }
+
+        try {
+            $json = $this->request('get', $getPath.'/'.rawurlencode((string) $row->task_id));
+        } catch (ProfileOptimizationException) {
+            return ['state' => 'pending', 'code' => 0, 'items' => [], 'cost_usd' => null];
+        }
+        $task = (array) data_get($json, 'tasks.0', []);
+        $status = (int) ($task['status_code'] ?? 0);
+
+        if (in_array($status, [20000, 40102], true)) {
+            $items = $status === 40102 ? [] : array_values((array) ($task['result'] ?? []));
+            $cost = is_numeric($task['cost'] ?? null) ? (float) $task['cost'] : (float) $row->cost_usd;
+            $this->ledger->completed($row, $items, $cost, $row->task_id, str_contains($row->endpoint, 'business_data/google/') ? $json : null, [
+                'country_code' => $row->country_code,
+                'language_code' => $row->language_code,
+            ]);
+
+            return ['state' => 'completed', 'code' => $status, 'items' => $items, 'cost_usd' => $cost];
+        }
+        if ($status >= 40000 && ! in_array($status, [40201, 40202, 40601, 40602], true)) {
+            $this->ledger->failed($row, (string) ($task['status_message'] ?? 'Unknown task error'), (float) $row->cost_usd, $status, (string) ($task['status_message'] ?? ''));
+
+            return ['state' => 'failed', 'code' => $status, 'items' => [], 'cost_usd' => $row->cost_usd];
+        }
+
+        return ['state' => 'pending', 'code' => $status, 'items' => [], 'cost_usd' => null];
+    }
+
+    private function taskGetPath(string $endpoint): ?string
+    {
+        return match ($endpoint) {
+            'v3/serp/google/maps/task_post' => 'v3/serp/google/maps/task_get/advanced',
+            'v3/business_data/google/reviews/task_post' => 'v3/business_data/google/reviews/task_get',
+            'v3/business_data/google/my_business_updates/task_post' => 'v3/business_data/google/my_business_updates/task_get',
+            default => null,
+        };
     }
 
     /**
@@ -812,13 +876,14 @@ class DataForSeoClient
         string $locationName,
         string $languageCode,
         string $client = 'gws-wiz-serp',
+        ?string $country = null,
     ): array {
         $keyword = trim($keyword);
         if ($keyword === '') {
             throw new ProfileOptimizationException('keyword_missing', 'An autocomplete seed keyword is required.');
         }
 
-        $locationCode = $this->resolveLocationCode($locationName);
+        $locationCode = $this->resolveLocationCode($locationName, $country);
         if ($locationCode === null) {
             throw new ProfileOptimizationException('location_unresolved', 'The autocomplete search location could not be resolved.');
         }
@@ -896,23 +961,30 @@ class DataForSeoClient
         });
     }
 
-    public function resolveLocationCode(string $locationName): ?int
+    public function resolveLocationCode(string $locationName, ?string $country = null): ?int
     {
         $normalizedKey = mb_strtolower((string) Str::ascii($locationName));
+        $normalizedCountry = $country === null ? '' : mb_strtolower((string) Str::ascii(trim($country)));
 
-        return Cache::remember('dataforseo:google-location:'.hash('sha256', $normalizedKey), now()->addDays(30), function () use ($normalizedKey): ?int {
+        return Cache::remember('dataforseo:google-location:'.hash('sha256', $normalizedKey.'|'.$normalizedCountry), now()->addDays(30), function () use ($normalizedKey, $normalizedCountry): ?int {
             $response = $this->get('v3/serp/google/locations');
             $normalized = $normalizedKey;
             $matches = collect((array) data_get($response, 'tasks.0.result', []))
-                ->filter(function (mixed $location) use ($normalized): bool {
+                ->filter(function (mixed $location) use ($normalized, $normalizedCountry): bool {
                     if (! is_array($location) || ! is_numeric($location['location_code'] ?? null)) {
                         return false;
                     }
 
                     $candidate = mb_strtolower((string) Str::ascii(trim((string) ($location['location_name'] ?? ''))));
 
-                    return $candidate === $normalized
+                    $matches = $candidate === $normalized
                         || ($normalized !== '' && str_starts_with($candidate, $normalized.','));
+                    // A city-only name may exist in several countries; the market country disambiguates it.
+                    if ($matches && $normalizedCountry !== '') {
+                        $matches = str_contains($candidate, $normalizedCountry);
+                    }
+
+                    return $matches;
                 })
                 ->sortBy(function (array $location) use ($normalized): int {
                     $candidate = mb_strtolower((string) Str::ascii(trim((string) ($location['location_name'] ?? ''))));
@@ -1079,13 +1151,13 @@ class DataForSeoClient
         $json = $response->json();
 
         if (! is_array($json) || ! isset($json['status_code'])) {
-            $this->ledger->ambiguous($purchase, 'HTTP '.$response->status());
+            $this->ledger->ambiguous($purchase, 'HTTP '.$response->status(), $response->status());
 
             throw new ProfileOptimizationException('provider_unavailable', 'Public business observation is temporarily unavailable.', $response->status());
         }
 
         if ((int) $json['status_code'] !== 20000) {
-            $this->ledger->failed($purchase, (string) ($json['status_message'] ?? ''));
+            $this->ledger->failed($purchase, (string) ($json['status_message'] ?? 'Unknown provider response'), null, (int) $json['status_code'], (string) ($json['status_message'] ?? ''));
             $this->noteRefusal((int) $json['status_code']);
 
             throw new ProfileOptimizationException(
@@ -1099,7 +1171,7 @@ class DataForSeoClient
         $cost = is_numeric($task['cost'] ?? null) ? (float) $task['cost'] : null;
 
         if ((int) ($task['status_code'] ?? 0) !== 20000) {
-            $this->ledger->failed($purchase, (string) ($task['status_message'] ?? ''), $cost ?? 0.0);
+            $this->ledger->failed($purchase, (string) ($task['status_message'] ?? 'Unknown task response'), $cost ?? 0.0, (int) ($task['status_code'] ?? 0), (string) ($task['status_message'] ?? ''));
             $this->noteRefusal((int) ($task['status_code'] ?? 0));
 
             throw new ProfileOptimizationException(
@@ -1208,7 +1280,7 @@ class DataForSeoClient
             $transient = in_array($statusCode, [20100, 20101, 20200, 40201, 40601, 40602], true);
 
             if ($statusCode >= 40000 && ! $transient) {
-                $this->ledger->failed($purchase, (string) ($task['status_message'] ?? ''), $cost);
+                $this->ledger->failed($purchase, (string) ($task['status_message'] ?? 'Unknown task error'), $cost, $statusCode, (string) ($task['status_message'] ?? ''));
 
                 throw new ProfileOptimizationException(
                     'provider_task_error',

@@ -53,6 +53,16 @@ class CollectionPlanner
         foreach ($configured && $open ? $lifecycle->awaitingMap($observation) : [] as $keyword) {
             $items[] = ['kind' => 'new_ranking', 'keyword' => $keyword, 'points' => 9, 'estimated_usd' => round(9 * $units['map_point'], 4)];
         }
+        // A paid Maps task submitted by an earlier cycle and since completed is collected now
+        // regardless of freshness, so queued collection actually progresses.
+        foreach ((array) ($observation['pending_measurements'] ?? []) as $keyword => $pending) {
+            if (! is_string($keyword) || ! isset($observation['ranking'][$keyword])) {
+                continue;
+            }
+            $points = count($observation['ranking'][$keyword]['points'] ?? []);
+            $kind = is_array($pending) ? ($pending['kind'] ?? 'ranking') : 'ranking';
+            $items[] = ['kind' => $kind, 'keyword' => $keyword, 'points' => $points, 'estimated_usd' => round($points * $units['map_point'], 4)];
+        }
         if ($age('profile', $observation['profile_at'] ?? null)) {
             $items[] = ['kind' => 'profile', 'estimated_usd' => $units['listing']];
         }
@@ -75,6 +85,9 @@ class CollectionPlanner
         if ($authorization->covers((string) ($observation['business']['place_id'] ?? ''))) {
             $items = $authorization->items($observation);
         }
+
+        // One measurement per keyword, even when a stale scan and a pending recovery coincide.
+        $items = collect($items)->unique(fn (array $item): string => $item['kind'].':'.($item['keyword'] ?? $item['name'] ?? $item['place_id'] ?? ''))->values()->all();
 
         $estimated = round(array_sum(array_column($items, 'estimated_usd')), 4);
 

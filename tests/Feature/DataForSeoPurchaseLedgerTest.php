@@ -131,8 +131,9 @@ class DataForSeoPurchaseLedgerTest extends TestCase
 
         // The first group of six is answered; nothing after it is sent.
         Http::assertSentCount(6);
-        $this->expectException(ProfileOptimizationException::class);
-        $this->grid(1);
+        // A later batch is refused point-by-point without sending another request.
+        $this->assertSame('provider_out_of_funds', $this->grid(1)[0]['error']);
+        Http::assertSentCount(6);
     }
 
     public function test_the_job_and_daily_safeguards_refuse_a_purchase_before_it_is_sent(): void
@@ -418,6 +419,45 @@ class DataForSeoPurchaseLedgerTest extends TestCase
     public function test_the_test_environment_has_no_provider_credentials(): void
     {
         $this->assertSame('', (string) env('DATAFORSEO_LOGIN'));
+    }
+
+    public function test_a_renamed_resume_reuses_the_existing_task_instead_of_buying_again(): void
+    {
+        $ledger = app(PurchaseLedger::class);
+        Context::add('provider_period', 'growth-04-1-4-fresh');
+        $first = $ledger->claim('v3/serp/google/maps/task_post', ['keyword' => 'dentist', 'language_code' => 'ro'], 0.0006);
+        $ledger->submitted($first, 'task-1', 0.0006);
+
+        Context::add('provider_period', 'growth-04-1-5-fresh');
+        $resume = $ledger->claim('v3/serp/google/maps/task_post', ['keyword' => 'dentist', 'language_code' => 'ro'], 0.0006);
+
+        $this->assertSame($first->id, $resume->id);
+        $this->assertSame('submitted', $resume->status);
+        $this->assertSame('task-1', $resume->task_id);
+        $this->assertSame(1, ProviderPurchase::query()->count());
+    }
+
+    public function test_an_explicit_fresh_run_supersedes_a_completed_answer_but_not_a_queued_task(): void
+    {
+        $ledger = app(PurchaseLedger::class);
+        $row = $ledger->claim('v3/serp/google/maps/task_post', ['keyword' => 'dentist'], 0.0006);
+        $ledger->submitted($row, 'task-1', 0.0006);
+        $ledger->completed($row, [['title' => 'Demo']], 0.0006, 'task-1');
+
+        Context::add('provider_fresh', true);
+        $fresh = $ledger->claim('v3/serp/google/maps/task_post', ['keyword' => 'dentist'], 0.0006);
+
+        $this->assertNotSame($row->id, $fresh->id);
+        $this->assertSame('pending', $fresh->status);
+        $this->assertNull($row->refresh()->active_key);
+
+        // A task still queued at the provider is fetched, never bought a second time.
+        $queued = $ledger->claim('v3/serp/google/maps/task_post', ['keyword' => 'dentist', 'language_code' => 'ro'], 0.0006);
+        $ledger->submitted($queued, 'task-2', 0.0006);
+        $again = $ledger->claim('v3/serp/google/maps/task_post', ['keyword' => 'dentist', 'language_code' => 'ro'], 0.0006);
+
+        $this->assertSame('task-2', $again->task_id);
+        $this->assertSame(3, ProviderPurchase::query()->count());
     }
 
     /** @return array<int, array<string, mixed>> */

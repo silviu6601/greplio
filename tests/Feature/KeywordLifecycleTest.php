@@ -128,7 +128,7 @@ class KeywordLifecycleTest extends FeatureTest
         }
     }
 
-    public function test_a_confirmed_report_search_gets_its_demand_once(): void
+    public function test_an_absent_demand_result_is_not_marked_measured(): void
     {
         config(['services.dataforseo.spending_paused' => false, 'continuous_intelligence.paid_refresh_enabled' => true]);
         $observation = [...$this->observation(), 'confirmed' => ['sump pump installation']];
@@ -138,9 +138,17 @@ class KeywordLifecycleTest extends FeatureTest
 
         $after = app(DataForSeoEvidenceProvider::class)->collect(new ProspectReport(['uuid' => 'u']), ['kind' => 'new_demand'], $observation);
 
-        $this->assertSame([], app(KeywordLifecycle::class)->awaitingDemand($after));
+        // The provider returned no row: the keyword is missing, never "successfully measured".
+        $this->assertSame(['sump pump installation'], app(KeywordLifecycle::class)->awaitingDemand($after));
+        $row = collect($after['demand'])->firstWhere('keyword', 'sump pump installation');
+        $this->assertNull($row['volume']);
+        $this->assertSame('missing', $row['demand_status']);
+        $this->assertArrayNotHasKey('demand_checked_at', $row);
+        $this->assertNull($after['discovered_demand_at'] ?? null);
+
+        // A later pass still asks for it rather than treating the earlier attempt as success.
         $this->travel(31)->days();
-        $this->assertSame([], app(KeywordLifecycle::class)->awaitingDemand(app(ObservationMerge::class)->of([$observation, $after])));
+        $this->assertSame(['sump pump installation'], app(KeywordLifecycle::class)->awaitingDemand(app(ObservationMerge::class)->of([$observation, $after])));
     }
 
     public function test_a_search_with_an_open_question_is_neither_checked_nor_bought(): void
@@ -164,6 +172,28 @@ class KeywordLifecycleTest extends FeatureTest
         app(CollectionAuthorization::class)->grant('own', ['emergency plumber'], 1, $started);
 
         $this->assertSame(['competitor_posts'], array_column(app(CollectionAuthorization::class)->items($observation), 'kind'));
+    }
+
+    public function test_a_pending_ranking_measurement_is_recollected_and_cleared_after_completion(): void
+    {
+        config(['services.dataforseo.spending_paused' => false, 'continuous_intelligence.paid_refresh_enabled' => true]);
+        $observation = $this->observation();
+        $observation['ranking']['drain cleaning'] = $this->scan('drain cleaning', null);
+        $observation['pending_measurements'] = ['drain cleaning' => ['kind' => 'ranking', 'since' => now()->toIso8601String()]];
+        $observation['baseline_keywords'][] = 'drain cleaning';
+
+        $items = app(CollectionPlanner::class)->plan($observation)['items'];
+        $this->assertSame('ranking', collect($items)->firstWhere('keyword', 'drain cleaning')['kind']);
+
+        $this->mock(GeographicRankingScanService::class, fn (MockInterface $scans) => $scans->shouldReceive('scan')->once()
+            ->andReturn($this->scan('drain cleaning', 2)));
+        $after = app(DataForSeoEvidenceProvider::class)->collect(
+            new ProspectReport(['uuid' => 'u', 'address' => 'x', 'business_snapshot' => []]),
+            ['kind' => 'ranking', 'keyword' => 'drain cleaning'],
+            $observation,
+        );
+
+        $this->assertArrayNotHasKey('drain cleaning', $after['pending_measurements']);
     }
 
     private function scan(string $keyword, ?int $position): array

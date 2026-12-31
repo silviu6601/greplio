@@ -24,6 +24,9 @@ return [
     ],
     'paid_refresh_enabled' => (bool) env('CI_PAID_REFRESH_ENABLED', false),
     'monthly_cap_per_location_usd' => (float) env('CI_MONTHLY_CAP_PER_LOCATION_USD', 0.50),
+    // Recurring Maps scans submit and release immediately; the scheduled recovery command
+    // completes the paid reads so a provider queue never holds the collection worker.
+    'async_maps_wait_seconds' => (int) env('CI_ASYNC_MAPS_WAIT_SECONDS', 0),
 
     // Measured on DEV from the purchase ledger (queued Maps point, keyword volume batch, listing).
     'unit_usd' => ['posts' => 0.00225, 'map_point' => 0.0006, 'volume_batch' => 0.09, 'listing' => 0.0054, 'reviews' => 0.0015],

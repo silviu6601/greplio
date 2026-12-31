@@ -289,4 +289,88 @@ class DataForSeoClientTest extends TestCase
         $this->assertSame('completed', $purchase->status);
         $this->assertSame(0.01, (float) $purchase->cost_usd);
     }
+
+    public function test_recover_task_completes_a_submitted_maps_purchase_without_rebilling(): void
+    {
+        $row = ProviderPurchase::query()->create([
+            'provider' => 'dataforseo',
+            'endpoint' => 'v3/serp/google/maps/task_post',
+            'params' => ['keyword' => 'dentist'],
+            'request_hash' => hash('sha256', 'recover-maps'),
+            'project' => 'greplio',
+            'environment' => 'dev',
+            'status' => 'submitted',
+            'task_id' => 'maps-task-1',
+            'cost_usd' => 0.0006,
+        ]);
+        Http::fake([
+            '*/v3/serp/google/maps/task_get/advanced/maps-task-1' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'status_code' => 20000,
+                    'cost' => 0.0006,
+                    'result' => [['title' => 'Demo Dental', 'place_id' => 'demo']],
+                ]],
+            ], 200),
+        ]);
+
+        $result = app(DataForSeoClient::class)->recoverTask($row);
+
+        $this->assertSame('completed', $result['state']);
+        $this->assertSame('completed', $row->refresh()->status);
+        $this->assertSame(1, $row->returned_records);
+        $this->assertEqualsWithDelta(0.0006, (float) $row->cost_usd, 0.000001);
+    }
+
+    public function test_a_maps_submission_with_an_internal_error_id_is_kept_as_recoverable(): void
+    {
+        config([
+            'services.dataforseo.maps_mode' => 'standard',
+            'services.dataforseo.standard_wait_seconds' => 0,
+            'services.dataforseo.standard_poll_seconds' => 0,
+        ]);
+        Http::fake([
+            '*/v3/serp/google/maps/task_post' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'id' => 'maps-task-50000',
+                    'status_code' => 50000,
+                    'status_message' => 'Internal Error.',
+                    'cost' => 0.0006,
+                ]],
+            ], 200),
+            '*/v3/serp/google/maps/task_get/advanced/maps-task-50000' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [['status_code' => 40602, 'status_message' => 'Task in queue.']],
+            ], 200),
+        ]);
+
+        $results = app(DataForSeoClient::class)->googleMapsLiveAdvancedBatch([
+            ['keyword' => 'dentist', 'location_name' => 'Iasi', 'language' => 'ro', 'depth' => 20, 'coordinates' => [47.15, 27.58]],
+        ]);
+
+        $this->assertSame('pending_at_provider', $results[0]['error']);
+        $purchase = ProviderPurchase::query()->sole();
+        $this->assertSame('submitted', $purchase->status);
+        $this->assertSame('maps-task-50000', $purchase->task_id);
+        $this->assertSame(50000, (int) $purchase->provider_status_code);
+    }
+
+    public function test_resolve_location_code_keeps_the_market_country_when_cities_share_a_name(): void
+    {
+        Http::fake([
+            '*/v3/serp/google/locations' => Http::response([
+                'status_code' => 20000,
+                'tasks' => [[
+                    'result' => [
+                        ['location_code' => 10001, 'location_name' => 'Iasi,Iasi County,Romania', 'location_type' => 'City'],
+                        ['location_code' => 10002, 'location_name' => 'Iasi,Moldova', 'location_type' => 'City'],
+                    ],
+                ]],
+            ]),
+        ]);
+
+        $this->assertSame(10001, app(DataForSeoClient::class)->resolveLocationCode('Iasi', 'Romania'));
+        $this->assertSame(10002, app(DataForSeoClient::class)->resolveLocationCode('Iasi', 'Moldova'));
+    }
 }

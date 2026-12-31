@@ -78,6 +78,8 @@ class AuthorizedIntelligenceCollection extends Command
             'services.prospect_intelligence.geo_scan_cache_ttl_seconds' => 0,
         ]);
         Context::add('provider_period', $name);
+        // An approved run re-measures rather than returning the last cached answer.
+        Context::add('provider_fresh', true);
 
         try {
             $cycle = $weekly->run($location, 'manual');
