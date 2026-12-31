@@ -31,8 +31,14 @@ class CollectionPlanner
         };
 
         foreach ($observation['ranking'] as $keyword => $scan) {
+            $usable = $this->usablePoints($scan);
+            // A scan whose points all failed is an attempt, not a measurement. It never advances
+            // ranking freshness and is not re-priced as though a successful grid already exists.
+            if ($usable === 0) {
+                continue;
+            }
             if ($age('ranking', $scan['observed_at'] ?? null)) {
-                $items[] = ['kind' => 'ranking', 'keyword' => $keyword, 'points' => count($scan['points']), 'estimated_usd' => round(count($scan['points']) * $units['map_point'], 4)];
+                $items[] = ['kind' => 'ranking', 'keyword' => $keyword, 'points' => $usable, 'estimated_usd' => round($usable * $units['map_point'], 4)];
             }
         }
         $lifecycle = app(KeywordLifecycle::class);
@@ -116,5 +122,11 @@ class CollectionPlanner
             ->sum('cost_usd');
 
         return $spent + $estimated > (float) config('continuous_intelligence.monthly_cap_per_location_usd') ? 'monthly_cap' : null;
+    }
+
+    /** @param  array<string, mixed>  $scan */
+    private function usablePoints(array $scan): int
+    {
+        return count(array_filter((array) ($scan['points'] ?? []), fn (array $point): bool => ($point['status'] ?? null) !== 'provider_failure'));
     }
 }

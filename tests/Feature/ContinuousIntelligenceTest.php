@@ -950,7 +950,7 @@ class ContinuousIntelligenceTest extends FeatureTest
             'result' => ['assessed_at' => $at, 'operating' => ['eligible' => true, 'state' => 'not_in_question', 'note' => null], 'business' => ['vertical' => 'home_services'],
                 'context' => ['website_services' => [['name' => 'Water heater installation', 'url' => 'https://example.test', 'quote' => 'We install water heaters']]], 'priorities' => []],
             'report' => ['name' => 'Loop Plumbing', 'place_id' => 'own', 'rating' => 4.8, 'reviews' => 12],
-            'own_categories' => ['Plumber'], 'direct_categories' => ['Plumber'], 'demand_meta' => ['city' => 'Chicago', 'collected_at' => $at],
+            'own_categories' => ['Plumber'], 'direct_categories' => ['Plumber'], 'demand_meta' => ['city' => 'Chicago', 'country' => 'United States', 'language' => 'en', 'collected_at' => $at],
             'demand' => [$row('emergency plumber', 5000), $row('drain cleaning', 900), $row('water heater repair', 700)],
             'unavailable' => ['sewer repair'],
             'scans' => ['emergency plumber' => $scan('emergency plumber', null), 'drain cleaning' => $scan('drain cleaning', 2)],

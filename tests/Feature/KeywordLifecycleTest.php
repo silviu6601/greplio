@@ -222,6 +222,42 @@ class KeywordLifecycleTest extends FeatureTest
         $this->assertSame([], $merged['pending_measurements']);
     }
 
+    public function test_an_all_unavailable_scan_never_advances_ranking_freshness(): void
+    {
+        $observation = $this->observation();
+        $observation['ranking'] = ['drain cleaning' => [
+            'keyword' => 'drain cleaning',
+            'observed_at' => '2026-12-31T16:30:09+00:00',
+            'radius_meters' => 5000,
+            'grid' => ['rows' => 3, 'columns' => 3],
+            'configuration' => ['latitude' => 41.8, 'longitude' => -87.6, 'language' => 'en', 'country' => 'US'],
+            'points' => array_fill(0, 9, ['status' => 'provider_failure', 'position' => null]),
+            'competitors' => [],
+        ]];
+
+        $plan = app(CollectionPlanner::class)->plan($observation);
+
+        $this->assertNull($plan['freshness']['ranking']['observed_at'] ?? null);
+        $this->assertNotContains('ranking', array_column($plan['items'], 'kind'));
+    }
+
+    public function test_a_newer_unavailable_scan_keeps_the_last_successful_measurement(): void
+    {
+        $good = $this->scan('drain cleaning', 2);
+        $good['observed_at'] = '2026-12-20T00:00:00+00:00';
+        $failed = $this->scan('drain cleaning', null);
+        $failed['observed_at'] = '2026-12-31T00:00:00+00:00';
+        $failed['points'] = array_fill(0, 9, ['status' => 'provider_failure', 'position' => null]);
+
+        $merged = app(ObservationMerge::class)->of([
+            ['observed_at' => '2026-12-20T00:00:00+00:00', 'ranking' => ['drain cleaning' => $good]],
+            ['observed_at' => '2026-12-31T00:00:00+00:00', 'ranking' => ['drain cleaning' => $failed]],
+        ]);
+
+        $this->assertSame(9, collect($merged['ranking']['drain cleaning']['points'])->where('status', '!=', 'provider_failure')->count());
+        $this->assertSame('2026-12-31T00:00:00+00:00', $merged['ranking']['drain cleaning']['last_attempt'] ?? null);
+    }
+
     private function scan(string $keyword, ?int $position): array
     {
         $points = array_map(fn (int $i): array => ['row' => intdiv($i, 3), 'column' => $i % 3, 'lat' => 41.8, 'lng' => -87.6, 'position' => $position, 'status' => 'observed'], range(0, 8));

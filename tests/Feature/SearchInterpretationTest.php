@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Services\ContinuousIntelligence\OpportunityCandidates;
+use App\Services\ContinuousIntelligence\SearchDiscovery;
 use App\Services\ContinuousIntelligence\SearchInterpretation;
+use App\Services\ContinuousIntelligence\SearchQuality;
 use App\Services\Prospects\GrowthOpportunityEngine as Engine;
 use Tests\TestCase;
 
@@ -136,5 +138,22 @@ class SearchInterpretationTest extends TestCase
         $this->assertNotContains('cabinet stomatologic iași', $questions);
         $this->assertNotContains('cabinet stomatologic iași tătărași', $questions);
         $this->assertCount(1, array_filter($questions, fn (string $question): bool => str_contains($question, 'implant dentar')));
+    }
+
+    public function test_secondary_language_ai_suggestions_stay_uncertain_in_romania(): void
+    {
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+        $observation['discovered'] = [
+            ['keyword' => 'dental services', 'confirmed' => false, 'source' => 'legacy_ai', 'volume' => null, 'first_seen' => '2026-12-30T00:00:00+00:00'],
+            ['keyword' => 'cabinet stomatologic', 'confirmed' => false, 'source' => 'legacy_ai', 'volume' => null, 'first_seen' => '2026-12-30T00:00:00+00:00'],
+        ];
+
+        $rows = app(SearchDiscovery::class)->merge($observation, []);
+        $byKeyword = collect($rows)->keyBy('keyword');
+
+        $this->assertSame(SearchQuality::UNCERTAIN, $byKeyword['dental services']['quality']);
+        $this->assertSame(SearchQuality::CREDIBLE, $byKeyword['cabinet stomatologic']['quality']);
     }
 }

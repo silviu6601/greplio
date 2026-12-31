@@ -95,7 +95,7 @@
                                 : ($position <= 20 ? 'rgb(245,158,11)' : 'rgb(220,38,38)'))));
                         @endphp
                         <circle cx="{{ $x }}" cy="{{ $y }}" r="6" fill="{{ $fill }}" stroke="white" stroke-width="1">
-                            <title>#{{ $position ?? __('Not shown') }}</title>
+                            <title>{{ $status === 'provider_failure' ? __('Unavailable') : ($position === null ? __('Not shown') : '#'.$position) }}</title>
                         </circle>
                     @endforeach
                     @php [$bx, $by] = $project($businessLat, $businessLng); @endphp

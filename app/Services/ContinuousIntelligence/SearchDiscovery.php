@@ -117,10 +117,15 @@ class SearchDiscovery
         foreach ($pool as $row) {
             $k = $key((string) $row['keyword']);
             $source = (string) ($row['source'] ?? '');
+            $heldSource = (string) ($kept[$k]['source'] ?? '');
+            // First-party and owner-confirmed evidence replaces a legacy/AI suggestion for the
+            // same phrase; the observed source wins without re-asking the owner.
+            $preferObserved = isset($kept[$k]) && in_array($heldSource, ['legacy_ai', 'ai'], true)
+                && in_array($source, ['google_terms', 'listed_service', 'owner_confirmed'], true);
             // AI and website ideas are only kept when they share the business's
             // own vocabulary; provider-suggested terms stay as unconfirmed ideas.
             $state = $this->relevance->state((string) $row['keyword'], $observation, $source);
-            if ($k === '' || isset($known[$k]) || isset($kept[$k])
+            if ($k === '' || isset($known[$k]) || (isset($kept[$k]) && ! $preferObserved)
                 || $this->namesACompetitor($row['keyword'], $observation)
                 || ($source !== 'evidence' && $state === KeywordRelevanceService::IRRELEVANT)) {
                 continue;
@@ -155,12 +160,34 @@ class SearchDiscovery
         // Measured demand settles whether a phrase is searched, never whose customers are searching.
         $rows = array_map(fn (array $row): array => [...$row, 'quality' => ($row['volume'] ?? 0) > 0 && $this->quality->ambiguity((string) $row['keyword'], $observation) === null
             ? SearchQuality::CREDIBLE : $this->quality->of((string) $row['keyword'], $observation)], $rows);
+        // AI/legacy suggestions in a secondary language are research material, not primary
+        // measurement targets. A first-party observed search keeps its source and stays.
+        $rows = array_map(function (array $row) use ($observation): array {
+            if (in_array($row['source'] ?? null, ['ai', 'legacy_ai'], true) && $this->languageUncertain((string) $row['keyword'], $observation)) {
+                $row['quality'] = SearchQuality::UNCERTAIN;
+            }
+
+            return $row;
+        }, $rows);
 
         // A search for work the owner said they do not do is never one to chase.
         $declined = (array) ($observation['owner']['declined_services'] ?? []);
 
         return array_values(array_filter($rows, fn (array $row): bool => $row['quality'] !== SearchQuality::REJECTED
             && ! app(BusinessIntelligenceContext::class)->mentionsAny((string) $row['keyword'], $declined)));
+    }
+
+    private function languageUncertain(string $keyword, array $observation): bool
+    {
+        if (mb_strtolower((string) ($observation['language'] ?? 'en')) !== 'ro') {
+            return false;
+        }
+        $folded = app(KeywordNormalizer::class)->fold($keyword);
+        if (preg_match('/[ăâîșț]/u', $folded) === 1) {
+            return false;
+        }
+
+        return preg_match('/\b(cabinet|stomatolog|clinica|dentar|dentara|medic|programare|programari|preturi|pret|tratament|urgenta|urgente|implant|detartraj)\b/u', $folded) !== 1;
     }
 
     /** A rival's trading name is not a search this business should chase. */

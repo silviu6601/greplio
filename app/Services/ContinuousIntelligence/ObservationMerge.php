@@ -35,8 +35,21 @@ class ObservationMerge
         $profileIsNewer = $newer($other['profile_at'] ?? null, $base['profile_at'] ?? null);
 
         foreach ((array) ($other['ranking'] ?? []) as $keyword => $scan) {
-            if (! isset($base['ranking'][$keyword]) || $newer($scan['observed_at'] ?? null, $base['ranking'][$keyword]['observed_at'] ?? null)) {
+            $held = $base['ranking'][$keyword] ?? null;
+            $scanIsNewer = $newer($scan['observed_at'] ?? null, $held['observed_at'] ?? null);
+            $heldUsable = $held === null ? 0 : $this->usablePoints($held);
+            $scanUsable = $this->usablePoints($scan);
+            // A successful reading always beats an unavailable attempt, whatever their timestamps.
+            if ($held === null || ($heldUsable === 0 && $scanUsable > 0)) {
+                if ($held !== null && $heldUsable === 0 && $scanUsable > 0) {
+                    $scan['last_attempt'] = $held['observed_at'] ?? null;
+                }
                 $base['ranking'][$keyword] = $scan;
+            } elseif ($scanIsNewer && ! ($scanUsable === 0 && $heldUsable > 0)) {
+                $base['ranking'][$keyword] = $scan;
+            } elseif ($scanUsable === 0 && $heldUsable > 0) {
+                // Keep the valid reading and remember that the latest attempt failed.
+                $base['ranking'][$keyword]['last_attempt'] = $scan['observed_at'] ?? null;
             }
         }
 
@@ -116,5 +129,11 @@ class ObservationMerge
 
         // Parts an older version did not keep are taken from whichever reading has them.
         return $base + $other;
+    }
+
+    /** @param  array<string, mixed>  $scan */
+    private function usablePoints(array $scan): int
+    {
+        return count(array_filter((array) ($scan['points'] ?? []), fn (array $point): bool => ($point['status'] ?? null) !== 'provider_failure'));
     }
 }

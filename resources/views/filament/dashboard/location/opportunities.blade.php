@@ -8,9 +8,13 @@
             @php $target = $this->growthOpportunities()->first(fn (array $row): bool => $row['model']->id === (int) $this->opportunity); @endphp
             @if ($target !== null)
                 <x-greplio.section :title="__('The recommendation you asked about')">
+                    <p class="greplio-supporting">{{ __('Opportunity') }} #{{ $target['model']->id }} · {{ $target['model']->opportunity_key }}</p>
                     <p class="font-semibold text-gray-950 dark:text-white">{{ $target['model']->title }}</p>
                     <p class="greplio-supporting">{{ $target['model']->summary }}</p>
                     <x-filament::button wire:click="openOpportunity({{ (int) $this->opportunity }})" icon="heroicon-o-eye" class="min-h-11">{{ __('Open details') }}</x-filament::button>
+                    <div class="mt-4">
+                        @include('filament.dashboard.pages.partials.opportunity-details', ['row' => $target, 'location' => $location, 'manage' => $this->canManage($location)])
+                    </div>
                 </x-greplio.section>
             @endif
         @endif
