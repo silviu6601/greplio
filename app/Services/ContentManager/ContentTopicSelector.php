@@ -80,8 +80,17 @@ class ContentTopicSelector
             ->map(fn (BusinessContentGeneration $run): string => ServiceIdentity::canonical((string) data_get($run->topic_snapshot, 'topic', '')))
             ->filter()
             ->all();
+        $supersededTopics = BusinessContentItem::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->getKey())
+            ->whereIn('content_type', ['gbp_post', 'educational_post'])
+            ->where('status', 'superseded')
+            ->pluck('title')
+            ->map(fn (mixed $title): string => ServiceIdentity::canonical((string) $title))
+            ->filter()
+            ->all();
 
-        return collect($services)->map(function (string $service) use ($opportunities, $history, $failedTopics, $owner, $context, $market): array {
+        return collect($services)->map(function (string $service) use ($opportunities, $history, $failedTopics, $supersededTopics, $owner, $context, $market): array {
             $matching = $opportunities->filter(
                 fn (GrowthOpportunity $opportunity): bool => $this->context->mentionsAny($service, [$opportunity->offering])
             );
@@ -95,7 +104,7 @@ class ContentTopicSelector
             $rejectedTopics = $related->where('status', 'rejected')
                 ->map(fn (BusinessContentItem $item): string => ServiceIdentity::canonical((string) $item->title))
                 ->all();
-            $usedTopics = [...$failedTopics, ...$related
+            $usedTopics = [...$failedTopics, ...$supersededTopics, ...$related
                 ->map(fn (BusinessContentItem $item): string => ServiceIdentity::canonical((string) $item->title))
                 ->all()];
             $angle = null;
