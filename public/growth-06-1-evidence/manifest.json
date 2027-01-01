@@ -4,7 +4,7 @@
   "tested_revision": "ae540476",
   "evidence_revision": null,
   "environment": "https://dev.greplio.com",
-  "generated_at": "2027-01-01T22:40:32.111Z",
+  "generated_at": "2027-01-01T22:43:16.611Z",
   "decision": "NOT COMPLETE — mandatory NOT RUN and BLOCKED rows remain; independent acceptance not granted",
   "acceptance_totals": {
     "PASS": 204,
