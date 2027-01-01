@@ -8,6 +8,7 @@ use App\Services\AiBrain\AiBrainException;
 use App\Services\BusinessTwin\BusinessTwinSchedule;
 use App\Services\ProfileOptimization\SimulatedExecutionGuard;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
@@ -101,6 +102,14 @@ class WeeklyPostDraftService
             throw new \RuntimeException('The requested generation no longer belongs to the current location week.');
         }
 
+        return Cache::lock('weekly-post-draft:location:'.$location->getKey(), 300)
+            ->block(60, fn (): array => $this->runSerialized($location, $period, $qa));
+    }
+
+    /** @param array<string, mixed> $period */
+    private function runSerialized(Location $location, array $period, bool $qa): array
+    {
+        $periodKey = $period['period_key'];
         $run = $this->claim($location, $period);
         if ($run === null) {
             return $this->outcome($location, $periodKey);

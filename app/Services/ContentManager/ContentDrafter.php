@@ -101,6 +101,7 @@ class ContentDrafter
                 'demand_evidence' => (string) ($evidence['demand_evidence'] ?? ''),
                 'verified_facts' => (array) ($business['verified_facts'] ?? []),
                 'confirmed_products' => (array) ($business['confirmed_products'] ?? []),
+                'contact_channels' => (array) ($business['contact_channels'] ?? []),
                 'market' => (array) ($business['market'] ?? []),
             ],
         ];

@@ -203,6 +203,7 @@ class ContentManagerServiceTest extends FeatureTest
             'status' => 'completed',
             'normalized' => [
                 'business_name' => 'Test Plumbing',
+                'primary_phone' => '+1 555 0100',
                 'primary_category' => ['name' => 'categories/gcid:plumber', 'displayName' => 'Plumber'],
                 'address' => ['regionCode' => 'US', 'locality' => 'Chicago'],
                 'service_items' => [['freeFormServiceItem' => ['label' => ['displayName' => 'Water Heater Repair']]]],
@@ -503,6 +504,7 @@ class ContentManagerServiceTest extends FeatureTest
             'status' => 'completed',
             'normalized' => [
                 'business_name' => 'Test Plumbing',
+                'primary_phone' => '+1 555 0100',
                 'primary_category' => ['name' => 'categories/gcid:plumber', 'displayName' => 'Plumber'],
                 'address' => ['regionCode' => 'US', 'locality' => 'Chicago'],
                 'service_items' => [],

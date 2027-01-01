@@ -2,6 +2,7 @@
 
 namespace App\Services\ContentManager;
 
+use App\Models\BusinessContentGeneration;
 use App\Models\BusinessContentItem;
 use App\Models\GrowthOpportunity;
 use App\Models\Location;
@@ -66,8 +67,21 @@ class ContentTopicSelector
             ->whereNotIn('status', ['cancelled', 'superseded'])
             ->latest('id')
             ->get();
+        $failedTopics = BusinessContentGeneration::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->getKey())
+            ->where(fn ($query) => $query
+                ->where('status', 'failed')
+                ->orWhere(fn ($retrying) => $retrying
+                    ->where('status', 'pending')
+                    ->where('attempts', '>', 1)))
+            ->whereNotNull('topic_snapshot')
+            ->get()
+            ->map(fn (BusinessContentGeneration $run): string => ServiceIdentity::canonical((string) data_get($run->topic_snapshot, 'topic', '')))
+            ->filter()
+            ->all();
 
-        return collect($services)->map(function (string $service) use ($opportunities, $history, $owner, $context, $market): array {
+        return collect($services)->map(function (string $service) use ($opportunities, $history, $failedTopics, $owner, $context, $market): array {
             $matching = $opportunities->filter(
                 fn (GrowthOpportunity $opportunity): bool => $this->context->mentionsAny($service, [$opportunity->offering])
             );
@@ -81,12 +95,17 @@ class ContentTopicSelector
             $rejectedTopics = $related->where('status', 'rejected')
                 ->map(fn (BusinessContentItem $item): string => ServiceIdentity::canonical((string) $item->title))
                 ->all();
-            $usedTopics = $related
+            $usedTopics = [...$failedTopics, ...$related
                 ->map(fn (BusinessContentItem $item): string => ServiceIdentity::canonical((string) $item->title))
-                ->all();
+                ->all()];
             $angle = null;
+            $preferred = $history->count() % count(self::ANGLES);
+            $angles = [
+                ...array_slice(self::ANGLES, $preferred),
+                ...array_slice(self::ANGLES, 0, $preferred),
+            ];
 
-            foreach (self::ANGLES as $candidateAngle) {
+            foreach ($angles as $candidateAngle) {
                 $angle = str_replace(':service', $service, $candidateAngle);
                 if (! in_array(ServiceIdentity::canonical($angle), $rejectedTopics, true)
                     && ! in_array(ServiceIdentity::canonical($angle), $usedTopics, true)) {

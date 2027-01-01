@@ -112,6 +112,11 @@ class ProvisionWeeklyPostQa extends Command
                 'provider' => 'bundle_social',
                 'content_hash' => $hash,
             ], [
+                'uuid' => ProfileSnapshot::query()
+                    ->where('location_id', $location->getKey())
+                    ->where('provider', 'bundle_social')
+                    ->where('content_hash', $hash)
+                    ->value('uuid') ?: (string) Str::uuid(),
                 'tenant_id' => $tenant->getKey(),
                 'status' => 'completed',
                 'identity_match_status' => 'verified',

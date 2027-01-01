@@ -50,6 +50,19 @@ class ContentPolicyGuard
         'garantizado',
         'sin dolor',
         'resultados permanentes',
+        'confirmed service',
+        'serviciu confirmat',
+        'bestätigter service',
+        'servicio confirmado',
+        'medicul stomatolog',
+        'recomandată periodic',
+        'se recomandă periodic',
+        'regelmäßig empfohlen',
+        'recomendado periódicamente',
+        'medical advice',
+        'recomandare medicală',
+        'medizinische beratung',
+        'consejo médico',
     ];
 
     /**
@@ -57,6 +70,7 @@ class ContentPolicyGuard
      * @param  array<int, string>  $allowedClaims
      * @param  array<int, string>  $confirmedServices
      * @param  array<int, string>  $unconfirmedServices
+     * @param  array<int, string>  $allowedChannels
      * @return array<int, string>
      */
     public function validatePost(
@@ -64,6 +78,7 @@ class ContentPolicyGuard
         array $allowedClaims = [],
         array $confirmedServices = [],
         array $unconfirmedServices = [],
+        array $allowedChannels = ['phone', 'website', 'booking'],
     ): array {
         $errors = [];
         $headline = trim((string) ($draft['headline'] ?? ''));
@@ -117,6 +132,18 @@ class ContentPolicyGuard
 
             if ($unconfirmed) {
                 $errors[] = 'The draft names a service the business has not confirmed.';
+            }
+        }
+
+        $channelPatterns = [
+            'phone' => '/\b(?:call|phone|sun[ăa]|telefon|anrufen|anruf|llama|ll[áa]mame|tel[ée]fono)\b/iu',
+            'website' => '/\b(?:website|sitio web|site-ul web|webseite|site web)\b/iu',
+            'booking' => '/\b(?:book online|online booking|programare online|online buchen|reserva online)\b/iu',
+        ];
+        foreach ($channelPatterns as $channel => $pattern) {
+            if (! in_array($channel, $allowedChannels, true)
+                && preg_match($pattern, $headline.' '.$body.' '.$cta) === 1) {
+                $errors[] = "The draft names an unverified contact channel: {$channel}.";
             }
         }
 

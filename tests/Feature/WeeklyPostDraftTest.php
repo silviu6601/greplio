@@ -15,6 +15,7 @@ use App\Models\Tenant;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\ContentManager\ContentDrafter;
 use App\Services\ContentManager\ContentManagerService;
+use App\Services\ContentManager\ContentTopicSelector;
 use App\Services\ContentManager\WeeklyPostDraftService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -180,6 +181,48 @@ class WeeklyPostDraftTest extends FeatureTest
             'status' => 'failed',
             'failure_code' => 'generation_failed',
         ]);
+        $next = app(ContentTopicSelector::class)->select($location);
+        $this->assertNotSame('Questions to ask about Teeth Whitening', $next['topic']);
+    }
+
+    public function test_professional_role_and_internal_confirmation_wording_are_rejected(): void
+    {
+        $location = $this->business(['Igienizare dentară'], country: 'RO', locality: 'Iași', language: 'ro');
+        $period = app(WeeklyPostDraftService::class)->period($location);
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andReturn([
+                ...$this->aiDraft(),
+                'draft' => [
+                    'headline' => 'Igienizare dentară',
+                    'body' => 'Medicul stomatolog poate recomanda igienizarea; acesta este un serviciu confirmat.',
+                    'call_to_action' => 'Programează o consultație.',
+                ],
+            ]));
+
+        $result = app(WeeklyPostDraftService::class)->run($location, $period['period_key']);
+
+        $this->assertSame('failed', $result['status']);
+        $this->assertDatabaseCount('business_content_items', 0);
+    }
+
+    public function test_unverified_contact_channel_is_rejected(): void
+    {
+        $location = $this->business(['Drain Cleaning']);
+        $period = app(WeeklyPostDraftService::class)->period($location);
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andReturn([
+                ...$this->aiDraft(),
+                'draft' => [
+                    'headline' => 'Drain cleaning questions',
+                    'body' => 'Call the business to ask about drain cleaning.',
+                    'call_to_action' => 'Call today.',
+                ],
+            ]));
+
+        $result = app(WeeklyPostDraftService::class)->run($location, $period['period_key']);
+
+        $this->assertSame('failed', $result['status']);
+        $this->assertDatabaseCount('business_content_items', 0);
     }
 
     public function test_database_unique_key_prevents_two_workers_claiming_one_week(): void
@@ -208,6 +251,29 @@ class WeeklyPostDraftTest extends FeatureTest
             (new GenerateWeeklyPostDraft($location->getKey(), $period['period_key']))->uniqueId(),
             (new GenerateWeeklyPostDraft($location->getKey(), $period['period_key']))->uniqueId(),
         );
+    }
+
+    public function test_consecutive_weeks_for_one_location_are_serialized_and_use_different_topics(): void
+    {
+        $location = $this->business(['Water Heater Repair', 'Drain Cleaning']);
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->twice()->andReturn($this->aiDraft()));
+        $weekly = app(WeeklyPostDraftService::class);
+        $previousAt = Carbon::parse('2026-12-25 12:00:00');
+        $currentAt = Carbon::parse('2027-01-01 12:00:00');
+
+        $previous = $weekly->period($location, $previousAt);
+        $current = $weekly->period($location, $currentAt);
+        $this->assertSame('completed', $weekly->run($location, $previous['period_key'], $previousAt)['status']);
+        $this->assertSame('completed', $weekly->run($location, $current['period_key'], $currentAt)['status']);
+
+        $items = BusinessContentItem::query()->orderBy('id')->get();
+        $this->assertCount(2, $items);
+        $this->assertNotSame($items[0]->title, $items[1]->title);
+        $this->assertNotSame($items[0]->related_service, $items[1]->related_service);
+        $this->assertStringStartsWith('Questions to ask', $items[0]->title);
+        $this->assertStringStartsWith('What customers may want to know', $items[1]->title);
+        $this->assertSame(2, BusinessContentGeneration::query()->where('status', 'completed')->count());
     }
 
     public function test_romanian_business_language_is_independent_of_dashboard_locale(): void
@@ -294,7 +360,7 @@ class WeeklyPostDraftTest extends FeatureTest
         return [
             'draft' => [
                 'headline' => 'A practical guide to your next service',
-                'body' => 'Learn what to consider and contact the business when you are ready to discuss the confirmed service.',
+                'body' => 'Learn what to consider and contact the business when you are ready to discuss the service.',
                 'call_to_action' => 'Contact the business for details',
             ],
             'provider' => 'deepseek',

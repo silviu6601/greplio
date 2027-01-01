@@ -119,7 +119,13 @@ class ContentManagerService
             'demand_evidence' => (string) ($topic['demand_evidence'] ?? ''),
         ], $history);
         $draft = (array) $result['draft'];
-        $errors = [...$this->guard->validatePost($draft, $business['allowed_claims']), ...$this->declinedMentions($draft, $business)];
+        $errors = [...$this->guard->validatePost(
+            $draft,
+            $business['allowed_claims'],
+            $business['confirmed_services'],
+            $business['unconfirmed_services'],
+            $business['contact_channels'],
+        ), ...$this->declinedMentions($draft, $business)];
 
         if ($errors !== []) {
             throw new InvalidArgumentException('Greplio withheld a draft that contained unsupported claims: '.implode(' ', $errors));
@@ -160,7 +166,12 @@ class ContentManagerService
             throw new InvalidArgumentException('A confirmed service and content topic are required.');
         }
 
-        $dedupeKey = $this->dedupeKey($location, (string) ($topic['content_type'] ?? 'gbp_post'), $service, $title);
+        $dedupeKey = hash('sha256', $this->dedupeKey(
+            $location,
+            (string) ($topic['content_type'] ?? 'gbp_post'),
+            $service,
+            $title,
+        ).'|weekly-period|'.(string) ($topic['generation_period'] ?? ''));
         $existing = BusinessContentItem::query()->where('dedupe_key', $dedupeKey)->first();
 
         if ($existing instanceof BusinessContentItem && ! in_array($existing->status, ['cancelled', 'superseded'], true)) {
@@ -183,6 +194,7 @@ class ContentManagerService
                 $business['allowed_claims'],
                 $business['confirmed_services'],
                 $business['unconfirmed_services'],
+                $business['contact_channels'],
             ),
             ...$this->declinedMentions($draft, $business),
         ];
@@ -291,7 +303,13 @@ class ContentManagerService
             'demand_evidence' => $sourceEvidence,
         ], $this->recentHistory($location));
         $draft = (array) $result['draft'];
-        $errors = [...$this->guard->validatePost($draft, $business['allowed_claims']), ...$this->declinedMentions($draft, $business)];
+        $errors = [...$this->guard->validatePost(
+            $draft,
+            $business['allowed_claims'],
+            $business['confirmed_services'],
+            $business['unconfirmed_services'],
+            $business['contact_channels'],
+        ), ...$this->declinedMentions($draft, $business)];
 
         if ($errors !== []) {
             throw new InvalidArgumentException('Greplio withheld a draft that contained unsupported claims: '.implode(' ', $errors));
@@ -527,6 +545,7 @@ class ContentManagerService
                 [],
                 $business['confirmed_services'],
                 $business['unconfirmed_services'],
+                $business['contact_channels'],
             );
         }
         $this->assertNoDeclinedWork($location, $draft);
@@ -656,6 +675,15 @@ class ContentManagerService
                 ? 'Profile hours: '.json_encode($context['operations']['regular_hours'], JSON_UNESCAPED_UNICODE)
                 : null,
         ], fn (mixed $fact): bool => filled($fact)));
+        $contact = (array) ($context['contact'] ?? []);
+        $channels = array_values(array_filter([
+            filled($contact['phone'] ?? null) ? 'phone' : null,
+            filled($contact['website'] ?? null) ? 'website' : null,
+            ! empty($contact['booking_links']) || filled($contact['public_booking_link'] ?? null) ? 'booking' : null,
+        ], fn (mixed $channel): bool => filled($channel)));
+        if ($channels === []) {
+            $verifiedFacts[] = 'No verified phone, website or online booking channel is available. Do not tell customers to call, visit a website or book online.';
+        }
 
         return [
             'business_name' => (string) (data_get($context, 'identity.name') ?: $location->name),
@@ -672,6 +700,7 @@ class ContentManagerService
             'category_identity' => data_get($context, 'categories.canonical', []),
             'confirmed_products' => $products,
             'website' => $website,
+            'contact_channels' => $channels,
             'context_fingerprint' => $context['fingerprint'] ?? null,
         ];
     }
