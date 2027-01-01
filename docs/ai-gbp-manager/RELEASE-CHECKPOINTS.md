@@ -1351,7 +1351,8 @@ package), independent review and independent visual acceptance.
 ## GROWTH-05.1.1 — correct service intelligence, categories and publication readiness (1 January 2027)
 
 Implemented and DEV-verified on `feature/customer-dashboard` from the GROWTH-05.1 baseline
-(not independently accepted). A focused correction of GROWTH-05.1, not a new engine:
+(implementation commit `1fea4a38`, evidence commit `2395646c`; not independently accepted).
+A focused correction of GROWTH-05.1, not a new engine:
 
 - Generic service-head clustering (`tratament`, `treatment`, `service`, …) is removed.
   `implant dentar Iași` and `prețuri implant dentar` still share one identity because
@@ -1373,6 +1374,7 @@ Implemented and DEV-verified on `feature/customer-dashboard` from the GROWTH-05.
 
 Evidence: `docs/ai-gbp-manager/evidence/growth-05-1-1/`; report and ZIP:
 https://dev.greplio.com/growth-05-1-1-evidence/
+ZIP (cache-busting URL): https://dev.greplio.com/growth-05-1-1-evidence/greplio-growth-05-1-1-evidence.zip?v=280904e2
 
 Open: live Google publication is BLOCKED (public writes remain disabled and no live write was
 performed), independent review and independent visual acceptance are still required.
