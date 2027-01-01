@@ -363,4 +363,62 @@ class SearchInterpretationTest extends TestCase
             ->all();
         $this->assertNotContains('root canal specialist', $questions);
     }
+
+    public function test_stale_confirmed_discovered_rows_are_reclassified_by_source(): void
+    {
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași');
+        $observation['discovered'] = [
+            ['keyword' => 'endodontic treatment', 'confirmed' => true, 'source' => 'evidence', 'volume' => 10, 'quality' => 'credible'],
+            ['keyword' => 'teeth whitening', 'confirmed' => true, 'source' => 'listed_service', 'volume' => 30, 'quality' => 'credible'],
+        ];
+
+        $classified = app(SearchDiscovery::class)->classify($observation);
+        $byKeyword = collect($classified['discovered'])->keyBy('keyword');
+
+        $this->assertFalse($byKeyword['endodontic treatment']['confirmed']);
+        $this->assertTrue($byKeyword['teeth whitening']['confirmed']);
+    }
+
+    public function test_only_a_confirmed_distinct_service_is_work_the_business_already_shows(): void
+    {
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+        $observation['discovered'] = [
+            ['keyword' => 'teeth whitening', 'confirmed' => true, 'source' => 'listed_service', 'volume' => 30, 'quality' => 'credible', 'first_seen' => '2026-12-30T00:00:00+00:00'],
+            ['keyword' => 'urgent dental appointment', 'confirmed' => true, 'source' => 'listed_service', 'volume' => null, 'quality' => 'credible', 'first_seen' => '2026-12-30T00:00:00+00:00'],
+            ['keyword' => 'root canal specialist', 'confirmed' => true, 'source' => 'listed_service', 'volume' => 10, 'quality' => 'credible', 'first_seen' => '2026-12-30T00:00:00+00:00'],
+        ];
+
+        $candidates = app(OpportunityCandidates::class)->from($observation);
+        $measured = collect($candidates)
+            ->where('type', Engine::TYPE_UNMEASURED_OFFERING)
+            ->pluck('keyword_cluster.keyword')
+            ->all();
+
+        $this->assertSame(['teeth whitening'], $measured);
+    }
+
+    public function test_international_regression_fixtures_classify_unconfirmed_offerings(): void
+    {
+        $interpret = app(SearchInterpretation::class);
+
+        $dental = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+        $this->assertSame(SearchInterpretation::SERVICE, $interpret->interpret('implant dentar Iași', $dental)['concept']);
+        $this->assertSame('implant dentar', $interpret->interpret('implant dentar Iași', $dental)['service']);
+
+        $plumber = $this->observation('Plumber', 'en', 'Chicago');
+        $this->assertSame(SearchInterpretation::SERVICE, $interpret->interpret('emergency plumbing', $plumber)['concept']);
+        $this->assertSame('emergency plumbing', $interpret->interpret('emergency plumbing', $plumber)['service']);
+
+        $restaurant = $this->observation('Restaurant', 'de', 'Berlin');
+        $this->assertSame(SearchInterpretation::SERVICE, $interpret->interpret('Lieferservice', $restaurant)['concept']);
+        $this->assertSame(SearchInterpretation::BUSINESS_TYPE, $interpret->interpret('Restaurant Berlin Mitte', $restaurant)['concept']);
+
+        $hotel = $this->observation('Hotel', 'es', 'Madrid');
+        $this->assertSame(SearchInterpretation::SERVICE, $interpret->interpret('traslado al aeropuerto', $hotel)['concept']);
+        $this->assertSame(SearchInterpretation::BUSINESS_TYPE, $interpret->interpret('hotel cerca del centro', $hotel)['concept']);
+    }
 }

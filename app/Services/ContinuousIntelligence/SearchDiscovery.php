@@ -170,6 +170,10 @@ class SearchDiscovery
         // AI/legacy suggestions in a secondary language are research material, not primary
         // measurement targets. A first-party observed search keeps its source and stays.
         $rows = array_map(function (array $row) use ($observation): array {
+            // Only evidence the owner or Google itself confirmed can say the business offers
+            // this work. Historical rows often kept `confirmed` from an older classification,
+            // so the flag is always re-derived from the source here.
+            $row['confirmed'] = in_array($row['source'] ?? null, ['primary_category', 'listed_service', 'owner_confirmed'], true);
             if (in_array($row['source'] ?? null, ['ai', 'legacy_ai'], true) && $this->languageUncertain((string) $row['keyword'], $observation)) {
                 $row['quality'] = SearchQuality::UNCERTAIN;
             }

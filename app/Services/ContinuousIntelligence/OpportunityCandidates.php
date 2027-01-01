@@ -455,6 +455,13 @@ class OpportunityCandidates
             if (! $row['confirmed'] || ! $this->credible($row) || isset($observation['ranking'][$row['keyword']])) {
                 continue;
             }
+            // A confirmed search still only means the business offers that work when it names a
+            // distinct service. Business-type searches, practitioner titles and appointment or
+            // information wording are never presented as "work you already show".
+            $reading = $this->interpretation->interpret((string) $row['keyword'], $observation);
+            if ($reading['concept'] !== SearchInterpretation::SERVICE || blank($reading['service'])) {
+                continue;
+            }
             $rows[] = $this->candidate(Engine::TYPE_UNMEASURED_OFFERING, 'discovered:'.$row['keyword'], "New search to check: \u{201C}{$row['keyword']}\u{201D}", [
                 'keyword' => $row['keyword'],
                 'volume' => $row['volume'],

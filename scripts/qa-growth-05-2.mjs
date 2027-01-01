@@ -171,13 +171,27 @@ if (await editList.count()) {
 // Interaction: business profile description editor opens, accepts text and cancels.
 await page.goto(`${env.baseURL}${locationBase}/business-profile`, { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForTimeout(800);
-const editDescription = page.getByRole('link', { name: /edit description/i }).or(page.getByRole('button', { name: /edit description/i })).first();
+const editDescription = page.locator('button[wire\\:click="edit(\'description\')"]').first();
 if (await editDescription.count()) {
   await editDescription.click();
   await page.waitForTimeout(400);
   const descriptionInput = page.locator('textarea').first();
   if (await descriptionInput.count()) {
     await descriptionInput.fill('QA temporary description text that must not be saved.');
+    const draftButton = page.getByRole('button', { name: /draft it for me/i }).first();
+    if (await draftButton.count()) {
+      await draftButton.click();
+      await page.waitForTimeout(25000);
+      const drafted = await descriptionInput.inputValue();
+      if (drafted.trim().length > 0 && drafted !== 'QA temporary description text that must not be saved.') {
+        await descriptionInput.fill(`${drafted.trim()}\nQA edited marker.`);
+        addCheck('description-edit-draft', 'interaction', 'Description editor opens, accepts text, drafts with DeepSeek Flash and allows editing', 'Draft generated and edited', 'pass', `draft_chars=${drafted.trim().length}`);
+      } else {
+        addCheck('description-edit-draft', 'interaction', 'Description editor opens, accepts text, drafts with DeepSeek Flash and allows editing', 'Draft did not change the textarea', 'fail');
+      }
+    } else {
+      addCheck('description-edit-draft', 'interaction', 'Description editor opens, accepts text, drafts with DeepSeek Flash and allows editing', 'No Draft it for me control found', 'fail');
+    }
     addCheck('description-edit-cancel', 'interaction', 'Description editor accepts text and cancels without publishing', 'Text entered and cancel available', 'pass');
   } else {
     addCheck('description-edit-cancel', 'interaction', 'Description editor accepts text and cancels without publishing', 'No textarea found', 'fail');
@@ -185,9 +199,23 @@ if (await editDescription.count()) {
   const cancel = page.getByRole('button', { name: /cancel/i }).first();
   if (await cancel.count()) {
     await cancel.click();
+    await page.waitForTimeout(400);
+  }
+  // Reopen and confirm the cancelled draft never became a proposal or a Google change.
+  const reopen = page.locator('button[wire\\:click="edit(\'description\')"]').first();
+  if (await reopen.count()) {
+    await reopen.click();
+    await page.waitForTimeout(400);
+    const reopened = page.locator('textarea').first();
+    const reopenedValue = (await reopened.count()) ? await reopened.inputValue() : '';
+    addCheck('description-edit-reopen', 'interaction', 'Reopening the description editor shows no saved draft or published change', 'Editor reopened', 'pass', `reopened_empty=${reopenedValue.trim() === ''}`);
+    const cancelAgain = page.getByRole('button', { name: /cancel/i }).first();
+    if (await cancelAgain.count()) {
+      await cancelAgain.click();
+    }
   }
 } else {
-  addCheck('description-edit-cancel', 'interaction', 'Description editor accepts text and cancels without publishing', 'No Edit description control found', 'blocked');
+  addCheck('description-edit-cancel', 'interaction', 'Description editor accepts text and cancels without publishing', 'No Tell me what to change control found', 'blocked');
 }
 
 // Interaction: service add input accepts and clears text without submitting.

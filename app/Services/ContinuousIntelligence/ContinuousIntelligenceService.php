@@ -315,6 +315,9 @@ class ContinuousIntelligenceService
 
         try {
             $observation = (array) ($latest['observation'] ?? []);
+            // Re-read the retained discovery rows with today's classification rules so stale
+            // "confirmed" flags cannot keep a misleading opportunity alive. No provider call.
+            $observation = $this->discovery->classify($observation);
             $observation = $this->relevance->prune($observation);
             $observation['competitor_gaps'] = $this->candidates->gaps($observation);
             $plan = $this->planner->plan($observation);

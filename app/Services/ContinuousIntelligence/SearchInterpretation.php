@@ -85,12 +85,80 @@ class SearchInterpretation
             return $this->result(self::BUSINESS_TYPE, null, $stripped['modifiers'], $stripped['operational']);
         }
         // A single word that is not already part of the business's own vocabulary is ambiguous
-        // research material, never a service to ask the owner about.
+        // research material, never a service to ask the owner about. Two exceptions are safe to
+        // ask about generically: an urgency or hours qualifier turns a bare trade word into a
+        // distinct service mode ("emergency plumbing"), and a delivery/service noun names an
+        // offering even in a compound such as "Lieferservice".
         if (count($stripped['unknown']) === 1) {
+            // A booking search ("urgent dental appointment") is about getting an
+            // appointment, not a distinct service, so appointment wording stays out.
+            if ((in_array('urgency', $stripped['modifiers'], true) || in_array('hours', $stripped['modifiers'], true))
+                && ! in_array('appointment', $stripped['modifiers'], true)) {
+                return $this->result(self::SERVICE, $this->modifierOffering($keyword, $observation, $language), $stripped['modifiers'], $stripped['operational']);
+            }
+            if ($this->serviceNoun($stripped['unknown'][0])) {
+                return $this->result(self::SERVICE, $stripped['unknown'][0], $stripped['modifiers'], $stripped['operational']);
+            }
+
             return $this->result(self::UNKNOWN, null, $stripped['modifiers'], $stripped['operational']);
         }
 
         return $this->result(self::SERVICE, $offering, $stripped['modifiers'], $stripped['operational']);
+    }
+
+    /**
+     * A delivery or service noun names an offering even when it is a single
+     * compound word. Kept language-generic: it checks the service nouns common
+     * to the supported markets and a small set of delivery words.
+     */
+    private function serviceNoun(string $word): bool
+    {
+        $word = $this->normalizer->fold($word);
+
+        return preg_match('/(service|dienst|servicio|servizio|servico|serviciu|serwis|usluga|uslugi)/u', $word) === 1
+            || in_array($word, [
+                'delivery', 'deliveries', 'takeaway', 'takeout',
+                'lieferung', 'lieferdienst', 'lieferservice',
+                'livrare', 'livrari',
+                'entrega', 'entregas', 'reparto',
+                'livraison',
+                'dostawa', 'dostawy',
+            ], true);
+    }
+
+    /**
+     * Rebuild an offering from the original wording while keeping only the
+     * urgency/hours qualifiers and the unknown word(s). Other modifiers (price,
+     * insurance, appointment, proximity, geographic and stop words) do not name
+     * the offering and stay out of the result.
+     */
+    private function modifierOffering(string $keyword, array $observation, string $language): string
+    {
+        $stop = array_flip($this->normalizer->stopwords($language));
+        $city = $this->normalizer->fold((string) ($observation['city'] ?? ''));
+        $locality = $this->normalizer->fold((string) data_get($observation, 'market.locality', ''));
+        $words = $this->modifierWords($language);
+        $kept = [];
+
+        foreach ($this->tokens($keyword) as $token) {
+            if (isset($stop[$token]) || $this->isPlaceToken($token, $city, $locality)) {
+                continue;
+            }
+            $type = null;
+            foreach ($words as $kind => $list) {
+                if (in_array($token, $list, true)) {
+                    $type = $kind;
+
+                    break;
+                }
+            }
+            if ($type !== null && ! in_array($type, ['urgency', 'hours'], true)) {
+                continue;
+            }
+            $kept[] = $token;
+        }
+
+        return implode(' ', $kept);
     }
 
     /**
