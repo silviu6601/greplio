@@ -1,5 +1,5 @@
 {
-  "tested_at": "2026-12-31T21:31:07.668Z",
+  "tested_at": "2027-01-01T10:28:31.363Z",
   "base_url": "https://dev.greplio.com",
   "location_id": 106,
   "screens": [
@@ -46,203 +46,181 @@
       "screen": "Home",
       "slug": "overview",
       "viewport": 1440,
-      "overflow": 0,
-      "title": "Home - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Home",
       "slug": "overview",
       "viewport": 768,
-      "overflow": 0,
-      "title": "Home - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Home",
       "slug": "overview",
       "viewport": 390,
-      "overflow": 0,
-      "title": "Home - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Home",
       "slug": "overview",
       "viewport": 320,
-      "overflow": 0,
-      "title": "Home - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Keyword Research",
       "slug": "keywords",
       "viewport": 1440,
-      "overflow": 0,
-      "title": "Keyword Research - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Keyword Research",
       "slug": "keywords",
       "viewport": 768,
-      "overflow": 0,
-      "title": "Keyword Research - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Keyword Research",
       "slug": "keywords",
       "viewport": 390,
-      "overflow": 0,
-      "title": "Keyword Research - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Keyword Research",
       "slug": "keywords",
       "viewport": 320,
-      "overflow": 0,
-      "title": "Keyword Research - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Competitor Intelligence",
       "slug": "competitors",
       "viewport": 1440,
-      "overflow": 0,
-      "title": "Competitor Intelligence - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Competitor Intelligence",
       "slug": "competitors",
       "viewport": 768,
-      "overflow": 0,
-      "title": "Competitor Intelligence - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Competitor Intelligence",
       "slug": "competitors",
       "viewport": 390,
-      "overflow": 0,
-      "title": "Competitor Intelligence - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Competitor Intelligence",
       "slug": "competitors",
       "viewport": 320,
-      "overflow": 0,
-      "title": "Competitor Intelligence - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Google Maps Rankings",
       "slug": "rankings",
       "viewport": 1440,
-      "overflow": 0,
-      "title": "Google Maps Rankings - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Google Maps Rankings",
       "slug": "rankings",
       "viewport": 768,
-      "overflow": 0,
-      "title": "Google Maps Rankings - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Google Maps Rankings",
       "slug": "rankings",
       "viewport": 390,
-      "overflow": 0,
-      "title": "Google Maps Rankings - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Google Maps Rankings",
       "slug": "rankings",
       "viewport": 320,
-      "overflow": 0,
-      "title": "Google Maps Rankings - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Growth Opportunities",
       "slug": "opportunities",
       "viewport": 1440,
-      "overflow": 0,
-      "title": "Growth Opportunities - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Growth Opportunities",
       "slug": "opportunities",
       "viewport": 768,
-      "overflow": 0,
-      "title": "Growth Opportunities - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Growth Opportunities",
       "slug": "opportunities",
       "viewport": 390,
-      "overflow": 0,
-      "title": "Growth Opportunities - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Growth Opportunities",
       "slug": "opportunities",
       "viewport": 320,
-      "overflow": 0,
-      "title": "Growth Opportunities - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Services",
       "slug": "services",
       "viewport": 1440,
-      "overflow": 0,
-      "title": "Services - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Services",
       "slug": "services",
       "viewport": 768,
-      "overflow": 0,
-      "title": "Services - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Services",
       "slug": "services",
       "viewport": 390,
-      "overflow": 0,
-      "title": "Services - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Services",
       "slug": "services",
       "viewport": 320,
-      "overflow": 0,
-      "title": "Services - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Business Twin",
       "slug": "business-twin",
       "viewport": 1440,
-      "overflow": 0,
-      "title": "Business Twin - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Business Twin",
       "slug": "business-twin",
       "viewport": 768,
-      "overflow": 0,
-      "title": "Business Twin - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Business Twin",
       "slug": "business-twin",
       "viewport": 390,
-      "overflow": 0,
-      "title": "Business Twin - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Business Twin",
       "slug": "business-twin",
       "viewport": 320,
-      "overflow": 0,
-      "title": "Business Twin - Greplio"
+      "overflow": 0
     },
     {
       "screen": "Competitor Intelligence",
-      "check": "ranking_leaders_present",
+      "check": "ranking_leaders_accessible",
       "pass": true,
       "detail": []
+    },
+    {
+      "screen": "Google Maps Rankings",
+      "check": "three_rankings_present",
+      "pass": true,
+      "detail": ""
     },
     {
       "screen": "Keyword Research",

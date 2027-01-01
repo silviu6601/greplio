@@ -7,9 +7,9 @@ and independent visual acceptance are separate owner/reviewer decisions.
 | # | Acceptance requirement | Status | Evidence |
 | --- | --- | --- | --- |
 | 1 | Preserve the recovered `dental clinic near me` measurement | Verified live | Rankings unchanged (9/9 observed, 0 top3, 1 top10, best #9) |
-| 2 | Recover pending primary-category grids for free | Blocked externally | 18 tasks still pending at provider; scheduler retries free |
+| 2 | Recover pending primary-category grids for free | Verified live | 18 tasks recovered for free; both primary-category searches now measured |
 | 3 | Retained Romanian measurements reusable without new spend | Verified live | Purchases 1913–1931 untouched |
-| 4 | Ranking leaders reconcile with Competitor Intelligence | Verified live | 24 profiles incl. the five leaders with rating/reviews/visibility |
+| 4 | Ranking leaders reconcile with Competitor Intelligence | Verified live | 45 profiles incl. the five leaders with rating/reviews/visibility |
 | 5 | Comparable vs merely-seen distinction | Implemented + live | `comparable` flag; non-comparable excluded from comparisons |
 | 6 | Newer valid observation wins, missing never overwrites | Implemented + tested | ContinuousIntelligenceTest |
 | 7 | Branded/informational/ambiguous searches not asked as services | Verified live | 12 bad questions removed; 2 category questions remain |

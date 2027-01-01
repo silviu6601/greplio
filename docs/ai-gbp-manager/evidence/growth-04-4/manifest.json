@@ -18,8 +18,8 @@
       "id": "REQ-02",
       "task": "Recover pending primary-category Maps grids for free",
       "expected": "18 tasks collected through dataforseo:recover-tasks",
-      "observed": "blocked_external",
-      "evidence": "provider ledger; scheduler keeps retrying"
+      "observed": "pass",
+      "evidence": "provider ledger; both primary-category searches now measured"
     },
     {
       "id": "REQ-03",
@@ -107,7 +107,7 @@
     }
   ],
   "costs": {
-    "dataforseo_usd": 0.1053,
+    "dataforseo_usd": 0.1953,
     "ai_usd": 0.0
   }
 }

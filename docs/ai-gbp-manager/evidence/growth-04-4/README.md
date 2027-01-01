@@ -12,9 +12,9 @@ cycle was run to rebuild the observation with the corrected logic.
 | ID | Owner task and expected result | Observed result | Evidence path | Status |
 | --- | --- | --- | --- | --- |
 | REQ-01 | Preserve the recovered `dental clinic near me` measurement (9 points, 0 top 3, 1 top 10, best #9) | Ranking unchanged: 9 observed, top3 0, top10 1 | walkthrough.json, rankings screenshots | Pass |
-| REQ-02 | Recover the 18 pending primary-category Maps grids for free through the scheduled recovery | Provider still returns them as pending/abandoned; scheduler keeps retrying for free; no repurchase | walkthrough.json, provider ledger | Blocked (external provider delay) |
+| REQ-02 | Recover the 18 pending primary-category Maps grids for free through the scheduled recovery | All 18 recovered for free; cycle completed and both primary-category searches are now measured | walkthrough.json, provider ledger | Pass |
 | REQ-03 | Retained Romanian measurements (1913–1931) stay reusable without new spend | Reuse ledger intact; no new purchase for them | provider ledger | Pass |
-| REQ-04 | Ranking leaders reconcile with Competitor Intelligence (one shared collection) | 24 profiles; the five leaders show ratings/reviews and visibility | competitors screenshots, walkthrough.json | Pass |
+| REQ-04 | Ranking leaders reconcile with Competitor Intelligence (one shared collection) | 45 profiles; the five leaders are accessible with ratings/reviews and visibility | competitors screenshots, walkthrough.json | Pass |
 | REQ-05 | Distinguish comparable competitors from businesses merely seen in results | `comparable` flag added; non-comparable kept but excluded from comparisons and detail purchases | competitors screenshots, tests | Pass |
 | REQ-06 | Newer valid observations win; missing ones never overwrite | Field merge keeps newest numeric rating/reviews; tests | ContinuousIntelligenceTest | Pass |
 | REQ-07 | Branded, informational and ambiguous searches never become service questions | 12 previously bad questions removed; 2 category questions remain (Categories screen) | walkthrough.json, tests | Pass |
@@ -28,10 +28,9 @@ cycle was run to rebuild the observation with the corrected logic.
 
 ## Costs
 
-- DataForSEO DEV spend for this package: USD 0.1053 (one search-volume batch plus
-  two comparable-competitor listing reads and two posts reads from the normal
-  cycle path). The 18 pending Maps grids were submitted in GROWTH-04.3.1 and are
-  not repurchased; recovery reads are free.
+- DataForSEO DEV spend for this package: USD 0.1953 (search-volume batches and
+  comparable-competitor listing/posts reads from the normal cycle path). The 18
+  Maps grids were submitted in GROWTH-04.3.1 and recovered for free.
 - AI spend: USD 0.00 (all changes deterministic; no model or prompt changes).
 
 ## Status
