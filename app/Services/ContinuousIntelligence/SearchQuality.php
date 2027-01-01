@@ -81,7 +81,9 @@ class SearchQuality
         if (count($words) > 8
             || preg_match('/\b(by|over the) (phone|email|text|mail)\b|\b(how (to|do)|what is|questions?|phone number)\b|\b(warranty|allergen|contact) information\b/u', $keyword) === 1
             || preg_match('/\b(cancel(lation)?|reschedul\w*) (policy|my|an? appointment|booking)\b|\b(refund|return|privacy|shipping|warranty) policy( near me)?$|^(cancel|reschedule)\b/u', $keyword) === 1
-            || preg_match('/\bonline\b.*\bnear me\b/u', $keyword) === 1) {
+            || preg_match('/\bonline\b.*\bnear me\b/u', $keyword) === 1
+            // Institutions, districts and street addresses are navigation, not offerings.
+            || preg_match('/\b(sector\s*\d+|umf\b|universit\w*|spital\w*|hospital\w*|strada|str\.|st\.|bulevard\w*|soseaua|calea|facultat\w*)\b/iu', $keyword) === 1) {
             return self::REJECTED;
         }
         // A feature on its own or a channel: someone may search it, unproven.

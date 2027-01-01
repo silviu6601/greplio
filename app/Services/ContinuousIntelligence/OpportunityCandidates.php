@@ -210,6 +210,9 @@ class OpportunityCandidates
         if ($folded === '') {
             return null;
         }
+        if ($language === 'ro' && preg_match('/^trat(a(ment|re|ri)?|amente|amentul)\b/u', $folded) === 1) {
+            return 'tratament';
+        }
         $patterns = [
             'ro' => '/^(tratamente?|tratamentul|terapii?|serviciu|servicii|consiliere|consultatii?|consulturi?)\b/u',
             'en' => '/^(treatments?|therap(y|ies)|services?|consultations?|counsel(ling|ing)?)\b/u',
@@ -226,6 +229,11 @@ class OpportunityCandidates
             return null;
         }
         $head = (string) $matches[0];
+        // Romanian "tratament", "tratamente", "tratamentul" and "tratare" all name one
+        // treatment decision; "terapie" stays its own word.
+        if ($language === 'ro' && str_starts_with($head, 'trat')) {
+            return 'tratament';
+        }
         // Fold the Romanian definite article and Romance plurals so "tratamentul" and
         // "tratamente" name the same decision as "tratament".
         if ($language === 'ro' && str_ends_with($head, 'ul')) {
