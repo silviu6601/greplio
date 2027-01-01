@@ -96,7 +96,7 @@ class OwnerAttention
         $postItems = $preparedPosts->map(fn ($post): array => [
             'count' => 1,
             'text' => 'Your prepared post “'.mb_strimwidth((string) $post->title, 0, 58, '…').'” needs your review.',
-            'url' => ContentManager::getUrl([...$id, 'content' => $post->getKey()]),
+            'url' => ContentManager::getUrl([...$id, 'post' => $post->getKey()]),
         ])->all();
 
         return [...$postItems, ...$ready];

@@ -67,8 +67,8 @@ class ContentManager extends Page implements HasTable
     public function mount(int|string|null $location = null): void
     {
         $this->locationId = (int) $location;
-        $content = request()->query('content');
-        $this->focusedContentId = is_numeric($content) ? (int) $content : null;
+        $post = request()->query('post');
+        $this->focusedContentId = is_numeric($post) ? (int) $post : null;
     }
 
     public function getTitle(): string
@@ -162,25 +162,31 @@ class ContentManager extends Page implements HasTable
                     ->modalDescription(fn (BusinessContentItem $record): string => (string) ($record->body ?: $record->title).' '.__('This approval does not publish anything to Google.'))
                     ->modalSubmitActionLabel(__('Approve privately'))
                     ->action(fn (BusinessContentItem $record) => $this->approve($record->id)),
-                Action::make('open')->label(__('Open'))->icon('heroicon-o-eye')->link()->color('gray')
+                Action::make('previewPost')->label(__('Preview'))->icon('heroicon-o-eye')->link()->color('gray')
                     ->slideOver()->modalSubmitAction(false)->modalCancelActionLabel(__('Close'))
                     ->modalHeading(fn (BusinessContentItem $record): string => (string) $record->title)
                     ->modalContent(fn (BusinessContentItem $record): View => view('filament.dashboard.pages.partials.content-details', ['item' => $record])),
+                Action::make('edit')->label(__('Edit'))->icon('heroicon-o-pencil-square')->link()
+                    ->visible(fn (BusinessContentItem $record): bool => $is($record, ['draft', 'ready_for_review', 'awaiting_approval', 'approved', 'scheduled']))
+                    ->fillForm(fn (BusinessContentItem $record): array => [
+                        'headline' => (string) data_get($record->draft, 'headline', $record->summary),
+                        'body' => (string) data_get($record->draft, 'body', $record->body),
+                        'call_to_action' => (string) data_get($record->draft, 'call_to_action', $record->call_to_action),
+                    ])
+                    ->schema([
+                        TextInput::make('headline')->label(__('Headline'))->required()->maxLength(100),
+                        Textarea::make('body')->label(__('Post text'))->required()->rows(7)->maxLength(1500),
+                        TextInput::make('call_to_action')->label(__('Closing line')),
+                    ])
+                    ->modalSubmitActionLabel(__('Save changes'))
+                    ->action(fn (BusinessContentItem $record, array $data) => $this->updateContent($record->id, $data)),
+                Action::make('reject')->label(__('Decline'))->icon('heroicon-o-x-mark')->color('danger')->link()->requiresConfirmation()
+                    ->visible(fn (BusinessContentItem $record): bool => $is($record, $open))
+                    ->action(fn (BusinessContentItem $record) => $this->reject($record->id)),
+                Action::make('later')->label(__('Postpone'))->icon('heroicon-o-clock')->link()
+                    ->visible(fn (BusinessContentItem $record): bool => $is($record, ['awaiting_approval', 'approved', 'scheduled']))
+                    ->action(fn (BusinessContentItem $record) => $this->defer($record->id)),
                 ActionGroup::make([
-                    Action::make('edit')->label(__('Edit'))->icon('heroicon-o-pencil-square')
-                        ->visible(fn (BusinessContentItem $record): bool => $is($record, ['draft', 'ready_for_review', 'awaiting_approval', 'approved', 'scheduled']))
-                        ->fillForm(fn (BusinessContentItem $record): array => [
-                            'headline' => (string) data_get($record->draft, 'headline', $record->summary),
-                            'body' => (string) data_get($record->draft, 'body', $record->body),
-                            'call_to_action' => (string) data_get($record->draft, 'call_to_action', $record->call_to_action),
-                        ])
-                        ->schema([
-                            TextInput::make('headline')->label(__('Headline'))->required()->maxLength(100),
-                            Textarea::make('body')->label(__('Post text'))->required()->rows(7)->maxLength(1500),
-                            TextInput::make('call_to_action')->label(__('Closing line')),
-                        ])
-                        ->modalSubmitActionLabel(__('Save changes'))
-                        ->action(fn (BusinessContentItem $record, array $data) => $this->updateContent($record->id, $data)),
                     Action::make('schedule')->label(__('Schedule'))->icon('heroicon-o-calendar')
                         ->visible(fn (BusinessContentItem $record): bool => $is($record, ['approved']))
                         ->schema([DateTimePicker::make('at')->label(__('Date and time'))->required()->seconds(false)])
@@ -201,16 +207,10 @@ class ContentManager extends Page implements HasTable
                             $this->photoRequestText = (string) ($data['request'] ?? '');
                             $this->requestPhoto($record->id);
                         }),
-                    Action::make('later')->label(__('Postpone'))->icon('heroicon-o-clock')
-                        ->visible(fn (BusinessContentItem $record): bool => $is($record, ['awaiting_approval', 'approved', 'scheduled']))
-                        ->action(fn (BusinessContentItem $record) => $this->defer($record->id)),
-                    Action::make('reject')->label(__('Decline'))->icon('heroicon-o-x-mark')->color('danger')->requiresConfirmation()
-                        ->visible(fn (BusinessContentItem $record): bool => $is($record, $open))
-                        ->action(fn (BusinessContentItem $record) => $this->reject($record->id)),
                     Action::make('cancel')->label(__('Cancel item'))->icon('heroicon-o-trash')->color('danger')->requiresConfirmation()
                         ->visible(fn (BusinessContentItem $record): bool => $manages() && ! in_array($record->status, ['cancelled', 'published', 'verified'], true))
                         ->action(fn (BusinessContentItem $record) => $this->cancel($record->id)),
-                ])->label(__('More actions')),
+                ])->label(__('Other actions')),
             ])
             ->toolbarActions([
                 BulkAction::make('cancelSelected')->label(__('Cancel selected'))->icon('heroicon-o-trash')->color('danger')->requiresConfirmation()

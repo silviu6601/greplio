@@ -165,12 +165,12 @@ class ContentManagerPageTest extends FeatureTest
             'dedupe_key' => 'content-decline-1',
         ]);
         $attention = app(OwnerAttention::class)->items($location);
-        $this->assertTrue(collect($attention)->contains(fn (array $row): bool => str_contains($row['url'], 'content='.$item->id)));
+        $this->assertTrue(collect($attention)->contains(fn (array $row): bool => str_contains($row['url'], 'post='.$item->id)));
 
         Livewire::test(ContentManager::class, ['location' => $location->id])->call('reject', $item->id);
 
         $this->assertSame('rejected', $item->refresh()->status);
         $this->assertFalse(collect(app(OwnerAttention::class)->items($location))
-            ->contains(fn (array $row): bool => str_contains($row['url'], 'content='.$item->id)));
+            ->contains(fn (array $row): bool => str_contains($row['url'], 'post='.$item->id)));
     }
 }
