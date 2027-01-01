@@ -13,6 +13,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\ContentManager\ContentDrafter;
 use App\Services\ContentManager\ContentManagerService;
+use App\Services\ContentManager\ContentTopicSelector;
 use App\Services\LocationAccessService;
 use App\Services\Prospects\GrowthOpportunityEngine;
 use Illuminate\Support\Str;
@@ -154,6 +155,46 @@ class ContentManagerServiceTest extends FeatureTest
         $this->assertNotNull($topic);
         $this->assertTrue($topic['has_draft']);
         $this->assertNotNull($topic['existing_item_id']);
+    }
+
+    public function test_a_superseded_correction_can_be_replaced_without_a_duplicate_active_draft(): void
+    {
+        [$location] = $this->scenario();
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->twice()->andReturn([
+                'draft' => [
+                    'headline' => 'A useful water heater guide',
+                    'body' => 'Learn what to consider before asking about water heater repair.',
+                    'call_to_action' => 'Contact the business.',
+                ],
+                'model' => 'deepseek-flash',
+                'prompt_version' => 1,
+                'effective_prompt' => 'SYSTEM prompt',
+                'input_tokens' => 100,
+                'output_tokens' => 80,
+                'cost_usd' => 0.001,
+            ]));
+        $topic = app(ContentTopicSelector::class)->select($location);
+        $service = app(ContentManagerService::class);
+        $first = $service->generateAutomaticDraft($location, [
+            ...$topic,
+            'generation_period' => '2026-W52',
+            'generation_attempt' => 1,
+        ]);
+        $first->forceFill(['status' => 'superseded'])->save();
+
+        $second = $service->generateAutomaticDraft($location, [
+            ...$topic,
+            'generation_period' => '2026-W52',
+            'generation_attempt' => 2,
+        ]);
+
+        $this->assertNotSame($first->getKey(), $second->getKey());
+        $this->assertSame(1, BusinessContentItem::query()
+            ->where('location_id', $location->getKey())
+            ->where('content_type', 'gbp_post')
+            ->where('status', 'awaiting_approval')
+            ->count());
     }
 
     public function test_unsupported_claim_is_withheld(): void

@@ -171,7 +171,7 @@ class ContentManagerService
             (string) ($topic['content_type'] ?? 'gbp_post'),
             $service,
             $title,
-        ).'|weekly-period|'.(string) ($topic['generation_period'] ?? ''));
+        ).'|weekly-period|'.(string) ($topic['generation_period'] ?? '').'|attempt|'.(int) ($topic['generation_attempt'] ?? 1));
         $existing = BusinessContentItem::query()->where('dedupe_key', $dedupeKey)->first();
 
         if ($existing instanceof BusinessContentItem && ! in_array($existing->status, ['cancelled', 'superseded'], true)) {

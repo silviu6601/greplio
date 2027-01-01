@@ -124,6 +124,7 @@ class WeeklyPostDraftService
         $topic = [
             ...$topic,
             'generation_period' => $period['period_key'],
+            'generation_attempt' => $run->attempts,
             'intended_publish_date' => $intended->toDateString(),
             'intended_publish_at' => $intended->toIso8601String(),
         ];
