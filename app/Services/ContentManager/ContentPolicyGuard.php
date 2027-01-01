@@ -92,6 +92,7 @@ class ContentPolicyGuard
         'passt gut zum mittagsmenü',
         'mit dem mittagsmenü in verbindung bringen',
         'als eigener service geführt',
+        'ergänzt das mittagsmenü',
     ];
 
     /**
@@ -142,6 +143,7 @@ class ContentPolicyGuard
 
         $lowerHeadline = mb_strtolower($headline);
         $lowerBody = mb_strtolower($body);
+        $lowerCta = mb_strtolower($cta);
         $normalizedAllowed = array_map(static fn (string $claim): string => mb_strtolower(trim($claim)), $allowedClaims);
 
         foreach (self::UNSUPPORTED_CLAIMS as $claim) {
@@ -149,7 +151,7 @@ class ContentPolicyGuard
                 continue;
             }
 
-            if (str_contains($lowerHeadline, $claim) || str_contains($lowerBody, $claim)) {
+            if (str_contains($lowerHeadline, $claim) || str_contains($lowerBody, $claim) || str_contains($lowerCta, $claim)) {
                 $errors[] = "The draft makes an unsupported claim: {$claim}.";
             }
         }

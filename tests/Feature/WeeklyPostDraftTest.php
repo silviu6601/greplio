@@ -17,6 +17,7 @@ use App\Models\Tenant;
 use App\Services\AiBrain\AiBrainException;
 use App\Services\ContentManager\ContentDrafter;
 use App\Services\ContentManager\ContentManagerService;
+use App\Services\ContentManager\ContentPolicyGuard;
 use App\Services\ContentManager\ContentTopicSelector;
 use App\Services\ContentManager\WeeklyPostDraftService;
 use App\Services\Prospects\GrowthOpportunityEngine;
@@ -405,7 +406,7 @@ class WeeklyPostDraftTest extends FeatureTest
                 ...$this->aiDraft(),
                 'draft' => [
                     'headline' => 'Mittagstisch und Mittagsmenü in Berlin',
-                    'body' => 'Das Mittagsmenü gehört zum bestätigten Angebot und lässt sich mit dem Mittagsmenü in Verbindung bringen; es ist als eigener Service geführt.',
+                    'body' => 'Das Mittagsmenü gehört zum bestätigten Angebot und ergänzt das Mittagsmenü; es ist als eigener Service geführt.',
                     'call_to_action' => 'Kommen Sie vorbei und besuchen Sie das Gasthaus.',
                 ],
             ]));
@@ -414,6 +415,18 @@ class WeeklyPostDraftTest extends FeatureTest
 
         $this->assertSame('failed', $result['status']);
         $this->assertDatabaseCount('business_content_items', 0);
+    }
+
+    public function test_unsupported_claims_in_the_closing_action_are_rejected(): void
+    {
+        $errors = app(ContentPolicyGuard::class)->validatePost([
+            'headline' => 'Mittagsmenü in Berlin',
+            'body' => 'Fragen Sie nach dem angebotenen Mittagsmenü.',
+            'call_to_action' => 'Besuchen Sie uns noch heute.',
+        ]);
+
+        $this->assertNotEmpty($errors);
+        $this->assertStringContainsString('besuchen sie uns', implode(' ', $errors));
     }
 
     public function test_database_unique_key_prevents_two_workers_claiming_one_week(): void
