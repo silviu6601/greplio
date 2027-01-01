@@ -1576,3 +1576,27 @@ Report: https://dev.greplio.com/growth-05-1-evidence/report.html
 Evidence: `evidence/growth-05-1/`; ZIP:
 https://dev.greplio.com/growth-05-1-evidence/greplio-growth-05-1-evidence.zip
 Baseline `c852679b`. DEV-verified; awaiting independent review and independent visual acceptance.
+
+## GROWTH-05.1.1 — service intelligence, categories and publication readiness (1 January 2027)
+
+Report: https://dev.greplio.com/growth-05-1-1-evidence/report.html
+Evidence: `evidence/growth-05-1-1/`; ZIP:
+https://dev.greplio.com/growth-05-1-1-evidence/greplio-growth-05-1-1-evidence.zip
+Implementation `1fea4a38`, evidence `2395646c`. Awaiting independent review and visual acceptance.
+
+## GROWTH-05.1.2 — acceptance closure and profile optimization corrections (1 January 2027)
+
+In progress on `feature/customer-dashboard`. The correction matrix and final evidence packaging
+remain open; see RELEASE-CHECKPOINTS.md. Not declared complete.
+
+## GROWTH-05.1.3 — focused profile optimization and acceptance closure (1 January 2027)
+
+Report: https://dev.greplio.com/growth-05-1-3-evidence/report.html
+PDF: https://dev.greplio.com/growth-05-1-3-evidence/report.pdf
+Matrix: https://dev.greplio.com/growth-05-1-3-evidence/ACCEPTANCE-MATRIX.md
+Evidence: `evidence/growth-05-1-3/`; ZIP:
+https://dev.greplio.com/growth-05-1-3-evidence/greplio-growth-05-1-3-evidence.zip
+SHA-256: https://dev.greplio.com/growth-05-1-3-evidence/greplio-growth-05-1-3-evidence.zip.sha256
+Implementation `f41c6b2c`, evidence `1beb9b03`, final evidence update `660254b3`.
+DEV deployment behavior verified for the distinctive service-inventory change; the exact served Git
+revision has no exposed endpoint. Independent review and visual acceptance remain open.
