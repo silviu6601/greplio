@@ -1610,5 +1610,5 @@ Evidence: `evidence/growth-05-2/`; ZIP:
 https://dev.greplio.com/growth-05-2-evidence/greplio-growth-05-2-evidence.zip
 SHA-256: https://dev.greplio.com/growth-05-2-evidence/greplio-growth-05-2-evidence.zip.sha256
 Implementation `afc87b36`, verified-execution follow-up `bfc91a0e`, acceptance corrections
-`53e4dc71`; evidence commit below.
+`53e4dc71`, evidence commit `41ee7f6c`. Tested revision recorded in the matrix: `53e4dc71`.
 Live publication, independent review, visual acceptance and admin-screen verification remain open.
