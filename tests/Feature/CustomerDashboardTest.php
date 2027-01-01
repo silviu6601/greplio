@@ -11,16 +11,19 @@ use App\Models\Location;
 use App\Models\LocationOnboarding;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\BusinessTwin\BusinessRecommendations;
 use App\Services\LocationAccessService;
 use App\Services\LocationContext;
 use App\Services\OwnerAttention;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
+use App\Services\ProfileOptimization\ProfileQuestionService;
 use App\Services\ReviewManager\ReviewIngestionService;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Mockery\MockInterface;
 
 class CustomerDashboardTest extends FeatureTest
 {
@@ -85,6 +88,30 @@ class CustomerDashboardTest extends FeatureTest
         $this->actingAs($viewer);
         $this->assertFalse(app(LocationAccessService::class)->canManage($viewer, $location));
         $this->assertSame([], app(OwnerAttention::class)->items($location));
+    }
+
+    public function test_a_recommendation_and_its_short_question_are_not_double_counted(): void
+    {
+        [$tenant, $user, $location] = $this->workspace();
+        $this->actingAs($user);
+        Filament::setTenant($tenant);
+
+        $this->mock(BusinessRecommendations::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('open')->andReturn(collect([
+                ['topic' => 'opening_hours', 'title' => 'Confirm opening hours', 'why' => '', 'priority' => 'high', 'state' => 'new', 'label' => '', 'url' => '/x', 'found_at' => now()],
+                ['topic' => 'website', 'title' => 'Review website', 'why' => '', 'priority' => 'medium', 'state' => 'new', 'label' => '', 'url' => '/x', 'found_at' => now()],
+            ]));
+        });
+        $this->mock(ProfileQuestionService::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('questions')->andReturn(collect([
+                ['key' => 'confirm:regular_hours', 'area' => 'regular_hours'],
+            ]));
+        });
+
+        $texts = array_column(app(OwnerAttention::class)->items($location), 'text');
+
+        $this->assertContains('1 short question about your business', $texts);
+        $this->assertContains('1 recommendation needs your answer', $texts);
     }
 
     public function test_add_business_stays_in_the_page_header_while_a_setup_is_unfinished(): void

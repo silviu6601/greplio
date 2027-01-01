@@ -8,6 +8,7 @@ use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\BusinessManager\ServiceIdentity;
+use App\Services\ContinuousIntelligence\ServiceConfirmationKey;
 use App\Services\ProfileOptimization\GrowthActionBridge;
 use App\Services\ProfileOptimization\ProfileOpportunityService;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
@@ -26,6 +27,7 @@ class ServiceInventoryService
         private readonly BusinessIntelligenceContext $context,
         private readonly ServiceAliases $aliases,
         private readonly GrowthActionBridge $bridge,
+        private readonly ServiceConfirmationKey $serviceKey,
     ) {}
 
     /**
@@ -38,16 +40,18 @@ class ServiceInventoryService
      */
     public function sections(Location $location): array
     {
-        $services = $this->context->build($location)['services'];
+        $context = $this->context->build($location);
+        $services = $context['services'];
         $structured = $this->structuredServices($location);
+        $concept = fn (string $name): string => $this->serviceKey->fromContext($name, $context);
 
         $configured = collect(array_values((array) ($services['configured'] ?? [])))
             ->map(fn (string $name): array => $this->row($name, 'configured', 'On Google', $structured[$name] ?? null))
             ->values();
 
-        $configuredKeys = $configured->map(fn (array $row): string => ServiceIdentity::canonical($row['name']));
+        $configuredKeys = $configured->map(fn (array $row): string => $concept($row['name']));
         $offered = collect($this->aliases->terms($location, array_values((array) ($services['owner_confirmed'] ?? []))))
-            ->reject(fn (string $name): bool => $configuredKeys->contains(ServiceIdentity::canonical($name)))
+            ->reject(fn (string $name): bool => $configuredKeys->contains($concept($name)))
             ->map(fn (string $name): array => $this->row($name, 'confirmed', 'You confirmed', $structured[$name] ?? null))
             ->values();
 
@@ -60,21 +64,31 @@ class ServiceInventoryService
             'unconfirmed_candidates' => 'Related to your business',
         ] as $field => $label) {
             foreach (array_values((array) ($services[$field] ?? [])) as $name) {
-                $candidates[ServiceIdentity::canonical($name)] ??= [$name, $label];
+                $candidates[$concept($name)] ??= ['name' => $name, 'source_label' => $label, 'alternate_names' => []];
+                if ($candidates[$concept($name)]['name'] !== $name) {
+                    $candidates[$concept($name)]['alternate_names'][] = $name;
+                }
             }
         }
-        foreach ($this->questionedServices($location) as $key => [$name, $label]) {
-            $candidates[$key] ??= [$name, $label];
+        foreach ($this->questionedServices($location, $context) as $key => [$name, $label, $alternates]) {
+            $candidates[$key] ??= ['name' => $name, 'source_label' => $label, 'alternate_names' => []];
+            foreach ($alternates as $alternate) {
+                if ($alternate !== $candidates[$key]['name']) {
+                    $candidates[$key]['alternate_names'][] = $alternate;
+                }
+            }
         }
 
-        $declined = array_map(ServiceIdentity::canonical(...), array_values((array) ($services['declined_terms'] ?? [])));
-        $known = $configuredKeys->merge($offered->map(fn (array $row): string => ServiceIdentity::canonical($row['name'])))->unique();
+        $declined = array_map($concept, array_values((array) ($services['declined_terms'] ?? [])));
+        $known = $configuredKeys->merge($offered->map(fn (array $row): string => $concept($row['name'])))->unique();
         $suggested = collect();
-        foreach ($candidates as $key => [$name, $label]) {
+        foreach ($candidates as $key => $candidate) {
             if ($known->contains($key) || in_array($key, $declined, true)) {
                 continue;
             }
-            $suggested->push($this->row($name, 'candidate', $label, $structured[$name] ?? null));
+            $row = $this->row($candidate['name'], 'candidate', $candidate['source_label'], $structured[$candidate['name']] ?? null);
+            $row['alternate_names'] = array_values(array_unique($candidate['alternate_names']));
+            $suggested->push($row);
         }
         $suggested = $suggested->sortBy(fn (array $row): string => $row['name'])->values();
 
@@ -108,9 +122,27 @@ class ServiceInventoryService
         if ($snapshot === null) {
             return 0;
         }
+        $normalized = (array) $snapshot->normalized;
+        $primaryCategory = (array) ($normalized['primary_category'] ?? []);
+        $additionalCategories = array_values(array_filter(array_map(
+            fn (mixed $category): ?array => is_array($category) ? $category : null,
+            (array) ($normalized['secondary_categories'] ?? []),
+        )));
+        $context = [
+            'market' => ['language' => Str::lower((string) data_get($normalized, 'address.languageCode', 'en')) ?: 'en'],
+            'categories' => [
+                'primary' => (string) ($primaryCategory['displayName'] ?? $primaryCategory['name'] ?? ''),
+                'additional' => array_values(array_filter(array_map(
+                    fn (array $category): string => (string) ($category['displayName'] ?? $category['name'] ?? ''),
+                    $additionalCategories,
+                ))),
+                'canonical' => ['primary' => $primaryCategory, 'additional' => $additionalCategories],
+            ],
+        ];
+        $concept = fn (string $name): string => $this->serviceKey->fromContext($name, $context);
 
         $configured = collect((array) data_get($snapshot->normalized, 'service_items', []))
-            ->map(fn (mixed $item): string => ServiceIdentity::canonical((string) data_get($item, 'freeFormServiceItem.label.displayName')))
+            ->map(fn (mixed $item): string => $concept((string) data_get($item, 'freeFormServiceItem.label.displayName')))
             ->filter()
             ->all();
         $declined = GrowthOpportunityDecision::query()
@@ -120,14 +152,14 @@ class ServiceInventoryService
             ->where('decision', GrowthOpportunityDecision::NO)
             ->whereNull('superseded_at')
             ->pluck('subject_key')
-            ->map(fn (string $key): string => ServiceIdentity::canonical($key))
+            ->map(fn (string $key): string => $concept($key))
             ->all();
         $already = collect([...$configured, ...$openOfferings, ...$declined])
-            ->map(fn (string $name): string => ServiceIdentity::canonical($name))
+            ->map(fn (string $name): string => $concept($name))
             ->all();
 
         return collect((array) data_get($snapshot->normalized, 'primary_category.serviceTypes', []))
-            ->map(fn (mixed $type): string => ServiceIdentity::canonical((string) data_get($type, 'displayName')))
+            ->map(fn (mixed $type): string => $concept((string) data_get($type, 'displayName')))
             ->filter()
             ->unique()
             ->reject(fn (string $name): bool => in_array($name, $already, true))
@@ -200,14 +232,19 @@ class ServiceInventoryService
         if (! $location->isGoogleConnected() || blank($location->bundle_team_id)) {
             return;
         }
+        $context = $this->context->build($location);
         $key = ServiceIdentity::canonical($name);
-        $opportunity = GrowthOpportunity::query()
+        $conceptKey = $this->serviceKey->fromContext($name, $context);
+        $candidates = GrowthOpportunity::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->getKey())
             ->where('type', GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE)
             ->whereNull('superseded_at')
             ->get()
-            ->first(fn (GrowthOpportunity $row): bool => ServiceIdentity::canonical((string) $row->offering) === $key);
+            ->filter(fn (GrowthOpportunity $row): bool => data_get($row->evidence, 'source') !== 'category'
+                && $this->serviceKey->fromContext((string) $row->offering, $context) === $conceptKey)
+            ->values();
+        $opportunity = $candidates->first();
 
         if ($opportunity === null) {
             $opportunity = new GrowthOpportunity([
@@ -235,7 +272,9 @@ class ServiceInventoryService
             ]);
             $opportunity->save();
         } else {
-            $opportunity->forceFill(['lifecycle_state' => 'confirmed', 'superseded_at' => null])->save();
+            foreach ($candidates as $candidate) {
+                $candidate->forceFill(['lifecycle_state' => 'confirmed', 'superseded_at' => null])->save();
+            }
         }
 
         try {
@@ -284,31 +323,40 @@ class ServiceInventoryService
      *
      * @return array<string, array{0: string, 1: string}>
      */
-    private function questionedServices(Location $location): array
+    private function questionedServices(Location $location, array $context): array
     {
-        return GrowthOpportunity::query()
+        $rows = [];
+
+        foreach (GrowthOpportunity::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->getKey())
             ->where('type', GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE)
             ->whereNull('superseded_at')
             ->whereNotIn('lifecycle_state', ['confirmed', 'declined', 'completed'])
             ->get()
-            ->filter(fn (GrowthOpportunity $row): bool => data_get($row->evidence, 'source') !== 'category')
-            ->mapWithKeys(function (GrowthOpportunity $row): array {
-                $name = trim((string) $row->offering);
-                if ($name === '') {
-                    return [];
-                }
-                $source = (string) data_get($row->evidence, 'source');
-                $label = match ($source) {
-                    'website' => 'On your website',
-                    'competitors' => 'Competitor evidence',
-                    'search demand', 'new search' => 'Customer searches',
-                    default => 'Related search',
-                };
+            ->filter(fn (GrowthOpportunity $row): bool => data_get($row->evidence, 'source') !== 'category') as $row) {
+            $name = trim((string) $row->offering);
+            if ($name === '') {
+                continue;
+            }
+            $source = (string) data_get($row->evidence, 'source');
+            $label = match ($source) {
+                'website' => 'On your website',
+                'competitors' => 'Competitor evidence',
+                'search demand', 'new search' => 'Customer searches',
+                default => 'Related search',
+            };
+            $key = $this->serviceKey->fromContext($name, $context);
+            if (! isset($rows[$key])) {
+                $rows[$key] = [$name, $label, []];
 
-                return [ServiceIdentity::canonical($name) => [$name, $label]];
-            })
-            ->all();
+                continue;
+            }
+            if ($name !== $rows[$key][0]) {
+                $rows[$key][2][] = $name;
+            }
+        }
+
+        return $rows;
     }
 }

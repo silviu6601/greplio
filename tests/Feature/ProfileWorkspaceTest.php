@@ -10,6 +10,7 @@ use App\Models\BusinessAction;
 use App\Models\BusinessAssessment;
 use App\Models\BusinessFact;
 use App\Models\BusinessGrowthPlan;
+use App\Models\GoogleCategoryLabel;
 use App\Models\Location;
 use App\Models\ProfileAudit;
 use App\Models\ProfileSnapshot;
@@ -335,6 +336,32 @@ class ProfileWorkspaceTest extends FeatureTest
         $page->call('edit', 'additional_categories')
             ->assertHasNoErrors()
             ->assertSet('editing', 'additional_categories')
+            ->assertSet('categoryChoices', []);
+    }
+
+    public function test_category_editor_uses_the_same_localized_label_as_the_table(): void
+    {
+        GoogleCategoryLabel::query()->create([
+            'canonical_id' => 'categories/gcid:dentist',
+            'region' => 'US',
+            'language' => 'en',
+            'localized_label' => 'Dentist (localized)',
+            'source' => 'test',
+            'observed_at' => now(),
+        ]);
+
+        Livewire::test(ProfileOptimization::class, ['location' => $this->location->id])
+            ->call('edit', 'primary_category')
+            ->assertSet('categoryChoices', ['categories/gcid:dentist' => 'Dentist (localized)']);
+    }
+
+    public function test_cancelling_a_category_edit_leaves_the_original_state_unchanged(): void
+    {
+        Livewire::test(ProfileOptimization::class, ['location' => $this->location->id])
+            ->call('edit', 'primary_category')
+            ->assertSet('editing', 'primary_category')
+            ->call('cancelEdit')
+            ->assertSet('editing', null)
             ->assertSet('categoryChoices', []);
     }
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\BusinessManager\ServiceIdentity;
 use App\Services\ContinuousIntelligence\OpportunityCandidates;
 use App\Services\ContinuousIntelligence\SearchDiscovery;
 use App\Services\ContinuousIntelligence\SearchInterpretation;
@@ -322,5 +323,44 @@ class SearchInterpretationTest extends TestCase
 
         $this->assertCount(1, array_values(array_filter($questions, fn (string $question): bool => str_contains($question, 'laser'))));
         $this->assertNotContains('tratare carii acasa', $questions);
+    }
+
+    public function test_endodontic_wordings_across_languages_share_one_question(): void
+    {
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+        $observation['discovered'] = array_map(fn (string $keyword): array => [
+            'keyword' => $keyword, 'confirmed' => false, 'source' => 'keywords_for_keywords', 'volume' => 10, 'quality' => 'credible',
+        ], [
+            'endodontic treatment',
+            'tratamentul endodontic',
+        ]);
+
+        $candidates = app(OpportunityCandidates::class)->from($observation);
+        $questions = collect($candidates)->where('type', Engine::TYPE_UNCONFIRMED_SERVICE)->pluck('offering')->all();
+
+        $this->assertCount(1, array_values(array_filter(
+            $questions,
+            fn (string $question): bool => str_contains(ServiceIdentity::canonical($question), 'endodontic'),
+        )));
+    }
+
+    public function test_a_practitioner_title_is_not_a_service_to_confirm(): void
+    {
+        $service = app(SearchInterpretation::class);
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+        $observation['discovered'] = [
+            ['keyword' => 'root canal specialist', 'confirmed' => false, 'source' => 'keywords_for_keywords', 'volume' => 10, 'quality' => 'credible'],
+        ];
+
+        $this->assertSame(SearchInterpretation::UNKNOWN, $service->interpret('root canal specialist', $observation)['concept']);
+        $questions = collect(app(OpportunityCandidates::class)->from($observation))
+            ->where('type', Engine::TYPE_UNCONFIRMED_SERVICE)
+            ->pluck('offering')
+            ->all();
+        $this->assertNotContains('root canal specialist', $questions);
     }
 }

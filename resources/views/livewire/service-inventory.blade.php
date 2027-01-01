@@ -2,6 +2,11 @@
     <div class="greplio-card p-4">
         <h3 class="greplio-item-title">{{ __('Services') }}</h3>
         <p class="greplio-supporting">{{ __('Confirm each service you really offer. I never add one without your yes, and a confirmation prepares the exact profile change for your review.') }}</p>
+        <p class="greplio-body font-semibold" role="status">
+            {{ trans_choice(':count service decision needs your answer|:count service decisions need your answer', $sections['suggested']->count()) }}
+            ·
+            {{ trans_choice(':count prepared change is waiting for your approval|:count prepared changes are waiting for your approval', $sections['prepared']->count()) }}
+        </p>
 
         @foreach ([
             'configured' => __('Currently on Google'),
@@ -15,6 +20,9 @@
                         <div class="min-w-0">
                             <p class="font-semibold text-gray-950 dark:text-white">{{ $item['name'] }}</p>
                             <p class="greplio-supporting">{{ $item['source_label'] }}@if ($item['service_type_id']) · {{ $item['service_type_id'] }}@endif</p>
+                            @if (! empty($item['alternate_names']))
+                                <p class="greplio-supporting">{{ __('Also seen as:') }} {{ implode(', ', $item['alternate_names']) }}</p>
+                            @endif
                         </div>
                         @if ($canManage && $group === 'suggested')
                             <div class="flex flex-wrap gap-2">

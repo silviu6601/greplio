@@ -10,6 +10,7 @@ use App\Models\Location;
 use App\Models\ProfileAudit;
 use App\Models\ProfileGuardScan;
 use App\Models\ProfileSnapshot;
+use App\Services\BusinessTwin\BusinessCategoryResolver;
 use App\Services\BusinessTwin\BusinessMarketResolver;
 use App\Services\GoogleBusiness\BundleSocialClient;
 use App\Services\LocationAccessService;
@@ -28,6 +29,7 @@ use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Livewire\WithFileUploads;
 
 class ProfileOptimization extends Page
@@ -489,19 +491,7 @@ class ProfileOptimization extends Page
             ];
         }
 
-        $this->categoryChoices = [];
-        if ($area === 'primary_category') {
-            $category = $service->currentValue('primary_category', $service->snapshot($this->location()));
-            if (is_array($category)) {
-                $this->categoryChoices[(string) data_get($category, 'name')] = (string) (data_get($category, 'displayName') ?: data_get($category, 'name'));
-            }
-        } elseif ($area === 'additional_categories') {
-            foreach ((array) $service->currentValue('additional_categories', $service->snapshot($this->location())) as $category) {
-                if (is_array($category)) {
-                    $this->categoryChoices[(string) data_get($category, 'name')] = (string) (data_get($category, 'displayName') ?: data_get($category, 'name'));
-                }
-            }
-        }
+        $this->categoryChoices = $this->categoryChoicesFor($area);
         $this->syncCategoryInput();
 
         foreach ($card['periods'] as $period) {
@@ -512,6 +502,69 @@ class ProfileOptimization extends Page
                 'close' => $close === '24:00' ? '00:00' : $close,
             ];
         }
+    }
+
+    /**
+     * Existing category selections use the same canonical resolver and localized
+     * label as the Categories table, so the table and the editor never disagree.
+     * The canonical Google identity stays the key; the label is display only.
+     *
+     * @return array<string, string>
+     */
+    private function categoryChoicesFor(string $area): array
+    {
+        $location = $this->location();
+        $resolved = app(BusinessCategoryResolver::class)->resolve($location);
+        $choices = [];
+
+        if ($area === 'primary_category') {
+            $identity = $resolved['primary'] ?? null;
+            if ($identity !== null) {
+                $id = (string) ($identity['canonical_id'] ?? '');
+                $label = (string) ($identity['localized_label'] ?? $identity['original_label'] ?? '');
+                if ($id !== '' && $label === '') {
+                    $label = Str::afterLast($id, ':');
+                }
+                if ($id !== '') {
+                    $choices[$id] = $label;
+                }
+            }
+        } elseif ($area === 'additional_categories') {
+            foreach ((array) ($resolved['additional'] ?? []) as $identity) {
+                $id = (string) ($identity['canonical_id'] ?? '');
+                $label = (string) ($identity['localized_label'] ?? $identity['original_label'] ?? '');
+                if ($id !== '' && $label === '') {
+                    $label = Str::afterLast($id, ':');
+                }
+                if ($id !== '') {
+                    $choices[$id] = $label;
+                }
+            }
+        }
+
+        if ($choices !== []) {
+            return $choices;
+        }
+
+        // No canonical identity could be resolved; keep the raw connected value.
+        $snapshot = app(ProfileOpportunityService::class)->snapshot($location);
+        if ($snapshot === null) {
+            return [];
+        }
+        if ($area === 'primary_category') {
+            $category = app(ProfileOpportunityService::class)->currentValue('primary_category', $snapshot);
+            if (is_array($category)) {
+                $choices[(string) data_get($category, 'name')] = (string) (data_get($category, 'displayName') ?: data_get($category, 'name'));
+            }
+        } elseif ($area === 'additional_categories') {
+            foreach ((array) app(ProfileOpportunityService::class)->currentValue('additional_categories', $snapshot) as $category) {
+                if (is_array($category)) {
+                    $choices[(string) data_get($category, 'name')] = (string) (data_get($category, 'displayName') ?: data_get($category, 'name'));
+                }
+            }
+        }
+
+        return $choices;
     }
 
     public function cancelEdit(): void

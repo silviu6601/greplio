@@ -77,6 +77,9 @@ class SearchInterpretation
         if ($offering === '') {
             return $this->result(self::UNKNOWN, null, $stripped['modifiers'], $stripped['operational']);
         }
+        if ($this->practitionerTitle($offering, $language)) {
+            return $this->result(self::UNKNOWN, null, [...$stripped['modifiers'], 'practitioner_title'], $stripped['operational']);
+        }
         if (in_array($this->normalizer->fold($offering), $categories, true)
             || $this->relevance->isBusinessTypeTerm($offering, $observation)) {
             return $this->result(self::BUSINESS_TYPE, null, $stripped['modifiers'], $stripped['operational']);
@@ -88,6 +91,40 @@ class SearchInterpretation
         }
 
         return $this->result(self::SERVICE, $offering, $stripped['modifiers'], $stripped['operational']);
+    }
+
+    /**
+     * A search naming a person's title or qualification is not a service the
+     * owner can be asked to add. The category check has already run, so words
+     * such as "dentist" that name the business type are not blocked here; only
+     * the remaining offering is inspected.
+     */
+    private function practitionerTitle(string $offering, string $language): bool
+    {
+        $tokens = preg_split('/\s+/u', $this->normalizer->fold($offering), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if ($tokens === []) {
+            return false;
+        }
+
+        $titles = [
+            'en' => ['specialist', 'specialists', 'surgeon', 'doctor', 'physician', 'therapist', 'technician', 'trainer', 'coach', 'consultant'],
+            'ro' => ['specialist', 'specialisti', 'specialistul', 'chirurg', 'doctor', 'medic', 'terapeut', 'tehnician', 'antrenor', 'consultant'],
+            'de' => ['spezialist', 'facharzt', 'arzt', 'therapeut', 'techniker', 'berater'],
+            'es' => ['especialista', 'cirujano', 'medico', 'terapeuta', 'tecnico', 'entrenador', 'consultor'],
+            'fr' => ['specialiste', 'chirurgien', 'medecin', 'therapeute', 'technicien', 'entraineur', 'consultant'],
+            'it' => ['specialista', 'chirurgo', 'medico', 'terapeuta', 'tecnico', 'allenatore', 'consulente'],
+            'pt' => ['especialista', 'cirurgiao', 'medico', 'terapeuta', 'tecnico', 'treinador', 'consultor'],
+        ];
+        $titles = $titles[$language] ?? $titles['en'];
+
+        foreach ($tokens as $token) {
+            if (in_array($token, $titles, true)
+                || preg_match('/(ologist|iatrist|iatrician|odontist|opath|osurgeon)$/u', $token) === 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Phrases that ask for information or navigation, never for a local service. */

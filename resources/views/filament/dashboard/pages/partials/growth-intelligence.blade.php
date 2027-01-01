@@ -66,7 +66,15 @@
             <li>{{ __('Last check: :date. Next weekly check: :next, when your subscription and Google connection are active.', ['date' => $date($check['checked_at']), 'next' => $date($check['next_check_at'])]) }}</li>
             @foreach (['ranking' => __('Map positions'), 'demand' => __('Search demand'), 'profile' => __('Profile details')] as $kind => $label)
                 @if ($fresh = $check['plan']['freshness'][$kind] ?? null)
-                    <li>{{ $label }}: {{ $fresh['observed_at'] ? __('measured :date', ['date' => $date($fresh['observed_at'])]) : __('not measured yet') }} @if ($fresh['observed_at'])· {{ $fresh['stale'] ? __('out of date') : __('current until :date', ['date' => $date($fresh['due_at'])]) }}@endif</li>
+                    <li>
+                        {{ $label }}: {{ $fresh['observed_at'] ? __('latest successful measurement :date', ['date' => $date($fresh['observed_at'])]) : __('not measured yet') }}
+                        @if ($fresh['observed_at'])
+                            @if (($fresh['oldest_observed_at'] ?? $fresh['observed_at']) !== $fresh['observed_at'])
+                                · {{ __('oldest active measurement :date', ['date' => $date($fresh['oldest_observed_at'])]) }}
+                            @endif
+                            · {{ $fresh['stale'] ? __('out of date') : __('current until :date', ['date' => $date($fresh['due_at'])]) }}
+                        @endif
+                    </li>
                 @endif
             @endforeach
             @if ($check['plan']['blocked'])

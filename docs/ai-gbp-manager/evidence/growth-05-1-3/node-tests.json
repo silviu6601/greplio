@@ -1,0 +1,60 @@
+{
+  "tests": [
+    {
+      "name": "missing requirement ids are detected",
+      "status": "pass"
+    },
+    {
+      "name": "duplicate ids are detected",
+      "status": "pass"
+    },
+    {
+      "name": "unknown ids are detected",
+      "status": "pass"
+    },
+    {
+      "name": "pass without specific evidence is rejected",
+      "status": "pass"
+    },
+    {
+      "name": "fabricated default pass and mismatched revision are rejected",
+      "status": "pass"
+    },
+    {
+      "name": "NOT RUN without evidence is valid",
+      "status": "pass"
+    },
+    {
+      "name": "a fabricated evidence filename is rejected",
+      "status": "pass"
+    },
+    {
+      "name": "an empty execution artifact is rejected",
+      "status": "pass"
+    },
+    {
+      "name": "an execution artifact must name the requirement or test id",
+      "status": "pass"
+    },
+    {
+      "name": "a mismatched tested revision is rejected",
+      "status": "pass"
+    },
+    {
+      "name": "a fabricated pass with a specific-looking evidence name is still rejected",
+      "status": "pass"
+    },
+    {
+      "name": "negative acceptance evidence cases are rejected",
+      "status": "fail"
+    },
+    {
+      "name": "failing tests:",
+      "status": "fail"
+    },
+    {
+      "name": "negative acceptance evidence cases are rejected",
+      "status": "fail"
+    }
+  ]
+}

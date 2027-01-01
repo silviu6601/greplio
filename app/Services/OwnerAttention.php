@@ -51,8 +51,16 @@ class OwnerAttention
         }
 
         $id = ['location' => $location->id];
+        $questionRows = $this->questions->questions($location);
+        $questionAreas = $questionRows->pluck('area')->all();
+        $topicHasQuestion = fn (string $topic): bool => match ($topic) {
+            'attributes' => in_array('attributes', $questionAreas, true) || in_array('accessibility', $questionAreas, true),
+            'booking' => in_array('links', $questionAreas, true),
+            default => in_array(BusinessRecommendations::TOPICS[$topic][1] ?? null, $questionAreas, true),
+        };
         $profileTopics = app(BusinessRecommendations::class)->open($location)
             ->reject(fn (array $row): bool => in_array($row['topic'] ?? null, ['services', 'categories'], true))
+            ->reject(fn (array $row): bool => $topicHasQuestion((string) ($row['topic'] ?? '')))
             ->count();
         $open = $this->intelligence->open($location);
         $openById = $open->keyBy('id');
@@ -77,7 +85,7 @@ class OwnerAttention
             [$categoryDecisions, ':count category needs your confirmation|:count categories need your confirmation', Categories::class],
             [$asks, ':count recommendation needs your answer|:count recommendations need your answer', GrowthOpportunities::class],
             [$location->businessActions()->where('status', 'awaiting_approval')->count(), ':count profile change needs your approval|:count profile changes need your approval', ProfileOptimization::class],
-            [$this->questions->questions($location)->count(), ':count short question about your business|:count short questions about your business', ProfileOptimization::class],
+            [$questionRows->count(), ':count short question about your business|:count short questions about your business', ProfileOptimization::class],
             [$location->businessContentItems()->where('status', 'awaiting_approval')->count(), ':count post needs your approval|:count posts need your approval', ContentManager::class],
             [(int) $reviews->get('awaiting_approval', 0), ':count reply is ready for your approval|:count replies are ready for your approval', ReviewCenter::class],
             [(int) $reviews->get('unanswered', 0), ':count review has no reply|:count reviews have no reply', ReviewCenter::class],

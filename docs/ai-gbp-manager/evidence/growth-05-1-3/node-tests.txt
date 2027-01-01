@@ -1,0 +1,43 @@
+✔ missing requirement ids are detected (2.240752ms)
+✔ duplicate ids are detected (0.171027ms)
+✔ unknown ids are detected (0.165941ms)
+✔ pass without specific evidence is rejected (0.194484ms)
+✔ fabricated default pass and mismatched revision are rejected (0.129676ms)
+✔ NOT RUN without evidence is valid (0.53034ms)
+✔ a fabricated evidence filename is rejected (0.503359ms)
+✔ an empty execution artifact is rejected (0.35822ms)
+✔ an execution artifact must name the requirement or test id (0.39764ms)
+✔ a mismatched tested revision is rejected (0.25148ms)
+✔ a fabricated pass with a specific-looking evidence name is still rejected (0.334133ms)
+✖ negative acceptance evidence cases are rejected (7.628985ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 103.479073
+
+✖ failing tests:
+
+test at tests/e2e/support/qa/acceptance-validator.test.mjs:100:1
+✖ negative acceptance evidence cases are rejected (7.628985ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(isFabricatedPass(row("1.1.1", "PASS", "unrelated.log", "rev-1"), "rev-1"))
+  
+      at TestContext.<anonymous> (file:///root/project/greplio/tests/e2e/support/qa/acceptance-validator.test.mjs:119:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

@@ -6,7 +6,6 @@ use App\Services\BusinessManager\ServiceIdentity;
 use App\Services\BusinessTwin\BusinessIntelligenceContext;
 use App\Services\Prospects\GrowthOpportunityEngine as Engine;
 use App\Services\Prospects\QueryTaxonomy;
-use App\Services\Prospects\SearchIntelligenceService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -21,6 +20,7 @@ class OpportunityCandidates
         private readonly SearchQuality $quality,
         private readonly KeywordRelevanceService $relevance,
         private readonly SearchInterpretation $interpretation,
+        private readonly ServiceConfirmationKey $serviceKey,
     ) {}
 
     /**
@@ -306,10 +306,10 @@ class OpportunityCandidates
 
         foreach ($observation['website_services'] as $service) {
             $name = $this->serviceName((string) $service['name'], $language);
-            if ($name === '' || $this->relevance->isBusinessTypeTerm($name, $observation) || $this->isGenericHeadOnly($name, $observation)) {
+            if ($name === '' || $this->relevance->isBusinessTypeTerm($name, $observation) || $this->serviceKey->genericHeadOnly($name, $observation)) {
                 continue;
             }
-            $key = $this->confirmationKey($name, $observation);
+            $key = $this->serviceKey->key($name, $observation);
             $rows[$key] ??= ['name' => $name, 'source' => 'website', 'quote' => $service['quote'] ?? null, 'url' => $service['url'] ?? null,
                 'demand' => $this->related($observation, $name)];
             $alternateNames[$key][$name] = $name;
@@ -332,10 +332,10 @@ class OpportunityCandidates
                 continue;
             }
             $name = $reading['service'];
-            if ($this->isGenericHeadOnly($name, $observation)) {
+            if ($this->serviceKey->genericHeadOnly($name, $observation)) {
                 continue;
             }
-            $key = $this->confirmationKey($name, $observation);
+            $key = $this->serviceKey->key($name, $observation);
             $rows[$key] ??= ['name' => $name, 'search' => $demand['keyword'], 'source' => 'search demand', 'quote' => null, 'url' => null, 'demand' => $demand];
             $alternateNames[$key][$demand['keyword']] = $demand['keyword'];
         }
@@ -354,10 +354,10 @@ class OpportunityCandidates
                     continue;
                 }
                 $name = $reading['service'];
-                if ($this->isGenericHeadOnly($name, $observation)) {
+                if ($this->serviceKey->genericHeadOnly($name, $observation)) {
                     continue;
                 }
-                $key = $this->confirmationKey($name, $observation);
+                $key = $this->serviceKey->key($name, $observation);
                 $rows[$key] ??= ['name' => $name, 'search' => $search['keyword'], 'source' => 'new search', 'quote' => null, 'url' => null, 'demand' => null];
                 $alternateNames[$key][$search['keyword']] = $search['keyword'];
             }
@@ -406,108 +406,6 @@ class OpportunityCandidates
                 'success_measurement' => ['Once listed, measure the related search and compare over time.'],
             ]);
         }, array_slice($rows, 0, config('continuous_intelligence.limits.confirm')));
-    }
-
-    /**
-     * "General dental treatments" is broad evidence, not a service the owner
-     * must confirm. A generic head word followed only by the business type is
-     * skipped; a head word followed by a distinct body part, procedure or
-     * capability stays a real question.
-     */
-    private function isGenericHeadOnly(string $name, array $observation): bool
-    {
-        $language = mb_strtolower((string) ($observation['language'] ?? 'en'));
-        $tokens = preg_split('/\s+/u', app(KeywordNormalizer::class)->fold($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-
-        if ($tokens === [] || array_intersect($tokens, $this->genericHeads($language)) === []) {
-            return false;
-        }
-
-        $remaining = array_values(array_diff($tokens, $this->genericHeads($language)));
-        if ($remaining === []) {
-            return true;
-        }
-
-        $vocabulary = $this->businessVocabularyPrefixes($observation, $language);
-
-        foreach ($remaining as $word) {
-            $prefix = mb_substr($word, 0, 6);
-            if (! in_array($prefix, $vocabulary, true)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Two wordings name one service decision only when they differ by a
-     * generic head and business-type words but keep the same capability core.
-     * "tratamente dentare laser" and "tratamente stomatologice laser" both
-     * reduce to "laser"; named procedures and body parts keep their full name.
-     */
-    private function confirmationKey(string $name, array $observation): string
-    {
-        $language = mb_strtolower((string) ($observation['language'] ?? 'en'));
-        $tokens = preg_split('/\s+/u', app(KeywordNormalizer::class)->fold($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-
-        if ($tokens === [] || array_intersect($tokens, $this->genericHeads($language)) === []) {
-            return ServiceIdentity::canonical($name);
-        }
-
-        $core = array_values(array_filter(
-            array_diff($tokens, $this->genericHeads($language)),
-            fn (string $word): bool => ! in_array(mb_substr($word, 0, 6), $this->businessVocabularyPrefixes($observation, $language), true),
-        ));
-
-        return $core === [] ? ServiceIdentity::canonical($name) : 'core:'.implode(' ', $core);
-    }
-
-    /** @return array<int, string> */
-    private function businessVocabularyPrefixes(array $observation, string $language): array
-    {
-        $canonical = (array) data_get($observation, 'business.canonical', []);
-        $labels = array_values(array_unique(array_filter([
-            ...(array) data_get($observation, 'business.categories', []),
-            data_get($canonical, 'primary.original_label'),
-            data_get($canonical, 'primary.localized_label'),
-            ...array_map(fn (array $identity): ?string => $identity['original_label'] ?? $identity['localized_label'] ?? null, (array) data_get($canonical, 'additional', [])),
-        ], fn (mixed $label): bool => is_string($label) && $label !== '')));
-        $terms = $labels;
-        foreach ($labels as $label) {
-            $terms = [...$terms, ...app(SearchIntelligenceService::class)->seedTerms(['category' => $label], $language)];
-        }
-        $terms = array_values(array_unique(array_filter($terms, fn (mixed $term): bool => is_string($term) && $term !== '')));
-        $normalizer = app(KeywordNormalizer::class);
-        $vocabulary = [];
-        foreach ($terms as $term) {
-            foreach (preg_split('/\s+/u', $normalizer->fold($term), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
-                if (mb_strlen($word) >= 3) {
-                    $vocabulary[] = mb_substr($word, 0, 6);
-                }
-            }
-        }
-
-        return array_values(array_unique($vocabulary));
-    }
-
-    /** @return array<int, string> */
-    private function genericHeads(string $language): array
-    {
-        $heads = [
-            'ro' => ['tratament', 'tratamente', 'serviciu', 'servicii', 'terapie', 'terapii', 'consiliere', 'consultatii', 'consulturi'],
-            'en' => ['treatment', 'treatments', 'service', 'services', 'therapy', 'therapies', 'counselling', 'counseling', 'consultation', 'consultations'],
-            'de' => ['behandlung', 'behandlungen', 'therapie', 'therapien', 'service', 'beratung', 'beratungen'],
-            'es' => ['tratamiento', 'tratamientos', 'servicio', 'servicios', 'terapia', 'terapias', 'consulta', 'consultas'],
-            'fr' => ['traitement', 'traitements', 'service', 'services', 'therapie', 'therapies', 'consultation', 'consultations'],
-            'it' => ['trattamento', 'trattamenti', 'servizio', 'servizi', 'terapia', 'terapie', 'consulenza', 'consulenze'],
-            'pt' => ['tratamento', 'tratamentos', 'servico', 'servicos', 'terapia', 'terapias', 'consulta', 'consultas'],
-        ];
-
-        return array_values(array_unique([
-            ...($heads[$language] ?? $heads['en']),
-            'treatment', 'treatments', 'service', 'services', 'therapy', 'therapies', 'consultation', 'consultations',
-        ]));
     }
 
     /**

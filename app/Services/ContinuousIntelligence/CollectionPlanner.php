@@ -23,11 +23,26 @@ class CollectionPlanner
         $open = ($observation['business']['operating']['eligible'] ?? true) !== false;
         $age = function (string $kind, ?string $at) use (&$freshness): bool {
             $limit = (int) config("continuous_intelligence.freshness_days.{$kind}");
+            if ($at === null) {
+                $freshness[$kind] ??= ['observed_at' => null, 'oldest_observed_at' => null, 'stale' => true, 'due_at' => null, 'days' => $limit];
+
+                return true;
+            }
             $due = $at === null ? null : Carbon::parse($at)->addDays($limit);
             $stale = $due === null || $due->isPast();
-            // The oldest measurement of a kind sets what is shown for that kind.
-            if (! isset($freshness[$kind]) || (string) $at < (string) $freshness[$kind]['observed_at']) {
-                $freshness[$kind] = ['observed_at' => $at, 'stale' => $stale, 'due_at' => $due?->toIso8601String(), 'days' => $limit];
+            // The displayed date is the latest successful measurement, while
+            // staleness is governed by the oldest still-active measurement.
+            if (! isset($freshness[$kind])) {
+                $freshness[$kind] = ['observed_at' => $at, 'oldest_observed_at' => $at, 'stale' => $stale, 'due_at' => $due?->toIso8601String(), 'days' => $limit];
+            } else {
+                if ((string) $at > (string) $freshness[$kind]['observed_at']) {
+                    $freshness[$kind]['observed_at'] = $at;
+                }
+                if ((string) $at < (string) $freshness[$kind]['oldest_observed_at']) {
+                    $freshness[$kind]['oldest_observed_at'] = $at;
+                    $freshness[$kind]['stale'] = $stale;
+                    $freshness[$kind]['due_at'] = $due?->toIso8601String();
+                }
             }
 
             return $stale;

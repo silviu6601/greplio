@@ -285,6 +285,21 @@ class KeywordLifecycleTest extends FeatureTest
         $this->assertSame(KeywordLifecycle::ATTEMPTED, $state['state']);
     }
 
+    public function test_ranking_freshness_reports_latest_successful_measurement_and_keeps_oldest_active(): void
+    {
+        $observation = $this->observation();
+        $newer = $this->scan('newer search', 2);
+        $newer['observed_at'] = '2027-01-01T10:24:42+00:00';
+        $older = $this->scan('older search', 3);
+        $older['observed_at'] = '2026-12-31T20:20:39+00:00';
+        $observation['ranking'] = ['newer search' => $newer, 'older search' => $older];
+
+        $freshness = app(CollectionPlanner::class)->plan($observation)['freshness']['ranking'];
+
+        $this->assertSame('2027-01-01T10:24:42+00:00', $freshness['observed_at']);
+        $this->assertSame('2026-12-31T20:20:39+00:00', $freshness['oldest_observed_at']);
+    }
+
     public function test_the_primary_category_is_measured_on_maps_even_without_demand(): void
     {
         $observation = $this->observation();
