@@ -404,9 +404,9 @@ class WeeklyPostDraftTest extends FeatureTest
             ->shouldReceive('draftPost')->once()->andReturn([
                 ...$this->aiDraft(),
                 'draft' => [
-                    'headline' => 'Mittagsmenü in Berlin',
-                    'body' => 'Sie können mittags mit Fleisch oder ohne bestellen, auch wenn nicht alle am Tisch Fleisch essen.',
-                    'call_to_action' => 'Besuchen Sie uns mittags.',
+                    'headline' => 'Mittagstisch und Mittagsmenü in Berlin',
+                    'body' => 'Sie können mittags mit Fleisch oder ohne bestellen, auch wenn nicht alle am Tisch Fleisch essen; planen Sie einen Besuch mit Freunden.',
+                    'call_to_action' => 'Kommen Sie vorbei.',
                 ],
             ]));
 

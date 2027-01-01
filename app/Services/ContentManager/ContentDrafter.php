@@ -52,6 +52,8 @@ class ContentDrafter
             $parts['user'] .= "\n\nVerified business facts (use only when relevant):\n"
                 .implode("\n", (array) $business['verified_facts']);
         }
+        $parts['user'] .= "\n\nEvidence limits:\n"
+            .'Do not infer dine-in, takeaway, delivery, table service, daily-changing specials, meal combinations, meat options, professional roles, treatment frequency, prices, promotions, guarantees or unsupported contact channels unless those facts are explicitly supplied above.';
         $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
         $provider = $task->provider;
         $model = $task->model;

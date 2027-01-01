@@ -78,6 +78,11 @@ class ContentPolicyGuard
         'ob mit fleisch oder ohne',
         'am tisch fleisch',
         'am tisch kein fleisch',
+        'mittagstisch',
+        'besuch mit freunden',
+        'besuch mit der familie',
+        'kommen sie vorbei',
+        'besuchen sie uns',
     ];
 
     /**
