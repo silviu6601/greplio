@@ -75,6 +75,9 @@ class ContentPolicyGuard
         'tagesangebot',
         'lässt sich mit dem mittagsmenü verbinden',
         'kann mit dem mittagsmenü kombiniert werden',
+        'ob mit fleisch oder ohne',
+        'am tisch fleisch',
+        'am tisch kein fleisch',
     ];
 
     /**

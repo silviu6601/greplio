@@ -8,6 +8,8 @@ use App\Models\BusinessContentGeneration;
 use App\Models\BusinessContentItem;
 use App\Models\BusinessFact;
 use App\Models\BusinessTwinVersion;
+use App\Models\GoogleCategoryLabel;
+use App\Models\GrowthOpportunity;
 use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
 use App\Models\ProfileSnapshot;
@@ -17,8 +19,10 @@ use App\Services\ContentManager\ContentDrafter;
 use App\Services\ContentManager\ContentManagerService;
 use App\Services\ContentManager\ContentTopicSelector;
 use App\Services\ContentManager\WeeklyPostDraftService;
+use App\Services\Prospects\GrowthOpportunityEngine;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Mockery\MockInterface;
 
@@ -120,6 +124,117 @@ class WeeklyPostDraftTest extends FeatureTest
         $this->assertFalse($weekly->due($disconnected));
     }
 
+    public function test_existing_subscription_rule_blocks_a_connected_location_without_entitlement(): void
+    {
+        config()->set('services.business_twin.require_subscription', true);
+        $location = $this->business(['Water Heater Repair']);
+
+        $this->assertFalse(app(WeeklyPostDraftService::class)->due($location));
+    }
+
+    public function test_owner_priority_wins_between_equally_uncovered_confirmed_services(): void
+    {
+        $location = $this->business(['Water Heater Repair', 'Drain Cleaning']);
+        BusinessAiState::query()->where('location_id', $location->getKey())
+            ->update(['objectives' => ['highest_priority' => ['Drain Cleaning']]]);
+
+        $topic = app(ContentTopicSelector::class)->select($location);
+
+        $this->assertSame('Drain Cleaning', $topic['related_service']);
+        $this->assertTrue($topic['owner_priority']);
+        $this->assertSame('stored_growth_opportunities', $topic['evidence']['source']);
+    }
+
+    public function test_competitor_only_branded_navigational_and_ambiguous_candidates_never_become_posts(): void
+    {
+        $location = $this->business(['Water Heater Repair']);
+        $this->opportunity($location, 'Drain Cleaning', [
+            'keyword' => 'near me',
+            'competitor' => ['name' => 'Another Plumbing Co', 'offers' => 'Drain Cleaning'],
+            'branded' => true,
+            'navigational' => true,
+        ]);
+
+        $topic = app(ContentTopicSelector::class)->select($location);
+
+        $this->assertSame('Water Heater Repair', $topic['related_service']);
+        $this->assertStringNotContainsString('Drain Cleaning', $topic['topic']);
+        $this->assertNotSame('near me', $topic['keyword_cluster']['keyword'] ?? null);
+    }
+
+    public function test_keyword_provider_outage_and_unavailable_volume_do_not_block_a_confirmed_service(): void
+    {
+        Http::preventStrayRequests();
+        config()->set('services.dataforseo.api_key', '');
+        config()->set('services.dataforseo.spending_paused', true);
+        $location = $this->business(['Water Heater Repair']);
+
+        $topic = app(ContentTopicSelector::class)->select($location);
+        $result = app(WeeklyPostDraftService::class);
+
+        $this->assertSame('Water Heater Repair', $topic['related_service']);
+        $this->assertSame([], $topic['keyword_cluster']);
+        $this->assertTrue($result->due($location));
+        Http::assertNothingSent();
+    }
+
+    public function test_hosting_placeholder_website_does_not_turn_it_into_confirmed_offering(): void
+    {
+        $location = $this->business(['Water Heater Repair']);
+        BusinessFact::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'key' => 'public_website_evidence',
+            'category' => 'website',
+            'value' => [
+                'url' => 'https://hosting-placeholder.example',
+                'observed_at' => now()->toIso8601String(),
+                'services_mentioned' => [],
+                'service_page_headings' => [],
+                'emails' => [],
+                'booking_links' => [],
+                'phones' => [],
+                'languages' => [],
+            ],
+            'fresh_until' => now()->addDay(),
+        ]);
+
+        $topic = app(ContentTopicSelector::class)->select($location);
+
+        $this->assertSame('Water Heater Repair', $topic['related_service']);
+        $this->assertNotEmpty(data_get($topic, 'evidence.verified_website_url'));
+    }
+
+    public function test_romanian_location_ignores_english_category_ids_as_service_identities(): void
+    {
+        $location = $this->business(['Igienizare dentară'], country: 'RO', locality: 'Iași', language: 'ro');
+        GoogleCategoryLabel::query()->updateOrCreate([
+            'canonical_id' => 'categories/gcid:dental_clinic',
+            'region' => 'RO',
+            'language' => 'ro',
+        ], [
+            'localized_label' => 'Clinică de stomatologie',
+            'original_label' => 'Dental clinic',
+            'source' => 'qa_fixture',
+            'payload' => ['qa_fixture' => true],
+            'observed_at' => now(),
+        ]);
+        $snapshot = $location->profileSnapshots()->firstOrFail();
+        $snapshot->update([
+            'normalized' => [
+                ...$snapshot->normalized,
+                'primary_category' => ['name' => 'categories/gcid:dental_clinic', 'displayName' => 'Dental clinic'],
+            ],
+        ]);
+
+        $context = app(ContentManagerService::class)->businessContext($location);
+        $topic = app(ContentTopicSelector::class)->select($location);
+
+        $this->assertSame('Clinică de stomatologie', $context['category']);
+        $this->assertNotSame('Dental clinic', $topic['related_service']);
+        $this->assertSame('Igienizare dentară', $topic['related_service']);
+    }
+
     public function test_local_timezone_controls_the_iso_week(): void
     {
         $location = $this->business(['Water Heater Repair'], country: 'US', locality: 'Chicago');
@@ -156,6 +271,42 @@ class WeeklyPostDraftTest extends FeatureTest
         $this->assertFalse($weekly->due($location));
         Carbon::setTestNow(now()->addMinutes(6));
         $this->assertTrue($weekly->due($location));
+    }
+
+    public function test_authentication_failure_is_recorded_without_broken_content(): void
+    {
+        $location = $this->business(['Water Heater Repair']);
+        $period = app(WeeklyPostDraftService::class)->period($location);
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andThrow(new AiBrainException('provider_error', 'AI provider request failed with HTTP 401')));
+
+        $result = app(WeeklyPostDraftService::class)->run($location, $period['period_key']);
+
+        $this->assertSame('failed', $result['status']);
+        $this->assertDatabaseHas('business_content_generations', [
+            'location_id' => $location->getKey(),
+            'status' => 'failed',
+            'failure_code' => 'provider_error',
+        ]);
+        $this->assertDatabaseCount('business_content_items', 0);
+    }
+
+    public function test_rate_limit_is_recorded_and_retry_state_is_preserved(): void
+    {
+        $location = $this->business(['Water Heater Repair']);
+        $period = app(WeeklyPostDraftService::class)->period($location);
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andThrow(new AiBrainException('rate_limit', 'AI provider returned HTTP 429')));
+
+        $result = app(WeeklyPostDraftService::class)->run($location, $period['period_key']);
+
+        $this->assertSame('failed', $result['status']);
+        $this->assertDatabaseHas('business_content_generations', [
+            'location_id' => $location->getKey(),
+            'status' => 'failed',
+            'failure_code' => 'rate_limit',
+        ]);
+        $this->assertDatabaseCount('business_content_items', 0);
     }
 
     public function test_invalid_or_unsupported_output_is_rejected_without_broken_content(): void
@@ -236,6 +387,26 @@ class WeeklyPostDraftTest extends FeatureTest
                     'headline' => 'Tagesauswahl und Mittagsmenü',
                     'body' => 'Die Tagesauswahl lässt sich mit dem Mittagsmenü verbinden.',
                     'call_to_action' => 'Fragen Sie nach einem Kostenvoranschlag.',
+                ],
+            ]));
+
+        $result = app(WeeklyPostDraftService::class)->run($location, $period['period_key']);
+
+        $this->assertSame('failed', $result['status']);
+        $this->assertDatabaseCount('business_content_items', 0);
+    }
+
+    public function test_unconfirmed_meat_options_and_table_service_are_rejected(): void
+    {
+        $location = $this->business(['Mittagsmenü'], country: 'DE', locality: 'Berlin', language: 'de');
+        $period = app(WeeklyPostDraftService::class)->period($location);
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andReturn([
+                ...$this->aiDraft(),
+                'draft' => [
+                    'headline' => 'Mittagsmenü in Berlin',
+                    'body' => 'Sie können mittags mit Fleisch oder ohne bestellen, auch wenn nicht alle am Tisch Fleisch essen.',
+                    'call_to_action' => 'Besuchen Sie uns mittags.',
                 ],
             ]));
 
@@ -372,6 +543,44 @@ class WeeklyPostDraftTest extends FeatureTest
         ]);
 
         return $location;
+    }
+
+    /** @param array<string, mixed> $evidence */
+    private function opportunity(Location $location, string $offering, array $evidence): GrowthOpportunity
+    {
+        return GrowthOpportunity::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'scope_key' => 'location:'.$location->getKey(),
+            'business_key' => 'location:'.$location->getKey(),
+            'opportunity_key' => 'qa-'.Str::uuid(),
+            'snapshot_id' => 'qa-fixture',
+            'rules_version' => 1,
+            'generated_at' => now(),
+            'evidence_fingerprint' => hash('sha256', $offering.(string) json_encode($evidence)),
+            'type' => GrowthOpportunityEngine::TYPE_COMPETITOR_GAP,
+            'opportunity_category' => 'market',
+            'offering' => $offering,
+            'keyword_cluster' => ['keyword' => $evidence['keyword'] ?? null],
+            'title' => 'Competitor evidence for '.$offering,
+            'summary' => 'Unconfirmed competitor-only scenario.',
+            'why_it_matters' => 'Competitor evidence is not owner confirmation.',
+            'evidence' => [...$evidence, 'service_available' => false],
+            'score' => 70,
+            'score_breakdown' => [
+                'factors' => [],
+                'weights' => [],
+                'weighted_total' => 0,
+                'applicable_weight' => 0.5,
+                'missing_factors' => [],
+                'raw_score' => 70,
+            ],
+            'confidence' => 80,
+            'priority' => 'medium',
+            'lifecycle_state' => 'detected',
+            'detected_at' => now(),
+        ]);
     }
 
     /** @return array<string, mixed> */
