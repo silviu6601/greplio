@@ -168,6 +168,32 @@ class ProfileChangeExecutionProviderTest extends FeatureTest
         app(ProfileChangeExecutionService::class)->execute($executed);
     }
 
+    public function test_verified_execution_refreshes_the_business_twin_fact_and_completes_the_opportunity(): void
+    {
+        config()->set('services.profile_optimization.public_write_enabled', true);
+        [$location, $manager, $action] = $this->approvedServiceAction();
+        $current = $this->serviceSnapshot($location, ['Drain Cleaning', 'Emergency Plumbing']);
+        $readBack = $this->serviceSnapshot($location, ['Drain Cleaning', 'Emergency Plumbing', 'Water Heater Repair']);
+
+        $this->mock(BundleSocialClient::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('updateGoogleBusinessServiceList')->once()->andReturn([]);
+        });
+        $this->mock(GoogleProfileReadService::class, function (MockInterface $mock) use ($current, $readBack): void {
+            $mock->shouldReceive('refresh')->twice()->andReturn($current, $readBack);
+        });
+
+        app(ProfileChangeExecutionService::class)->execute($action);
+
+        $fact = BusinessFact::query()->whereBelongsTo($location)->where('key', 'services')->current()->firstOrFail();
+        $this->assertSame(BusinessFact::VERIFIED_PROVIDER, $fact->source_type);
+        $this->assertNotNull($fact->verified_at);
+        $this->assertSame(
+            'completed',
+            GrowthOpportunity::query()->findOrFail($action->growth_opportunity_id)->lifecycle_state,
+        );
+        $this->assertNotNull(GrowthOpportunity::query()->findOrFail($action->growth_opportunity_id)->superseded_at);
+    }
+
     /**
      * @return array{0: Location, 1: User, 2: BusinessAction}
      */

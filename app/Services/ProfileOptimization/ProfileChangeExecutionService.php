@@ -3,10 +3,13 @@
 namespace App\Services\ProfileOptimization;
 
 use App\Models\BusinessAction;
+use App\Models\BusinessFact;
 use App\Models\BusinessManagerEvent;
+use App\Models\GrowthOpportunity;
 use App\Models\Location;
 use App\Models\ProfileSnapshot;
 use App\Services\BusinessManager\BusinessActionValidator;
+use App\Services\BusinessManager\BusinessContextService;
 use App\Services\GoogleBusiness\BundleSocialClient;
 use App\Services\GoogleBusiness\BundleSocialException;
 use Illuminate\Support\Facades\Cache;
@@ -21,6 +24,7 @@ class ProfileChangeExecutionService
         private readonly ProfileChangeValidator $changeValidator,
         private readonly ProfileChangePayloadBuilder $payloads,
         private readonly GoogleProfileReadService $profiles,
+        private readonly BusinessContextService $context,
         private readonly BundleSocialClient $client,
         private readonly ProfileExecutionAuthorizationService $authorizations,
         private readonly SimulatedExecutionGuard $simulationGuard,
@@ -81,7 +85,7 @@ class ProfileChangeExecutionService
                 $readBack = $this->payloads->fieldValue($reconciled, $field);
 
                 if ($this->confirmed($action, $reconciled, $field, $sent)) {
-                    return $this->verified($action);
+                    return $this->verified($action, $reconciled);
                 }
 
                 return $this->fail(
@@ -95,7 +99,7 @@ class ProfileChangeExecutionService
 
             $readBackSnapshot = $this->profiles->refresh($action->location);
             if ($this->confirmed($action, $readBackSnapshot, $field, $sent)) {
-                return $this->verified($action);
+                return $this->verified($action, $readBackSnapshot);
             }
 
             $action->forceFill([
@@ -124,7 +128,7 @@ class ProfileChangeExecutionService
         foreach ($pending as $action) {
             if ($action->executed_at !== null && $snapshot->captured_at?->gte($action->executed_at)
                 && $this->confirmed($action, $snapshot, $this->payloads->fieldFor($action->registry_key), [])) {
-                $this->verified($action);
+                $this->verified($action, $snapshot);
             }
         }
     }
@@ -304,7 +308,7 @@ class ProfileChangeExecutionService
         return $this->client->createGoogleBusinessMedia($teamId, (string) ($upload['id'] ?? ''), $photo['category'], $photo['description']);
     }
 
-    private function verified(BusinessAction $action): BusinessAction
+    private function verified(BusinessAction $action, ?ProfileSnapshot $snapshot = null): BusinessAction
     {
         $action->forceFill([
             'status' => 'applied_verified',
@@ -317,8 +321,69 @@ class ProfileChangeExecutionService
             'failure_message' => null,
         ])->save();
         $this->event($action, 'profile_change_verified');
+        if ($snapshot !== null) {
+            $this->refreshVerifiedFacts($action, $snapshot);
+        }
+        $this->completeOpportunity($action);
 
         return $action->refresh();
+    }
+
+    /**
+     * A verified read-back is the provider evidence that the Business Twin fact
+     * is now current, so the twin is refreshed from the observation that proved
+     * the change instead of waiting for the next scheduled collection.
+     */
+    private function refreshVerifiedFacts(BusinessAction $action, ProfileSnapshot $snapshot): void
+    {
+        $key = $this->factKey($action->registry_key);
+        if ($key === null) {
+            return;
+        }
+
+        $field = $this->payloads->fieldFor($action->registry_key);
+        $observed = $this->payloads->fieldValue($snapshot, $field);
+        $this->context->putFact(
+            $action->location,
+            $key,
+            ['value' => $observed],
+            'profile',
+            BusinessFact::VERIFIED_PROVIDER,
+            'google_profile_read_back:'.$action->uuid,
+            'Verified on Google after a profile change',
+            now(),
+            verifiedAt: now(),
+            freshUntil: now()->addDays(30),
+        );
+    }
+
+    private function completeOpportunity(BusinessAction $action): void
+    {
+        $opportunity = $action->growthOpportunity()->first();
+        if ($opportunity instanceof GrowthOpportunity && $opportunity->isActive()) {
+            $opportunity->forceFill([
+                'lifecycle_state' => 'completed',
+                'superseded_at' => now(),
+            ])->save();
+        }
+    }
+
+    private function factKey(string $registryKey): ?string
+    {
+        return match ($registryKey) {
+            'update_profile_description' => 'business_description',
+            'update_service_list' => 'services',
+            'update_primary_category' => 'primary_category',
+            'update_additional_categories' => 'additional_categories',
+            'update_primary_phone' => 'primary_phone',
+            'update_website' => 'website',
+            'update_regular_hours' => 'opening_hours',
+            'update_special_hours' => 'special_hours',
+            'update_address' => 'address_change',
+            'update_place_action_link' => 'action_link',
+            'publish_business_photo' => 'business_photo',
+            default => null,
+        };
     }
 
     private function fail(BusinessAction $action, string $code, string $message): BusinessAction
