@@ -1,0 +1,143 @@
+{
+  "generated_at": "2027-01-01T21:34:01Z",
+  "reviewed_revision": "c9fc404b",
+  "reviewer": {
+    "role": "independent visual reviewer",
+    "agent": "/root/independent_visual_review",
+    "independence": "separate sub-agent from the implementing agent"
+  },
+  "screenshots_directory": "dev-walkthrough/screenshots",
+  "screenshot_count": 46,
+  "visual_interpreter_available": false,
+  "review_status": "NOT RUN",
+  "quality_status": "NOT RUN",
+  "score": null,
+  "rubric": {
+    "functional_correctness": 25,
+    "business_intelligence_accuracy": 20,
+    "consistency": 15,
+    "owner_usability": 15,
+    "visual_hierarchy": 10,
+    "mobile": 10,
+    "accessibility": 5,
+    "total": 100,
+    "critical_failures_override": true
+  },
+  "limitations": [
+    "The independent sub-agent's environment does not accept image inputs; its image inspection tool returned 'not allowed because you do not support image inputs'.",
+    "No visual acceptance, visual defect, hierarchy, clipping, readability, contrast or accessibility claim is inferred from screenshot filenames, file dimensions, DOM text, programmatic overflow checks or the implementer's verdict.",
+    "A separate image-capable reviewer must open the actual PNG files before visual acceptance can be recorded."
+  ],
+  "programmatic_context_not_used_as_visual_acceptance": {
+    "browser_checks": "23 passed, 0 failed",
+    "screens": 11,
+    "captures": 44,
+    "additional_interaction_screenshots": 2,
+    "recorded_browser_errors": 0,
+    "recorded_external_google_publication_requests": 0,
+    "note": "These facts are execution evidence, not independent visual inspection."
+  },
+  "screen_inventory": [
+    {
+      "slug": "home",
+      "requirement_ids": ["12.1.6", "12.1.7", "8.1.6", "8.1.7"],
+      "files": ["home-1440.png", "home-768.png", "home-390.png", "home-320.png"],
+      "verdict": "NOT RUN",
+      "observed_result": "Image input unavailable; not visually inspected."
+    },
+    {
+      "slug": "posts-calendar",
+      "requirement_ids": ["7.1.1", "7.1.2", "7.1.3", "7.1.4", "7.1.5", "7.1.6", "7.1.8", "7.1.9", "7.1.10", "7.1.11", "7.1.13", "7.1.14", "7.1.15", "12.1.8"],
+      "files": ["posts-calendar-1440.png", "posts-calendar-768.png", "posts-calendar-390.png", "posts-calendar-320.png"],
+      "verdict": "NOT RUN",
+      "observed_result": "Image input unavailable; not visually inspected."
+    },
+    {
+      "slug": "business-twin",
+      "requirement_ids": ["1.1.3", "12.1.9"],
+      "files": ["business-twin-1440.png", "business-twin-768.png", "business-twin-390.png", "business-twin-320.png"],
+      "verdict": "NOT RUN",
+      "observed_result": "Image input unavailable; not visually inspected."
+    },
+    {
+      "slug": "services",
+      "requirement_ids": ["1.1.3", "12.1.10"],
+      "files": ["services-1440.png", "services-768.png", "services-390.png", "services-320.png"],
+      "verdict": "NOT RUN",
+      "observed_result": "Image input unavailable; not visually inspected."
+    },
+    {
+      "slug": "categories",
+      "requirement_ids": ["12.1.11"],
+      "files": ["categories-1440.png", "categories-768.png", "categories-390.png", "categories-320.png"],
+      "verdict": "NOT RUN",
+      "observed_result": "Image input unavailable; not visually inspected."
+    },
+    {
+      "slug": "keywords",
+      "requirement_ids": ["1.1.3", "12.1.12"],
+      "files": ["keywords-1440.png", "keywords-768.png", "keywords-390.png", "keywords-320.png"],
+      "verdict": "NOT RUN",
+      "observed_result": "Image input unavailable; not visually inspected."
+    },
+    {
+      "slug": "competitors",
+      "requirement_ids": ["1.1.3", "12.1.13"],
+      "files": ["competitors-1440.png", "competitors-768.png", "competitors-390.png", "competitors-320.png"],
+      "verdict": "NOT RUN",
+      "observed_result": "Image input unavailable; not visually inspected."
+    },
+    {
+      "slug": "opportunities",
+      "requirement_ids": ["1.1.3", "12.1.14"],
+      "files": ["opportunities-1440.png", "opportunities-768.png", "opportunities-390.png", "opportunities-320.png"],
+      "verdict": "NOT RUN",
+      "observed_result": "Image input unavailable; not visually inspected."
+    },
+    {
+      "slug": "admin-ai-tasks",
+      "requirement_ids": ["6.1.10", "12.1.15"],
+      "files": ["admin-ai-tasks-1440.png", "admin-ai-tasks-768.png", "admin-ai-tasks-390.png", "admin-ai-tasks-320.png"],
+      "verdict": "NOT RUN",
+      "observed_result": "Image input unavailable; not visually inspected."
+    },
+    {
+      "slug": "admin-ai-history",
+      "requirement_ids": ["6.1.10", "12.1.16", "12.1.23"],
+      "files": ["admin-ai-history-1440.png", "admin-ai-history-768.png", "admin-ai-history-390.png", "admin-ai-history-320.png"],
+      "verdict": "NOT RUN",
+      "observed_result": "Image input unavailable; not visually inspected."
+    },
+    {
+      "slug": "admin-provider-operations",
+      "requirement_ids": ["12.1.17"],
+      "files": ["admin-provider-operations-1440.png", "admin-provider-operations-768.png", "admin-provider-operations-390.png", "admin-provider-operations-320.png"],
+      "verdict": "NOT RUN",
+      "observed_result": "Image input unavailable; not visually inspected."
+    }
+  ],
+  "additional_interaction_captures": [
+    {
+      "file": "posts-preview-1440.png",
+      "requirement_ids": ["7.1.5", "12.1.18"],
+      "verdict": "NOT RUN",
+      "observed_result": "Image input unavailable; not visually inspected."
+    },
+    {
+      "file": "home-after-review-actions-1440.png",
+      "requirement_ids": ["8.1.4", "8.1.5", "8.1.6", "12.1.19"],
+      "verdict": "NOT RUN",
+      "observed_result": "Image input unavailable; not visually inspected."
+    }
+  ],
+  "findings": [
+    {
+      "requirement_id": "12.1.26",
+      "status": "NOT RUN",
+      "severity": "external_review_gate",
+      "observed_result": "The independent reviewer could not open image inputs in this environment.",
+      "required_next_step": "Assign the 46 PNG files to an image-capable reviewer and record a separate visual acceptance decision."
+    }
+  ],
+  "complete": false
+}

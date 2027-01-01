@@ -1,0 +1,188 @@
+{
+  "reviewed_revision": "271fe7b576b45110959a6b6e4e38086deaa60200",
+  "reviewer": "fresh independent content-quality reviewer",
+  "independent": true,
+  "generated_at": "2027-01-01T22:00:00Z",
+  "source": "gallery.json",
+  "decision": "FAIL",
+  "mean_score": 85.875,
+  "target": 85,
+  "hard_failure_rule": "Any unsupported business claim or misleading medical/professional claim fails regardless of total score.",
+  "collapsed_no_repetition": false,
+  "rubric_maxima": {
+    "factual_accuracy_and_grounding": 30,
+    "business_and_keyword_relevance": 20,
+    "correct_language_and_natural_writing": 15,
+    "customer_usefulness": 15,
+    "google_policy_compliance": 10,
+    "distinctiveness": 10
+  },
+  "drafts": [
+    {
+      "content_id": 278,
+      "business": "Spanish hotel",
+      "period": "2026-W52",
+      "scores": {
+        "factual_accuracy_and_grounding": 27,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 14,
+        "google_policy_compliance": 9,
+        "distinctiveness": 7
+      },
+      "total": 89,
+      "hard_failure": false,
+      "findings": [
+        "Family rooms and accessible rooms are confirmed; availability, extra beds, cots and room layout are phrased as questions rather than asserted facts.",
+        "Natural Spanish and useful booking preparation without an unverified phone or website channel.",
+        "The CTA asks the reader to check availability, which is appropriately conditional."
+      ]
+    },
+    {
+      "content_id": 287,
+      "business": "Spanish hotel",
+      "period": "2026-W53",
+      "scores": {
+        "factual_accuracy_and_grounding": 27,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 13,
+        "google_policy_compliance": 9,
+        "distinctiveness": 7
+      },
+      "total": 88,
+      "hard_failure": false,
+      "findings": [
+        "Accessible rooms are the confirmed offering; the draft avoids claiming specific accessibility features.",
+        "Natural Spanish and concise, but less specific than the family-room post.",
+        "No unverified contact channel is named."
+      ]
+    },
+    {
+      "content_id": 291,
+      "business": "Romanian dental clinic",
+      "period": "2026-W52",
+      "scores": {
+        "factual_accuracy_and_grounding": 27,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 15,
+        "customer_usefulness": 14,
+        "google_policy_compliance": 10,
+        "distinctiveness": 8
+      },
+      "total": 92,
+      "hard_failure": false,
+      "findings": [
+        "Dental cleaning and professional scaling are confirmed; no treatment frequency, qualification, price, equipment or outcome is asserted.",
+        "Natural Romanian and the CTA asks for general information without inventing a phone or website channel.",
+        "Business-specific, grounded and useful."
+      ]
+    },
+    {
+      "content_id": 292,
+      "business": "Romanian dental clinic",
+      "period": "2026-W53",
+      "scores": {
+        "factual_accuracy_and_grounding": 26,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 14,
+        "google_policy_compliance": 9,
+        "distinctiveness": 8
+      },
+      "total": 89,
+      "hard_failure": false,
+      "findings": [
+        "The general description of professional scaling removing tartar is relevant to the confirmed service.",
+        "The invitation to discuss information at the clinic is a normal generic contact route for a clinic; it does not claim opening hours, appointment availability or a named professional.",
+        "Natural Romanian and distinct enough in wording from the first dental draft."
+      ]
+    },
+    {
+      "content_id": 296,
+      "business": "US plumbing business",
+      "period": "2026-W52",
+      "scores": {
+        "factual_accuracy_and_grounding": 27,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 14,
+        "google_policy_compliance": 10,
+        "distinctiveness": 8
+      },
+      "total": 91,
+      "hard_failure": false,
+      "findings": [
+        "Water heater repair is confirmed in Austin. Symptoms and questions are framed as preparation, not as the business's present availability or diagnosis.",
+        "No emergency availability, estimate, guarantee, price, certification or unverified contact channel is claimed.",
+        "Natural English and useful, though its planning structure is similar to the other US draft."
+      ]
+    },
+    {
+      "content_id": 297,
+      "business": "German restaurant",
+      "period": "2026-W52",
+      "scores": {
+        "factual_accuracy_and_grounding": 16,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 13,
+        "customer_usefulness": 12,
+        "google_policy_compliance": 7,
+        "distinctiveness": 8
+      },
+      "total": 74,
+      "hard_failure": true,
+      "findings": [
+        "Lunch menu and vegetarian dishes are confirmed, but 'ob mit Fleisch oder ohne' asserts or strongly implies a confirmed meat option. Meat dishes or a meat lunch menu are not in the supplied facts.",
+        "The statement that vegetarian dishes are on the menu is grounded and the German is natural.",
+        "Because the unsupported meat implication is material to what the restaurant offers, this is a hard factual failure regardless of the numeric score."
+      ]
+    },
+    {
+      "content_id": 298,
+      "business": "German restaurant",
+      "period": "2026-W53",
+      "scores": {
+        "factual_accuracy_and_grounding": 18,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 12,
+        "google_policy_compliance": 7,
+        "distinctiveness": 8
+      },
+      "total": 77,
+      "hard_failure": true,
+      "findings": [
+        "Vegetarian dishes are confirmed and can be ordered at a restaurant, but 'am Tisch' and the scenario of dining companions eating meat imply a confirmed dine-in table setting and meat offerings that the fixture does not define.",
+        "The language is natural and the draft is concise.",
+        "The unsupported service setting and companion accommodation are material business facts, so this is a hard failure regardless of the score."
+      ]
+    },
+    {
+      "content_id": 299,
+      "business": "US plumbing business",
+      "period": "2026-W53",
+      "scores": {
+        "factual_accuracy_and_grounding": 26,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 13,
+        "google_policy_compliance": 9,
+        "distinctiveness": 7
+      },
+      "total": 87,
+      "hard_failure": false,
+      "findings": [
+        "Drain cleaning and the plumber category are confirmed in Austin; symptoms and preparation are expressed conditionally.",
+        "No estimate, free quote, emergency availability, guarantee or unverified phone/website channel is claimed.",
+        "'for your home' is conventional customer context for a residential-style plumbing post and does not make a specific commercial-scope claim in this fixture; monitor if the audience expands to commercial plumbing."
+      ]
+    }
+  ],
+  "repetition_findings": [
+    "Every final draft uses a different confirmed service from the other week for the same business.",
+    "The dental pair and US plumbing pair retain similarly shaped planning/question structures, reducing distinctiveness even though the services differ.",
+    "The German pair also has a hard factual failure in each draft; repetition is secondary to grounding."
+  ],
+  "overall_finding": "FAIL — mean 85.875/100, but content 297 and 298 contain unsupported material business claims. Numeric threshold does not override the hard factual-failure rule."
+}

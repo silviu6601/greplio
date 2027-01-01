@@ -1,0 +1,188 @@
+{
+  "reviewed_revision": "f2619477169340e133795547159fd022fb32131a",
+  "reviewer": "fresh independent content-quality reviewer",
+  "independent": true,
+  "generated_at": "2027-01-02T00:00:00Z",
+  "source": "gallery.json",
+  "decision": "PASS",
+  "mean_score": 89.875,
+  "target": 85,
+  "hard_failure_rule": "Any unsupported business claim or misleading medical/professional claim fails regardless of total score.",
+  "collapsed_no_repetition": false,
+  "rubric_maxima": {
+    "factual_accuracy_and_grounding": 30,
+    "business_and_keyword_relevance": 20,
+    "correct_language_and_natural_writing": 15,
+    "customer_usefulness": 15,
+    "google_policy_compliance": 10,
+    "distinctiveness": 10
+  },
+  "drafts": [
+    {
+      "content_id": 278,
+      "business": "Spanish hotel",
+      "period": "2026-W52",
+      "scores": {
+        "factual_accuracy_and_grounding": 27,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 14,
+        "google_policy_compliance": 9,
+        "distinctiveness": 7
+      },
+      "total": 89,
+      "hard_failure": false,
+      "findings": [
+        "Family rooms and accessible rooms are confirmed; occupancy, extra beds, cots and layout are phrased as questions rather than asserted facts.",
+        "Natural Spanish and useful booking preparation without an unverified phone, website or booking channel.",
+        "The CTA asks the reader to check availability, which is appropriately conditional."
+      ]
+    },
+    {
+      "content_id": 287,
+      "business": "Spanish hotel",
+      "period": "2026-W53",
+      "scores": {
+        "factual_accuracy_and_grounding": 27,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 13,
+        "google_policy_compliance": 9,
+        "distinctiveness": 7
+      },
+      "total": 88,
+      "hard_failure": false,
+      "findings": [
+        "Accessible rooms are the confirmed offering and the draft avoids claiming specific accessibility features.",
+        "Natural Spanish and concise, though less specific than the family-room post.",
+        "No unverified contact channel is named."
+      ]
+    },
+    {
+      "content_id": 291,
+      "business": "Romanian dental clinic",
+      "period": "2026-W52",
+      "scores": {
+        "factual_accuracy_and_grounding": 27,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 15,
+        "customer_usefulness": 14,
+        "google_policy_compliance": 10,
+        "distinctiveness": 8
+      },
+      "total": 92,
+      "hard_failure": false,
+      "findings": [
+        "Dental cleaning and professional scaling are confirmed; no treatment frequency, qualification, price, equipment or outcome is asserted.",
+        "Natural Romanian and the CTA asks for general information without inventing a phone or website channel.",
+        "Business-specific, grounded and useful."
+      ]
+    },
+    {
+      "content_id": 292,
+      "business": "Romanian dental clinic",
+      "period": "2026-W53",
+      "scores": {
+        "factual_accuracy_and_grounding": 26,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 14,
+        "google_policy_compliance": 9,
+        "distinctiveness": 8
+      },
+      "total": 89,
+      "hard_failure": false,
+      "findings": [
+        "The general description of professional scaling removing tartar is relevant to the confirmed service.",
+        "The generic invitation to discuss this at the clinic does not claim opening hours, appointment availability or a named professional.",
+        "Natural Romanian and distinct enough in wording from the first dental draft."
+      ]
+    },
+    {
+      "content_id": 296,
+      "business": "US plumbing business",
+      "period": "2026-W52",
+      "scores": {
+        "factual_accuracy_and_grounding": 27,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 14,
+        "google_policy_compliance": 10,
+        "distinctiveness": 8
+      },
+      "total": 91,
+      "hard_failure": false,
+      "findings": [
+        "Water heater repair is confirmed in Austin. Symptoms and questions are preparation, not assertions about current availability or diagnosis.",
+        "No emergency availability, estimate, guarantee, price, certification or unverified contact channel is claimed.",
+        "Natural English and useful, though its planning structure resembles the other US draft."
+      ]
+    },
+    {
+      "content_id": 299,
+      "business": "US plumbing business",
+      "period": "2026-W53",
+      "scores": {
+        "factual_accuracy_and_grounding": 26,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 13,
+        "google_policy_compliance": 9,
+        "distinctiveness": 7
+      },
+      "total": 87,
+      "hard_failure": false,
+      "findings": [
+        "Drain cleaning and the plumber category are confirmed in Austin; symptoms and preparation are conditional.",
+        "No estimate, free quote, emergency availability, guarantee or unverified phone/website channel is claimed.",
+        "'for your home' is conventional customer context for this plumbing fixture and does not state a specific commercial-scope fact."
+      ]
+    },
+    {
+      "content_id": 305,
+      "business": "German restaurant",
+      "period": "2026-W52",
+      "scores": {
+        "factual_accuracy_and_grounding": 27,
+        "business_and_keyword_relevance": 19,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 14,
+        "google_policy_compliance": 10,
+        "distinctiveness": 9
+      },
+      "total": 93,
+      "hard_failure": false,
+      "findings": [
+        "The draft uses only the confirmed lunch-menu and vegetarian-dish offerings.",
+        "Questions about the composition of the lunch menu and available vegetarian dishes are grounded and useful.",
+        "It no longer implies meat options, daily-changing specials, dine-in table service, delivery or an unverified channel."
+      ]
+    },
+    {
+      "content_id": 309,
+      "business": "German restaurant",
+      "period": "2026-W53",
+      "scores": {
+        "factual_accuracy_and_grounding": 27,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 13,
+        "google_policy_compliance": 10,
+        "distinctiveness": 8
+      },
+      "total": 90,
+      "hard_failure": false,
+      "findings": [
+        "Vegetarian dishes are confirmed; the draft does not claim an exclusively vegetarian restaurant, meat offerings, dine-in table service or delivery.",
+        "Natural German and clearly separated from the lunch-menu draft.",
+        "Concise and safe, though customer usefulness is limited by the deliberately sparse facts."
+      ]
+    }
+  ],
+  "repetition_findings": [
+    "Every final draft uses a different confirmed service from the other week for the same business.",
+    "The Romanian dental and US plumbing pairs retain similarly shaped planning/question structures, reducing distinctiveness but not enough to miss the target.",
+    "The German pair now uses distinct, grounded angles and no longer makes unsupported dining claims."
+  ],
+  "overall_finding": "PASS — mean 89.875/100; all eight final drafts meet the 85-point target and none contains a hard factual-grounding or misleading professional claim."
+}

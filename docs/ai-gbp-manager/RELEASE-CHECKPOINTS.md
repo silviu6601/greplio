@@ -1511,3 +1511,58 @@ authorization), isolated QA service/category decision interactions (3.1.3, 3.1.4
 and independent visual and execution-based review (5.1.5, 7.1.4, 7.1.5) are NOT RUN because the
 environment could not deliver tasks to independent reviewer agents and this model cannot view
 images. These are recorded honestly; the package is not declared complete.
+
+## GROWTH-06.1 — automatic weekly Google post drafts (2 January 2027)
+
+Implemented and tested on `feature/customer-dashboard`; final tested implementation revision
+`ae540476`. Not complete and not independently accepted:
+
+- Added a scheduled hourly dispatcher, a thin queued job, a unique local-week generation row,
+  per-location serialization and bounded retries. The existing Business Twin, Growth
+  Opportunities, AI Brain `content/gbp_post_draft`, `BusinessContentItem`,
+  `ContentPolicyGuard`, scheduler, Horizon, Posts & Calendar and owner-attention system are
+  reused. No new AI manager, scheduler, CMS, notification engine or publication path exists.
+- Topic selection is deterministic. It uses only confirmed/listed non-declined services,
+  stored demand/competitor/ranking evidence, verified website facts, products, market
+  language, localized categories and prior content. It rotates topic angles and excludes
+  rejected or failed wording.
+- Validation rejects unsupported services, commercial claims, professional/medical claims,
+  internal confirmation wording and contact channels not present in the Business Twin.
+  The active runtime model and prompt were not changed.
+- Posts & Calendar now shows preparation reason, intended date and direct Preview, Edit,
+  Approve privately, Decline and Postpone actions. Private approval is distinct from
+  publication. Home uses the same content record and links to it.
+- The real DEV scheduler and Horizon workers generated eight final private drafts for four
+  explicitly fictional businesses over two weeks. The development-only QA businesses pause
+  after their second completed week. Real execution produced 46 provider responses and
+  `$0.005299` retained correction-inclusive estimated cost; final gallery cost is
+  `$0.000991`. One schema-invalid response created no content. No response was mocked and
+  no external Google publication occurred.
+- Independent content review initially FAILED three drafts for inferred daily specials,
+  an unconfirmed estimate process and an unconfirmed combination of offerings. The guard
+  was corrected, those drafts were regenerated through DeepSeek Flash and the fresh
+  independent evaluation is recorded separately in the evidence folder.
+- An independent execution-QA report exists for an earlier runtime candidate, but no report
+  is pinned to `ae540476`; row 12.1.25 therefore remains NOT RUN for this exact revision.
+  Final PHPUnit: 1,675 tests, 9,567 assertions, 0 failures. Acceptance-validator
+  Node tests: 17 pass. Dirty-code Pint passed. Browser QA: 11 screens, 44 captures,
+  23/23 checks, 0 console/page errors, 0 overflow and 0 Google publication requests.
+- Acceptance matrix: 208 requirement rows — 204 PASS, 3 NOT RUN, 1 BLOCKED, 0 FAIL. See
+  `docs/ai-gbp-manager/evidence/growth-06-1/ACCEPTANCE-MATRIX.md`.
+  Real Google publication/read-back remains BLOCKED by package scope.
+  The image-capable independent visual review is NOT RUN because no image-capable reviewer
+  was available; functional browser checks are not visual acceptance. Independent execution
+  QA at the exact revision is NOT RUN, and the evidence commit cannot verify its own future
+  hash inside the committed matrix.
+
+Evidence:
+`docs/ai-gbp-manager/evidence/growth-06-1/` and
+https://dev.greplio.com/growth-06-1-evidence/
+
+Report: https://dev.greplio.com/growth-06-1-evidence/report.html
+PDF: https://dev.greplio.com/growth-06-1-evidence/report.pdf
+ZIP: https://dev.greplio.com/growth-06-1-evidence/greplio-growth-06-1-evidence.zip
+Checksum: https://dev.greplio.com/growth-06-1-evidence/greplio-growth-06-1-evidence.zip.sha256
+
+Do not declare GROWTH-06.1 complete while the exact-revision independent execution review or
+visual review remains NOT RUN, or while the package-scope publication row remains BLOCKED.

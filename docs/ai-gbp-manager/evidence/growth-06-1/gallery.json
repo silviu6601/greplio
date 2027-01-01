@@ -1,0 +1,1979 @@
+{
+    "generated_at": "2027-01-01T22:12:35+00:00",
+    "environment": "https://dev.greplio.com",
+    "tested_revision": "f2619477169340e133795547159fd022fb32131a",
+    "data_origin": "explicitly fictional QA fixtures; real DeepSeek Flash executions; no Google publication",
+    "cost_note": "Includes successful drafts, rejected model outputs and superseded quality corrections. Failed/superseded content is retained and is not part of the final gallery.",
+    "businesses": [
+        {
+            "slug": "romanian-dental",
+            "fictional": true,
+            "name": "Clinica Demo Zâmbet Iași",
+            "category_id": "categories/gcid:dental_clinic",
+            "category_label": "Clinică de stomatologie",
+            "country": "RO",
+            "locality": "Iași",
+            "language": "ro",
+            "confirmed_services": [
+                "Igienizare dentară",
+                "Detartraj profesional"
+            ],
+            "declined_services": [
+                "Implant dentar"
+            ],
+            "research": [
+                {
+                    "service": "Igienizare dentară",
+                    "keyword": "igienizare dentară Iași",
+                    "volume": 130
+                },
+                {
+                    "service": "Detartraj profesional",
+                    "keyword": "detartraj Iași",
+                    "volume": 90
+                }
+            ]
+        },
+        {
+            "slug": "us-plumbing",
+            "fictional": true,
+            "name": "Lone Star Demo Plumbing",
+            "category_id": "categories/gcid:plumber",
+            "category_label": "Plumber",
+            "country": "US",
+            "locality": "Austin",
+            "language": "en",
+            "confirmed_services": [
+                "Water Heater Repair",
+                "Drain Cleaning"
+            ],
+            "declined_services": [
+                "Water Heater Installation"
+            ],
+            "research": [
+                {
+                    "service": "Water Heater Repair",
+                    "keyword": "water heater repair Austin",
+                    "volume": 720
+                },
+                {
+                    "service": "Drain Cleaning",
+                    "keyword": "drain cleaning Austin",
+                    "volume": 390
+                }
+            ]
+        },
+        {
+            "slug": "german-restaurant",
+            "fictional": true,
+            "name": "Gasthaus Demohof Berlin",
+            "category_id": "categories/gcid:restaurant",
+            "category_label": "Restaurant",
+            "country": "DE",
+            "locality": "Berlin",
+            "language": "de",
+            "confirmed_services": [
+                "Mittagsmenü",
+                "Vegetarische Gerichte"
+            ],
+            "declined_services": [
+                "Lieferservice"
+            ],
+            "research": [
+                {
+                    "service": "Mittagsmenü",
+                    "keyword": "Mittagsmenü Berlin",
+                    "volume": 880
+                },
+                {
+                    "service": "Vegetarische Gerichte",
+                    "keyword": "vegetarisches Restaurant Berlin",
+                    "volume": 320
+                }
+            ]
+        },
+        {
+            "slug": "spanish-hotel",
+            "fictional": true,
+            "name": "Hotel Demo Mirador Madrid",
+            "category_id": "categories/gcid:hotel",
+            "category_label": "Hotel",
+            "country": "ES",
+            "locality": "Madrid",
+            "language": "es",
+            "confirmed_services": [
+                "Habitaciones familiares",
+                "Habitaciones accesibles"
+            ],
+            "declined_services": [
+                "Servicio de traslado al aeropuerto"
+            ],
+            "research": [
+                {
+                    "service": "Habitaciones familiares",
+                    "keyword": "hotel habitaciones familiares Madrid",
+                    "volume": 390
+                },
+                {
+                    "service": "Habitaciones accesibles",
+                    "keyword": "hotel habitaciones accesibles Madrid",
+                    "volume": 170
+                }
+            ]
+        }
+    ],
+    "final_drafts": [
+        {
+            "content_id": 278,
+            "location_id": 110,
+            "business_name": "Hotel Demo Mirador Madrid",
+            "period": "2026-W52",
+            "intended_publish_date": "2026-12-28",
+            "reason": "Prepared because Habitaciones familiares is one of your confirmed services and is relevant to searches in your local market.",
+            "confirmed_service": "Habitaciones familiares",
+            "headline": "¿Buscas habitaciones familiares en Madrid?",
+            "body": "Si estás planeando una estancia en Madrid con niños, conviene preguntar antes de reservar: cuántas personas caben realmente en la habitación familiar, si hay camas supletorias o cuna disponibles y cómo se distribuyen los espacios. En Hotel Demo Mirador Madrid ofrecemos habitaciones familiares, y también contamos con habitaciones accesibles para quienes lo necesiten. Plantear estas dudas al reservar te ayuda a elegir la opción que mejor encaja con tu grupo.",
+            "call_to_action": "Consulta disponibilidad y pregunta por las habitaciones familiares.",
+            "language": "es",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "prompt_version": 1,
+            "execution_request_id": "a65d88bd-41f1-4633-b49c-c0520a2f9924",
+            "input_tokens": 372,
+            "output_tokens": 146,
+            "cost_usd": 0.000143,
+            "duration_ms": 1196,
+            "business_evidence": {
+                "topic": "Questions to ask about Habitaciones familiares",
+                "market": {
+                    "source": "owner_preference",
+                    "country": "Spain",
+                    "language": "es",
+                    "locality": "Madrid",
+                    "confidence": "high",
+                    "country_code": "ES",
+                    "secondary_languages": []
+                },
+                "verified_facts": [],
+                "demand_evidence": "Confirmed service: Habitaciones familiares. Stored monthly keyword demand: 390. Stored opportunity: Local customers are looking for Habitaciones familiares.",
+                "keyword_cluster": {
+                    "keyword": "hotel habitaciones familiares Madrid",
+                    "average_search_volume": 390
+                },
+                "related_service": "Habitaciones familiares",
+                "confirmed_products": []
+            }
+        },
+        {
+            "content_id": 287,
+            "location_id": 110,
+            "business_name": "Hotel Demo Mirador Madrid",
+            "period": "2026-W53",
+            "intended_publish_date": "2027-01-04",
+            "reason": "Prepared because Habitaciones accesibles is one of your confirmed services and is relevant to searches in your local market.",
+            "confirmed_service": "Habitaciones accesibles",
+            "headline": "Habitaciones accesibles en Madrid",
+            "body": "Si necesitas una habitación accesible en Madrid, en Hotel Demo Mirador Madrid contamos con habitaciones accesibles como parte de nuestros servicios. Si quieres saber qué características tienen o si se ajustan a lo que necesitas, puedes consultarnos directamente antes de reservar.",
+            "call_to_action": "Consulta la disponibilidad de habitaciones accesibles",
+            "language": "es",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "prompt_version": 1,
+            "execution_request_id": "1a31e3d5-a99a-4eb7-9171-9f59dfed64ec",
+            "input_tokens": 401,
+            "output_tokens": 90,
+            "cost_usd": 7.7e-5,
+            "duration_ms": 1478,
+            "business_evidence": {
+                "topic": "What customers may want to know about Habitaciones accesibles",
+                "market": {
+                    "source": "owner_preference",
+                    "country": "Spain",
+                    "language": "es",
+                    "locality": "Madrid",
+                    "confidence": "high",
+                    "country_code": "ES",
+                    "secondary_languages": []
+                },
+                "verified_facts": [],
+                "demand_evidence": "Confirmed service: Habitaciones accesibles. Stored monthly keyword demand: 170. Stored opportunity: Local customers are looking for Habitaciones accesibles.",
+                "keyword_cluster": {
+                    "keyword": "hotel habitaciones accesibles Madrid",
+                    "average_search_volume": 170
+                },
+                "related_service": "Habitaciones accesibles",
+                "confirmed_products": []
+            }
+        },
+        {
+            "content_id": 291,
+            "location_id": 107,
+            "business_name": "Clinica Demo Zâmbet Iași",
+            "period": "2026-W52",
+            "intended_publish_date": "2026-12-28",
+            "reason": "Prepared because Igienizare dentară is one of your confirmed services and is relevant to searches in your local market.",
+            "confirmed_service": "Igienizare dentară",
+            "headline": "Igienizare dentară la Clinica Demo Zâmbet Iași",
+            "body": "Igienizarea dentară este un pas important pentru sănătatea orală, iar la Clinica Demo Zâmbet din Iași poți afla mai multe despre acest serviciu. Dacă te întrebi ce presupune igienizarea dentară sau detartrajul profesional, echipa clinicii îți poate oferi informații clare pentru a lua o decizie potrivită.",
+            "call_to_action": "Află mai multe despre igienizarea dentară la Clinica Demo Zâmbet Iași.",
+            "language": "ro",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "prompt_version": 1,
+            "execution_request_id": "e930e2b0-b1f0-4b89-89e4-d7291508b92e",
+            "input_tokens": 430,
+            "output_tokens": 156,
+            "cost_usd": 0.000139,
+            "duration_ms": 1449,
+            "business_evidence": {
+                "topic": "What customers may want to know about Igienizare dentară",
+                "market": {
+                    "source": "owner_preference",
+                    "country": "Romania",
+                    "language": "ro",
+                    "locality": "Iași",
+                    "confidence": "high",
+                    "country_code": "RO",
+                    "secondary_languages": []
+                },
+                "verified_facts": [
+                    "No verified phone, website or online booking channel is available. Do not tell customers to call, visit a website or book online."
+                ],
+                "demand_evidence": "Confirmed service: Igienizare dentară. Stored monthly keyword demand: 130. Stored opportunity: Local customers are looking for Igienizare dentară.",
+                "keyword_cluster": {
+                    "keyword": "igienizare dentară Iași",
+                    "average_search_volume": 130
+                },
+                "related_service": "Igienizare dentară",
+                "contact_channels": [],
+                "confirmed_products": []
+            }
+        },
+        {
+            "content_id": 292,
+            "location_id": 107,
+            "business_name": "Clinica Demo Zâmbet Iași",
+            "period": "2026-W53",
+            "intended_publish_date": "2027-01-04",
+            "reason": "Prepared because Detartraj profesional is one of your confirmed services and is relevant to searches in your local market.",
+            "confirmed_service": "Detartraj profesional",
+            "headline": "Detartraj profesional la Clinica Demo Zâmbet Iași",
+            "body": "Dacă te întrebi ce presupune detartrajul profesional, este o procedură de igienizare dentară care îndepărtează depunerile de tartru de pe suprafața dinților. La Clinica Demo Zâmbet Iași, detartrajul profesional face parte din serviciile de igienizare dentară disponibile pentru pacienții din Iași. Dacă vrei să afli mai multe despre această procedură, poți discuta direct la clinică.",
+            "call_to_action": "Vino la clinică pentru mai multe informații despre detartrajul profesional.",
+            "language": "ro",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "prompt_version": 1,
+            "execution_request_id": "f90c3e4c-38c1-4ece-bf2b-f9030eeddb48",
+            "input_tokens": 447,
+            "output_tokens": 170,
+            "cost_usd": 0.00015,
+            "duration_ms": 1595,
+            "business_evidence": {
+                "topic": "What customers may want to know about Detartraj profesional",
+                "market": {
+                    "source": "owner_preference",
+                    "country": "Romania",
+                    "language": "ro",
+                    "locality": "Iași",
+                    "confidence": "high",
+                    "country_code": "RO",
+                    "secondary_languages": []
+                },
+                "verified_facts": [
+                    "No verified phone, website or online booking channel is available. Do not tell customers to call, visit a website or book online."
+                ],
+                "demand_evidence": "Confirmed service: Detartraj profesional. Stored monthly keyword demand: 90. Stored opportunity: Local customers are looking for Detartraj profesional.",
+                "keyword_cluster": {
+                    "keyword": "detartraj Iași",
+                    "average_search_volume": 90
+                },
+                "related_service": "Detartraj profesional",
+                "contact_channels": [],
+                "confirmed_products": []
+            }
+        },
+        {
+            "content_id": 296,
+            "location_id": 108,
+            "business_name": "Lone Star Demo Plumbing",
+            "period": "2026-W52",
+            "intended_publish_date": "2026-12-28",
+            "reason": "Prepared because Water Heater Repair is one of your confirmed services and is relevant to searches in your local market.",
+            "confirmed_service": "Water Heater Repair",
+            "headline": "Planning Around Water Heater Repair",
+            "body": "If your water heater is acting up, it helps to think through the repair before you commit. Note what you're seeing, like inconsistent hot water or unusual noises, and ask how the repair will be handled and what to expect afterward. Lone Star Demo Plumbing serves Austin customers for water heater repair, so you can go into the conversation with clear questions and a better sense of what the job involves.",
+            "call_to_action": "Reach out to Lone Star Demo Plumbing to discuss your water heater repair.",
+            "language": "en",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "prompt_version": 1,
+            "execution_request_id": "bc17b896-8b3d-448c-b535-dba0278f7418",
+            "input_tokens": 410,
+            "output_tokens": 113,
+            "cost_usd": 0.000129,
+            "duration_ms": 1048,
+            "business_evidence": {
+                "topic": "Planning around Water Heater Repair",
+                "market": {
+                    "source": "owner_preference",
+                    "country": "United States",
+                    "language": "en",
+                    "locality": "Austin",
+                    "confidence": "high",
+                    "country_code": "US",
+                    "secondary_languages": []
+                },
+                "verified_facts": [
+                    "No verified phone, website or online booking channel is available. Do not tell customers to call, visit a website or book online."
+                ],
+                "demand_evidence": "Confirmed service: Water Heater Repair. Stored monthly keyword demand: 720. Stored opportunity: Local customers are looking for Water Heater Repair.",
+                "keyword_cluster": {
+                    "keyword": "water heater repair Austin",
+                    "average_search_volume": 720
+                },
+                "related_service": "Water Heater Repair",
+                "contact_channels": [],
+                "confirmed_products": []
+            }
+        },
+        {
+            "content_id": 299,
+            "location_id": 108,
+            "business_name": "Lone Star Demo Plumbing",
+            "period": "2026-W53",
+            "intended_publish_date": "2027-01-04",
+            "reason": "Prepared because Drain Cleaning is one of your confirmed services and is relevant to searches in your local market.",
+            "confirmed_service": "Drain Cleaning",
+            "headline": "Planning Around Drain Cleaning",
+            "body": "If a slow or backed-up drain is disrupting your routine, it helps to plan ahead before scheduling drain cleaning in Austin. Think about which drains are affected, how long the issue has been happening, and whether more than one fixture is draining slowly. That information can help a plumber assess the situation and recommend the right approach.",
+            "call_to_action": "Contact Lone Star Demo Plumbing to discuss drain cleaning for your home.",
+            "language": "en",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "prompt_version": 1,
+            "execution_request_id": "113fb45e-2525-4474-be4c-a3de0f858d90",
+            "input_tokens": 400,
+            "output_tokens": 95,
+            "cost_usd": 0.000117,
+            "duration_ms": 1034,
+            "business_evidence": {
+                "topic": "Planning around Drain Cleaning",
+                "market": {
+                    "source": "owner_preference",
+                    "country": "United States",
+                    "language": "en",
+                    "locality": "Austin",
+                    "confidence": "high",
+                    "country_code": "US",
+                    "secondary_languages": []
+                },
+                "verified_facts": [
+                    "No verified phone, website or online booking channel is available. Do not tell customers to call, visit a website or book online."
+                ],
+                "demand_evidence": "Confirmed service: Drain Cleaning. Stored monthly keyword demand: 390. Stored opportunity: Local customers are looking for Drain Cleaning.",
+                "keyword_cluster": {
+                    "keyword": "drain cleaning Austin",
+                    "average_search_volume": 390
+                },
+                "related_service": "Drain Cleaning",
+                "contact_channels": [],
+                "confirmed_products": []
+            }
+        },
+        {
+            "content_id": 305,
+            "location_id": 109,
+            "business_name": "Gasthaus Demohof Berlin",
+            "period": "2026-W52",
+            "intended_publish_date": "2026-12-28",
+            "reason": "Prepared because Mittagsmenü is one of your confirmed services and is relevant to searches in your local market.",
+            "confirmed_service": "Mittagsmenü",
+            "headline": "Fragen zum Mittagsmenü im Gasthaus Demohof Berlin",
+            "body": "Wenn Sie ein Mittagsmenü in Berlin planen, lohnt sich ein kurzer Blick auf die Speisekarte: Welche vegetarischen Gerichte stehen zur Auswahl, und wie ist das Mittagsmenü zusammengestellt? So können Sie vorab einschätzen, ob das Angebot zu Ihrem Geschmack und Ihrem Tagesablauf passt.",
+            "call_to_action": "Prüfen Sie die Speisekarte auf passende vegetarische Gerichte für Ihr Mittagsmenü.",
+            "language": "de",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "prompt_version": 1,
+            "execution_request_id": "ad401e80-8672-4c3d-8c3a-084e72420620",
+            "input_tokens": 489,
+            "output_tokens": 134,
+            "cost_usd": 0.000116,
+            "duration_ms": 1156,
+            "business_evidence": {
+                "topic": "Questions to ask about Mittagsmenü",
+                "market": {
+                    "source": "owner_preference",
+                    "country": "Germany",
+                    "language": "de",
+                    "locality": "Berlin",
+                    "confidence": "high",
+                    "country_code": "DE",
+                    "secondary_languages": []
+                },
+                "verified_facts": [
+                    "No verified phone, website or online booking channel is available. Do not tell customers to call, visit a website or book online."
+                ],
+                "demand_evidence": "Confirmed service: Mittagsmenü. Stored monthly keyword demand: 880. Stored opportunity: Local customers are looking for Mittagsmenü.",
+                "keyword_cluster": {
+                    "keyword": "Mittagsmenü Berlin",
+                    "average_search_volume": 880
+                },
+                "related_service": "Mittagsmenü",
+                "contact_channels": [],
+                "confirmed_products": []
+            }
+        },
+        {
+            "content_id": 309,
+            "location_id": 109,
+            "business_name": "Gasthaus Demohof Berlin",
+            "period": "2026-W53",
+            "intended_publish_date": "2027-01-04",
+            "reason": "Prepared because Vegetarische Gerichte is one of your confirmed services and is relevant to searches in your local market.",
+            "confirmed_service": "Vegetarische Gerichte",
+            "headline": "Vegetarische Gerichte im Gasthaus Demohof Berlin",
+            "body": "Wer in Berlin nach einem vegetarischen Restaurant sucht, findet im Gasthaus Demohof Berlin vegetarische Gerichte auf der Speisekarte. Die Auswahl eignet sich für alle, die ihr Mittagessen oder Essen ohne Fleisch gestalten möchten.",
+            "call_to_action": "Schauen Sie sich die vegetarischen Gerichte im Gasthaus Demohof Berlin an.",
+            "language": "de",
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "prompt_version": 1,
+            "execution_request_id": "21f53037-cb4a-4b8d-88a2-070b209d340e",
+            "input_tokens": 513,
+            "output_tokens": 103,
+            "cost_usd": 0.00012,
+            "duration_ms": 901,
+            "business_evidence": {
+                "topic": "Understanding Vegetarische Gerichte",
+                "market": {
+                    "source": "owner_preference",
+                    "country": "Germany",
+                    "language": "de",
+                    "locality": "Berlin",
+                    "confidence": "high",
+                    "country_code": "DE",
+                    "secondary_languages": []
+                },
+                "verified_facts": [
+                    "No verified phone, website or online booking channel is available. Do not tell customers to call, visit a website or book online."
+                ],
+                "demand_evidence": "Confirmed service: Vegetarische Gerichte. Stored monthly keyword demand: 320. Stored opportunity: Local customers are looking for Vegetarische Gerichte.",
+                "keyword_cluster": {
+                    "keyword": "vegetarisches Restaurant Berlin",
+                    "average_search_volume": 320
+                },
+                "related_service": "Vegetarische Gerichte",
+                "contact_channels": [],
+                "confirmed_products": []
+            }
+        }
+    ],
+    "weekly_runs": [
+        {
+            "id": 1,
+            "location_id": 107,
+            "period": "2026-W52",
+            "timezone": "Europe/Bucharest",
+            "status": "completed",
+            "attempts": 2,
+            "content_item_id": 291,
+            "started_at": "2027-01-01T21:00:50+00:00",
+            "completed_at": "2027-01-01T21:00:52+00:00",
+            "failed_at": null,
+            "failure_code": null,
+            "topic": "What customers may want to know about Igienizare dentară"
+        },
+        {
+            "id": 2,
+            "location_id": 107,
+            "period": "2026-W53",
+            "timezone": "Europe/Bucharest",
+            "status": "completed",
+            "attempts": 2,
+            "content_item_id": 292,
+            "started_at": "2027-01-01T21:00:52+00:00",
+            "completed_at": "2027-01-01T21:00:53+00:00",
+            "failed_at": null,
+            "failure_code": null,
+            "topic": "What customers may want to know about Detartraj profesional"
+        },
+        {
+            "id": 3,
+            "location_id": 108,
+            "period": "2026-W53",
+            "timezone": "America/Adak",
+            "status": "completed",
+            "attempts": 3,
+            "content_item_id": 299,
+            "started_at": "2027-01-01T21:41:40+00:00",
+            "completed_at": "2027-01-01T21:41:41+00:00",
+            "failed_at": null,
+            "failure_code": null,
+            "topic": "Planning around Drain Cleaning"
+        },
+        {
+            "id": 4,
+            "location_id": 108,
+            "period": "2026-W52",
+            "timezone": "America/Adak",
+            "status": "completed",
+            "attempts": 3,
+            "content_item_id": 296,
+            "started_at": "2027-01-01T21:01:33+00:00",
+            "completed_at": "2027-01-01T21:01:36+00:00",
+            "failed_at": null,
+            "failure_code": null,
+            "topic": "Planning around Water Heater Repair"
+        },
+        {
+            "id": 5,
+            "location_id": 109,
+            "period": "2026-W53",
+            "timezone": "Europe/Berlin",
+            "status": "completed",
+            "attempts": 3,
+            "content_item_id": 309,
+            "started_at": "2027-01-01T22:11:53+00:00",
+            "completed_at": "2027-01-01T22:11:54+00:00",
+            "failed_at": null,
+            "failure_code": null,
+            "topic": "Understanding Vegetarische Gerichte"
+        },
+        {
+            "id": 6,
+            "location_id": 109,
+            "period": "2026-W52",
+            "timezone": "Europe/Berlin",
+            "status": "completed",
+            "attempts": 2,
+            "content_item_id": 305,
+            "started_at": "2027-01-01T22:03:15+00:00",
+            "completed_at": "2027-01-01T22:03:17+00:00",
+            "failed_at": null,
+            "failure_code": null,
+            "topic": "Questions to ask about Mittagsmenü"
+        },
+        {
+            "id": 7,
+            "location_id": 110,
+            "period": "2026-W52",
+            "timezone": "Africa/Ceuta",
+            "status": "completed",
+            "attempts": 1,
+            "content_item_id": 278,
+            "started_at": "2027-01-01T20:49:03+00:00",
+            "completed_at": "2027-01-01T20:49:05+00:00",
+            "failed_at": null,
+            "failure_code": null,
+            "topic": "Questions to ask about Habitaciones familiares"
+        },
+        {
+            "id": 8,
+            "location_id": 110,
+            "period": "2026-W53",
+            "timezone": "Africa/Ceuta",
+            "status": "completed",
+            "attempts": 2,
+            "content_item_id": 287,
+            "started_at": "2027-01-01T20:53:17+00:00",
+            "completed_at": "2027-01-01T20:53:20+00:00",
+            "failed_at": null,
+            "failure_code": null,
+            "topic": "What customers may want to know about Habitaciones accesibles"
+        }
+    ],
+    "retained_quality_corrections": [
+        {
+            "content_id": 273,
+            "location_id": 107,
+            "period": "2026-W52",
+            "headline": "Igienizare dentară la Iași: întrebările care te ajută să alegi",
+            "call_to_action": "Sună clinica pentru detalii și programare.",
+            "cost_usd": 0.000161,
+            "request_id": "ff80d851-60f7-4618-9f64-8b393284ed29",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 275,
+            "location_id": 108,
+            "period": "2026-W53",
+            "headline": "Questions to ask before booking drain cleaning",
+            "call_to_action": "Call Lone Star Demo Plumbing to ask your drain cleaning questions.",
+            "cost_usd": 0.000133,
+            "request_id": "47342a7e-70ad-4fda-a49f-6b9be7949bb7",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 276,
+            "location_id": 109,
+            "period": "2026-W53",
+            "headline": "Mittagsmenü im Gasthaus Demohof Berlin: Was Sie vorher wissen sollten",
+            "call_to_action": "Rufen Sie im Gasthaus Demohof Berlin an und fragen Sie nach dem heutigen Mittagsmenü.",
+            "cost_usd": 0.000143,
+            "request_id": "615da60b-27ac-4aac-83f8-981766393540",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 280,
+            "location_id": 108,
+            "period": "2026-W52",
+            "headline": "What to Ask Before Booking Water Heater Repair",
+            "call_to_action": "Call Lone Star Demo Plumbing to discuss your water heater repair.",
+            "cost_usd": 0.000114,
+            "request_id": "ac69e350-fd7c-4841-8979-f6273d657eef",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 281,
+            "location_id": 109,
+            "period": "2026-W52",
+            "headline": "Vegetarische Gerichte im Gasthaus Demohof Berlin: Diese Fragen lohnen sich vor Ihrem Besuch",
+            "call_to_action": "Rufen Sie im Gasthaus Demohof Berlin an oder schauen Sie vor Ihrem Besuch nach der aktuellen Karte.",
+            "cost_usd": 0.000128,
+            "request_id": "acea743f-e09f-43ca-8426-689d87436add",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 282,
+            "location_id": 107,
+            "period": "2026-W53",
+            "headline": "Detartraj profesional la Iași: ce întrebări să pui înainte de programare",
+            "call_to_action": "Sună clinica pentru a programa o consultație și a afla mai multe despre detartrajul profesional.",
+            "cost_usd": 0.00019,
+            "request_id": "3dc49222-c3cf-4acb-b0b1-e14fa6f17ff1",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 283,
+            "location_id": 110,
+            "period": "2026-W53",
+            "headline": "¿Qué preguntar antes de reservar una habitación accesible?",
+            "call_to_action": "Consulta las características de nuestras habitaciones accesibles antes de reservar.",
+            "cost_usd": 0.000116,
+            "request_id": "4e76ff54-b04e-4a85-91ff-741eaf6bb447",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 284,
+            "location_id": 108,
+            "period": "2026-W53",
+            "headline": "What to Know Before Booking Drain Cleaning in Austin",
+            "call_to_action": "Call Lone Star Demo Plumbing to discuss your drain cleaning needs.",
+            "cost_usd": 0.000123,
+            "request_id": "1d98821d-836d-4d7a-bce3-f5568375a744",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 285,
+            "location_id": 109,
+            "period": "2026-W53",
+            "headline": "Mittagsmenü im Gasthaus Demohof Berlin",
+            "call_to_action": "Rufen Sie das Gasthaus Demohof Berlin an, um das Mittagsmenü für Ihren Besuch zu erfragen.",
+            "cost_usd": 0.00011,
+            "request_id": "698cf060-e8c2-48eb-94eb-b911e7fb6b89",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 286,
+            "location_id": 107,
+            "period": "2026-W53",
+            "headline": "Detartraj profesional la Iași: ce înseamnă și când îl faci",
+            "call_to_action": "Programează o consultație pentru a afla dacă detartrajul profesional este potrivit pentru tine.",
+            "cost_usd": 0.000181,
+            "request_id": "40a9d731-1c46-4e9e-9741-579b655f0882",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 289,
+            "location_id": 108,
+            "period": "2026-W53",
+            "headline": "Drain Cleaning in Austin: What to Know Before You Book",
+            "call_to_action": "Contact Lone Star Demo Plumbing to schedule drain cleaning in Austin.",
+            "cost_usd": 0.00011,
+            "request_id": "947d145f-94eb-4f04-a31a-15c2f0be87ec",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 290,
+            "location_id": 107,
+            "period": "2026-W53",
+            "headline": "Detartraj profesional la Iași: ce să iei în calcul înainte de programare",
+            "call_to_action": "Sună clinica pentru a programa o consultație și a afla mai multe despre detartrajul profesional.",
+            "cost_usd": 0.000146,
+            "request_id": "0dd5ff95-afb6-440a-b6d5-ae6266720bcf",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 293,
+            "location_id": 109,
+            "period": "2026-W52",
+            "headline": "Fragen zum Mittagsmenü im Gasthaus Demohof Berlin",
+            "call_to_action": "Kommen Sie vorbei und fragen Sie nach dem aktuellen Mittagsmenü.",
+            "cost_usd": 9.2e-5,
+            "request_id": "dcf14ae7-aab5-46d9-9fbc-6cc596b1aa83",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 294,
+            "location_id": 108,
+            "period": "2026-W53",
+            "headline": "What to Ask Before You Book Drain Cleaning",
+            "call_to_action": "Ask these questions when you request a drain cleaning estimate.",
+            "cost_usd": 0.000111,
+            "request_id": "7f9eb05c-c1c1-4562-bfc7-c0282f56d139",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 295,
+            "location_id": 109,
+            "period": "2026-W53",
+            "headline": "Vegetarische Gerichte im Gasthaus Demohof Berlin",
+            "call_to_action": "Kommen Sie vorbei und entdecken Sie die vegetarischen Gerichte.",
+            "cost_usd": 8.8e-5,
+            "request_id": "647d6d86-f7ff-49a9-9b78-9ebff633f3bc",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 297,
+            "location_id": 109,
+            "period": "2026-W52",
+            "headline": "Mittagsmenü im Gasthaus Demohof Berlin",
+            "call_to_action": "Kommen Sie mittags vorbei und sehen Sie sich die aktuelle Auswahl an.",
+            "cost_usd": 0.000105,
+            "request_id": "a4caac72-97c0-4565-bb86-cc765d9a9bd5",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 298,
+            "location_id": 109,
+            "period": "2026-W53",
+            "headline": "Vegetarische Gerichte im Gasthaus Demohof Berlin",
+            "call_to_action": "Kommen Sie vorbei und entdecken Sie die vegetarischen Gerichte.",
+            "cost_usd": 0.000106,
+            "request_id": "cfd99f02-3655-47b9-ba22-b289418c7e85",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 301,
+            "location_id": 109,
+            "period": "2026-W53",
+            "headline": "Mittagsmenü im Gasthaus Demohof Berlin",
+            "call_to_action": "Planen Sie Ihren Mittagstisch im Gasthaus Demohof Berlin.",
+            "cost_usd": 0.000108,
+            "request_id": "223dee18-d369-455c-a478-6edf8629a25a",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 302,
+            "location_id": 109,
+            "period": "2026-W52",
+            "headline": "Vegetarische Gerichte im Gasthaus Demohof Berlin",
+            "call_to_action": "Kommen Sie vorbei und entdecken Sie die vegetarischen Gerichte.",
+            "cost_usd": 0.000123,
+            "request_id": "86e26e1c-9f07-4b85-b635-5b5ff3368d56",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 303,
+            "location_id": 109,
+            "period": "2026-W52",
+            "headline": "Mittagsmenü im Gasthaus Demohof Berlin",
+            "call_to_action": "Besuchen Sie das Gasthaus Demohof Berlin zum Mittagsmenü.",
+            "cost_usd": 0.00011,
+            "request_id": "c755fee3-394b-4a0a-8533-85f78c0efa49",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 304,
+            "location_id": 109,
+            "period": "2026-W53",
+            "headline": "Vegetarische Gerichte im Gasthaus Demohof Berlin",
+            "call_to_action": "Kommen Sie im Gasthaus Demohof Berlin vorbei und fragen Sie nach den vegetarischen Gerichten.",
+            "cost_usd": 0.000125,
+            "request_id": "a91f27d3-d842-4a61-8cf6-1fa80874fa2c",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 306,
+            "location_id": 109,
+            "period": "2026-W53",
+            "headline": "Vegetarische Gerichte im Gasthaus Demohof Berlin",
+            "call_to_action": "Prüfen Sie die vegetarischen Gerichte bei Ihrer nächsten Planung für ein Mittagessen in Berlin.",
+            "cost_usd": 0.000145,
+            "request_id": "656936f2-a15a-49e2-bca4-c557cc151bd1",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        },
+        {
+            "content_id": 307,
+            "location_id": 109,
+            "period": "2026-W53",
+            "headline": "Vegetarische Gerichte im Gasthaus Demohof Berlin",
+            "call_to_action": "Prüfen Sie die vegetarischen Gerichte bei Ihrem nächsten Besuch in der Speisekarte.",
+            "cost_usd": 8.8e-5,
+            "request_id": "616d3b91-7aaa-4523-aa94-f6bdb56ae9d2",
+            "reason_superseded": "Corrected after deterministic concurrency, repetition, medical/professional, internal-wording or contact-channel validation finding."
+        }
+    ],
+    "ai_executions": [
+        {
+            "id": 3150,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1562,
+            "input_tokens": 392,
+            "output_tokens": 170,
+            "estimated_cost_usd": "0.000161",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:49:00+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3151,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1637,
+            "input_tokens": 392,
+            "output_tokens": 171,
+            "estimated_cost_usd": "0.000124",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:49:01+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3152,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1149,
+            "input_tokens": 353,
+            "output_tokens": 134,
+            "estimated_cost_usd": "0.000133",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:49:02+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3153,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1209,
+            "input_tokens": 367,
+            "output_tokens": 147,
+            "estimated_cost_usd": "0.000143",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:49:04+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3154,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1636,
+            "input_tokens": 367,
+            "output_tokens": 141,
+            "estimated_cost_usd": "0.000121",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:49:04+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3155,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1196,
+            "input_tokens": 372,
+            "output_tokens": 146,
+            "estimated_cost_usd": "0.000143",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:49:05+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3156,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1372,
+            "input_tokens": 395,
+            "output_tokens": 167,
+            "estimated_cost_usd": "0.000122",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:49:05+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3157,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1203,
+            "input_tokens": 375,
+            "output_tokens": 127,
+            "estimated_cost_usd": "0.000114",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:50:48+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3158,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1450,
+            "input_tokens": 398,
+            "output_tokens": 176,
+            "estimated_cost_usd": "0.000128",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:50:48+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3159,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 2086,
+            "input_tokens": 411,
+            "output_tokens": 246,
+            "estimated_cost_usd": "0.000190",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:50:48+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3160,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1364,
+            "input_tokens": 398,
+            "output_tokens": 157,
+            "estimated_cost_usd": "0.000116",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:50:48+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3161,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1058,
+            "input_tokens": 374,
+            "output_tokens": 112,
+            "estimated_cost_usd": "0.000123",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:52:31+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3162,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1488,
+            "input_tokens": 405,
+            "output_tokens": 145,
+            "estimated_cost_usd": "0.000110",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:52:32+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3163,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1673,
+            "input_tokens": 414,
+            "output_tokens": 229,
+            "estimated_cost_usd": "0.000181",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:53:18+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3164,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1478,
+            "input_tokens": 401,
+            "output_tokens": 90,
+            "estimated_cost_usd": "0.000077",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:53:20+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3165,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1508,
+            "input_tokens": 414,
+            "output_tokens": 184,
+            "estimated_cost_usd": "0.000135",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:55:13+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3166,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1351,
+            "input_tokens": 374,
+            "output_tokens": 142,
+            "estimated_cost_usd": "0.000122",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:55:15+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3167,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1127,
+            "input_tokens": 414,
+            "output_tokens": 133,
+            "estimated_cost_usd": "0.000104",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:56:57+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3168,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1257,
+            "input_tokens": 374,
+            "output_tokens": 122,
+            "estimated_cost_usd": "0.000110",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:57:00+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3169,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1715,
+            "input_tokens": 409,
+            "output_tokens": 172,
+            "estimated_cost_usd": "0.000146",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T20:58:20+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3170,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1449,
+            "input_tokens": 430,
+            "output_tokens": 156,
+            "estimated_cost_usd": "0.000139",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:00:52+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3171,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1595,
+            "input_tokens": 447,
+            "output_tokens": 170,
+            "estimated_cost_usd": "0.000150",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:00:53+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3172,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1095,
+            "input_tokens": 402,
+            "output_tokens": 116,
+            "estimated_cost_usd": "0.000092",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:00:54+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3173,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1212,
+            "input_tokens": 388,
+            "output_tokens": 120,
+            "estimated_cost_usd": "0.000111",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:00:55+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3174,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1868,
+            "input_tokens": 432,
+            "output_tokens": 101,
+            "estimated_cost_usd": "0.000088",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:00:56+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3175,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 846,
+            "input_tokens": 415,
+            "output_tokens": 85,
+            "estimated_cost_usd": "0.000076",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:00:57+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3176,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1048,
+            "input_tokens": 410,
+            "output_tokens": 113,
+            "estimated_cost_usd": "0.000129",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:01:36+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3177,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1543,
+            "input_tokens": 405,
+            "output_tokens": 89,
+            "estimated_cost_usd": "0.000095",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:41:02+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3178,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1484,
+            "input_tokens": 405,
+            "output_tokens": 105,
+            "estimated_cost_usd": "0.000105",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:41:03+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3179,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1187,
+            "input_tokens": 428,
+            "output_tokens": 101,
+            "estimated_cost_usd": "0.000106",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:41:04+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3180,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1034,
+            "input_tokens": 400,
+            "output_tokens": 95,
+            "estimated_cost_usd": "0.000117",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:41:41+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3181,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1133,
+            "input_tokens": 402,
+            "output_tokens": 141,
+            "estimated_cost_usd": "0.000107",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:56:56+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3182,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1071,
+            "input_tokens": 405,
+            "output_tokens": 102,
+            "estimated_cost_usd": "0.000084",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:56:58+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3183,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1309,
+            "input_tokens": 400,
+            "output_tokens": 111,
+            "estimated_cost_usd": "0.000108",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:58:56+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3184,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 988,
+            "input_tokens": 428,
+            "output_tokens": 104,
+            "estimated_cost_usd": "0.000108",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:58:57+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3185,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1144,
+            "input_tokens": 423,
+            "output_tokens": 131,
+            "estimated_cost_usd": "0.000123",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T21:59:35+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3186,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "failed",
+            "duration_ms": 1101,
+            "input_tokens": null,
+            "output_tokens": null,
+            "estimated_cost_usd": null,
+            "cost_basis": "unavailable",
+            "error_category": "invalid_response",
+            "created_at": "2027-01-01T22:01:07+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3187,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1660,
+            "input_tokens": 457,
+            "output_tokens": 131,
+            "estimated_cost_usd": "0.000110",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T22:01:08+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3188,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 971,
+            "input_tokens": 485,
+            "output_tokens": 119,
+            "estimated_cost_usd": "0.000125",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T22:01:46+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3189,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1156,
+            "input_tokens": 489,
+            "output_tokens": 134,
+            "estimated_cost_usd": "0.000116",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T22:03:17+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3190,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1295,
+            "input_tokens": 514,
+            "output_tokens": 145,
+            "estimated_cost_usd": "0.000145",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T22:03:18+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3191,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1237,
+            "input_tokens": 519,
+            "output_tokens": 111,
+            "estimated_cost_usd": "0.000088",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T22:04:54+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3192,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1041,
+            "input_tokens": 514,
+            "output_tokens": 103,
+            "estimated_cost_usd": "0.000083",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T22:06:22+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3193,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 958,
+            "input_tokens": 519,
+            "output_tokens": 109,
+            "estimated_cost_usd": "0.000087",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T22:08:11+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3194,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 1008,
+            "input_tokens": 514,
+            "output_tokens": 104,
+            "estimated_cost_usd": "0.000084",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T22:08:53+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        },
+        {
+            "id": 3195,
+            "operation": "gbp_post_draft",
+            "prompt_id": 125,
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "status": "success",
+            "duration_ms": 901,
+            "input_tokens": 513,
+            "output_tokens": 103,
+            "estimated_cost_usd": "0.000120",
+            "cost_basis": "estimated_from_usage_tokens",
+            "error_category": null,
+            "created_at": "2027-01-01T22:11:54+00:00",
+            "configuration": {
+                "configuration": {
+                    "task": "gbp_post_draft",
+                    "prompt_id": 125,
+                    "prompt_version": 1,
+                    "prompt_checksum": "e1340c1c33268391f2af5ed56578b1037aa34d4f64c649aaa20774a0bfdefc3a",
+                    "guardrail_version": 4,
+                    "guardrail_conditions": []
+                }
+            }
+        }
+    ],
+    "cost_summary": {
+        "ai_provider_requests": 46,
+        "answered_requests": 45,
+        "failed_provider_requests": 1,
+        "recorded_estimated_cost_usd": 0.005299,
+        "final_gallery_cost_usd": 0.000991,
+        "cost_basis": "provider usage estimates recorded by the existing AI Brain pricing layer"
+    }
+}

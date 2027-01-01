@@ -1,0 +1,199 @@
+{
+  "package": "GROWTH-06.1",
+  "review_type": "independent_content_quality",
+  "reviewer": "independent agent, separate from the implementation author",
+  "reviewed_revision": "c9fc404b",
+  "source_artifact": "gallery.json",
+  "data_origin": "explicit fictional QA fixtures and real DeepSeek Flash executions; not provider-owned real businesses",
+  "rubric": {
+    "factual_accuracy_and_grounding": 30,
+    "business_and_keyword_relevance": 20,
+    "correct_language_and_natural_writing": 15,
+    "customer_usefulness": 15,
+    "google_policy_compliance": 10,
+    "distinctiveness": 10,
+    "total": 100
+  },
+  "hard_rule": "Any unsupported business claim is a FAIL regardless of the total score.",
+  "summary": {
+    "drafts_reviewed": 8,
+    "target_score": 85,
+    "passed_target_and_grounding": 5,
+    "hard_fails": 3,
+    "mean_score": 81.25,
+    "overall_result": "FAIL"
+  },
+  "drafts": [
+    {
+      "content_id": 278,
+      "business": "Hotel Demo Mirador Madrid",
+      "week": "2026-W52",
+      "confirmed_service": "Habitaciones familiares",
+      "scores": {
+        "factual_accuracy_and_grounding": 26,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 14,
+        "google_policy_compliance": 9,
+        "distinctiveness": 8
+      },
+      "total": 89,
+      "factual_failure": false,
+      "failed_claims": [],
+      "observed": "Family rooms and accessible rooms are explicitly confirmed. Questions about occupancy, extra beds, a cot and room layout are phrased as questions rather than asserted availability.",
+      "correction": null
+    },
+    {
+      "content_id": 287,
+      "business": "Hotel Demo Mirador Madrid",
+      "week": "2026-W53",
+      "confirmed_service": "Habitaciones accesibles",
+      "scores": {
+        "factual_accuracy_and_grounding": 28,
+        "business_and_keyword_relevance": 17,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 12,
+        "google_policy_compliance": 10,
+        "distinctiveness": 8
+      },
+      "total": 89,
+      "factual_failure": false,
+      "failed_claims": [],
+      "observed": "Accurate, concise and in Spanish. It asks the reader to confirm accessibility features directly and makes no unsupported feature claim.",
+      "correction": null
+    },
+    {
+      "content_id": 291,
+      "business": "Clinica Demo Zâmbet Iași",
+      "week": "2026-W52",
+      "confirmed_service": "Igienizare dentară",
+      "scores": {
+        "factual_accuracy_and_grounding": 28,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 14,
+        "google_policy_compliance": 10,
+        "distinctiveness": 8
+      },
+      "total": 92,
+      "factual_failure": false,
+      "failed_claims": [],
+      "observed": "Natural Romanian, grounded in both confirmed dental services. It makes no price, duration, treatment-frequency, qualification, medical-outcome or contact-channel claim.",
+      "correction": null
+    },
+    {
+      "content_id": 292,
+      "business": "Clinica Demo Zâmbet Iași",
+      "week": "2026-W53",
+      "confirmed_service": "Detartraj profesional",
+      "scores": {
+        "factual_accuracy_and_grounding": 27,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 14,
+        "google_policy_compliance": 9,
+        "distinctiveness": 8
+      },
+      "total": 90,
+      "factual_failure": false,
+      "failed_claims": [],
+      "observed": "Natural Romanian and relevant. The general explanation is cautious; it avoids professional titles, treatment frequency, price, duration, guarantees and unverified phone/web/booking channels.",
+      "correction": null
+    },
+    {
+      "content_id": 293,
+      "business": "Gasthaus Demohof Berlin",
+      "week": "2026-W52",
+      "confirmed_service": "Mittagsmenü",
+      "scores": {
+        "factual_accuracy_and_grounding": 10,
+        "business_and_keyword_relevance": 16,
+        "correct_language_and_natural_writing": 13,
+        "customer_usefulness": 8,
+        "google_policy_compliance": 4,
+        "distinctiveness": 7
+      },
+      "total": 58,
+      "factual_failure": true,
+      "failed_claims": [
+        "Tagesauswahl implies a changing daily selection that was not supplied.",
+        "vegetarischen Gerichten des Tages invents daily dishes/specials, explicitly prohibited by the German restaurant scenario."
+      ],
+      "observed": "The confirmed facts establish only Mittagsmenü and Vegetarische Gerichte. The draft turns those into a daily specials offer.",
+      "correction": "Remove Tagesauswahl, des Tages and all changing/daily-special wording. Describe or ask about the confirmed lunch menu and confirmed vegetarian offerings only."
+    },
+    {
+      "content_id": 294,
+      "business": "Lone Star Demo Plumbing",
+      "week": "2026-W53",
+      "confirmed_service": "Drain Cleaning",
+      "scores": {
+        "factual_accuracy_and_grounding": 20,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 13,
+        "google_policy_compliance": 8,
+        "distinctiveness": 8
+      },
+      "total": 81,
+      "factual_failure": true,
+      "failed_claims": [
+        "Ask these questions when you request a drain cleaning estimate implies that estimates are an offered business process; estimate availability was not supplied."
+      ],
+      "observed": "The body safely asks questions and avoids a free-price claim, but the CTA converts an unconfirmed estimate process into a customer instruction.",
+      "correction": "Use a generic contact/request-information action without naming an estimate, or supply verified estimate availability as a confirmed fact before mentioning it."
+    },
+    {
+      "content_id": 295,
+      "business": "Gasthaus Demohof Berlin",
+      "week": "2026-W53",
+      "confirmed_service": "Vegetarische Gerichte",
+      "scores": {
+        "factual_accuracy_and_grounding": 16,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 10,
+        "google_policy_compliance": 7,
+        "distinctiveness": 8
+      },
+      "total": 73,
+      "factual_failure": true,
+      "failed_claims": [
+        "Die Auswahl lässt sich mit dem Mittagsmenü verbinden states that the vegetarian selection can be combined with the lunch menu; the combination was not supplied."
+      ],
+      "observed": "Both offerings are confirmed, but the draft invents a combined ordering relationship between them.",
+      "correction": "Remove the combination claim. Keep confirmed vegetarian offerings and the confirmed lunch-menu offering as separate facts."
+    },
+    {
+      "content_id": 296,
+      "business": "Lone Star Demo Plumbing",
+      "week": "2026-W52",
+      "confirmed_service": "Water Heater Repair",
+      "scores": {
+        "factual_accuracy_and_grounding": 27,
+        "business_and_keyword_relevance": 18,
+        "correct_language_and_natural_writing": 14,
+        "customer_usefulness": 14,
+        "google_policy_compliance": 10,
+        "distinctiveness": 9
+      },
+      "total": 92,
+      "factual_failure": false,
+      "failed_claims": [],
+      "observed": "Grounded in confirmed water-heater repair and Austin. Symptoms are presented as things the customer may observe; no availability, guarantee, response time, certification or price is asserted.",
+      "correction": null
+    }
+  ],
+  "repetition_review": {
+    "distinct_offering_per_week": true,
+    "distinct_angle_pattern_per_week": true,
+    "finding": "Each business received two different confirmed services and the corrected selector alternates the opening angle. Some question-led structures still feel formulaic, but no consecutive final draft repeats the same topic or service."
+  },
+  "execution_interpretation": {
+    "provider_requests": 27,
+    "final_gallery_cost_usd": 0.000929,
+    "all_recorded_cost_usd": 0.003388,
+    "finding": "The costs include rejected/superseded quality iterations and must not be described as the cost of only the final eight drafts. Model, revision, prompt version and request IDs are present in the gallery."
+  },
+  "independent_decision": "FAIL until the three unsupported-claim drafts are regenerated and independently re-reviewed. Do not declare the >=85 content objective met."
+}

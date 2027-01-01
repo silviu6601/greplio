@@ -1,0 +1,53 @@
+{
+  "package": "GROWTH-06.1",
+  "title": "Automatic Google Business Profile content generation and verification",
+  "tested_revision": "ae540476",
+  "evidence_revision": null,
+  "environment": "https://dev.greplio.com",
+  "generated_at": "2027-01-01T22:40:32.111Z",
+  "decision": "NOT COMPLETE — mandatory NOT RUN and BLOCKED rows remain; independent acceptance not granted",
+  "acceptance_totals": {
+    "PASS": 204,
+    "BLOCKED": 1,
+    "NOT RUN": 3
+  },
+  "real_execution": {
+    "final_private_drafts": 8,
+    "provider_requests": 46,
+    "final_gallery_cost_usd": 0.000991,
+    "correction_inclusive_cost_usd": 0.005299,
+    "external_google_publications": 0
+  },
+  "evidence": [
+    "README.md",
+    "INVESTIGATION.md",
+    "PLAN.md",
+    "REUSE-MATRIX.md",
+    "WORKFLOW.md",
+    "REQUIREMENTS.md",
+    "ACCEPTANCE-MATRIX.md",
+    "acceptance-matrix.json",
+    "manual-verification.json",
+    "TEST-MAP.json",
+    "gallery.json",
+    "AI-EXECUTION-AND-COST.md",
+    "BROWSER-INTERACTION-RESULTS.md",
+    "SCHEDULER-QUEUE-EVIDENCE.md",
+    "QUALITY-EVALUATION-F2619477.json",
+    "QUALITY-EVALUATION-F2619477.md",
+    "INDEPENDENT-EXECUTION-QA.json",
+    "INDEPENDENT-EXECUTION-QA.md",
+    "visual-review.json",
+    "phpunit-junit.xml",
+    "node-tests.json",
+    "pint.txt",
+    "dev-walkthrough/walkthrough.json",
+    "report.html",
+    "report.pdf"
+  ],
+  "unresolved": [
+    "Independent image-capable visual inspection is NOT RUN.",
+    "Several named mandatory regression branches are NOT RUN and listed in ACCEPTANCE-MATRIX.md.",
+    "Real Google publication/read-back is BLOCKED by package scope."
+  ]
+}

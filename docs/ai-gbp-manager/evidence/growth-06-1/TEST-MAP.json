@@ -1,0 +1,1368 @@
+{
+  "revision": "ae540476",
+  "rows": [
+    {
+      "id": "0.1.1",
+      "source": "manual",
+      "testId": "0.1.1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.2",
+      "source": "manual",
+      "testId": "0.1.2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.3",
+      "source": "manual",
+      "testId": "0.1.3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.4",
+      "source": "manual",
+      "testId": "0.1.4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.5",
+      "source": "manual",
+      "testId": "0.1.5",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.6",
+      "source": "manual",
+      "testId": "0.1.6",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "6.1.3",
+      "source": "manual",
+      "testId": "6.1.3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.7",
+      "source": "manual",
+      "testId": "0.1.7",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.8",
+      "source": "manual",
+      "testId": "0.1.8",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.9",
+      "source": "manual",
+      "testId": "0.1.9",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.10",
+      "source": "manual",
+      "testId": "0.1.10",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.11",
+      "source": "manual",
+      "testId": "0.1.11",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.12",
+      "source": "manual",
+      "testId": "0.1.12",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.1",
+      "source": "manual",
+      "testId": "1.1.1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.2",
+      "source": "manual",
+      "testId": "1.1.2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.3",
+      "source": "manual",
+      "testId": "1.1.3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.4",
+      "source": "manual",
+      "testId": "1.1.4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.5",
+      "source": "manual",
+      "testId": "1.1.5",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.6",
+      "source": "manual",
+      "testId": "1.1.6",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.7",
+      "source": "manual",
+      "testId": "1.1.7",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.8",
+      "source": "manual",
+      "testId": "1.1.8",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.9",
+      "source": "manual",
+      "testId": "1.1.9",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.10",
+      "source": "manual",
+      "testId": "1.1.10",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.11",
+      "source": "manual",
+      "testId": "1.1.11",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "2.1",
+      "source": "manual",
+      "testId": "2.1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.1",
+      "source": "manual",
+      "testId": "3.1.1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.2",
+      "source": "manual",
+      "testId": "3.1.2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.3",
+      "source": "manual",
+      "testId": "3.1.3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.4",
+      "source": "manual",
+      "testId": "3.1.4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.5",
+      "source": "manual",
+      "testId": "3.1.5",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.6",
+      "source": "manual",
+      "testId": "3.1.6",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.7",
+      "source": "manual",
+      "testId": "3.1.7",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.8",
+      "source": "manual",
+      "testId": "3.1.8",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.9",
+      "source": "manual",
+      "testId": "3.1.9",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.10",
+      "source": "manual",
+      "testId": "3.1.10",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.11",
+      "source": "manual",
+      "testId": "3.1.11",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.12",
+      "source": "manual",
+      "testId": "3.1.12",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.13",
+      "source": "manual",
+      "testId": "3.1.13",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.14",
+      "source": "manual",
+      "testId": "3.1.14",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.15",
+      "source": "manual",
+      "testId": "3.1.15",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.16",
+      "source": "phpunit",
+      "testId": "test_keyword_provider_outage_and_unavailable_volume_do_not_block_a_confirmed_service",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "3.1.17",
+      "source": "manual",
+      "testId": "3.1.17",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.15",
+      "source": "manual",
+      "testId": "9.1.15",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.18",
+      "source": "manual",
+      "testId": "3.1.18",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "4.1.1",
+      "source": "manual",
+      "testId": "4.1.1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "4.1.2",
+      "source": "manual",
+      "testId": "4.1.2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "4.1.4",
+      "source": "manual",
+      "testId": "4.1.4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "4.1.5",
+      "source": "manual",
+      "testId": "4.1.5",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "4.1.6",
+      "source": "manual",
+      "testId": "4.1.6",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "4.1.8",
+      "source": "manual",
+      "testId": "4.1.8",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "4.1.9",
+      "source": "manual",
+      "testId": "4.1.9",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "4.1.10",
+      "source": "manual",
+      "testId": "4.1.10",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "4.1.11",
+      "source": "manual",
+      "testId": "4.1.11",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "5.1.1",
+      "source": "manual",
+      "testId": "5.1.1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "5.1.2",
+      "source": "manual",
+      "testId": "5.1.2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "5.1.3",
+      "source": "manual",
+      "testId": "5.1.3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "5.1.4",
+      "source": "manual",
+      "testId": "5.1.4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "5.1.6",
+      "source": "manual",
+      "testId": "5.1.6",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "5.1.7",
+      "source": "manual",
+      "testId": "5.1.7",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "5.1.8",
+      "source": "manual",
+      "testId": "5.1.8",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "5.1.9",
+      "source": "manual",
+      "testId": "5.1.9",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "5.1.12",
+      "source": "manual",
+      "testId": "5.1.12",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "5.1.13",
+      "source": "manual",
+      "testId": "5.1.13",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "5.1.14",
+      "source": "manual",
+      "testId": "5.1.14",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "6.1.1",
+      "source": "manual",
+      "testId": "6.1.1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "6.1.4",
+      "source": "manual",
+      "testId": "6.1.4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "6.1.2",
+      "source": "manual",
+      "testId": "6.1.2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "6.1.5",
+      "source": "manual",
+      "testId": "6.1.5",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "6.1.6",
+      "source": "manual",
+      "testId": "6.1.6",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "6.1.7",
+      "source": "manual",
+      "testId": "6.1.7",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "6.1.8",
+      "source": "manual",
+      "testId": "6.1.8",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "6.1.9",
+      "source": "manual",
+      "testId": "6.1.9",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "6.1.10",
+      "source": "manual",
+      "testId": "6.1.10",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "6.1.15",
+      "source": "manual",
+      "testId": "6.1.15",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "7.1.14",
+      "source": "manual",
+      "testId": "7.1.14",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "8.1.3",
+      "source": "manual",
+      "testId": "8.1.3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "8.1.7",
+      "source": "manual",
+      "testId": "8.1.7",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "8.1.8",
+      "source": "manual",
+      "testId": "8.1.8",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.1",
+      "source": "manual",
+      "testId": "9.1.1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.2",
+      "source": "manual",
+      "testId": "9.1.2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.3",
+      "source": "manual",
+      "testId": "9.1.3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.4",
+      "source": "manual",
+      "testId": "9.1.4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.5",
+      "source": "manual",
+      "testId": "9.1.5",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.6",
+      "source": "manual",
+      "testId": "9.1.6",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.7",
+      "source": "manual",
+      "testId": "9.1.7",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.8",
+      "source": "manual",
+      "testId": "9.1.8",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.9",
+      "source": "manual",
+      "testId": "9.1.9",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.13",
+      "source": "manual",
+      "testId": "9.1.13",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.14",
+      "source": "manual",
+      "testId": "9.1.14",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "10.1.10",
+      "source": "manual",
+      "testId": "10.1.10",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "10.1.18",
+      "source": "manual",
+      "testId": "10.1.18",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "11.1.1",
+      "source": "manual",
+      "testId": "11.1.1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "11.1.5",
+      "source": "manual",
+      "testId": "11.1.5",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "11.1.6",
+      "source": "manual",
+      "testId": "11.1.6",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "11.1.7",
+      "source": "manual",
+      "testId": "11.1.7",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "11.1.9",
+      "source": "manual",
+      "testId": "11.1.9",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "12.1.1",
+      "source": "manual",
+      "testId": "12.1.1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.18",
+      "source": "manual",
+      "testId": "14.1.18",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "12.1.2",
+      "source": "manual",
+      "testId": "12.1.2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "12.1.3",
+      "source": "manual",
+      "testId": "12.1.3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "12.1.4",
+      "source": "manual",
+      "testId": "12.1.4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "12.1.5",
+      "source": "manual",
+      "testId": "12.1.5",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "12.1.20",
+      "source": "manual",
+      "testId": "12.1.20",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "12.1.21",
+      "source": "manual",
+      "testId": "12.1.21",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "12.1.23",
+      "source": "manual",
+      "testId": "12.1.23",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "12.1.24",
+      "source": "manual",
+      "testId": "12.1.24",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "12.1.27",
+      "source": "manual",
+      "testId": "12.1.27",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "13.1.1",
+      "source": "manual",
+      "testId": "13.1.1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "13.1.2",
+      "source": "manual",
+      "testId": "13.1.2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "13.1.3",
+      "source": "manual",
+      "testId": "13.1.3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "13.1.4",
+      "source": "manual",
+      "testId": "13.1.4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "13.1.5",
+      "source": "manual",
+      "testId": "13.1.5",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "13.1.6",
+      "source": "manual",
+      "testId": "13.1.6",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "13.1.7",
+      "source": "manual",
+      "testId": "13.1.7",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "13.1.8",
+      "source": "manual",
+      "testId": "13.1.8",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "13.1.9",
+      "source": "manual",
+      "testId": "13.1.9",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "13.1.10",
+      "source": "manual",
+      "testId": "13.1.10",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "15.1",
+      "source": "manual",
+      "testId": "15.1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "10.1.9",
+      "source": "phpunit",
+      "testId": "test_romanian_business_language_is_independent_of_dashboard_locale",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.3",
+      "source": "phpunit",
+      "testId": "test_declined_service_and_stored_translation_are_excluded",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.16",
+      "source": "phpunit",
+      "testId": "test_paused_and_disconnected_locations_are_not_dispatched",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.17",
+      "source": "phpunit",
+      "testId": "test_paused_and_disconnected_locations_are_not_dispatched",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.11",
+      "source": "phpunit",
+      "testId": "test_database_unique_key_prevents_two_workers_claiming_one_week",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "5.1.10",
+      "source": "phpunit",
+      "testId": "test_scheduler_command_and_sync_worker_create_exactly_one_private_weekly_post",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "5.1.11",
+      "source": "phpunit",
+      "testId": "test_provider_failure_is_recorded_without_a_content_record_and_can_retry",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "6.1.11",
+      "source": "phpunit",
+      "testId": "test_invalid_or_unsupported_output_is_rejected_without_broken_content",
+      "evidence": "phpunit-junit.xml",
+      "checks": [
+        {
+          "source": "phpunit",
+          "testId": "test_invalid_or_unsupported_output_is_rejected_without_broken_content",
+          "evidence": "phpunit-junit.xml"
+        },
+        {
+          "source": "phpunit",
+          "testId": "test_unverified_contact_channel_is_rejected",
+          "evidence": "phpunit-junit.xml"
+        }
+      ]
+    },
+    {
+      "id": "6.1.14",
+      "source": "phpunit",
+      "testId": "test_invalid_or_unsupported_output_is_rejected_without_broken_content",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.14",
+      "source": "phpunit",
+      "testId": "test_invalid_or_unsupported_output_is_rejected_without_broken_content",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "6.1.12",
+      "source": "phpunit",
+      "testId": "test_professional_role_and_internal_confirmation_wording_are_rejected",
+      "evidence": "phpunit-junit.xml",
+      "checks": [
+        {
+          "source": "phpunit",
+          "testId": "test_professional_role_and_internal_confirmation_wording_are_rejected",
+          "evidence": "phpunit-junit.xml"
+        },
+        {
+          "source": "phpunit",
+          "testId": "test_unconfirmed_daily_specials_estimates_and_offer_combinations_are_rejected",
+          "evidence": "phpunit-junit.xml"
+        }
+      ]
+    },
+    {
+      "id": "6.1.13",
+      "source": "phpunit",
+      "testId": "test_professional_role_and_internal_confirmation_wording_are_rejected",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.15",
+      "source": "phpunit",
+      "testId": "test_declined_post_wording_is_skipped_for_the_next_angle",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.12",
+      "source": "phpunit",
+      "testId": "test_declined_post_wording_is_skipped_for_the_next_angle",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.1",
+      "source": "phpunit",
+      "testId": "test_no_confirmed_service_creates_no_run_and_no_ai_call",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.2",
+      "source": "phpunit",
+      "testId": "test_declined_service_and_stored_translation_are_excluded",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.6",
+      "source": "phpunit",
+      "testId": "test_owner_edit_reload_and_private_approval_persist_without_an_external_request",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.7",
+      "source": "phpunit",
+      "testId": "test_owner_edit_reload_and_private_approval_persist_without_an_external_request",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.8",
+      "source": "phpunit",
+      "testId": "test_owner_edit_reload_and_private_approval_persist_without_an_external_request",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.16",
+      "source": "phpunit",
+      "testId": "test_owner_edit_reload_and_private_approval_persist_without_an_external_request",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.19",
+      "source": "phpunit",
+      "testId": "test_owner_edit_reload_and_private_approval_persist_without_an_external_request",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.20",
+      "source": "phpunit",
+      "testId": "test_owner_edit_reload_and_private_approval_persist_without_an_external_request",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.10",
+      "source": "phpunit",
+      "testId": "test_owner_decline_resolves_the_content_notification_and_keeps_the_draft_closed",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "8.1.1",
+      "source": "phpunit",
+      "testId": "test_owner_decline_resolves_the_content_notification_and_keeps_the_draft_closed",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "8.1.4",
+      "source": "phpunit",
+      "testId": "test_owner_decline_resolves_the_content_notification_and_keeps_the_draft_closed",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "8.1.5",
+      "source": "phpunit",
+      "testId": "test_owner_decline_resolves_the_content_notification_and_keeps_the_draft_closed",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "8.1.6",
+      "source": "phpunit",
+      "testId": "test_owner_decline_resolves_the_content_notification_and_keeps_the_draft_closed",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.21",
+      "source": "phpunit",
+      "testId": "test_owner_decline_resolves_the_content_notification_and_keeps_the_draft_closed",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.22",
+      "source": "phpunit",
+      "testId": "test_owner_decline_resolves_the_content_notification_and_keeps_the_draft_closed",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.1",
+      "source": "playwright",
+      "testId": "page-load-posts-calendar",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "7.1.2",
+      "source": "playwright",
+      "testId": "page-load-posts-calendar",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "7.1.3",
+      "source": "playwright",
+      "testId": "page-load-posts-calendar",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "7.1.4",
+      "source": "playwright",
+      "testId": "page-load-posts-calendar",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "7.1.13",
+      "source": "playwright",
+      "testId": "page-load-posts-calendar",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "12.1.8",
+      "source": "playwright",
+      "testId": "page-load-posts-calendar",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "7.1.5",
+      "source": "playwright",
+      "testId": "post-preview",
+      "kind": "interaction",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "12.1.18",
+      "source": "playwright",
+      "testId": "post-edit-save-reload",
+      "kind": "interaction",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "7.1.9",
+      "source": "playwright",
+      "testId": "post-private-approval",
+      "kind": "interaction",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "7.1.11",
+      "source": "playwright",
+      "testId": "post-postpone",
+      "kind": "interaction",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "7.1.15",
+      "source": "playwright",
+      "testId": "page-load-posts-calendar",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "12.1.6",
+      "source": "playwright",
+      "testId": "page-load-posts-calendar",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "8.1.2",
+      "source": "playwright",
+      "testId": "home-notification-direct-link",
+      "kind": "interaction",
+      "evidence": "dev-walkthrough/walkthrough.json",
+      "checks": [
+        {
+          "source": "playwright",
+          "testId": "home-notification-direct-link",
+          "kind": "interaction",
+          "evidence": "dev-walkthrough/walkthrough.json"
+        },
+        {
+          "source": "playwright",
+          "testId": "home-notification-target",
+          "kind": "interaction",
+          "evidence": "dev-walkthrough/walkthrough.json"
+        }
+      ]
+    },
+    {
+      "id": "12.1.7",
+      "source": "playwright",
+      "testId": "page-load-home",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "12.1.9",
+      "source": "playwright",
+      "testId": "page-load-business-twin",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "12.1.10",
+      "source": "playwright",
+      "testId": "page-load-services",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "12.1.11",
+      "source": "playwright",
+      "testId": "page-load-categories",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "12.1.12",
+      "source": "playwright",
+      "testId": "page-load-keywords",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "12.1.13",
+      "source": "playwright",
+      "testId": "page-load-competitors",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "12.1.14",
+      "source": "playwright",
+      "testId": "page-load-opportunities",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "12.1.15",
+      "source": "playwright",
+      "testId": "page-load-admin-ai-tasks",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "12.1.16",
+      "source": "playwright",
+      "testId": "page-load-admin-ai-history",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "12.1.17",
+      "source": "playwright",
+      "testId": "page-load-admin-provider-operations",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "12.1.22",
+      "source": "playwright",
+      "testId": "console-clean",
+      "kind": "runtime",
+      "evidence": "dev-walkthrough/walkthrough.json",
+      "checks": [
+        {
+          "source": "playwright",
+          "testId": "console-clean",
+          "kind": "runtime",
+          "evidence": "dev-walkthrough/walkthrough.json"
+        },
+        {
+          "source": "playwright",
+          "testId": "network-clean",
+          "kind": "runtime",
+          "evidence": "dev-walkthrough/walkthrough.json"
+        }
+      ]
+    },
+    {
+      "id": "12.1.19",
+      "source": "playwright",
+      "testId": "post-private-approval",
+      "kind": "interaction",
+      "evidence": "dev-walkthrough/walkthrough.json",
+      "checks": [
+        {
+          "source": "playwright",
+          "testId": "post-private-approval",
+          "kind": "interaction",
+          "evidence": "dev-walkthrough/walkthrough.json"
+        },
+        {
+          "source": "playwright",
+          "testId": "post-decline",
+          "kind": "interaction",
+          "evidence": "dev-walkthrough/walkthrough.json"
+        }
+      ]
+    },
+    {
+      "id": "11.1.8",
+      "source": "node",
+      "testId": "unsupported structured artifacts and missing artifact revisions are rejected",
+      "evidence": "node-tests.json",
+      "checks": [
+        {
+          "source": "node",
+          "testId": "unsupported structured artifacts and missing artifact revisions are rejected",
+          "evidence": "node-tests.json"
+        },
+        {
+          "source": "node",
+          "testId": "a mismatched tested revision is rejected",
+          "evidence": "node-tests.json"
+        }
+      ]
+    },
+    {
+      "id": "14.1.1",
+      "source": "manual",
+      "testId": "14.1.1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.2",
+      "source": "manual",
+      "testId": "14.1.2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.3",
+      "source": "manual",
+      "testId": "14.1.3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.4",
+      "source": "manual",
+      "testId": "14.1.4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.5",
+      "source": "manual",
+      "testId": "14.1.5",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.6",
+      "source": "manual",
+      "testId": "14.1.6",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.7",
+      "source": "manual",
+      "testId": "14.1.7",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.8",
+      "source": "manual",
+      "testId": "14.1.8",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.9",
+      "source": "manual",
+      "testId": "14.1.9",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.10",
+      "source": "manual",
+      "testId": "14.1.10",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.11",
+      "source": "manual",
+      "testId": "14.1.11",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.12",
+      "source": "manual",
+      "testId": "14.1.12",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.13",
+      "source": "manual",
+      "testId": "14.1.13",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.14",
+      "source": "manual",
+      "testId": "14.1.14",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.15",
+      "source": "manual",
+      "testId": "14.1.15",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.16",
+      "source": "manual",
+      "testId": "14.1.16",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.19",
+      "source": "manual",
+      "testId": "14.1.19",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.20",
+      "source": "manual",
+      "testId": "14.1.20",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "14.1.17",
+      "source": "manual",
+      "testId": "14.1.17",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "11.1.2",
+      "source": "phpunit",
+      "testId": "test_isolated_service_confirm_decline_and_not_sure_interactions_persist",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "11.1.3",
+      "source": "phpunit",
+      "testId": "test_isolated_category_confirm_and_decline_interactions_persist",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "11.1.4",
+      "source": "phpunit",
+      "testId": "test_reconcile_is_idempotent_and_preserves_owner_decisions",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.4",
+      "source": "phpunit",
+      "testId": "test_competitor_only_branded_navigational_and_ambiguous_candidates_never_become_posts",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.5",
+      "source": "phpunit",
+      "testId": "test_keyword_provider_outage_and_unavailable_volume_do_not_block_a_confirmed_service",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.6",
+      "source": "phpunit",
+      "testId": "test_keyword_provider_outage_and_unavailable_volume_do_not_block_a_confirmed_service",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.7",
+      "source": "phpunit",
+      "testId": "test_hosting_placeholder_website_does_not_turn_it_into_confirmed_offering",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.8",
+      "source": "phpunit",
+      "testId": "test_romanian_location_ignores_english_category_ids_as_service_identities",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.12",
+      "source": "phpunit",
+      "testId": "test_authentication_failure_is_recorded_without_broken_content",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "10.1.13",
+      "source": "phpunit",
+      "testId": "test_rate_limit_is_recorded_and_retry_state_is_preserved",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "12.1.25",
+      "source": "manual",
+      "testId": "12.1.25",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "12.1.26",
+      "source": "manual",
+      "testId": "12.1.26",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "5.1.5",
+      "source": "phpunit",
+      "testId": "test_existing_subscription_rule_blocks_a_connected_location_without_entitlement",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "4.1.3",
+      "source": "phpunit",
+      "testId": "test_owner_priority_wins_between_equally_uncovered_confirmed_services",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "4.1.7",
+      "source": "phpunit",
+      "testId": "test_competitor_only_branded_navigational_and_ambiguous_candidates_never_become_posts",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "9.1.10",
+      "source": "manual",
+      "testId": "9.1.10",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.11",
+      "source": "manual",
+      "testId": "9.1.11",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.12",
+      "source": "manual",
+      "testId": "9.1.12",
+      "evidence": "manual-verification.json"
+    }
+  ]
+}

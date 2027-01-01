@@ -1,0 +1,492 @@
+{
+  "generated_at": "2027-01-01T22:32:31.865Z",
+  "revision": "ae540476",
+  "environment": "https://dev.greplio.com",
+  "operator": "automated browser",
+  "business_case": "GROWTH-06.1 fictional QA tenant",
+  "tenant": "6b40de95-2d97-4429-a475-c162c52c63cc",
+  "location_id": 107,
+  "records": [
+    {
+      "slug": "home",
+      "path": "/dashboard/6b40de95-2d97-4429-a475-c162c52c63cc/locations/107/overview",
+      "status": 200,
+      "viewports": [
+        {
+          "width": 1440,
+          "overflow": false,
+          "screenshot": "screenshots/home-1440.png"
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "screenshot": "screenshots/home-768.png"
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "screenshot": "screenshots/home-390.png"
+        },
+        {
+          "width": 320,
+          "overflow": false,
+          "screenshot": "screenshots/home-320.png"
+        }
+      ]
+    },
+    {
+      "slug": "posts-calendar",
+      "path": "/dashboard/6b40de95-2d97-4429-a475-c162c52c63cc/locations/107/content",
+      "status": 200,
+      "viewports": [
+        {
+          "width": 1440,
+          "overflow": false,
+          "screenshot": "screenshots/posts-calendar-1440.png"
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "screenshot": "screenshots/posts-calendar-768.png"
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "screenshot": "screenshots/posts-calendar-390.png"
+        },
+        {
+          "width": 320,
+          "overflow": false,
+          "screenshot": "screenshots/posts-calendar-320.png"
+        }
+      ]
+    },
+    {
+      "slug": "business-twin",
+      "path": "/dashboard/6b40de95-2d97-4429-a475-c162c52c63cc/locations/107/business-twin",
+      "status": 200,
+      "viewports": [
+        {
+          "width": 1440,
+          "overflow": false,
+          "screenshot": "screenshots/business-twin-1440.png"
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "screenshot": "screenshots/business-twin-768.png"
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "screenshot": "screenshots/business-twin-390.png"
+        },
+        {
+          "width": 320,
+          "overflow": false,
+          "screenshot": "screenshots/business-twin-320.png"
+        }
+      ]
+    },
+    {
+      "slug": "services",
+      "path": "/dashboard/6b40de95-2d97-4429-a475-c162c52c63cc/locations/107/services",
+      "status": 200,
+      "viewports": [
+        {
+          "width": 1440,
+          "overflow": false,
+          "screenshot": "screenshots/services-1440.png"
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "screenshot": "screenshots/services-768.png"
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "screenshot": "screenshots/services-390.png"
+        },
+        {
+          "width": 320,
+          "overflow": false,
+          "screenshot": "screenshots/services-320.png"
+        }
+      ]
+    },
+    {
+      "slug": "categories",
+      "path": "/dashboard/6b40de95-2d97-4429-a475-c162c52c63cc/locations/107/categories",
+      "status": 200,
+      "viewports": [
+        {
+          "width": 1440,
+          "overflow": false,
+          "screenshot": "screenshots/categories-1440.png"
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "screenshot": "screenshots/categories-768.png"
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "screenshot": "screenshots/categories-390.png"
+        },
+        {
+          "width": 320,
+          "overflow": false,
+          "screenshot": "screenshots/categories-320.png"
+        }
+      ]
+    },
+    {
+      "slug": "keywords",
+      "path": "/dashboard/6b40de95-2d97-4429-a475-c162c52c63cc/locations/107/keywords",
+      "status": 200,
+      "viewports": [
+        {
+          "width": 1440,
+          "overflow": false,
+          "screenshot": "screenshots/keywords-1440.png"
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "screenshot": "screenshots/keywords-768.png"
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "screenshot": "screenshots/keywords-390.png"
+        },
+        {
+          "width": 320,
+          "overflow": false,
+          "screenshot": "screenshots/keywords-320.png"
+        }
+      ]
+    },
+    {
+      "slug": "competitors",
+      "path": "/dashboard/6b40de95-2d97-4429-a475-c162c52c63cc/locations/107/competitors",
+      "status": 200,
+      "viewports": [
+        {
+          "width": 1440,
+          "overflow": false,
+          "screenshot": "screenshots/competitors-1440.png"
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "screenshot": "screenshots/competitors-768.png"
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "screenshot": "screenshots/competitors-390.png"
+        },
+        {
+          "width": 320,
+          "overflow": false,
+          "screenshot": "screenshots/competitors-320.png"
+        }
+      ]
+    },
+    {
+      "slug": "opportunities",
+      "path": "/dashboard/6b40de95-2d97-4429-a475-c162c52c63cc/locations/107/opportunities",
+      "status": 200,
+      "viewports": [
+        {
+          "width": 1440,
+          "overflow": false,
+          "screenshot": "screenshots/opportunities-1440.png"
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "screenshot": "screenshots/opportunities-768.png"
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "screenshot": "screenshots/opportunities-390.png"
+        },
+        {
+          "width": 320,
+          "overflow": false,
+          "screenshot": "screenshots/opportunities-320.png"
+        }
+      ]
+    },
+    {
+      "slug": "admin-ai-tasks",
+      "path": "/admin/ai-tasks",
+      "status": 200,
+      "viewports": [
+        {
+          "width": 1440,
+          "overflow": false,
+          "screenshot": "screenshots/admin-ai-tasks-1440.png"
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "screenshot": "screenshots/admin-ai-tasks-768.png"
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "screenshot": "screenshots/admin-ai-tasks-390.png"
+        },
+        {
+          "width": 320,
+          "overflow": false,
+          "screenshot": "screenshots/admin-ai-tasks-320.png"
+        }
+      ]
+    },
+    {
+      "slug": "admin-ai-history",
+      "path": "/admin/ai-history",
+      "status": 200,
+      "viewports": [
+        {
+          "width": 1440,
+          "overflow": false,
+          "screenshot": "screenshots/admin-ai-history-1440.png"
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "screenshot": "screenshots/admin-ai-history-768.png"
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "screenshot": "screenshots/admin-ai-history-390.png"
+        },
+        {
+          "width": 320,
+          "overflow": false,
+          "screenshot": "screenshots/admin-ai-history-320.png"
+        }
+      ]
+    },
+    {
+      "slug": "admin-provider-operations",
+      "path": "/admin/provider-history",
+      "status": 200,
+      "viewports": [
+        {
+          "width": 1440,
+          "overflow": false,
+          "screenshot": "screenshots/admin-provider-operations-1440.png"
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "screenshot": "screenshots/admin-provider-operations-768.png"
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "screenshot": "screenshots/admin-provider-operations-390.png"
+        },
+        {
+          "width": 320,
+          "overflow": false,
+          "screenshot": "screenshots/admin-provider-operations-320.png"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "page-load-home",
+      "kind": "page_load",
+      "expected": "home loads at four widths without horizontal overflow",
+      "observed": "HTTP 200; overflow=false",
+      "status": "pass"
+    },
+    {
+      "id": "page-load-posts-calendar",
+      "kind": "page_load",
+      "expected": "posts-calendar loads at four widths without horizontal overflow",
+      "observed": "HTTP 200; overflow=false",
+      "status": "pass"
+    },
+    {
+      "id": "page-load-business-twin",
+      "kind": "page_load",
+      "expected": "business-twin loads at four widths without horizontal overflow",
+      "observed": "HTTP 200; overflow=false",
+      "status": "pass"
+    },
+    {
+      "id": "page-load-services",
+      "kind": "page_load",
+      "expected": "services loads at four widths without horizontal overflow",
+      "observed": "HTTP 200; overflow=false",
+      "status": "pass"
+    },
+    {
+      "id": "page-load-categories",
+      "kind": "page_load",
+      "expected": "categories loads at four widths without horizontal overflow",
+      "observed": "HTTP 200; overflow=false",
+      "status": "pass"
+    },
+    {
+      "id": "page-load-keywords",
+      "kind": "page_load",
+      "expected": "keywords loads at four widths without horizontal overflow",
+      "observed": "HTTP 200; overflow=false",
+      "status": "pass"
+    },
+    {
+      "id": "page-load-competitors",
+      "kind": "page_load",
+      "expected": "competitors loads at four widths without horizontal overflow",
+      "observed": "HTTP 200; overflow=false",
+      "status": "pass"
+    },
+    {
+      "id": "page-load-opportunities",
+      "kind": "page_load",
+      "expected": "opportunities loads at four widths without horizontal overflow",
+      "observed": "HTTP 200; overflow=false",
+      "status": "pass"
+    },
+    {
+      "id": "page-load-admin-ai-tasks",
+      "kind": "page_load",
+      "expected": "admin-ai-tasks loads at four widths without horizontal overflow",
+      "observed": "HTTP 200; overflow=false",
+      "status": "pass"
+    },
+    {
+      "id": "page-load-admin-ai-history",
+      "kind": "page_load",
+      "expected": "admin-ai-history loads at four widths without horizontal overflow",
+      "observed": "HTTP 200; overflow=false",
+      "status": "pass"
+    },
+    {
+      "id": "page-load-admin-provider-operations",
+      "kind": "page_load",
+      "expected": "admin-provider-operations loads at four widths without horizontal overflow",
+      "observed": "HTTP 200; overflow=false",
+      "status": "pass"
+    },
+    {
+      "id": "home-notification-direct-link",
+      "kind": "interaction",
+      "expected": "Home notification opens the exact prepared content record",
+      "observed": "Opened https://dev.greplio.com/dashboard/6b40de95-2d97-4429-a475-c162c52c63cc/locations/107/content?post=292",
+      "status": "pass"
+    },
+    {
+      "id": "home-notification-target",
+      "kind": "interaction",
+      "expected": "Notification URL identifies a content record",
+      "observed": "Link target https://dev.greplio.com/dashboard/6b40de95-2d97-4429-a475-c162c52c63cc/locations/107/content?post=292",
+      "status": "pass"
+    },
+    {
+      "id": "cross-location-content-isolation",
+      "kind": "interaction",
+      "expected": "A content record from another location is not shown under this business",
+      "observed": "Record hidden by location scope",
+      "status": "pass"
+    },
+    {
+      "id": "post-preview",
+      "kind": "interaction",
+      "expected": "The generated post can be previewed",
+      "observed": "Preview shows the generated text",
+      "status": "pass"
+    },
+    {
+      "id": "post-edit-save-reload",
+      "kind": "interaction",
+      "expected": "Owner edit persists after reload",
+      "observed": "Edited text present after reload",
+      "status": "pass"
+    },
+    {
+      "id": "post-private-approval",
+      "kind": "interaction",
+      "expected": "Private approval persists and says nothing was published",
+      "observed": "Approval confirmation shown",
+      "status": "pass"
+    },
+    {
+      "id": "post-decline",
+      "kind": "interaction",
+      "expected": "Owner can decline a generated draft and see its persisted state",
+      "observed": "Persisted Declined state shown",
+      "status": "pass"
+    },
+    {
+      "id": "post-postpone",
+      "kind": "interaction",
+      "expected": "Owner can postpone a generated draft and see its persisted state",
+      "observed": "Persisted Postponed state shown",
+      "status": "pass"
+    },
+    {
+      "id": "notification-resolution",
+      "kind": "interaction",
+      "expected": "Approved and declined content no longer waits for review after reload",
+      "observed": "Closed records are absent from waiting items",
+      "status": "pass"
+    },
+    {
+      "id": "console-clean",
+      "kind": "runtime",
+      "expected": "No browser console or page errors",
+      "observed": "0 console, 0 page",
+      "status": "pass"
+    },
+    {
+      "id": "network-clean",
+      "kind": "runtime",
+      "expected": "No failed application requests",
+      "observed": "0 failed application requests",
+      "status": "pass"
+    },
+    {
+      "id": "no-google-publication",
+      "kind": "runtime",
+      "expected": "Private review actions make zero external Google publication requests",
+      "observed": "0 matching requests",
+      "status": "pass"
+    }
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "failed_requests": [
+    {
+      "url": "https://dev.greplio.com/login",
+      "failed_url": "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798842663387&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=1042197506.1798842664&frm=0&pscdl=noapi&rcb=19&sr=1440x1000&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115616986~115938465~115938469~120385423~124896445~125040403~125040411&sid=1798842663&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=434",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "url": "https://dev.greplio.com/dashboard/6b40de95-2d97-4429-a475-c162c52c63cc/locations/107/content?post=291",
+      "failed_url": "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798842709061&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&_eu=AAAAAAQ&are=1&cid=1042197506.1798842664&frm=0&pscdl=noapi&rcb=17&sr=1440x1000&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115616986~115938465~115938469~118012007~120385423~125040403~125040411&sid=1798842663&sct=1&seg=1&dl=https%3A%2F%2Fdev.greplio.com%2Fdashboard%2F6b40de95-2d97-4429-a475-c162c52c63cc%2Flocations%2F107%2Fcontent%3Fpost%3D291&dt=Posts%20%26%20Calendar%20-%20Greplio&en=page_view&_ee=1&tfd=5698",
+      "error": "net::ERR_ABORTED"
+    }
+  ],
+  "external_google_requests": [],
+  "summary": {
+    "screens": 11,
+    "captures": 44,
+    "passed": 23,
+    "failed": 0
+  }
+}
