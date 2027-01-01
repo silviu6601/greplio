@@ -1439,3 +1439,41 @@ review and independent execution-based review remain outstanding, authenticated 
 verification is BLOCKED, and live Google publication remains BLOCKED. Do not declare GROWTH-05.1.3
 complete while those gates remain. Next milestone: GROWTH-05.2 should close the authorized Google
 profile execution loop before automatic content generation.
+
+## GROWTH-05.2 — Google profile optimization execution and verification (1 January 2027)
+
+Implemented on `feature/customer-dashboard`; implementation commits `afc87b36`, `bfc91a0e` and
+`53e4dc71`
+(not independently accepted). A focused closure of the Google profile execution loop, reusing the
+existing Business Twin, Growth Opportunity, proposal and execution services — no new engine:
+
+- `intelligence:reconcile {location}` reprocesses the latest retained observation through the
+  current relevance, candidate, planner and Growth Opportunity Engine rules. Location 106 now shows
+  5 service decisions on both Home and Services, the duplicate endodontic wordings and the
+  Root Canal Specialist row are retired, and ranking freshness reads latest successful
+  2027-01-01T10:24:42Z / oldest active 2026-12-31T20:20:39Z. Reconciliation is idempotent.
+- `OwnerAttention` reads `ServiceInventoryService::pendingDecisions()` so every screen counts the
+  same concept-deduplicated decisions.
+- `GrowthActionBridge::prepareService` writes verified predefined services as
+  `structuredServiceItem` identities and always preserves the complete existing provider list plus
+  the one approved addition.
+- `ProfileChangeExecutionService` verifies only after an authorized read-back, refreshes the
+  relevant Business Twin fact from the verified observation and completes the corresponding
+  opportunity only when the read-back matches. Provider success, rejection, timeout, stale state,
+  unsupported capability and duplicate execution are covered by fixture tests.
+- The acceptance validator now parses structured PHPUnit, Playwright, Node and manual artifacts,
+  validates exact test identities, recorded outcomes and revision consistency, and rejects
+  requirement-ID-only or older-revision failed evidence. Page-load and interaction checks are
+  recorded separately.
+
+Full PHPUnit: 1643 tests, 9436 assertions, 0 failures. Pint passed. Acceptance-validator node
+tests: 16 pass. Authenticated DEV Playwright: 9 screens × 1440/768/390/320, 0 console/page errors,
+12/13 checks passed and 1 description-editor interaction blocked. Evidence:
+`docs/ai-gbp-manager/evidence/growth-05-2/`; report and ZIP:
+https://dev.greplio.com/growth-05-2-evidence/
+
+Open: live Google publication remains BLOCKED (no explicit external-write authorization), visual
+inspection and independent execution-based review remain outstanding, and authenticated
+admin-screen verification is BLOCKED. Do not declare GROWTH-05.2 complete while those gates
+remain. Next milestone: GROWTH-06 automatic Google post generation should stay behind until the
+authorized live publication loop is independently cleared.

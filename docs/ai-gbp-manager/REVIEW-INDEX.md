@@ -1600,3 +1600,15 @@ SHA-256: https://dev.greplio.com/growth-05-1-3-evidence/greplio-growth-05-1-3-ev
 Implementation `f41c6b2c`, evidence `1beb9b03`, final evidence update `660254b3`.
 DEV deployment behavior verified for the distinctive service-inventory change; the exact served Git
 revision has no exposed endpoint. Independent review and visual acceptance remain open.
+
+## GROWTH-05.2 — Google profile optimization execution and verification (1 January 2027)
+
+Report: https://dev.greplio.com/growth-05-2-evidence/report.html
+PDF: https://dev.greplio.com/growth-05-2-evidence/report.pdf
+Matrix: https://dev.greplio.com/growth-05-2-evidence/ACCEPTANCE-MATRIX.md
+Evidence: `evidence/growth-05-2/`; ZIP:
+https://dev.greplio.com/growth-05-2-evidence/greplio-growth-05-2-evidence.zip
+SHA-256: https://dev.greplio.com/growth-05-2-evidence/greplio-growth-05-2-evidence.zip.sha256
+Implementation `afc87b36`, verified-execution follow-up `bfc91a0e`, acceptance corrections
+`53e4dc71`; evidence commit below.
+Live publication, independent review, visual acceptance and admin-screen verification remain open.

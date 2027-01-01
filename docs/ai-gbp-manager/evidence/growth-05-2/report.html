@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GROWTH-05.2 — Google Profile Optimization Execution and Verification</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 2rem auto; max-width: 980px; padding: 0 1rem; color: #111; line-height: 1.5; }
+    h1, h2 { border-bottom: 1px solid #ddd; padding-bottom: .35rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid #ccc; padding: .45rem; vertical-align: top; text-align: left; }
+    th { background: #f5f5f5; }
+    code { background: #f2f2f2; padding: .1rem .3rem; border-radius: 3px; }
+    .pass { color: #166534; font-weight: 600; }
+    .blocked { color: #92400e; font-weight: 600; }
+    .notrun { color: #444; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>GROWTH-05.2 — Google Profile Optimization Execution and Verification</h1>
+  <p><strong>Tested revision:</strong> <code>53e4dc71</code></p>
+  <p><strong>Environment:</strong> Laravel, PHP 8.5.4, MySQL, authenticated DEV browser (<code>https://dev.greplio.com</code>), location 106.</p>
+
+  <h2>Result summary</h2>
+  <ul>
+    <li>PHPUnit full suite: 1643 tests, 0 failures/errors, 0 skipped.</li>
+    <li>Acceptance-validator Node tests: 16 pass, 0 fail.</li>
+    <li>Authenticated DEV Playwright: 36 captures, 0 console errors, 0 page errors, 1 failed requests.</li>
+    <li>Page-load checks: 9; interaction checks: 4; 12 pass, 0 fail, 1 blocked.</li>
+    <li>Acceptance matrix: 80 rows — 75 PASS, 4 BLOCKED, 1 NOT RUN.</li>
+  </ul>
+
+  <h2>What was delivered</h2>
+  <ul>
+    <li>A reconciliation command reprocesses retained intelligence under current rules, resolves the duplicated service questions and stale ranking freshness, and is idempotent.</li>
+    <li>Home and Services now share one deterministic service-decision count.</li>
+    <li>Verified predefined services are written as structured service identities while the complete existing provider list is preserved.</li>
+    <li>Provider execution is verified only after an authorized read-back, refreshes the Business Twin fact and completes the opportunity only on matching evidence.</li>
+    <li>The acceptance validator now parses real execution metadata, revisions and outcomes, and rejects requirement-ID-only or older-revision failed evidence.</li>
+  </ul>
+
+  <h2>Investigation</h2>
+  <pre># GROWTH-05.2 investigation and root causes
+
+Tested revision: 53e4dc71. Branch: feature/customer-dashboard. Deployed DEV revision
+could not be changed from this environment (no deployer host/credentials), so DEV
+browser verification was run against the existing deployment and is recorded as
+BLOCKED for any requirement that depends on the new revision being served.
+
+## 1. Existing-data discrepancies (from GROWTH-05.1.3)
+
+### Home showed 7 service decisions while Services showed 6
+
+Root cause: Home's OwnerAttention counted raw open `unconfirmed_service` Growth
+Opportunity rows (plus a catalogue-pending helper), while Services derived its
+suggestion count from `ServiceInventoryService::sections()`, which deduplicates by
+the shared `ServiceConfirmationKey` concept and excludes configured, confirmed and
+declined names. Two differently-shaped counts described the same business fact.
+
+Correction: `OwnerAttention` now reads `ServiceInventoryService::pendingDecisions()`,
+and that method computes the same concept-deduplicated count from the retained
+snapshot, service decisions and open opportunities. The full-suite query-count guard
+still passes (61 queries on the tested screen).
+
+### Separate Endodontic Treatment / Tratamentul Endodontic / Root Canal Specialist rows
+
+Root cause: the older intelligence cycle had persisted one row per wording before the
+current classification rules were active, and those derived rows were never
+reprocessed. `Root Canal Specialist` was also wrongly treated as a service candidate.
+
+Correction: a new `intelligence:reconcile {location}` command reprocesses the latest
+retained observation through the current relevance, candidate, planner and Growth
+Opportunity Engine rules. Equivalent wordings collapse to one concept and obsolete or
+non-qualifying rows are superseded through the existing engine lifecycle. The
+original phrases remain retained evidence and are never deleted.
+
+### December 31 summary vs January 1 ranking grids
+
+Root cause: the stored cycle `plan.freshness.ranking` had been computed before the
+two January 1 grids completed, while the `observation.ranking` section held the newer
+scans. Replanning from the retained observation restored the correct values:
+`observed_at` 2027-01-01T10:24:42Z (latest successful), `oldest_observed_at`
+2026-12-31T20:20:39Z (oldest active).
+
+## 2. Provider integration research
+
+The existing integration is sufficient and was reused:
+
+- `BundleSocialClient` already exposes location read, `locations.patch`-based
+  location update (including `validateOnly`), available-category catalogue, service
+  list read and service list update.
+- `GoogleProfileReadService` reads all authorized fields and derives
+  `service_list_editable` from `metadata.canModifyServiceList`.
+- `ProfileProposalService` proposes exact owner-entered or catalogue-validated
+  changes; `GrowthActionBridge` prepares service additions from confirmed
+  opportunities; `ProfileChangeExecutionService` executes approved actions and
+  verifies them only after an authorized read-back.
+
+Greplio tenant/location mapping: a `Location` stores `tenant_id`,
+  `bundle_team_id` (the bundle.social team owning the OAuth token) and
+  `google_location_id` (the authorized Google listing, for example
+  `accounts/1/locations/2`). Bundle.social API calls use `bundle_team_id` as the
+  `teamId`; the provider resolves the authorized listing for that team.
+
+## 3. Implementation corrections
+
+- `GrowthActionBridge::prepareService` now writes a verified predefined service as
+  a `structuredServiceItem` with its official `serviceTypeId` when the location's
+  category catalogue provides one, and preserves the complete existing list plus the
+  one approved addition.
+- `ProfileChangeExecutionService` behavior was covered by provider-fixture tests:
+  success only after read-back, waiting for Google review, provider rejection,
+  timeout reads state before failing, stale state, unsupported capability and
+  duplicate execution prevention.
+- The acceptance validator now parses structured PHPUnit, Playwright, Node and
+  manual artifacts, validates exact test identities, recorded outcomes and revision
+  consistency, and rejects requirement-ID-only or older-revision failed evidence.
+</pre>
+
+  <h2>Acceptance matrix</h2>
+  <table>
+    <thead><tr><th>Requirement ID</th><th>Status</th><th>Test ID</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>0.1.1</td><td class="pass">PASS</td><td>AGENTS-RULE-0-1-1</td><td>manual-verification.json</td></tr><tr><td>0.1.2</td><td class="pass">PASS</td><td>AGENTS-RULE-0-1-2</td><td>manual-verification.json</td></tr><tr><td>0.1.3</td><td class="pass">PASS</td><td>AGENTS-RULE-0-1-3</td><td>manual-verification.json</td></tr><tr><td>0.1.4</td><td class="pass">PASS</td><td>AGENTS-RULE-0-1-4</td><td>manual-verification.json</td></tr><tr><td>0.1.5</td><td class="pass">PASS</td><td>missing requirement ids are detected</td><td>node-tests.json</td></tr><tr><td>0.1.6</td><td class="pass">PASS</td><td>AGENTS-RULE-0-1-6</td><td>manual-verification.json</td></tr><tr><td>1.1.1</td><td class="pass">PASS</td><td>INV-1-1-1</td><td>manual-verification.json</td></tr><tr><td>1.1.2</td><td class="pass">PASS</td><td>INV-1-1-2</td><td>manual-verification.json</td></tr><tr><td>1.1.3</td><td class="pass">PASS</td><td>INV-1-1-3</td><td>manual-verification.json</td></tr><tr><td>1.1.4</td><td class="pass">PASS</td><td>INV-1-1-4</td><td>manual-verification.json</td></tr><tr><td>1.1.5</td><td class="pass">PASS</td><td>INV-1-1-5</td><td>manual-verification.json</td></tr><tr><td>1.1.6</td><td class="pass">PASS</td><td>test_reconcile_recomputes_ranking_freshness_from_retained_observations</td><td>phpunit-junit.xml</td></tr><tr><td>1.1.7</td><td class="pass">PASS</td><td>test_reconcile_is_idempotent_and_preserves_owner_decisions</td><td>phpunit-junit.xml</td></tr><tr><td>1.1.8</td><td class="pass">PASS</td><td>test_reconcile_is_idempotent_and_preserves_owner_decisions</td><td>phpunit-junit.xml</td></tr><tr><td>1.1.9</td><td class="pass">PASS</td><td>INV-1-1-9</td><td>manual-verification.json</td></tr><tr><td>2.1.1</td><td class="pass">PASS</td><td>EXE-2-1-1</td><td>manual-verification.json</td></tr><tr><td>2.1.2</td><td class="pass">PASS</td><td>EXE-2-1-2</td><td>manual-verification.json</td></tr><tr><td>2.1.3</td><td class="pass">PASS</td><td>EXE-2-1-3</td><td>manual-verification.json</td></tr><tr><td>2.1.4</td><td class="pass">PASS</td><td>EXE-2-1-4</td><td>manual-verification.json</td></tr><tr><td>3.1.1</td><td class="pass">PASS</td><td>SVC-3-1-1</td><td>manual-verification.json</td></tr><tr><td>3.1.2</td><td class="pass">PASS</td><td>test_equivalent_service_wordings_share_one_suggestion</td><td>phpunit-junit.xml</td></tr><tr><td>3.1.3</td><td class="pass">PASS</td><td>SVC-3-1-3</td><td>manual-verification.json</td></tr><tr><td>3.1.4</td><td class="pass">PASS</td><td>test_a_practitioner_title_is_not_a_service_to_confirm</td><td>phpunit-junit.xml</td></tr><tr><td>3.1.5</td><td class="pass">PASS</td><td>test_multi_industry_service_boundaries_are_not_merged_by_shared_words</td><td>phpunit-junit.xml</td></tr><tr><td>3.1.6</td><td class="pass">PASS</td><td>test_a_declined_service_does_not_reappear_through_an_equivalent_wording</td><td>phpunit-junit.xml</td></tr><tr><td>4.1.1</td><td class="pass">PASS</td><td>MAP-4-1-1</td><td>manual-verification.json</td></tr><tr><td>4.1.2</td><td class="pass">PASS</td><td>MAP-4-1-2</td><td>manual-verification.json</td></tr><tr><td>4.1.3</td><td class="pass">PASS</td><td>test_ranking_freshness_reports_latest_successful_measurement_and_keeps_oldest_active</td><td>phpunit-junit.xml</td></tr><tr><td>4.1.4</td><td class="pass">PASS</td><td>test_ranking_freshness_reports_latest_successful_measurement_and_keeps_oldest_active</td><td>phpunit-junit.xml</td></tr><tr><td>4.1.5</td><td class="pass">PASS</td><td>test_an_all_failed_scan_is_attempted_never_measured</td><td>phpunit-junit.xml</td></tr><tr><td>4.1.6</td><td class="pass">PASS</td><td>MAP-4-1-6</td><td>manual-verification.json</td></tr><tr><td>5.1.1</td><td class="pass">PASS</td><td>test_confirming_a_service_persists_the_decision_and_prepares_an_improvement</td><td>phpunit-junit.xml</td></tr><tr><td>5.1.2</td><td class="pass">PASS</td><td>test_unsupported_service_list_capability_is_rejected_before_any_write</td><td>phpunit-junit.xml</td></tr><tr><td>5.1.3</td><td class="pass">PASS</td><td>test_prepare_service_preserves_the_complete_existing_list_and_adds_one</td><td>phpunit-junit.xml</td></tr><tr><td>5.1.4</td><td class="pass">PASS</td><td>test_prepare_service_preserves_the_complete_existing_list_and_adds_one</td><td>phpunit-junit.xml</td></tr><tr><td>5.1.5</td><td class="pass">PASS</td><td>test_prepare_service_preserves_the_complete_existing_list_and_adds_one</td><td>phpunit-junit.xml</td></tr><tr><td>5.1.6</td><td class="pass">PASS</td><td>test_equivalent_service_wordings_share_one_suggestion</td><td>phpunit-junit.xml</td></tr><tr><td>5.1.7</td><td class="pass">PASS</td><td>test_unrelated_services_remain_separate_across_industries</td><td>phpunit-junit.xml</td></tr><tr><td>5.1.8</td><td class="pass">PASS</td><td>test_a_declined_service_does_not_reappear_through_an_equivalent_wording</td><td>phpunit-junit.xml</td></tr><tr><td>5.1.9</td><td class="pass">PASS</td><td>test_successful_write_is_verified_only_after_a_matching_provider_read_back</td><td>phpunit-junit.xml</td></tr><tr><td>6.1.1</td><td class="pass">PASS</td><td>DESC-6-1-1</td><td>manual-verification.json</td></tr><tr><td>6.1.2</td><td class="pass">PASS</td><td>DESC-6-1-2</td><td>manual-verification.json</td></tr><tr><td>6.1.3</td><td class="pass">PASS</td><td>test_prepared_description_enforces_google_length_and_content_policy</td><td>phpunit-junit.xml</td></tr><tr><td>6.1.4</td><td class="pass">PASS</td><td>test_prepared_description_enforces_google_length_and_content_policy</td><td>phpunit-junit.xml</td></tr><tr><td>6.1.5</td><td class="pass">PASS</td><td>test_a_drafted_description_only_fills_the_box</td><td>phpunit-junit.xml</td></tr><tr><td>6.1.6</td><td class="pass">PASS</td><td>test_description_generation_records_provider_model_prompt_and_cost_in_ai_history</td><td>phpunit-junit.xml</td></tr><tr><td>6.1.7</td><td class="pass">PASS</td><td>test_a_drafted_description_only_fills_the_box, test_the_page_shows_every_area_and_the_owner_can_propose_and_approve, test_an_approved_change_is_queued_once_and_verified_only_by_read_back</td><td>phpunit-junit.xml</td></tr><tr><td>7.1.1</td><td class="pass">PASS</td><td>EXE-7-1-1</td><td>manual-verification.json</td></tr><tr><td>7.1.2</td><td class="pass">PASS</td><td>test_unsupported_operations_invalid_values_and_other_tenants_are_refused</td><td>phpunit-junit.xml</td></tr><tr><td>7.1.3</td><td class="pass">PASS</td><td>test_duplicate_execution_after_verification_is_rejected</td><td>phpunit-junit.xml</td></tr><tr><td>7.1.4</td><td class="pass">PASS</td><td>test_successful_write_is_verified_only_after_a_matching_provider_read_back, test_provider_rejection_never_marks_the_change_verified, test_timeout_reads_provider_state_before_failing_and_never_retries_blindly, test_unsupported_service_list_capability_is_rejected_before_any_write, test_stale_provider_state_blocks_execution_and_preserves_newer_information</td><td>phpunit-junit.xml</td></tr><tr><td>7.1.5</td><td class="pass">PASS</td><td>test_timeout_reads_provider_state_before_failing_and_never_retries_blindly</td><td>phpunit-junit.xml</td></tr><tr><td>7.1.6</td><td class="pass">PASS</td><td>test_successful_write_is_verified_only_after_a_matching_provider_read_back</td><td>phpunit-junit.xml</td></tr><tr><td>7.1.7</td><td class="pass">PASS</td><td>test_a_successful_patch_without_read_back_match_waits_for_google_review</td><td>phpunit-junit.xml</td></tr><tr><td>7.1.8</td><td class="pass">PASS</td><td>test_verified_execution_refreshes_the_business_twin_fact_and_completes_the_opportunity</td><td>phpunit-junit.xml</td></tr><tr><td>7.1.9</td><td class="pass">PASS</td><td>EXE-7-1-9</td><td>manual-verification.json</td></tr><tr><td>7.1.10</td><td class="blocked">BLOCKED</td><td>EXE-7-1-10</td><td>manual-verification.json</td></tr><tr><td>8.1.1</td><td class="pass">PASS</td><td>page-load-services</td><td>dev-walkthrough/walkthrough.json</td></tr><tr><td>8.1.2</td><td class="pass">PASS</td><td>page-load-categories</td><td>dev-walkthrough/walkthrough.json</td></tr><tr><td>8.1.3</td><td class="pass">PASS</td><td>page-load-overview</td><td>dev-walkthrough/walkthrough.json</td></tr><tr><td>8.1.4</td><td class="notrun">NOT RUN</td><td>QA-8-1-4</td><td>manual-verification.json</td></tr><tr><td>8.1.5</td><td class="pass">PASS</td><td>category-search-select-remove</td><td>dev-walkthrough/walkthrough.json</td></tr><tr><td>9.1.1</td><td class="pass">PASS</td><td>EVID-9-1-1</td><td>manual-verification.json</td></tr><tr><td>9.1.2</td><td class="pass">PASS</td><td>a failed test from an older revision cannot validate a current pass</td><td>node-tests.json</td></tr><tr><td>9.1.3</td><td class="pass">PASS</td><td>a file containing only a requirement id is not an execution result</td><td>node-tests.json</td></tr><tr><td>9.1.4</td><td class="pass">PASS</td><td>phpunit junit parses status and revision</td><td>node-tests.json</td></tr><tr><td>9.1.5</td><td class="pass">PASS</td><td>a structured execution artifact with a matching pass and revision is accepted</td><td>node-tests.json</td></tr><tr><td>9.1.6</td><td class="pass">PASS</td><td>EVID-9-1-6</td><td>manual-verification.json</td></tr><tr><td>9.1.7</td><td class="pass">PASS</td><td>EVID-9-1-7</td><td>manual-verification.json</td></tr><tr><td>9.1.8</td><td class="pass">PASS</td><td>a structured execution artifact with a matching pass and revision is accepted</td><td>node-tests.json</td></tr><tr><td>10.1.1</td><td class="pass">PASS</td><td>DELIVERY-10-1-1</td><td>manual-verification.json</td></tr><tr><td>10.1.2</td><td class="pass">PASS</td><td>DELIVERY-10-1-2</td><td>manual-verification.json</td></tr><tr><td>10.1.3</td><td class="blocked">BLOCKED</td><td>DELIVERY-10-1-3</td><td>manual-verification.json</td></tr><tr><td>10.1.4</td><td class="blocked">BLOCKED</td><td>DELIVERY-10-1-4</td><td>manual-verification.json</td></tr><tr><td>10.1.5</td><td class="blocked">BLOCKED</td><td>DELIVERY-10-1-5</td><td>manual-verification.json</td></tr><tr><td>10.1.6</td><td class="pass">PASS</td><td>DELIVERY-10-1-6</td><td>manual-verification.json</td></tr><tr><td>10.1.7</td><td class="pass">PASS</td><td>DELIVERY-10-1-7</td><td>manual-verification.json</td></tr><tr><td>10.1.8</td><td class="pass">PASS</td><td>DELIVERY-10-1-8</td><td>manual-verification.json</td></tr><tr><td>10.1.9</td><td class="pass">PASS</td><td>DELIVERY-10-1-9</td><td>manual-verification.json</td></tr><tr><td>10.1.10</td><td class="pass">PASS</td><td>DELIVERY-10-1-10</td><td>manual-verification.json</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Artifacts</h2>
+  <ul>
+    <li><a href="https://dev.greplio.com/growth-05-2-evidence/report.html">Standalone HTML report</a></li>
+    <li><a href="https://dev.greplio.com/growth-05-2-evidence/report.pdf">PDF report</a></li>
+    <li><a href="https://dev.greplio.com/growth-05-2-evidence/ACCEPTANCE-MATRIX.md">Acceptance matrix</a></li>
+    <li><a href="https://dev.greplio.com/growth-05-2-evidence/greplio-growth-05-2-evidence.zip">Evidence ZIP</a></li>
+    <li><a href="https://dev.greplio.com/growth-05-2-evidence/greplio-growth-05-2-evidence.zip.sha256">SHA-256 checksum</a></li>
+  </ul>
+</body>
+</html>

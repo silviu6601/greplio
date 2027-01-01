@@ -1,0 +1,534 @@
+{
+  "phpunit": {
+    "file": "phpunit-junit.xml"
+  },
+  "playwright": {
+    "file": "dev-walkthrough/walkthrough.json"
+  },
+  "node": {
+    "file": "node-tests.json"
+  },
+  "manual": {
+    "file": "manual-verification.json"
+  },
+  "rows": [
+    {
+      "id": "0.1.1",
+      "source": "manual",
+      "testId": "AGENTS-RULE-0-1-1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.2",
+      "source": "manual",
+      "testId": "AGENTS-RULE-0-1-2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.3",
+      "source": "manual",
+      "testId": "AGENTS-RULE-0-1-3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.4",
+      "source": "manual",
+      "testId": "AGENTS-RULE-0-1-4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "0.1.5",
+      "source": "node",
+      "testId": "missing requirement ids are detected",
+      "evidence": "node-tests.json"
+    },
+    {
+      "id": "0.1.6",
+      "source": "manual",
+      "testId": "AGENTS-RULE-0-1-6",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.1",
+      "source": "manual",
+      "testId": "INV-1-1-1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.2",
+      "source": "manual",
+      "testId": "INV-1-1-2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.3",
+      "source": "manual",
+      "testId": "INV-1-1-3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.4",
+      "source": "manual",
+      "testId": "INV-1-1-4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.5",
+      "source": "manual",
+      "testId": "INV-1-1-5",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "1.1.6",
+      "source": "phpunit",
+      "testId": "test_reconcile_recomputes_ranking_freshness_from_retained_observations",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "1.1.7",
+      "source": "phpunit",
+      "testId": "test_reconcile_is_idempotent_and_preserves_owner_decisions",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "1.1.8",
+      "source": "phpunit",
+      "testId": "test_reconcile_is_idempotent_and_preserves_owner_decisions",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "1.1.9",
+      "source": "manual",
+      "testId": "INV-1-1-9",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "2.1.1",
+      "source": "manual",
+      "testId": "EXE-2-1-1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "2.1.2",
+      "source": "manual",
+      "testId": "EXE-2-1-2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "2.1.3",
+      "source": "manual",
+      "testId": "EXE-2-1-3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "2.1.4",
+      "source": "manual",
+      "testId": "EXE-2-1-4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.1",
+      "source": "manual",
+      "testId": "SVC-3-1-1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.2",
+      "source": "phpunit",
+      "testId": "test_equivalent_service_wordings_share_one_suggestion",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "3.1.3",
+      "source": "manual",
+      "testId": "SVC-3-1-3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "3.1.4",
+      "source": "phpunit",
+      "testId": "test_a_practitioner_title_is_not_a_service_to_confirm",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "3.1.5",
+      "source": "phpunit",
+      "testId": "test_multi_industry_service_boundaries_are_not_merged_by_shared_words",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "3.1.6",
+      "source": "phpunit",
+      "testId": "test_a_declined_service_does_not_reappear_through_an_equivalent_wording",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "4.1.1",
+      "source": "manual",
+      "testId": "MAP-4-1-1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "4.1.2",
+      "source": "manual",
+      "testId": "MAP-4-1-2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "4.1.3",
+      "source": "phpunit",
+      "testId": "test_ranking_freshness_reports_latest_successful_measurement_and_keeps_oldest_active",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "4.1.4",
+      "source": "phpunit",
+      "testId": "test_ranking_freshness_reports_latest_successful_measurement_and_keeps_oldest_active",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "4.1.5",
+      "source": "phpunit",
+      "testId": "test_an_all_failed_scan_is_attempted_never_measured",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "4.1.6",
+      "source": "manual",
+      "testId": "MAP-4-1-6",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "5.1.1",
+      "source": "phpunit",
+      "testId": "test_confirming_a_service_persists_the_decision_and_prepares_an_improvement",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "5.1.2",
+      "source": "phpunit",
+      "testId": "test_unsupported_service_list_capability_is_rejected_before_any_write",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "5.1.3",
+      "source": "phpunit",
+      "testId": "test_prepare_service_preserves_the_complete_existing_list_and_adds_one",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "5.1.4",
+      "source": "phpunit",
+      "testId": "test_prepare_service_preserves_the_complete_existing_list_and_adds_one",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "5.1.5",
+      "source": "phpunit",
+      "testId": "test_prepare_service_preserves_the_complete_existing_list_and_adds_one",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "5.1.6",
+      "source": "phpunit",
+      "testId": "test_equivalent_service_wordings_share_one_suggestion",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "5.1.7",
+      "source": "phpunit",
+      "testId": "test_unrelated_services_remain_separate_across_industries",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "5.1.8",
+      "source": "phpunit",
+      "testId": "test_a_declined_service_does_not_reappear_through_an_equivalent_wording",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "5.1.9",
+      "source": "phpunit",
+      "testId": "test_successful_write_is_verified_only_after_a_matching_provider_read_back",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "6.1.1",
+      "source": "manual",
+      "testId": "DESC-6-1-1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "6.1.2",
+      "source": "manual",
+      "testId": "DESC-6-1-2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "6.1.3",
+      "source": "phpunit",
+      "testId": "test_prepared_description_enforces_google_length_and_content_policy",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "6.1.4",
+      "source": "phpunit",
+      "testId": "test_prepared_description_enforces_google_length_and_content_policy",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "6.1.5",
+      "source": "phpunit",
+      "testId": "test_a_drafted_description_only_fills_the_box",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "6.1.6",
+      "source": "phpunit",
+      "testId": "test_description_generation_records_provider_model_prompt_and_cost_in_ai_history",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "6.1.7",
+      "source": "phpunit",
+      "checks": [
+        {
+          "source": "phpunit",
+          "testId": "test_a_drafted_description_only_fills_the_box"
+        },
+        {
+          "source": "phpunit",
+          "testId": "test_the_page_shows_every_area_and_the_owner_can_propose_and_approve"
+        },
+        {
+          "source": "phpunit",
+          "testId": "test_an_approved_change_is_queued_once_and_verified_only_by_read_back"
+        }
+      ],
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.1",
+      "source": "manual",
+      "testId": "EXE-7-1-1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "7.1.2",
+      "source": "phpunit",
+      "testId": "test_unsupported_operations_invalid_values_and_other_tenants_are_refused",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.3",
+      "source": "phpunit",
+      "testId": "test_duplicate_execution_after_verification_is_rejected",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.4",
+      "source": "phpunit",
+      "checks": [
+        {
+          "source": "phpunit",
+          "testId": "test_successful_write_is_verified_only_after_a_matching_provider_read_back"
+        },
+        {
+          "source": "phpunit",
+          "testId": "test_provider_rejection_never_marks_the_change_verified"
+        },
+        {
+          "source": "phpunit",
+          "testId": "test_timeout_reads_provider_state_before_failing_and_never_retries_blindly"
+        },
+        {
+          "source": "phpunit",
+          "testId": "test_unsupported_service_list_capability_is_rejected_before_any_write"
+        },
+        {
+          "source": "phpunit",
+          "testId": "test_stale_provider_state_blocks_execution_and_preserves_newer_information"
+        }
+      ],
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.5",
+      "source": "phpunit",
+      "testId": "test_timeout_reads_provider_state_before_failing_and_never_retries_blindly",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.6",
+      "source": "phpunit",
+      "testId": "test_successful_write_is_verified_only_after_a_matching_provider_read_back",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.7",
+      "source": "phpunit",
+      "testId": "test_a_successful_patch_without_read_back_match_waits_for_google_review",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.8",
+      "source": "phpunit",
+      "testId": "test_verified_execution_refreshes_the_business_twin_fact_and_completes_the_opportunity",
+      "evidence": "phpunit-junit.xml"
+    },
+    {
+      "id": "7.1.9",
+      "source": "manual",
+      "testId": "EXE-7-1-9",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "7.1.10",
+      "source": "manual",
+      "testId": "EXE-7-1-10",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "8.1.1",
+      "source": "playwright",
+      "testId": "page-load-services",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "8.1.2",
+      "source": "playwright",
+      "testId": "page-load-categories",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "8.1.3",
+      "source": "playwright",
+      "testId": "page-load-overview",
+      "kind": "page_load",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "8.1.4",
+      "source": "manual",
+      "testId": "QA-8-1-4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "8.1.5",
+      "source": "playwright",
+      "testId": "category-search-select-remove",
+      "kind": "interaction",
+      "evidence": "dev-walkthrough/walkthrough.json"
+    },
+    {
+      "id": "9.1.1",
+      "source": "manual",
+      "testId": "EVID-9-1-1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.2",
+      "source": "node",
+      "testId": "a failed test from an older revision cannot validate a current pass",
+      "evidence": "node-tests.json"
+    },
+    {
+      "id": "9.1.3",
+      "source": "node",
+      "testId": "a file containing only a requirement id is not an execution result",
+      "evidence": "node-tests.json"
+    },
+    {
+      "id": "9.1.4",
+      "source": "node",
+      "testId": "phpunit junit parses status and revision",
+      "evidence": "node-tests.json"
+    },
+    {
+      "id": "9.1.5",
+      "source": "node",
+      "testId": "a structured execution artifact with a matching pass and revision is accepted",
+      "evidence": "node-tests.json"
+    },
+    {
+      "id": "9.1.6",
+      "source": "manual",
+      "testId": "EVID-9-1-6",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.7",
+      "source": "manual",
+      "testId": "EVID-9-1-7",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "9.1.8",
+      "source": "node",
+      "testId": "a structured execution artifact with a matching pass and revision is accepted",
+      "evidence": "node-tests.json"
+    },
+    {
+      "id": "10.1.1",
+      "source": "manual",
+      "testId": "DELIVERY-10-1-1",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "10.1.2",
+      "source": "manual",
+      "testId": "DELIVERY-10-1-2",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "10.1.3",
+      "source": "manual",
+      "testId": "DELIVERY-10-1-3",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "10.1.4",
+      "source": "manual",
+      "testId": "DELIVERY-10-1-4",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "10.1.5",
+      "source": "manual",
+      "testId": "DELIVERY-10-1-5",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "10.1.6",
+      "source": "manual",
+      "testId": "DELIVERY-10-1-6",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "10.1.7",
+      "source": "manual",
+      "testId": "DELIVERY-10-1-7",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "10.1.8",
+      "source": "manual",
+      "testId": "DELIVERY-10-1-8",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "10.1.9",
+      "source": "manual",
+      "testId": "DELIVERY-10-1-9",
+      "evidence": "manual-verification.json"
+    },
+    {
+      "id": "10.1.10",
+      "source": "manual",
+      "testId": "DELIVERY-10-1-10",
+      "evidence": "manual-verification.json"
+    }
+  ]
+}

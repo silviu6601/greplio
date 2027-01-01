@@ -1,0 +1,387 @@
+{
+  "generatedAt": "2027-01-01T16:49:28.898Z",
+  "revision": "53e4dc71",
+  "baseURL": "https://dev.greplio.com",
+  "location": 106,
+  "tenant": "2411b9d8-ec49-11f1-99f0-920008085082",
+  "records": [
+    {
+      "slug": "overview",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-overview-1440.png"
+    },
+    {
+      "slug": "overview",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-overview-768.png"
+    },
+    {
+      "slug": "overview",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-overview-390.png"
+    },
+    {
+      "slug": "overview",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-overview-320.png"
+    },
+    {
+      "slug": "services",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-services-1440.png"
+    },
+    {
+      "slug": "services",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-services-768.png"
+    },
+    {
+      "slug": "services",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-services-390.png"
+    },
+    {
+      "slug": "services",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-services-320.png"
+    },
+    {
+      "slug": "categories",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-categories-1440.png"
+    },
+    {
+      "slug": "categories",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-categories-768.png"
+    },
+    {
+      "slug": "categories",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-categories-390.png"
+    },
+    {
+      "slug": "categories",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-categories-320.png"
+    },
+    {
+      "slug": "business-profile",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-business-profile-1440.png"
+    },
+    {
+      "slug": "business-profile",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-business-profile-768.png"
+    },
+    {
+      "slug": "business-profile",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-business-profile-390.png"
+    },
+    {
+      "slug": "business-profile",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-business-profile-320.png"
+    },
+    {
+      "slug": "keywords",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-keywords-1440.png"
+    },
+    {
+      "slug": "keywords",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-keywords-768.png"
+    },
+    {
+      "slug": "keywords",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-keywords-390.png"
+    },
+    {
+      "slug": "keywords",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-keywords-320.png"
+    },
+    {
+      "slug": "competitors",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-competitors-1440.png"
+    },
+    {
+      "slug": "competitors",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-competitors-768.png"
+    },
+    {
+      "slug": "competitors",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-competitors-390.png"
+    },
+    {
+      "slug": "competitors",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-competitors-320.png"
+    },
+    {
+      "slug": "opportunities",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-opportunities-1440.png"
+    },
+    {
+      "slug": "opportunities",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-opportunities-768.png"
+    },
+    {
+      "slug": "opportunities",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-opportunities-390.png"
+    },
+    {
+      "slug": "opportunities",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-opportunities-320.png"
+    },
+    {
+      "slug": "rankings",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-rankings-1440.png"
+    },
+    {
+      "slug": "rankings",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-rankings-768.png"
+    },
+    {
+      "slug": "rankings",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-rankings-390.png"
+    },
+    {
+      "slug": "rankings",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-rankings-320.png"
+    },
+    {
+      "slug": "business-twin",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-business-twin-1440.png"
+    },
+    {
+      "slug": "business-twin",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-business-twin-768.png"
+    },
+    {
+      "slug": "business-twin",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-business-twin-390.png"
+    },
+    {
+      "slug": "business-twin",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/dashboard-2411b9d8-ec49-11f1-99f0-920008085082-locations-106-business-twin-320.png"
+    }
+  ],
+  "checks": [
+    {
+      "id": "page-load-overview",
+      "kind": "page_load",
+      "expected": "Screen overview loads at four widths without overflow",
+      "observed": "HTTP 200",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "page-load-services",
+      "kind": "page_load",
+      "expected": "Screen services loads at four widths without overflow",
+      "observed": "HTTP 200",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "page-load-categories",
+      "kind": "page_load",
+      "expected": "Screen categories loads at four widths without overflow",
+      "observed": "HTTP 200",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "page-load-business-profile",
+      "kind": "page_load",
+      "expected": "Screen business-profile loads at four widths without overflow",
+      "observed": "HTTP 200",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "page-load-keywords",
+      "kind": "page_load",
+      "expected": "Screen keywords loads at four widths without overflow",
+      "observed": "HTTP 200",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "page-load-competitors",
+      "kind": "page_load",
+      "expected": "Screen competitors loads at four widths without overflow",
+      "observed": "HTTP 200",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "page-load-opportunities",
+      "kind": "page_load",
+      "expected": "Screen opportunities loads at four widths without overflow",
+      "observed": "HTTP 200",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "page-load-rankings",
+      "kind": "page_load",
+      "expected": "Screen rankings loads at four widths without overflow",
+      "observed": "HTTP 200",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "page-load-business-twin",
+      "kind": "page_load",
+      "expected": "Screen business-twin loads at four widths without overflow",
+      "observed": "HTTP 200",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "category-search-select-remove",
+      "kind": "interaction",
+      "expected": "Category search selects and removes a catalogue result",
+      "observed": "Search, select and remove all completed",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "category-editor-cancel",
+      "kind": "interaction",
+      "expected": "Category editor cancels without persistence",
+      "observed": "Editor opened and cancel was clicked",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "description-edit-cancel",
+      "kind": "interaction",
+      "expected": "Description editor accepts text and cancels without publishing",
+      "observed": "No Edit description control found",
+      "status": "blocked",
+      "detail": ""
+    },
+    {
+      "id": "services-add-input",
+      "kind": "interaction",
+      "expected": "Service add input accepts and clears text without submitting",
+      "observed": "Input typed and cleared",
+      "status": "pass",
+      "detail": ""
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [
+    {
+      "url": "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1z88_G-XXXXXza208xf1&_p=1798822129095&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=1678884133.1798822129&frm=0&pscdl=noapi&rcb=11&sr=1440x1000&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115616985~115938465~115938468~120385422~125040403~125040411&sid=1798822129&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=464",
+      "failure": "net::ERR_ABORTED"
+    }
+  ],
+  "summary": {
+    "screens": 9,
+    "captures": 36,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 1,
+    "checksPass": 12,
+    "checksBlocked": 1,
+    "checksFailed": 0,
+    "pageLoadChecks": 9,
+    "interactionChecks": 4
+  }
+}
