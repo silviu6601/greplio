@@ -22,6 +22,8 @@ class ContentTopicSelector
         'Questions to ask about :service',
         'What customers may want to know about :service',
         'Planning around :service',
+        'Understanding :service',
+        'A practical introduction to :service',
     ];
 
     private const OPPORTUNITY_TYPES = [
