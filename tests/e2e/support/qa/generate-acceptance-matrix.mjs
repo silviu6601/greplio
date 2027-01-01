@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const projectRoot = path.resolve(import.meta.dirname, "..", "..", "..", "..");
+const testedRevision = process.env.TESTED_SHA || "1fea4a385422c58ad55332d0505b6eae7674ea21";
 const evidenceDir = process.argv[2]
   ? path.resolve(projectRoot, process.argv[2])
   : path.join(projectRoot, "docs/ai-gbp-manager/evidence/growth-05-1-1");
@@ -80,7 +81,7 @@ for (const id of ids) {
     Evidence: status === "PASS"
       ? "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)"
       : "See RELEASE-CHECKPOINTS.md GROWTH-05.1.1 entry",
-    "Tested revision": "working tree on feature/customer-dashboard (commit recorded on push)",
+    "Tested revision": testedRevision,
   });
 }
 
