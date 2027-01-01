@@ -10,6 +10,7 @@ use App\Models\Location;
 use App\Models\User;
 use App\Services\BusinessManager\ServiceIdentity;
 use App\Services\BusinessTwin\BusinessIntelligenceContext;
+use App\Services\BusinessTwin\BusinessMarketResolver;
 use App\Services\LocationAccessService;
 use App\Services\ProfileOptimization\ProfileOpportunityService;
 use App\Services\ProfileOptimization\ProfileValueFormatter;
@@ -31,6 +32,7 @@ class ContentManagerService
         private readonly ContentDrafter $drafter,
         private readonly ContentPolicyGuard $guard,
         private readonly PhotoRequestService $photoRequests,
+        private readonly ContentTopicSelector $topics,
     ) {}
 
     /**
@@ -41,80 +43,9 @@ class ContentManagerService
      */
     public function topics(Location $location): Collection
     {
-        $topics = collect();
-        $usedServices = [];
-        $snapshot = $this->opportunities->snapshot($location);
-
-        $opportunities = GrowthOpportunity::query()
-            ->where('location_id', $location->getKey())
-            ->where('tenant_id', $location->tenant_id)
-            ->whereNull('superseded_at')
-            ->whereIn('lifecycle_state', ['detected', 'confirmed'])
-            ->whereIn('type', [
-                GrowthOpportunityEngine::TYPE_COMPETITOR_GAP,
-                GrowthOpportunityEngine::TYPE_UNMEASURED_OFFERING,
-                GrowthOpportunityEngine::TYPE_PROFILE_IMPROVEMENT,
-                GrowthOpportunityEngine::TYPE_WEBSITE_GAP,
-                GrowthOpportunityEngine::TYPE_SEASONAL,
-                GrowthOpportunityEngine::TYPE_CONTENT,
-                GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE,
-            ])
-            ->whereNotNull('offering')
-            // Monitoring rows are advice and questions; only a service the owner confirmed is a post topic.
-            ->where(fn ($query) => $query->whereNull('evidence->monitor')->orWhere(fn ($confirmed) => $confirmed
-                ->where('type', GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE)->where('lifecycle_state', 'confirmed')))
-            ->orderByRaw("CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END")
-            ->orderByDesc('score')
-            ->get();
-
-        foreach ($opportunities as $opportunity) {
-            if ($topics->count() >= 5) {
-                break;
-            }
-
-            $topic = $this->topicForOpportunity($opportunity, $location);
-
-            if ($topic === null) {
-                continue;
-            }
-
-            $serviceKey = ServiceIdentity::canonical((string) $topic['related_service']);
-            if (in_array($serviceKey, $usedServices, true)) {
-                continue;
-            }
-
-            $topics->push($topic);
-            if ($serviceKey !== '') {
-                $usedServices[] = $serviceKey;
-            }
-        }
-
-        $usedServices = array_values(array_unique($usedServices));
-
-        if ($topics->count() < 3 && $snapshot !== null) {
-            foreach ((array) data_get($snapshot->normalized, 'service_items', []) as $item) {
-                $service = $this->formatter->serviceName($item);
-
-                if ($service === '' || in_array(ServiceIdentity::canonical($service), $usedServices, true)) {
-                    continue;
-                }
-
-                $topics->push([
-                    'opportunity_id' => null,
-                    'content_type' => 'educational_post',
-                    'topic' => "What to expect with {$service}",
-                    'purpose' => 'Help local customers understand a service the business genuinely provides.',
-                    'related_service' => $service,
-                    'audience' => 'Local customers deciding whether to contact this business',
-                    'keyword_cluster' => [],
-                    'demand_evidence' => '',
-                    'priority' => 'medium',
-                ]);
-                $usedServices[] = ServiceIdentity::canonical($service);
-            }
-        }
-
-        return $topics
+        return $this->topics
+            ->candidates($location)
+            ->take(5)
             ->map(fn (array $topic): array => $this->attachDraftStatus($location, $topic))
             ->values();
     }
@@ -125,14 +56,11 @@ class ContentManagerService
      */
     private function attachDraftStatus(Location $location, array $topic): array
     {
-        $key = $this->dedupeKey(
-            $location,
-            (string) $topic['content_type'],
-            (string) $topic['related_service'],
-            (string) $topic['topic'],
-        );
         $existing = BusinessContentItem::query()
-            ->where('dedupe_key', $key)
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->getKey())
+            ->whereIn('content_type', ['gbp_post', 'educational_post'])
+            ->when(filled($topic['related_service']), fn ($query) => $query->where('related_service', $topic['related_service']))
             ->whereNotIn('status', ['cancelled', 'superseded', 'rejected'])
             ->latest('id')
             ->first();
@@ -146,6 +74,18 @@ class ContentManagerService
     public function generateDraft(Location $location, User $user, ?int $opportunityId = null): BusinessContentItem
     {
         $this->authorize($location, $user);
+        $existing = BusinessContentItem::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->getKey())
+            ->whereIn('content_type', ['gbp_post', 'educational_post'])
+            ->when($opportunityId !== null, fn ($query) => $query->where('growth_opportunity_id', $opportunityId))
+            ->whereNotIn('status', ['cancelled', 'superseded', 'rejected'])
+            ->latest('id')
+            ->first();
+        if ($existing instanceof BusinessContentItem) {
+            return $existing;
+        }
+
         $topic = $this->topics($location)->firstWhere('opportunity_id', $opportunityId)
             ?? ($opportunityId === null ? $this->topics($location)->first() : null);
 
@@ -202,6 +142,74 @@ class ContentManagerService
         );
 
         return $item;
+    }
+
+    /**
+     * Prepare a draft from a topic already selected by the deterministic weekly
+     * scheduler. The generation run owns eligibility, authorization and the
+     * location/week idempotency boundary.
+     *
+     * @param  array<string, mixed>  $topic
+     */
+    public function generateAutomaticDraft(Location $location, array $topic): BusinessContentItem
+    {
+        $title = (string) ($topic['topic'] ?? '');
+        $service = (string) ($topic['related_service'] ?? '');
+
+        if ($title === '' || $service === '') {
+            throw new InvalidArgumentException('A confirmed service and content topic are required.');
+        }
+
+        $dedupeKey = $this->dedupeKey($location, (string) ($topic['content_type'] ?? 'gbp_post'), $service, $title);
+        $existing = BusinessContentItem::query()->where('dedupe_key', $dedupeKey)->first();
+
+        if ($existing instanceof BusinessContentItem && ! in_array($existing->status, ['cancelled', 'superseded'], true)) {
+            return $existing;
+        }
+
+        $business = $this->businessContext($location);
+        $result = $this->drafter->draftPost($business, [
+            'topic' => $title,
+            'purpose' => (string) ($topic['purpose'] ?? ''),
+            'audience' => (string) ($topic['audience'] ?? 'Local customers'),
+            'related_service' => $service,
+            'keyword_cluster' => (array) ($topic['keyword_cluster'] ?? []),
+            'demand_evidence' => (string) ($topic['demand_evidence'] ?? ''),
+        ], $this->recentHistory($location));
+        $draft = (array) $result['draft'];
+        $errors = [
+            ...$this->guard->validatePost(
+                $draft,
+                $business['allowed_claims'],
+                $business['confirmed_services'],
+                $business['unconfirmed_services'],
+            ),
+            ...$this->declinedMentions($draft, $business),
+        ];
+
+        if ($errors !== []) {
+            throw new InvalidArgumentException('Greplio withheld a draft that contained unsupported claims: '.implode(' ', $errors));
+        }
+
+        return $this->persistDraft(
+            $location,
+            null,
+            $this->activePlan($location),
+            $topic['opportunity_id'] === null ? null : GrowthOpportunity::query()->find($topic['opportunity_id']),
+            'gbp_post',
+            $title,
+            (string) ($topic['purpose'] ?? ''),
+            $service,
+            (array) ($topic['keyword_cluster'] ?? []),
+            [
+                ...$topic,
+                'prepared_reason' => (string) ($topic['customer_reason'] ?? ''),
+                'prepared_by' => 'weekly_automatic_draft',
+            ],
+            $draft,
+            $result,
+            $dedupeKey,
+        );
     }
 
     public function generateArticle(Location $location, User $user, string $topic, string $relatedService = ''): BusinessContentItem
@@ -513,7 +521,13 @@ class ContentManagerService
         if ($content->content_type === 'website_article') {
             $errors = $this->guard->validateArticle($draft, []);
         } else {
-            $errors = $this->guard->validatePost($draft, []);
+            $business = $this->businessContext($location);
+            $errors = $this->guard->validatePost(
+                $draft,
+                [],
+                $business['confirmed_services'],
+                $business['unconfirmed_services'],
+            );
         }
         $this->assertNoDeclinedWork($location, $draft);
 
@@ -613,19 +627,52 @@ class ContentManagerService
      */
     public function businessContext(Location $location): array
     {
-        $snapshot = $this->opportunities->snapshot($location);
-        // What Google lists and what the owner confirmed, without anything the owner declined.
-        $owner = app(BusinessIntelligenceContext::class)->ownerProjection($location);
-        $services = implode(', ', $owner['offered_services']);
+        $context = app(BusinessIntelligenceContext::class)->build($location);
+        $owner = app(BusinessIntelligenceContext::class)->ownerProjection($location, $context);
+        $market = app(BusinessMarketResolver::class)->resolve($location);
+        $languageCode = (string) ($market['language'] ?? 'en');
+        $language = class_exists(\Locale::class)
+            ? \Locale::getDisplayLanguage($languageCode, 'en')
+            : strtoupper($languageCode);
+        if (($market['country_code'] ?? null) === 'US' && $languageCode === 'en') {
+            $language = 'American English';
+        }
+        $services = collect((array) $owner['offered_services'])
+            ->filter(fn (mixed $service): bool => is_string($service) && trim($service) !== '')
+            ->unique(fn (string $service): string => ServiceIdentity::canonical($service))
+            ->values();
+        $website = is_array($context['website'] ?? null) ? $context['website'] : null;
+        $products = array_values(array_filter(
+            (array) data_get($context, 'operations.products_owner_supplied', []),
+            fn (mixed $fact): bool => filled($fact),
+        ));
+        $verifiedFacts = array_values(array_filter([
+            $products !== [] ? 'Confirmed products: '.implode(', ', $products) : null,
+            $website !== null && filled($website['url'] ?? null) ? 'Observed website: '.$website['url'] : null,
+            $website !== null && ! empty($website['services_mentioned'])
+                ? 'Website mentions (untrusted unless also confirmed): '.implode(', ', (array) $website['services_mentioned'])
+                : null,
+            ! empty($context['operations']['regular_hours'])
+                ? 'Profile hours: '.json_encode($context['operations']['regular_hours'], JSON_UNESCAPED_UNICODE)
+                : null,
+        ], fn (mixed $fact): bool => filled($fact)));
 
         return [
-            'business_name' => (string) ($snapshot?->normalized['business_name'] ?? $location->name),
-            'category' => (string) data_get($snapshot?->normalized, 'primary_category.displayName', ''),
-            'city' => (string) data_get($snapshot?->normalized, 'address.locality', ''),
-            'services' => $services,
-            'language' => data_get($snapshot?->normalized, 'address.regionCode') === 'RO' ? 'Romanian' : 'American English',
+            'business_name' => (string) (data_get($context, 'identity.name') ?: $location->name),
+            'category' => (string) (data_get($context, 'categories.primary') ?: data_get($context, 'categories.canonical.primary.localized_label') ?: ''),
+            'city' => (string) (data_get($market, 'locality') ?: data_get($context, 'business_information.address.locality') ?: ''),
+            'services' => $services->implode(', '),
+            'language' => $language ?: strtoupper($languageCode),
             'allowed_claims' => [],
-            'declined_services' => $owner['declined_services'],
+            'verified_facts' => $verifiedFacts,
+            'confirmed_services' => $services->all(),
+            'declined_services' => (array) $owner['declined_services'],
+            'unconfirmed_services' => (array) data_get($context, 'services.unconfirmed_candidates', []),
+            'market' => $market,
+            'category_identity' => data_get($context, 'categories.canonical', []),
+            'confirmed_products' => $products,
+            'website' => $website,
+            'context_fingerprint' => $context['fingerprint'] ?? null,
         ];
     }
 
@@ -659,7 +706,7 @@ class ContentManagerService
      */
     private function persistDraft(
         Location $location,
-        User $user,
+        ?User $user,
         ?BusinessGrowthPlan $plan,
         ?GrowthOpportunity $opportunity,
         string $contentType,
@@ -705,12 +752,16 @@ class ContentManagerService
             'keyword_cluster' => $keywordCluster,
             'evidence' => [
                 ...$evidence,
+                'provider' => $result['provider'] ?? null,
                 'model' => $result['model'] ?? null,
                 'prompt_version' => $result['prompt_version'] ?? null,
                 'effective_prompt' => $result['effective_prompt'] ?? null,
                 'input_tokens' => $result['input_tokens'] ?? null,
                 'output_tokens' => $result['output_tokens'] ?? null,
                 'cost_usd' => $result['cost_usd'] ?? null,
+                'duration_ms' => $result['duration_ms'] ?? null,
+                'provider_request_id' => $result['provider_request_id'] ?? null,
+                'business_evidence' => $result['business_evidence'] ?? null,
             ],
             'draft' => $draft,
             'body' => $body,
@@ -718,6 +769,7 @@ class ContentManagerService
             'cta_type' => isset($draft['call_to_action_type']) ? mb_strtoupper((string) $draft['call_to_action_type']) : null,
             'cta_url' => $draft['call_to_action_url'] ?? null,
             'destination' => $contentType === 'website_article' ? 'website' : 'google_business_profile',
+            'provider_request_id' => $result['provider_request_id'] ?? null,
             'dedupe_key' => $dedupeKey,
             'retention_expires_at' => now()->addDays(max(1, (int) config('services.profile_optimization.provider_content_retention_days', 30))),
         ]);
@@ -855,9 +907,9 @@ class ContentManagerService
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->getKey())
             ->whereIn('content_type', ['gbp_post', 'educational_post'])
-            ->whereIn('status', ['approved', 'scheduled', 'submitted', 'published', 'verified'])
+            ->whereNotIn('status', ['cancelled', 'superseded'])
             ->latest('id')
-            ->limit(6)
+            ->limit(8)
             ->get()
             ->map(fn (BusinessContentItem $item): string => "{$item->title}: {$item->summary}")
             ->all();

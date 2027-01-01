@@ -48,6 +48,10 @@ class ContentDrafter
             'allowed_claims' => implode(', ', (array) ($business['allowed_claims'] ?? [])),
             'recent_content' => implode("\n\n", $history),
         ]);
+        if ((array) ($business['verified_facts'] ?? []) !== []) {
+            $parts['user'] .= "\n\nVerified business facts (use only when relevant):\n"
+                .implode("\n", (array) $business['verified_facts']);
+        }
         $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
         $provider = $task->provider;
         $model = $task->model;
@@ -81,12 +85,24 @@ class ContentDrafter
 
         return [
             'draft' => (array) ($result->structured ?? []),
+            'provider' => $result->provider,
             'model' => $result->model,
             'prompt_version' => $prompt->version,
             'effective_prompt' => implode("\n\n", $parts),
             'input_tokens' => $result->inputTokens,
             'output_tokens' => $result->outputTokens,
             'cost_usd' => $result->estimatedCost,
+            'duration_ms' => $result->durationMs,
+            'provider_request_id' => $result->requestId,
+            'business_evidence' => [
+                'topic' => (string) ($evidence['topic'] ?? ''),
+                'related_service' => (string) ($evidence['related_service'] ?? ''),
+                'keyword_cluster' => (array) ($evidence['keyword_cluster'] ?? []),
+                'demand_evidence' => (string) ($evidence['demand_evidence'] ?? ''),
+                'verified_facts' => (array) ($business['verified_facts'] ?? []),
+                'confirmed_products' => (array) ($business['confirmed_products'] ?? []),
+                'market' => (array) ($business['market'] ?? []),
+            ],
         ];
     }
 

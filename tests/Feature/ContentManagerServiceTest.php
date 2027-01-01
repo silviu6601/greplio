@@ -77,7 +77,10 @@ class ContentManagerServiceTest extends FeatureTest
             ]));
         $service = app(ContentManagerService::class);
         $item = $service->generateDraft($location, $manager);
-        GrowthOpportunityDecision::query()->create([
+        GrowthOpportunityDecision::query()->updateOrCreate([
+            'tenant_id' => $location->tenant_id, 'location_id' => $location->getKey(), 'scope_key' => 'location:'.$location->getKey(), 'business_key' => 'location:'.$location->getKey(),
+            'subject_type' => 'service', 'subject_key' => 'Water heater repair',
+        ], [
             'tenant_id' => $location->tenant_id, 'location_id' => $location->getKey(), 'scope_key' => 'location:'.$location->getKey(), 'business_key' => 'location:'.$location->getKey(),
             'subject_type' => 'service', 'subject_key' => 'Water heater repair', 'decision' => GrowthOpportunityDecision::NO, 'decided_at' => now(),
         ]);
@@ -328,13 +331,15 @@ class ContentManagerServiceTest extends FeatureTest
             'location_id' => $location->getKey(),
             'content_type' => 'gbp_post',
             'status' => 'rejected',
-            'title' => 'Why customers choose this business for Water Heater Repair',
-            'dedupe_key' => hash('sha256', $location->getKey().'|gbp_post|'.Str::slug('Water Heater Repair').'|'.Str::slug('Why customers choose this business for Water Heater Repair')),
+            'title' => 'Questions to ask about Water Heater Repair',
+            'related_service' => 'Water Heater Repair',
+            'dedupe_key' => hash('sha256', $location->getKey().'|gbp_post|'.Str::slug('Water Heater Repair').'|'.Str::slug('Questions to ask about Water Heater Repair')),
         ]);
 
-        $this->expectException(InvalidArgumentException::class);
+        $topic = app(ContentManagerService::class)->topics($location)->firstWhere('related_service', 'Water Heater Repair');
 
-        app(ContentManagerService::class)->generateDraft($location, $manager);
+        $this->assertNotSame('Questions to ask about Water Heater Repair', $topic['topic']);
+        $this->assertSame('rejected', $item->refresh()->status);
     }
 
     public function test_confirmed_service_is_eligible_for_content_topics(): void
@@ -529,6 +534,16 @@ class ContentManagerServiceTest extends FeatureTest
             'priority' => 'high',
             'lifecycle_state' => 'confirmed',
             'detected_at' => now(),
+        ]);
+        GrowthOpportunityDecision::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'location_id' => $location->getKey(),
+            'scope_key' => 'location:'.$location->getKey(),
+            'business_key' => 'location:'.$location->getKey(),
+            'subject_type' => 'service',
+            'subject_key' => 'Water Heater Repair',
+            'decision' => GrowthOpportunityDecision::YES,
+            'decided_at' => now(),
         ]);
 
         return [$location, $manager];

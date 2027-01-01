@@ -2,6 +2,8 @@
 
 namespace App\Services\ContentManager;
 
+use App\Services\BusinessTwin\BusinessIntelligenceContext;
+
 class ContentPolicyGuard
 {
     /** Provider-native call-to-action button types. */
@@ -28,15 +30,41 @@ class ContentPolicyGuard
         'same-day',
         'same day',
         'certified',
+        'cures',
+        'will cure',
+        'clinically proven',
+        'painless',
+        'permanent results',
+        'vindecă',
+        'vindecare',
+        'garantează',
+        'fără durere',
+        'rezultate permanente',
+        'heilt',
+        'heilung',
+        'garantiert',
+        'schmerzfrei',
+        'dauerhafte ergebnisse',
+        'curar',
+        'garantiza',
+        'garantizado',
+        'sin dolor',
+        'resultados permanentes',
     ];
 
     /**
      * @param  array<string, mixed>  $draft
      * @param  array<int, string>  $allowedClaims
+     * @param  array<int, string>  $confirmedServices
+     * @param  array<int, string>  $unconfirmedServices
      * @return array<int, string>
      */
-    public function validatePost(array $draft, array $allowedClaims = []): array
-    {
+    public function validatePost(
+        array $draft,
+        array $allowedClaims = [],
+        array $confirmedServices = [],
+        array $unconfirmedServices = [],
+    ): array {
         $errors = [];
         $headline = trim((string) ($draft['headline'] ?? ''));
         $body = trim((string) ($draft['body'] ?? ''));
@@ -79,6 +107,16 @@ class ContentPolicyGuard
 
             if (str_contains($lowerHeadline, $claim) || str_contains($lowerBody, $claim)) {
                 $errors[] = "The draft makes an unsupported claim: {$claim}.";
+            }
+        }
+
+        if ($unconfirmedServices !== []) {
+            $visibleText = $headline."\n".$body."\n".$cta;
+            $unconfirmed = app(BusinessIntelligenceContext::class)
+                ->mentionsAny($visibleText, $unconfirmedServices);
+
+            if ($unconfirmed) {
+                $errors[] = 'The draft names a service the business has not confirmed.';
             }
         }
 

@@ -164,12 +164,20 @@ export function validateEvidenceArtifacts(rows, evidenceRoot) {
     }
     const artifact = parseExecutionArtifact(file);
     if (artifact.kind === "unknown") {
+      if (path.extname(file).toLowerCase() === ".json") {
+        errors.push(`${row["Requirement ID"]}: unsupported structured evidence type: ${row.Evidence}`);
+
+        continue;
+      }
       // Plain-text logs keep the original identifier-presence check.
       if (!containsExecutionRecord(file, row)) {
         errors.push(`${row["Requirement ID"]}: evidence artifact does not contain the execution record: ${row.Evidence}`);
       }
 
       continue;
+    }
+    if (artifact.revision === null && row["Tested revision"]) {
+      errors.push(`${row["Requirement ID"]}: evidence artifact is missing its tested revision: ${row.Evidence}`);
     }
     for (const id of testIds(row)) {
       const result = artifact.results.find((entry) => entry.id === id);

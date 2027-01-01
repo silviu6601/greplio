@@ -10,7 +10,9 @@ use App\Models\Location;
 use App\Models\ProfileSnapshot;
 use App\Models\Tenant;
 use App\Services\LocationAccessService;
+use App\Services\OwnerAttention;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 
@@ -84,5 +86,91 @@ class ContentManagerPageTest extends FeatureTest
             ->assertSee('A useful local post for customers.')
             ->assertSee('Approve')
             ->assertSee('External publishing is not available yet, so nothing can leave Greplio.');
+    }
+
+    public function test_owner_edit_reload_and_private_approval_persist_without_an_external_request(): void
+    {
+        $tenant = $this->createTenant();
+        $this->cleanupTenants[] = (int) $tenant->getKey();
+        $user = $this->createUser($tenant);
+        $this->giveTenantRole($tenant, $user, 'admin');
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'QA Content Business']);
+        app(LocationAccessService::class)->assign($user, $location);
+        $item = BusinessContentItem::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'content_type' => 'gbp_post',
+            'status' => 'awaiting_approval',
+            'title' => 'Questions to ask about Water Heater Repair',
+            'summary' => 'A useful headline',
+            'body' => 'Original text.',
+            'draft' => ['headline' => 'A useful headline', 'body' => 'Original text.', 'call_to_action' => 'Contact us'],
+            'evidence' => [
+                'prepared_reason' => 'Prepared because water heater repair is one of your confirmed services and is relevant to local searches.',
+                'intended_publish_date' => '2027-01-04',
+            ],
+            'content_hash' => hash('sha256', 'original'),
+            'dedupe_key' => 'content-edit-1',
+        ]);
+        Http::fake();
+
+        Livewire::test(ContentManager::class, ['location' => $location->id])
+            ->assertSee('Why I prepared it')
+            ->assertSee('Prepared because water heater repair')
+            ->assertSee('Jan 4, 2027')
+            ->call('updateContent', $item->id, [
+                'headline' => 'Edited headline',
+                'body' => 'Edited and saved text.',
+                'call_to_action' => 'Contact the business',
+            ]);
+
+        $this->assertSame('Edited and saved text.', $item->refresh()->body);
+        $this->assertSame(2, $item->proposal_version);
+        $this->assertSame('awaiting_approval', $item->status);
+
+        Livewire::test(ContentManager::class, ['location' => $location->id])
+            ->assertSee('Edited and saved text.')
+            ->call('approve', $item->id);
+
+        $this->assertSame('approved', $item->refresh()->status);
+        $this->assertNotNull($item->approved_at);
+        Http::assertNothingSent();
+    }
+
+    public function test_owner_decline_resolves_the_content_notification_and_keeps_the_draft_closed(): void
+    {
+        $tenant = $this->createTenant();
+        $this->cleanupTenants[] = (int) $tenant->getKey();
+        $user = $this->createUser($tenant);
+        $this->giveTenantRole($tenant, $user, 'admin');
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'QA Content Business']);
+        app(LocationAccessService::class)->assign($user, $location);
+        $item = BusinessContentItem::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'content_type' => 'gbp_post',
+            'status' => 'awaiting_approval',
+            'title' => 'Useful planned post',
+            'body' => 'Text.',
+            'draft' => ['headline' => 'Useful planned post', 'body' => 'Text.'],
+            'content_hash' => hash('sha256', 'decline'),
+            'dedupe_key' => 'content-decline-1',
+        ]);
+        $attention = app(OwnerAttention::class)->items($location);
+        $this->assertTrue(collect($attention)->contains(fn (array $row): bool => str_contains($row['url'], 'content='.$item->id)));
+
+        Livewire::test(ContentManager::class, ['location' => $location->id])->call('reject', $item->id);
+
+        $this->assertSame('rejected', $item->refresh()->status);
+        $this->assertFalse(collect(app(OwnerAttention::class)->items($location))
+            ->contains(fn (array $row): bool => str_contains($row['url'], 'content='.$item->id)));
     }
 }

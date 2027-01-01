@@ -8,6 +8,7 @@ use App\Models\Location;
 use App\Models\PhotoRequest;
 use App\Services\ContentManager\ContentManagerService;
 use App\Services\ContentManager\PhotoRequestService;
+use App\Services\ContentManager\WeeklyPostDraftService;
 use App\Services\LocationAccessService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -39,6 +40,8 @@ class ContentManager extends Page implements HasTable
 
     public int $locationId = 0;
 
+    public ?int $focusedContentId = null;
+
     public string $articleTopic = '';
 
     public string $articleService = '';
@@ -64,6 +67,8 @@ class ContentManager extends Page implements HasTable
     public function mount(int|string|null $location = null): void
     {
         $this->locationId = (int) $location;
+        $content = request()->query('content');
+        $this->focusedContentId = is_numeric($content) ? (int) $content : null;
     }
 
     public function getTitle(): string
@@ -100,6 +105,16 @@ class ContentManager extends Page implements HasTable
         return $this->location()->photoRequests()->latest('updated_at')->limit(25)->get();
     }
 
+    public function currentGeneration()
+    {
+        $period = app(WeeklyPostDraftService::class)->period($this->location());
+
+        return $this->location()->businessContentGenerations()
+            ->where('period_key', $period['period_key'])
+            ->latest('id')
+            ->first();
+    }
+
     public function table(Table $table): Table
     {
         $statuses = collect(['draft', 'ready_for_review', 'awaiting_approval', 'approved', 'scheduled', 'deferred', 'rejected', 'cancelled', 'failed', 'published', 'verified'])
@@ -111,17 +126,28 @@ class ContentManager extends Page implements HasTable
         $open = ['draft', 'awaiting_approval', 'ready_for_review'];
 
         return TableStandard::apply($table)
-            ->query(fn () => $this->location()->businessContentItems()->getQuery())
+            ->query(fn () => $this->location()->businessContentItems()->getQuery()
+                ->when($this->focusedContentId !== null, fn ($query) => $query->whereKey($this->focusedContentId)))
             ->defaultSort('updated_at', 'desc')
             ->columns([
                 TextColumn::make('title')->label(__('Title'))->weight('semibold')->wrap()->searchable()->sortable()
                     ->description(fn (BusinessContentItem $record): string => Str::limit((string) ($record->body ?: $record->summary), 90)),
+                TextColumn::make('prepared_reason')->label(__('Why I prepared it'))->wrap()
+                    ->state(fn (BusinessContentItem $record): string => (string) data_get($record->evidence, 'prepared_reason'))
+                    ->placeholder('—'),
                 TextColumn::make('content_type')->label(__('Type'))->badge()->color('info')->sortable()->formatStateUsing(fn (string $state): string => $this->contentTypeLabel($state)),
                 TextColumn::make('status')->label(__('Status'))->badge()->sortable()
                     ->formatStateUsing(fn (string $state): string => $statuses[$state] ?? $this->statusLabel($state))
                     ->color(fn (string $state): string => in_array($state, ['approved', 'scheduled', 'published', 'verified'], true) ? 'success' : (in_array($state, ['rejected', 'failed'], true) ? 'danger' : 'gray')),
                 TextColumn::make('related_service')->label(__('Service'))->searchable()->sortable()->placeholder('—'),
-                TextColumn::make('scheduled_for')->label(__('Calendar date'))->dateTime('M j, Y g:i A')->sortable()->placeholder(__('Not scheduled')),
+                TextColumn::make('intended_publish_date')->label(__('Intended publishing date'))->wrap()
+                    ->state(function (BusinessContentItem $record): ?string {
+                        $date = data_get($record->evidence, 'intended_publish_date');
+                        $parsed = filled($date) ? strtotime((string) $date) : false;
+
+                        return $parsed === false ? null : date('M j, Y', $parsed);
+                    })
+                    ->placeholder(__('Choose after approval')),
             ])
             ->filters([
                 SelectFilter::make('status')->label(__('Status'))
@@ -130,16 +156,31 @@ class ContentManager extends Page implements HasTable
                 SelectFilter::make('content_type')->label(__('Type'))->options($types),
             ])
             ->recordActions([
-                Action::make('approve')->label(__('Approve'))->icon('heroicon-o-check-circle')->link()
+                Action::make('approve')->label(__('Approve privately'))->icon('heroicon-o-check-circle')->link()
                     ->visible(fn (BusinessContentItem $record): bool => $is($record, $open))
-                    ->requiresConfirmation()->modalHeading(__('Approve this exact text?'))
-                    ->modalDescription(fn (BusinessContentItem $record): string => (string) ($record->body ?: $record->title))
+                    ->requiresConfirmation()->modalHeading(__('Approve this exact text privately?'))
+                    ->modalDescription(fn (BusinessContentItem $record): string => (string) ($record->body ?: $record->title).' '.__('This approval does not publish anything to Google.'))
+                    ->modalSubmitActionLabel(__('Approve privately'))
                     ->action(fn (BusinessContentItem $record) => $this->approve($record->id)),
                 Action::make('open')->label(__('Open'))->icon('heroicon-o-eye')->link()->color('gray')
                     ->slideOver()->modalSubmitAction(false)->modalCancelActionLabel(__('Close'))
                     ->modalHeading(fn (BusinessContentItem $record): string => (string) $record->title)
                     ->modalContent(fn (BusinessContentItem $record): View => view('filament.dashboard.pages.partials.content-details', ['item' => $record])),
                 ActionGroup::make([
+                    Action::make('edit')->label(__('Edit'))->icon('heroicon-o-pencil-square')
+                        ->visible(fn (BusinessContentItem $record): bool => $is($record, ['draft', 'ready_for_review', 'awaiting_approval', 'approved', 'scheduled']))
+                        ->fillForm(fn (BusinessContentItem $record): array => [
+                            'headline' => (string) data_get($record->draft, 'headline', $record->summary),
+                            'body' => (string) data_get($record->draft, 'body', $record->body),
+                            'call_to_action' => (string) data_get($record->draft, 'call_to_action', $record->call_to_action),
+                        ])
+                        ->schema([
+                            TextInput::make('headline')->label(__('Headline'))->required()->maxLength(100),
+                            Textarea::make('body')->label(__('Post text'))->required()->rows(7)->maxLength(1500),
+                            TextInput::make('call_to_action')->label(__('Closing line')),
+                        ])
+                        ->modalSubmitActionLabel(__('Save changes'))
+                        ->action(fn (BusinessContentItem $record, array $data) => $this->updateContent($record->id, $data)),
                     Action::make('schedule')->label(__('Schedule'))->icon('heroicon-o-calendar')
                         ->visible(fn (BusinessContentItem $record): bool => $is($record, ['approved']))
                         ->schema([DateTimePicker::make('at')->label(__('Date and time'))->required()->seconds(false)])
@@ -160,10 +201,10 @@ class ContentManager extends Page implements HasTable
                             $this->photoRequestText = (string) ($data['request'] ?? '');
                             $this->requestPhoto($record->id);
                         }),
-                    Action::make('later')->label(__('Later'))->icon('heroicon-o-clock')
+                    Action::make('later')->label(__('Postpone'))->icon('heroicon-o-clock')
                         ->visible(fn (BusinessContentItem $record): bool => $is($record, ['awaiting_approval', 'approved', 'scheduled']))
                         ->action(fn (BusinessContentItem $record) => $this->defer($record->id)),
-                    Action::make('reject')->label(__('Reject'))->icon('heroicon-o-x-mark')->color('danger')->requiresConfirmation()
+                    Action::make('reject')->label(__('Decline'))->icon('heroicon-o-x-mark')->color('danger')->requiresConfirmation()
                         ->visible(fn (BusinessContentItem $record): bool => $is($record, $open))
                         ->action(fn (BusinessContentItem $record) => $this->reject($record->id)),
                     Action::make('cancel')->label(__('Cancel item'))->icon('heroicon-o-trash')->color('danger')->requiresConfirmation()
@@ -387,7 +428,7 @@ class ContentManager extends Page implements HasTable
         $location = $this->location();
         abort_unless($this->canManage($location), 403);
         app(ContentManagerService::class)->reject($location, auth()->user(), $contentId);
-        Notification::make()->title(__('Rejected and remembered. I will not suggest this topic again without new evidence.'))->success()->send();
+        Notification::make()->title(__('Declined and remembered. I will not prepare this same post again.'))->success()->send();
     }
 
     public function defer(int $contentId): void
@@ -396,6 +437,23 @@ class ContentManager extends Page implements HasTable
         abort_unless($this->canManage($location), 403);
         app(ContentManagerService::class)->defer($location, auth()->user(), $contentId);
         Notification::make()->title(__('Saved for later.'))->success()->send();
+    }
+
+    /** @param array<string, mixed> $draft */
+    public function updateContent(int $contentId, array $draft): void
+    {
+        $location = $this->location();
+        abort_unless($this->canManage($location), 403);
+
+        try {
+            app(ContentManagerService::class)->updateDraft($location, auth()->user(), $contentId, $draft);
+        } catch (\Throwable $exception) {
+            $this->failNotification($exception);
+
+            return;
+        }
+
+        Notification::make()->title(__('Changes saved for your review. Nothing was published.'))->success()->send();
     }
 
     public function cancel(int $contentId): void
@@ -458,7 +516,14 @@ class ContentManager extends Page implements HasTable
 
     public function statusLabel(string $status): string
     {
-        return str_replace('_', ' ', ucfirst($status));
+        return match ($status) {
+            'awaiting_approval', 'ready_for_review' => __('Ready for review'),
+            'deferred' => __('Postponed'),
+            'rejected' => __('Declined'),
+            'pending' => __('Preparing'),
+            'failed' => __('Could not prepare'),
+            default => __(str_replace('_', ' ', ucfirst($status))),
+        };
     }
 
     private function location(): Location

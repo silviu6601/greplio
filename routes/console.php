@@ -93,6 +93,27 @@ Schedule::command('greplio:dispatch-weekly-cycles')
     ->withoutOverlapping()
     ->onOneServer();
 
+Schedule::command('greplio:dispatch-weekly-post-drafts')
+    ->hourly()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+if (config('profile_audit.development_tier') === 'development') {
+    Schedule::command('greplio:provision-weekly-post-qa --owner-email=team@greplio.com')
+        ->everyMinute()
+        ->withoutOverlapping()
+        ->onOneServer();
+    Schedule::command('greplio:queue-weekly-post-qa')
+        ->everyMinute()
+        ->withoutOverlapping()
+        ->onOneServer();
+    // Isolated fictional DEV businesses. The command is empty in every other deployment.
+    Schedule::command('greplio:dispatch-weekly-post-drafts --qa')
+        ->everyMinute()
+        ->withoutOverlapping()
+        ->onOneServer();
+}
+
 // Free reads of tasks already bought; no new paid collection is scheduled.
 Schedule::command('business-twin:reconcile')
     ->everyMinute()

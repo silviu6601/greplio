@@ -1,0 +1,312 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\GenerateWeeklyPostDraft;
+use App\Models\BusinessAiState;
+use App\Models\BusinessContentGeneration;
+use App\Models\BusinessContentItem;
+use App\Models\BusinessFact;
+use App\Models\BusinessTwinVersion;
+use App\Models\GrowthOpportunityDecision;
+use App\Models\Location;
+use App\Models\ProfileSnapshot;
+use App\Models\Tenant;
+use App\Services\AiBrain\AiBrainException;
+use App\Services\ContentManager\ContentDrafter;
+use App\Services\ContentManager\ContentManagerService;
+use App\Services\ContentManager\WeeklyPostDraftService;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Mockery\MockInterface;
+
+class WeeklyPostDraftTest extends FeatureTest
+{
+    /** @var array<int, int> */
+    private array $tenants = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Carbon::setTestNow('2027-01-01 12:00:00');
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        if ($this->tenants !== []) {
+            Tenant::query()->whereKey($this->tenants)->delete();
+        }
+        parent::tearDown();
+    }
+
+    public function test_scheduler_command_and_sync_worker_create_exactly_one_private_weekly_post(): void
+    {
+        $location = $this->business(['Teeth Whitening']);
+
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andReturn($this->aiDraft()));
+
+        $this->artisan('greplio:dispatch-weekly-post-drafts', ['--location' => $location->getKey()])->assertSuccessful();
+
+        $run = BusinessContentGeneration::query()->sole();
+        $item = BusinessContentItem::query()->sole();
+
+        $this->assertSame('completed', $run->status);
+        $this->assertSame($item->getKey(), $run->business_content_item_id);
+        $this->assertSame('awaiting_approval', $item->status);
+        $this->assertSame('gbp_post', $item->content_type);
+        $this->assertStringContainsString('confirmed services', data_get($item->evidence, 'prepared_reason'));
+        $this->assertNotNull(data_get($item->evidence, 'intended_publish_date'));
+        $this->assertSame('deepseek-flash', data_get($item->evidence, 'model'));
+        $this->assertSame(120, data_get($item->evidence, 'duration_ms'));
+
+        $this->artisan('greplio:dispatch-weekly-post-drafts', ['--location' => $location->getKey()])->assertSuccessful();
+        $this->assertSame(1, BusinessContentGeneration::query()->count());
+        $this->assertSame(1, BusinessContentItem::query()->count());
+    }
+
+    public function test_no_confirmed_service_creates_no_run_and_no_ai_call(): void
+    {
+        $location = $this->business([]);
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock->shouldNotReceive('draftPost'));
+
+        $this->artisan('greplio:dispatch-weekly-post-drafts', ['--location' => $location->getKey()])->assertSuccessful();
+
+        $this->assertDatabaseCount('business_content_generations', 0);
+        $this->assertDatabaseCount('business_content_items', 0);
+    }
+
+    public function test_declined_service_and_stored_translation_are_excluded(): void
+    {
+        $location = $this->business(['Dental Cleaning']);
+        GrowthOpportunityDecision::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'scope_key' => 'location:'.$location->getKey(),
+            'business_key' => 'location:'.$location->getKey(),
+            'subject_type' => 'service',
+            'subject_key' => 'Dental Cleaning',
+            'decision' => GrowthOpportunityDecision::NO,
+            'decided_at' => now(),
+        ]);
+        BusinessFact::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'key' => 'service_aliases:dental cleaning',
+            'version' => 1,
+            'category' => 'service_alias',
+            'value' => ['aliases' => ['Igienizare dentară']],
+            'source_type' => BusinessFact::AI_HYPOTHESIS,
+            'observed_at' => now(),
+            'verification_status' => 'unverified',
+        ]);
+
+        $this->assertFalse(app(WeeklyPostDraftService::class)->due($location));
+        $this->assertSame([], app(ContentManagerService::class)->topics($location)->all());
+    }
+
+    public function test_paused_and_disconnected_locations_are_not_dispatched(): void
+    {
+        $paused = $this->business(['Water Heater Repair']);
+        BusinessAiState::query()->where('location_id', $paused->getKey())->update(['status' => 'paused']);
+        $disconnected = $this->business(['Water Heater Repair']);
+        $disconnected->update(['google_connection_status' => 'disconnected']);
+
+        $weekly = app(WeeklyPostDraftService::class);
+        $this->assertFalse($weekly->due($paused));
+        $this->assertFalse($weekly->due($disconnected));
+    }
+
+    public function test_local_timezone_controls_the_iso_week(): void
+    {
+        $location = $this->business(['Water Heater Repair'], country: 'US', locality: 'Chicago');
+        BusinessTwinVersion::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'version' => 1,
+            'identity' => ['place_id' => 'qa-place'],
+            'public_profile' => ['location' => ['longitude' => -87.6298, 'address_info' => ['country_code' => 'US']]],
+            'profile_observed_at' => now(),
+        ]);
+
+        $period = app(WeeklyPostDraftService::class)->period($location, Carbon::parse('2027-01-04 03:00:00 UTC'));
+
+        $this->assertContains($period['timezone'], \DateTimeZone::listIdentifiers(\DateTimeZone::PER_COUNTRY, 'US'));
+        $this->assertSame('2026-12-28', $period['week_start_date']);
+        $this->assertSame('2027-01-03', $period['week_end_date']);
+        $this->assertSame('2026-W53', $period['period_key']);
+    }
+
+    public function test_provider_failure_is_recorded_without_a_content_record_and_can_retry(): void
+    {
+        $location = $this->business(['Water Heater Repair']);
+        $period = app(WeeklyPostDraftService::class)->period($location);
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andThrow(new AiBrainException('provider_error', 'Temporary failure')));
+
+        $weekly = app(WeeklyPostDraftService::class);
+        $result = $weekly->run($location, $period['period_key']);
+
+        $this->assertSame('failed', $result['status']);
+        $this->assertNull($result['content_item_id']);
+        $this->assertDatabaseCount('business_content_items', 0);
+        $this->assertFalse($weekly->due($location));
+        Carbon::setTestNow(now()->addMinutes(6));
+        $this->assertTrue($weekly->due($location));
+    }
+
+    public function test_invalid_or_unsupported_output_is_rejected_without_broken_content(): void
+    {
+        $location = $this->business(['Teeth Whitening']);
+        $period = app(WeeklyPostDraftService::class)->period($location);
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andReturn([
+                ...$this->aiDraft(),
+                'draft' => [
+                    'headline' => 'Our guaranteed dental implants',
+                    'body' => 'We guarantee dental implants and painless treatment.',
+                    'call_to_action' => 'Book now',
+                ],
+            ]));
+
+        $result = app(WeeklyPostDraftService::class)->run($location, $period['period_key']);
+
+        $this->assertSame('failed', $result['status']);
+        $this->assertDatabaseCount('business_content_items', 0);
+        $this->assertDatabaseHas('business_content_generations', [
+            'location_id' => $location->getKey(),
+            'status' => 'failed',
+            'failure_code' => 'generation_failed',
+        ]);
+    }
+
+    public function test_database_unique_key_prevents_two_workers_claiming_one_week(): void
+    {
+        $location = $this->business(['Water Heater Repair']);
+        $period = app(WeeklyPostDraftService::class)->period($location);
+        $row = [
+            'uuid' => (string) Str::uuid(),
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'period_key' => $period['period_key'],
+            'week_start_date' => $period['week_start_date'],
+            'week_end_date' => $period['week_end_date'],
+            'timezone' => $period['timezone'],
+            'status' => 'pending',
+            'attempts' => 1,
+            'started_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+
+        $this->assertSame(1, DB::table('business_content_generations')->insertOrIgnore($row));
+        $this->assertSame(0, DB::table('business_content_generations')->insertOrIgnore([...$row, 'uuid' => (string) Str::uuid()]));
+        $this->assertSame(1, BusinessContentGeneration::query()->count());
+        $this->assertSame(
+            (new GenerateWeeklyPostDraft($location->getKey(), $period['period_key']))->uniqueId(),
+            (new GenerateWeeklyPostDraft($location->getKey(), $period['period_key']))->uniqueId(),
+        );
+    }
+
+    public function test_romanian_business_language_is_independent_of_dashboard_locale(): void
+    {
+        app()->setLocale('en');
+        $location = $this->business(['Igienizare dentară'], country: 'RO', locality: 'Iași', language: 'ro');
+
+        $context = app(ContentManagerService::class)->businessContext($location);
+
+        $this->assertSame('Romanian', $context['language']);
+        $this->assertSame('RO', $context['market']['country_code']);
+        $this->assertSame(['Igienizare dentară'], $context['confirmed_services']);
+    }
+
+    public function test_declined_post_wording_is_skipped_for_the_next_angle(): void
+    {
+        $location = $this->business(['Water Heater Repair']);
+        $period = app(WeeklyPostDraftService::class)->period($location);
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andReturn($this->aiDraft()));
+        BusinessContentItem::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'content_type' => 'gbp_post',
+            'status' => 'rejected',
+            'title' => 'Questions to ask about Water Heater Repair',
+            'related_service' => 'Water Heater Repair',
+            'dedupe_key' => hash('sha256', $location->getKey().'|old'),
+        ]);
+
+        $topic = app(WeeklyPostDraftService::class)->run($location, $period['period_key']);
+
+        $this->assertSame('completed', $topic['status']);
+        $this->assertNotSame('Questions to ask about Water Heater Repair', BusinessContentItem::query()->latest('id')->first()->title);
+    }
+
+    /** @param array<int, string> $services */
+    private function business(
+        array $services,
+        string $country = 'US',
+        string $locality = 'Austin',
+        string $language = 'en',
+    ): Location {
+        $tenant = $this->createTenant();
+        $this->tenants[] = (int) $tenant->getKey();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->getKey(),
+            'name' => 'QA fictional business',
+            'bundle_team_id' => 'team-'.Str::uuid(),
+            'google_account_id' => 'account-1',
+            'google_location_id' => 'accounts/1/locations/'.$this->tenants[count($this->tenants) - 1],
+            'google_connection_status' => 'connected',
+            'google_connected_at' => now(),
+        ]);
+        BusinessAiState::factory()->create([
+            'tenant_id' => $tenant->getKey(),
+            'location_id' => $location->getKey(),
+            'status' => 'active',
+        ]);
+        ProfileSnapshot::factory()->create([
+            'tenant_id' => $tenant->getKey(),
+            'location_id' => $location->getKey(),
+            'provider' => 'bundle_social',
+            'status' => 'completed',
+            'normalized' => [
+                'business_name' => 'QA fictional business',
+                'primary_category' => ['name' => 'categories/gcid:plumber', 'displayName' => 'Plumber'],
+                'address' => ['regionCode' => $country, 'locality' => $locality, 'languageCode' => $language],
+                'service_items' => array_map(
+                    fn (string $service): array => ['freeFormServiceItem' => ['label' => ['displayName' => $service]]],
+                    $services,
+                ),
+            ],
+            'capability_matrix' => ['service_list' => 'available'],
+            'expires_at' => now()->addDay(),
+        ]);
+
+        return $location;
+    }
+
+    /** @return array<string, mixed> */
+    private function aiDraft(): array
+    {
+        return [
+            'draft' => [
+                'headline' => 'A practical guide to your next service',
+                'body' => 'Learn what to consider and contact the business when you are ready to discuss the confirmed service.',
+                'call_to_action' => 'Contact the business for details',
+            ],
+            'provider' => 'deepseek',
+            'model' => 'deepseek-flash',
+            'prompt_version' => 3,
+            'effective_prompt' => 'approved active prompt',
+            'input_tokens' => 100,
+            'output_tokens' => 70,
+            'cost_usd' => 0.0005,
+            'duration_ms' => 120,
+            'provider_request_id' => 'request-qa-1',
+            'business_evidence' => ['topic' => 'A practical guide'],
+        ];
+    }
+}

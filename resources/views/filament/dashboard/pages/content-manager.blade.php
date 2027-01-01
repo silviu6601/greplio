@@ -2,9 +2,20 @@
     @php
         $location = $this->selectedLocation();
         $topics = $this->topics();
+        $generation = $this->currentGeneration();
     @endphp
 
     <div class="greplio-page">
+        @if ($generation?->status === 'pending')
+            <p class="greplio-card text-sm text-gray-700 dark:text-gray-300" role="status">
+                {{ __('I am preparing this week’s post from your confirmed business information. It will stay private for your review.') }}
+            </p>
+        @elseif ($generation?->status === 'failed')
+            <p class="greplio-card text-sm text-gray-700 dark:text-gray-300" role="status">
+                {{ __('I could not prepare a post this time. I will try again, and nothing was published.') }}
+            </p>
+        @endif
+
         <section class="space-y-3" aria-labelledby="content-items">
             <h2 id="content-items" class="greplio-section-title">{{ __('Your content queue') }}</h2>
             {{ $this->table }}
@@ -31,8 +42,8 @@
                                     @if ($topic['related_service'])
                                         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Service') }}: {{ $topic['related_service'] }}</p>
                                     @endif
-                                    @if ($topic['demand_evidence'])
-                                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $topic['demand_evidence'] }}</p>
+                                    @if ($topic['customer_reason'] ?? null)
+                                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $topic['customer_reason'] }}</p>
                                     @endif
                                 </div>
 

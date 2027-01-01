@@ -1,0 +1,66 @@
+[
+  {
+    "slug": "romanian-dental",
+    "fictional": true,
+    "name": "Clinica Demo Zâmbet Iași",
+    "category_id": "categories/gcid:dental_clinic",
+    "category_label": "Clinică de stomatologie",
+    "country": "RO",
+    "locality": "Iași",
+    "language": "ro",
+    "confirmed_services": ["Igienizare dentară", "Detartraj profesional"],
+    "declined_services": ["Implant dentar"],
+    "research": [
+      {"service": "Igienizare dentară", "keyword": "igienizare dentară Iași", "volume": 130},
+      {"service": "Detartraj profesional", "keyword": "detartraj Iași", "volume": 90}
+    ]
+  },
+  {
+    "slug": "us-plumbing",
+    "fictional": true,
+    "name": "Lone Star Demo Plumbing",
+    "category_id": "categories/gcid:plumber",
+    "category_label": "Plumber",
+    "country": "US",
+    "locality": "Austin",
+    "language": "en",
+    "confirmed_services": ["Water Heater Repair", "Drain Cleaning"],
+    "declined_services": ["Water Heater Installation"],
+    "research": [
+      {"service": "Water Heater Repair", "keyword": "water heater repair Austin", "volume": 720},
+      {"service": "Drain Cleaning", "keyword": "drain cleaning Austin", "volume": 390}
+    ]
+  },
+  {
+    "slug": "german-restaurant",
+    "fictional": true,
+    "name": "Gasthaus Demohof Berlin",
+    "category_id": "categories/gcid:restaurant",
+    "category_label": "Restaurant",
+    "country": "DE",
+    "locality": "Berlin",
+    "language": "de",
+    "confirmed_services": ["Mittagsmenü", "Vegetarische Gerichte"],
+    "declined_services": ["Lieferservice"],
+    "research": [
+      {"service": "Mittagsmenü", "keyword": "Mittagsmenü Berlin", "volume": 880},
+      {"service": "Vegetarische Gerichte", "keyword": "vegetarisches Restaurant Berlin", "volume": 320}
+    ]
+  },
+  {
+    "slug": "spanish-hotel",
+    "fictional": true,
+    "name": "Hotel Demo Mirador Madrid",
+    "category_id": "categories/gcid:hotel",
+    "category_label": "Hotel",
+    "country": "ES",
+    "locality": "Madrid",
+    "language": "es",
+    "confirmed_services": ["Habitaciones familiares", "Habitaciones accesibles"],
+    "declined_services": ["Servicio de traslado al aeropuerto"],
+    "research": [
+      {"service": "Habitaciones familiares", "keyword": "hotel habitaciones familiares Madrid", "volume": 390},
+      {"service": "Habitaciones accesibles", "keyword": "hotel habitaciones accesibles Madrid", "volume": 170}
+    ]
+  }
+]

@@ -180,3 +180,42 @@ test("phpunit junit parses status and revision", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("unsupported structured artifacts and missing artifact revisions are rejected", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "acceptance-evidence-"));
+  try {
+    fs.writeFileSync(path.join(dir, "unsupported.json"), JSON.stringify({
+      revision: "rev-1",
+      unsupported: [{ testId: "1.1.1", status: "pass" }],
+    }));
+    const unsupported = validateRows(
+      [row("1.1.1", "PASS", "unsupported.json", "rev-1")],
+      ["1.1.1"],
+      ["1.1.1"],
+      "rev-1",
+      { evidenceRoot: dir },
+    );
+    assert.ok(unsupported.some((error) => error.includes("unsupported structured evidence type")));
+
+    fs.writeFileSync(path.join(dir, "missing-revision.json"), JSON.stringify({
+      results: [{ testId: "1.1.1", status: "pass" }],
+    }));
+    const missingRevision = validateRows(
+      [row("1.1.1", "PASS", "missing-revision.json", "rev-1")],
+      ["1.1.1"],
+      ["1.1.1"],
+      "rev-1",
+      { evidenceRoot: dir },
+    );
+    assert.ok(missingRevision.some((error) => error.includes("missing its tested revision")));
+
+    assert.ok(validateRows(
+      [row("1.1.1", "PASS", "missing-revision.json", "")],
+      ["1.1.1"],
+      ["1.1.1"],
+      "rev-1",
+    ).some((error) => error.includes("mismatched revision")));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
