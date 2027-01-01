@@ -24,6 +24,7 @@
         "qa:feature-gate:test": "node --test tests/e2e/support/qa/feature-gate.test.mjs",
         "qa:coverage": "node tests/e2e/support/qa/coverage-matrix.mjs",
         "qa:requirements": "node tests/e2e/support/qa/generate-acceptance-matrix.mjs docs/ai-gbp-manager/evidence/growth-05-1-1",
+        "qa:requirements:test": "node --test tests/e2e/support/qa/acceptance-validator.test.mjs",
         "qa:acceptance": "QA_ACCEPTANCE=1 playwright test tests/e2e/smoke.spec.ts tests/e2e/accessibility.spec.ts --project=desktop-chromium --project=mobile-chromium",
         "qa:full": "node tests/e2e/support/qa/doctor.mjs && playwright test tests/e2e/smoke.spec.ts tests/e2e/accessibility.spec.ts && node tests/e2e/support/qa/evidence-verify.mjs docs/ai-gbp-manager/evidence/r2/2026-12-20-r2-closure"
     },

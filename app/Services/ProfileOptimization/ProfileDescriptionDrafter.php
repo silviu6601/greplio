@@ -74,6 +74,16 @@ class ProfileDescriptionDrafter
             'current_description' => (string) ($profile['description'] ?? ''),
             'owner_notes' => trim($notes) ?: 'None',
         ]);
+        $inputSummary = [
+            'language' => $this->languageName((string) $market['language']),
+            'category' => (string) data_get($profile, 'primary_category.displayName', ''),
+            'additional_categories' => implode(', ', array_column((array) ($profile['secondary_categories'] ?? []), 'displayName')),
+            'city' => (string) data_get($profile, 'address.locality', ''),
+            'services' => implode(', ', app(BusinessIntelligenceContext::class)->without(
+                array_values(array_filter(array_map(fn (mixed $item): ?string => data_get($item, 'freeFormServiceItem.label.displayName'), (array) ($profile['service_items'] ?? [])))),
+                app(BusinessIntelligenceContext::class)->declinedServices($snapshot->location),
+            )),
+        ];
 
         try {
             $reservation = $this->budgets->reserveOperation($feature, 'profile_description_draft', $provider, is_string($model) ? $model : null, 4000, projectedInputTokens: 1500, operationCap: 0.02);
@@ -88,14 +98,14 @@ class ProfileDescriptionDrafter
         } catch (Throwable $exception) {
             if ($reservation !== null) {
                 $this->budgets->settleFailure($reservation, $exception, recordResearch: false);
-                $this->record($feature, $prompt, $reservation, null, $exception);
+                $this->record($feature, $prompt, $reservation, null, $exception, $inputSummary);
             }
 
             return null;
         }
 
         $text = trim((string) data_get($result->structured, 'description'));
-        $this->record($feature, $prompt, $reservation, $result);
+        $this->record($feature, $prompt, $reservation, $result, null, $inputSummary);
 
         return $text !== '' && mb_strlen($text) <= 750 && $this->descriptions->validatePrepared($text) === []
             && ! app(BusinessIntelligenceContext::class)->mentionsAny($text, app(BusinessIntelligenceContext::class)->declinedServices($snapshot->location)) ? $text : null;
@@ -116,7 +126,7 @@ class ProfileDescriptionDrafter
         };
     }
 
-    private function record(AiBrainFeature $feature, AiBrainPrompt $prompt, AiCostReservation $reservation, mixed $result, ?Throwable $error = null): void
+    private function record(AiBrainFeature $feature, AiBrainPrompt $prompt, AiCostReservation $reservation, mixed $result, ?Throwable $error, array $inputSummary): void
     {
         AiExecution::query()->create([
             'ai_brain_feature_id' => $feature->getKey(),
@@ -126,7 +136,7 @@ class ProfileDescriptionDrafter
             'provider' => $result?->provider ?? $reservation->provider,
             'model' => $result?->model ?? (string) $reservation->model,
             'status' => $result === null ? 'failed' : 'success',
-            'input_summary' => ['prompt_version' => $prompt->version],
+            'input_summary' => ['prompt_version' => $prompt->version, ...$inputSummary],
             'output_summary' => $result === null ? null : ['description' => (string) data_get($result->structured, 'description')],
             'duration_ms' => $result?->durationMs,
             'input_tokens' => $result?->inputTokens,

@@ -328,9 +328,7 @@ class ProfileProposalService
      */
     private function category(Location $location, ProfileSnapshot $snapshot, array $input, string $text): array
     {
-        $selected = array_values((array) ($input['categories'] ?? []));
-
-        return $selected[0] ?? $this->categories($location, $snapshot, [$text])[0];
+        return $this->categories($location, $snapshot, [$text], $input)[0];
     }
 
     /**
@@ -350,13 +348,16 @@ class ProfileProposalService
             $this->fail('Type the category you want.');
         }
 
-        if ($selected !== []) {
-            return $selected;
+        $market = $this->market->resolve($location);
+        $language = (string) ($market['language'] ?? '');
+        $region = (string) ($market['country_code'] ?? '');
+        if ($region === '' || $language === '') {
+            $this->fail('I could not determine the business country and search language, so I cannot validate a Google category.');
         }
 
-        $market = $this->market->resolve($location);
-        $language = (string) ($market['language'] ?? 'en');
-        $region = (string) ($market['country_code'] ?? 'US');
+        if ($selected !== []) {
+            return $this->validateSelectedCategories($location, $selected, $region, $language);
+        }
 
         return array_map(function (string $wanted) use ($location, $region, $language): array {
             try {
@@ -379,6 +380,66 @@ class ProfileProposalService
 
             return ['name' => (string) data_get($match, 'name'), 'displayName' => (string) data_get($match, 'displayName')];
         }, $names);
+    }
+
+    /**
+     * Revalidates browser-supplied category identifiers against the provider
+     * catalogue. Labels supplied by the browser are never trusted.
+     *
+     * @param  array<int, array{name: string, displayName: string}>  $selected
+     * @return array<int, array{name: string, displayName: string}>
+     */
+    private function validateSelectedCategories(Location $location, array $selected, string $region, string $language): array
+    {
+        $names = array_values(array_unique(array_filter(array_map(
+            fn (array $category): string => trim((string) ($category['name'] ?? '')),
+            $selected,
+        ))));
+        if ($names === []) {
+            $this->fail('Choose a Google category from the list.');
+        }
+
+        try {
+            $answer = $this->client->getGoogleBusinessAvailableCategories(
+                (string) $location->bundle_team_id,
+                $region,
+                $language,
+                names: $names,
+            );
+        } catch (BundleSocialException $exception) {
+            $this->fail('I could not validate categories with Google right now. Please try again.');
+        }
+
+        $available = [];
+        foreach ($this->catalogueRows($answer) as $row) {
+            $available[(string) data_get($row, 'name')] = (string) (data_get($row, 'displayName') ?: data_get($row, 'localizedDisplayName') ?: data_get($row, 'name'));
+        }
+
+        foreach ($names as $name) {
+            if (! array_key_exists($name, $available)) {
+                $this->fail('Google does not offer this category for your business market.');
+            }
+        }
+
+        return array_map(fn (array $category): array => [
+            'name' => (string) $category['name'],
+            'displayName' => (string) ($category['displayName'] ?: $available[(string) $category['name']] ?? $category['name']),
+        ], $selected);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function catalogueRows(array $answer): array
+    {
+        foreach (['categories', 'items', 'data', 'results'] as $key) {
+            if (is_array($answer[$key] ?? null) && $answer[$key] !== []) {
+                $value = $answer[$key];
+                if (is_array(reset($value))) {
+                    return array_values($value);
+                }
+            }
+        }
+
+        return [];
     }
 
     /**

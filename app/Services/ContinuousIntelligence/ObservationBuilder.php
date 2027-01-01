@@ -301,7 +301,10 @@ class ObservationBuilder
         foreach (['acquisition_keywords'] as $list) {
             foreach ((array) data_get($evidence, "intent.{$list}", []) as $row) {
                 $keyword = (string) ($row['keyword'] ?? '');
-                $add($keyword, $volumes->get($keyword), ! ($row['requires_confirmation'] ?? true), 'evidence');
+                // "The intent review accepted it" is evidence the phrase is a
+                // customer search, not evidence the business already offers the
+                // work. Only first-party offering evidence may confirm it.
+                $add($keyword, $volumes->get($keyword), false, 'evidence');
             }
         }
         // API and competitor discoveries join the pool as unconfirmed ideas, so keyword research

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\BusinessAction;
 use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
+use App\Models\ProfileSnapshot;
 use App\Models\User;
 use App\Services\BusinessTwin\ServiceInventoryService;
 use App\Services\ProfileOptimization\GrowthActionBridge;
@@ -43,6 +44,28 @@ class ServiceInventoryTest extends FeatureTest
             ->where('subject_type', 'service')->first();
 
         $this->assertTrue($decision->declinesService());
+    }
+
+    public function test_a_google_catalogue_suggestion_without_a_persisted_opportunity_is_still_counted(): void
+    {
+        [$location] = $this->scenario();
+        ProfileSnapshot::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->getKey(),
+            'provider' => 'bundle_social',
+            'status' => 'completed',
+            'normalized' => [
+                'service_items' => [],
+                'primary_category' => [
+                    'name' => 'categories/gcid:dentist',
+                    'serviceTypes' => [
+                        ['serviceTypeId' => 'st:teeth_whitening', 'displayName' => 'Teeth Whitening'],
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->assertSame(1, app(ServiceInventoryService::class)->cataloguePendingCount($location, []));
     }
 
     /** @return array{0: Location, 1: User} */

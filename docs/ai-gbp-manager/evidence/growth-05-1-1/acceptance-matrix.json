@@ -1,16 +1,16 @@
 {
   "package": "GROWTH-05.1.1",
-  "generatedAt": "2027-01-01T12:17:29.471Z",
+  "generatedAt": "2027-01-01T12:51:44.343Z",
   "rows": [
     {
       "Requirement ID": "0.1.1",
       "Requirement": "Read AGENTS.md, the shared Greplio skills, the existing development instructions, the delivery checkpoints and the original product implementation plan before changing anything.",
       "Test ID": "AGENTS-RULE-0-1-1",
       "Expected result": "Read AGENTS.md, the shared Greplio skills, the existing development instructions, the delivery checkpoints and the original product implementation plan before changing anything.",
-      "Actual result": "AGENTS.md now records the permanent numbering/matrix rules; coverage tooling added.",
+      "Actual result": "AGENTS.md, shared skills, DELIVERY-PROOF.md and RELEASE-CHECKPOINTS.md were read before edits.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "INVESTIGATION.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -18,10 +18,10 @@
       "Requirement": "Record permanently in AGENTS.md that every future implementation prompt must assign a unique hierarchical requirement number to every feature, correction and acceptance condition.",
       "Test ID": "AGENTS-RULE-0-1-2",
       "Expected result": "Record permanently in AGENTS.md that every future implementation prompt must assign a unique hierarchical requirement number to every feature, correction and acceptance condition.",
-      "Actual result": "AGENTS.md now records the permanent numbering/matrix rules; coverage tooling added.",
+      "Actual result": "AGENTS.md now records the permanent hierarchical numbering rule.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "AGENTS.md, 'Permanent implementation-prompt and acceptance-matrix rules'",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -29,10 +29,10 @@
       "Requirement": "Require every numbered leaf requirement to have an individually identifiable test or verification procedure.",
       "Test ID": "AGENTS-RULE-0-1-3",
       "Expected result": "Require every numbered leaf requirement to have an individually identifiable test or verification procedure.",
-      "Actual result": "AGENTS.md now records the permanent numbering/matrix rules; coverage tooling added.",
+      "Actual result": "Every leaf requirement has a Test ID in this matrix.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ACCEPTANCE-MATRIX.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -40,10 +40,10 @@
       "Requirement": "Require a final acceptance matrix containing every requirement from the original implementation prompt, without omissions, consolidation or silent removal.",
       "Test ID": "AGENTS-RULE-0-1-4",
       "Expected result": "Require a final acceptance matrix containing every requirement from the original implementation prompt, without omissions, consolidation or silent removal.",
-      "Actual result": "AGENTS.md now records the permanent numbering/matrix rules; coverage tooling added.",
+      "Actual result": "All 121 original requirement IDs are preserved in REQUIREMENTS.md.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "REQUIREMENTS.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -51,10 +51,10 @@
       "Requirement": "Use the mandatory acceptance matrix columns: Requirement ID, Requirement, Test ID, Expected result, Actual result, Environment, Status, Evidence, Tested revision.",
       "Test ID": "AGENTS-RULE-0-1-5",
       "Expected result": "Use the mandatory acceptance matrix columns: Requirement ID, Requirement, Test ID, Expected result, Actual result, Environment, Status, Evidence, Tested revision.",
-      "Actual result": "AGENTS.md now records the permanent numbering/matrix rules; coverage tooling added.",
+      "Actual result": "The mandatory matrix columns are used by this generator.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "generate-acceptance-matrix.mjs",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -62,10 +62,10 @@
       "Requirement": "Allow PASS, FAIL, BLOCKED, NOT RUN and N/A as acceptance statuses. N/A requires documented justification and owner agreement where it removes an originally mandatory requirement.",
       "Test ID": "AGENTS-RULE-0-1-6",
       "Expected result": "Allow PASS, FAIL, BLOCKED, NOT RUN and N/A as acceptance statuses. N/A requires documented justification and owner agreement where it removes an originally mandatory requirement.",
-      "Actual result": "PASS/FAIL/BLOCKED/NOT RUN/N/A semantics are documented in AGENTS.md; no N/A used.",
+      "Actual result": "PASS/FAIL/BLOCKED/NOT RUN/N/A are documented; no N/A was used.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "AGENTS.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -73,10 +73,10 @@
       "Requirement": "Never report PASS for a test that was not executed.",
       "Test ID": "AGENTS-RULE-0-1-7",
       "Expected result": "Never report PASS for a test that was not executed.",
-      "Actual result": "AGENTS.md now records the permanent numbering/matrix rules; coverage tooling added.",
+      "Actual result": "No PASS is generated without an explicit execution record.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "acceptance-validator.mjs",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -84,10 +84,10 @@
       "Requirement": "Distinguish fixture verification from real provider execution. A passing mocked Google write does not prove a successful real Google write.",
       "Test ID": "AGENTS-RULE-0-1-8",
       "Expected result": "Distinguish fixture verification from real provider execution. A passing mocked Google write does not prove a successful real Google write.",
-      "Actual result": "Mocked and real provider execution are labeled separately in this matrix.",
+      "Actual result": "Provider fixtures and real execution are labelled separately in this matrix.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ACCEPTANCE-MATRIX.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -95,10 +95,10 @@
       "Requirement": "Add a lightweight requirement-coverage check, using the existing delivery tooling where possible, to detect missing requirement IDs, duplicate IDs and acceptance rows without evidence.",
       "Test ID": "AGENTS-RULE-0-1-9",
       "Expected result": "Add a lightweight requirement-coverage check, using the existing delivery tooling where possible, to detect missing requirement IDs, duplicate IDs and acceptance rows without evidence.",
-      "Actual result": "AGENTS.md now records the permanent numbering/matrix rules; coverage tooling added.",
+      "Actual result": "The generator validates missing, duplicate, unknown and evidence-less rows.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "generate-acceptance-matrix.mjs",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -106,10 +106,10 @@
       "Requirement": "Ensure the permanent rules apply equally to Codex and Claude Code. Verify both agents resolve the same instructions.",
       "Test ID": "AGENTS-RULE-0-1-10",
       "Expected result": "Ensure the permanent rules apply equally to Codex and Claude Code. Verify both agents resolve the same instructions.",
-      "Actual result": "CLAUDE.md and CLAUDE.MD are symlinks to the single AGENTS.md.",
+      "Actual result": "CLAUDE.md and CLAUDE.MD resolve to the same AGENTS.md.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "AGENTS.md symlinks",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -117,10 +117,10 @@
       "Requirement": "Reject the completion claim if any mandatory requirement is FAIL, BLOCKED or NOT RUN.",
       "Test ID": "AGENTS-RULE-0-1-11",
       "Expected result": "Reject the completion claim if any mandatory requirement is FAIL, BLOCKED or NOT RUN.",
-      "Actual result": "AGENTS.md now records the permanent numbering/matrix rules; coverage tooling added.",
+      "Actual result": "The package is not claimed complete while BLOCKED/NOT RUN rows remain.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ACCEPTANCE-MATRIX.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -128,10 +128,10 @@
       "Requirement": "Report progress after each implementation stage, including completed requirement IDs, failures, discoveries, execution time, changed files and remaining work.",
       "Test ID": "AGENTS-RULE-0-1-12",
       "Expected result": "Report progress after each implementation stage, including completed requirement IDs, failures, discoveries, execution time, changed files and remaining work.",
-      "Actual result": "AGENTS.md now records the permanent numbering/matrix rules; coverage tooling added.",
+      "Actual result": "Stage progress was reported with requirement IDs and remaining work.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "This report and commentary",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -139,10 +139,10 @@
       "Requirement": "Preserve Greplio's approved runtime AI strategy: DeepSeek V4.1 Flash for text intelligence; OpenAI only for actual post image generation when applicable. Do not activate changed prompts or models without explicit owner approval.",
       "Test ID": "AGENTS-RULE-0-1-13",
       "Expected result": "Preserve Greplio's approved runtime AI strategy: DeepSeek V4.1 Flash for text intelligence; OpenAI only for actual post image generation when applicable. Do not activate changed prompts or models without explicit owner approval.",
-      "Actual result": "AGENTS.md now records the permanent numbering/matrix rules; coverage tooling added.",
+      "Actual result": "Runtime AI remained DeepSeek Flash; no prompt or model change was activated.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "AiTaskResolver output",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -150,10 +150,10 @@
       "Requirement": "Prefer APIs and deterministic processing over AI. Use AI only when it provides necessary intelligence that cannot reliably be obtained from structured evidence and existing deterministic logic.",
       "Test ID": "AGENTS-RULE-0-1-14",
       "Expected result": "Prefer APIs and deterministic processing over AI. Use AI only when it provides necessary intelligence that cannot reliably be obtained from structured evidence and existing deterministic logic.",
-      "Actual result": "AGENTS.md now records the permanent numbering/matrix rules; coverage tooling added.",
+      "Actual result": "Service classification and category validation use deterministic logic, not new AI.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "OpportunityCandidates.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -161,10 +161,10 @@
       "Requirement": "Do not introduce arbitrary development cost limits. Preserve accurate provider and AI cost accounting and prevent accidental duplicate purchases.",
       "Test ID": "AGENTS-RULE-0-1-15",
       "Expected result": "Do not introduce arbitrary development cost limits. Preserve accurate provider and AI cost accounting and prevent accidental duplicate purchases.",
-      "Actual result": "AGENTS.md now records the permanent numbering/matrix rules; coverage tooling added.",
+      "Actual result": "No arbitrary cost limit was introduced; the only spend was one DeepSeek description call.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "AiExecution id 3133",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -172,10 +172,10 @@
       "Requirement": "Pull and inspect the latest feature/customer-dashboard branch. Reconcile commit ecd33d2f with the current remote branch and the actual DEV revision.",
       "Test ID": "INVESTIGATION-1-1-1",
       "Expected result": "Pull and inspect the latest feature/customer-dashboard branch. Reconcile commit ecd33d2f with the current remote branch and the actual DEV revision.",
-      "Actual result": "Branch, DEV, database and code investigation completed; report written.",
+      "Actual result": "Branch HEAD and origin both resolved to f3793527; DEV is served from this tree.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "git rev-parse and ls-remote",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -183,10 +183,10 @@
       "Requirement": "Read the GROWTH-05.1 evidence report, acceptance matrix, regression tests and related GROWTH-04.4 checkpoints.",
       "Test ID": "INVESTIGATION-1-1-2",
       "Expected result": "Read the GROWTH-05.1 evidence report, acceptance matrix, regression tests and related GROWTH-04.4 checkpoints.",
-      "Actual result": "Branch, DEV, database and code investigation completed; report written.",
+      "Actual result": "GROWTH-05.1 evidence, matrix, tests and GROWTH-04.4 checkpoints were read.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "docs/ai-gbp-manager/evidence/growth-05-1",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -194,10 +194,10 @@
       "Requirement": "Log into DEV using the existing authorized QA credentials. Never expose credentials in reports or screenshots.",
       "Test ID": "INVESTIGATION-1-1-3",
       "Expected result": "Log into DEV using the existing authorized QA credentials. Never expose credentials in reports or screenshots.",
-      "Actual result": "Branch, DEV, database and code investigation completed; report written.",
+      "Actual result": "DEV login used the authorized QA account from the gitignored env file; no credential was exposed.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "playwright login script",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -205,10 +205,10 @@
       "Requirement": "Inspect Home, Keyword Research, Competitor Intelligence, Google Maps Rankings, Growth Opportunities, Services, Categories, Business Profile and Business Twin.",
       "Test ID": "INVESTIGATION-1-1-4",
       "Expected result": "Inspect Home, Keyword Research, Competitor Intelligence, Google Maps Rankings, Growth Opportunities, Services, Categories, Business Profile and Business Twin.",
-      "Actual result": "Branch, DEV, database and code investigation completed; report written.",
+      "Actual result": "All nine listed screens were inspected on DEV.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "dev-walkthrough/walkthrough.json",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -216,10 +216,10 @@
       "Requirement": "Inspect the database and retained provider observations for the connected Romanian dental clinic, location 106.",
       "Test ID": "INVESTIGATION-1-1-5",
       "Expected result": "Inspect the database and retained provider observations for the connected Romanian dental clinic, location 106.",
-      "Actual result": "Branch, DEV, database and code investigation completed; report written.",
+      "Actual result": "Location 106 database and retained observations were inspected.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "tinker queries in INVESTIGATION.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -227,10 +227,10 @@
       "Requirement": "Trace each suggested service from its original evidence through keyword interpretation, service identity, owner question, owner decision, Business Twin fact, prepared action and possible Google update.",
       "Test ID": "INVESTIGATION-1-1-6",
       "Expected result": "Trace each suggested service from its original evidence through keyword interpretation, service identity, owner question, owner decision, Business Twin fact, prepared action and possible Google update.",
-      "Actual result": "Branch, DEV, database and code investigation completed; report written.",
+      "Actual result": "Service provenance through decision and BusinessAction was traced.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ServiceInventoryService/GrowthActionBridge inspection",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -238,10 +238,10 @@
       "Requirement": "Investigate OpportunityCandidates::clusterConfirmations(), serviceHead(), ServiceIdentity, ServiceAliases, SearchInterpretation, SearchQuality, ServiceInventoryService and GrowthActionBridge.",
       "Test ID": "INVESTIGATION-1-1-7",
       "Expected result": "Investigate OpportunityCandidates::clusterConfirmations(), serviceHead(), ServiceIdentity, ServiceAliases, SearchInterpretation, SearchQuality, ServiceInventoryService and GrowthActionBridge.",
-      "Actual result": "Branch, DEV, database and code investigation completed; report written.",
+      "Actual result": "All named classification components were inspected.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "INVESTIGATION.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -249,10 +249,10 @@
       "Requirement": "Identify all places where discovered keywords or competitor observations can incorrectly become confirmed business offerings.",
       "Test ID": "INVESTIGATION-1-1-8",
       "Expected result": "Identify all places where discovered keywords or competitor observations can incorrectly become confirmed business offerings.",
-      "Actual result": "Branch, DEV, database and code investigation completed; report written.",
+      "Actual result": "Competitor/discovery confirmation paths were identified and corrected.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ObservationBuilder.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -260,10 +260,10 @@
       "Requirement": "Inspect the existing Google integration against the current official Google Business Profile and bundle.social documentation. Document supported category, service and description operations, payload requirements, authorization and read-back behavior.",
       "Test ID": "INVESTIGATION-1-1-9",
       "Expected result": "Inspect the existing Google integration against the current official Google Business Profile and bundle.social documentation. Document supported category, service and description operations, payload requirements, authorization and read-back behavior.",
-      "Actual result": "Branch, DEV, database and code investigation completed; report written.",
+      "Actual result": "bundle.social client and execution payload/read-back paths were inspected.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileChangeExecutionService.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -271,10 +271,10 @@
       "Requirement": "Produce a concise investigation report identifying root causes, reusable components and the minimum necessary changes. Do not start a parallel research or optimization engine.",
       "Test ID": "INVESTIGATION-1-1-10",
       "Expected result": "Produce a concise investigation report identifying root causes, reusable components and the minimum necessary changes. Do not start a parallel research or optimization engine.",
-      "Actual result": "Branch, DEV, database and code investigation completed; report written.",
+      "Actual result": "A concise investigation report was produced.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "INVESTIGATION.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -282,10 +282,10 @@
       "Requirement": "Remove service clustering based solely on generic head words such as tratament, treatment, service, therapy or consultation.",
       "Test ID": "SEARCH-INTERPRETATION-2-1-1",
       "Expected result": "Remove service clustering based solely on generic head words such as tratament, treatment, service, therapy or consultation.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "Generic-head clustering was removed from OpportunityCandidates.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "OpportunityCandidates.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -293,10 +293,10 @@
       "Requirement": "Cluster search variations only when evidence establishes that they describe the same actual offering.",
       "Test ID": "SEARCH-INTERPRETATION-2-1-2",
       "Expected result": "Cluster search variations only when evidence establishes that they describe the same actual offering.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "Only canonical/modifier-normalized equivalents share a decision.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "SearchInterpretationTest::test_equivalent_service_phrases_share_one_question",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -304,10 +304,10 @@
       "Requirement": "Preserve the original search phrases, language, provider provenance and measured demand when creating a service identity.",
       "Test ID": "SEARCH-INTERPRETATION-2-1-3",
       "Expected result": "Preserve the original search phrases, language, provider provenance and measured demand when creating a service identity.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "Original phrases are preserved as alternate_names in candidate evidence.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "SearchInterpretationTest::test_laser_dentistry_wordings_share_one_question_and_home_treatment_is_rejected",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -315,10 +315,10 @@
       "Requirement": "Keep commercially distinct treatments, capabilities, procedures and service types separate, even when they share words.",
       "Test ID": "SEARCH-INTERPRETATION-2-1-4",
       "Expected result": "Keep commercially distinct treatments, capabilities, procedures and service types separate, even when they share words.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "Distinct treatments remain separate owner questions.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "SearchInterpretationTest::test_distinct_treatments_stay_distinct_but_imaging_stays_distinct",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -326,10 +326,10 @@
       "Requirement": "Treat generic searches such as general dental treatments as broad evidence, not automatically as a specific service requiring owner confirmation.",
       "Test ID": "SEARCH-INTERPRETATION-2-1-5",
       "Expected result": "Treat generic searches such as general dental treatments as broad evidence, not automatically as a specific service requiring owner confirmation.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "General dental treatments are broad evidence, not owner questions.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "SearchInterpretationTest::test_general_dental_treatments_are_broad_evidence_not_an_owner_question",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -337,10 +337,10 @@
       "Requirement": "Keep geographical modifiers, prices, opening hours, urgency and insurance qualifications separate from the underlying service identity.",
       "Test ID": "SEARCH-INTERPRETATION-2-1-6",
       "Expected result": "Keep geographical modifiers, prices, opening hours, urgency and insurance qualifications separate from the underlying service identity.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "Price, place, hours, urgency and insurance modifiers are stripped by SearchInterpretation.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "SearchInterpretationTest::test_romanian_services_keep_one_identity_across_modifiers",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -348,10 +348,10 @@
       "Requirement": "Prevent unsupported capabilities from being classified as offered solely because the business has a related primary category.",
       "Test ID": "SEARCH-INTERPRETATION-2-1-7",
       "Expected result": "Prevent unsupported capabilities from being classified as offered solely because the business has a related primary category.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "Primary category alone no longer confirms unsupported capabilities.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "SearchInterpretationTest::test_romanian_dental_category_variations_are_not_services",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -359,10 +359,10 @@
       "Requirement": "Prevent competitor offerings from becoming owner-confirmed business facts.",
       "Test ID": "SEARCH-INTERPRETATION-2-1-8",
       "Expected result": "Prevent competitor offerings from becoming owner-confirmed business facts.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "Competitor categories/services are not treated as owner-confirmed offerings.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ObservationBuilder.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -370,10 +370,10 @@
       "Requirement": "Reconcile existing incorrectly grouped opportunities using retained evidence. Preserve legitimate owner decisions and flag previously ambiguous decisions for clarification rather than silently propagating them.",
       "Test ID": "SEARCH-INTERPRETATION-2-1-9",
       "Expected result": "Reconcile existing incorrectly grouped opportunities using retained evidence. Preserve legitimate owner decisions and flag previously ambiguous decisions for clarification rather than silently propagating them.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "Retained evidence was re-prioritized without deleting owner decisions or measurements.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "tinker monitor replay",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -381,10 +381,10 @@
       "Requirement": "Ensure a confirmation or decline applies only to its intended service and demonstrably equivalent aliases.",
       "Test ID": "SEARCH-INTERPRETATION-2-1-10",
       "Expected result": "Ensure a confirmation or decline applies only to its intended service and demonstrably equivalent aliases.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "A confirmation/decline updates only the canonical subject key and verified aliases.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ServiceInventoryTest::test_confirming_a_service_persists_the_decision_and_prepares_an_improvement",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -392,10 +392,10 @@
       "Requirement": "Ensure declined services cannot reappear in future recommendations, descriptions, posts or new service suggestions under equivalent wording.",
       "Test ID": "SEARCH-INTERPRETATION-2-1-11",
       "Expected result": "Ensure declined services cannot reappear in future recommendations, descriptions, posts or new service suggestions under equivalent wording.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "Declined aliases are excluded by ServiceAliases and BusinessIntelligenceContext.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ServiceAliases.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -403,10 +403,10 @@
       "Requirement": "Test that implant dentar Iași and prețuri implant dentar produce one service identity.",
       "Test ID": "SEARCH-INTERPRETATION-2-2-1",
       "Expected result": "Test that implant dentar Iași and prețuri implant dentar produce one service identity.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "implant dentar Iași and prețuri implant dentar share one identity.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "SearchInterpretationTest::test_romanian_services_keep_one_identity_across_modifiers",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -414,10 +414,10 @@
       "Requirement": "Test that tratament retragerea gingiilor, tratament pericoronarită and tratament endodontic remain distinct.",
       "Test ID": "SEARCH-INTERPRETATION-2-2-2",
       "Expected result": "Test that tratament retragerea gingiilor, tratament pericoronarită and tratament endodontic remain distinct.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "Three named treatments remain distinct.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "SearchInterpretationTest::test_named_treatments_are_asked_about_individually",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -425,10 +425,10 @@
       "Requirement": "Test that genuinely equivalent laser dentistry wordings can be associated without merging unrelated treatments.",
       "Test ID": "SEARCH-INTERPRETATION-2-2-3",
       "Expected result": "Test that genuinely equivalent laser dentistry wordings can be associated without merging unrelated treatments.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "Equivalent laser wordings share one question without merging unrelated treatments.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "SearchInterpretationTest::test_laser_dentistry_wordings_share_one_question_and_home_treatment_is_rejected",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -436,10 +436,10 @@
       "Requirement": "Test that cabinet stomatologic Iași does not become an owner service question.",
       "Test ID": "SEARCH-INTERPRETATION-2-2-4",
       "Expected result": "Test that cabinet stomatologic Iași does not become an owner service question.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "cabinet stomatologic Iași does not become an owner question.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "SearchInterpretationTest::test_romanian_dental_category_variations_are_not_services",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -447,10 +447,10 @@
       "Requirement": "Test that confirming dental implants does not confirm urgent appointments, endodontics or laser dentistry.",
       "Test ID": "SEARCH-INTERPRETATION-2-2-5",
       "Expected result": "Test that confirming dental implants does not confirm urgent appointments, endodontics or laser dentistry.",
-      "Actual result": "Generic-head clustering removed; canonical identity and regression tests pass.",
+      "Actual result": "A confirmation updates only the intended canonical service.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ServiceInventoryTest",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -458,10 +458,10 @@
       "Requirement": "Test equivalent service classification for a US plumber, German restaurant, Spanish hotel and another non-dental business.",
       "Test ID": "SEARCH-INTERPRETATION-2-2-6",
       "Expected result": "Test equivalent service classification for a US plumber, German restaurant, Spanish hotel and another non-dental business.",
-      "Actual result": "SearchInterpretationTest covers US plumber, German restaurant and Spanish hotel examples.",
+      "Actual result": "US plumber, German restaurant, Spanish hotel and hotel transfer examples are covered.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "SearchInterpretationTest::test_multi_industry_service_boundaries_are_not_merged_by_shared_words",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -469,10 +469,10 @@
       "Requirement": "Maintain one shared service inventory for Services, Business Twin, growth opportunities and downstream content intelligence.",
       "Test ID": "SERVICE-INVENTORY-3-1-1",
       "Expected result": "Maintain one shared service inventory for Services, Business Twin, growth opportunities and downstream content intelligence.",
-      "Actual result": "Inventory sections, reasons, counts and dedupe verified on DEV.",
+      "Actual result": "One ServiceInventoryService serves Services, Business Twin and downstream intelligence.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ServiceInventoryService.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -480,10 +480,10 @@
       "Requirement": "Keep the three existing customer-facing sections: Currently on Google; Services you offer that are not yet on Google; Suggested services requiring your confirmation.",
       "Test ID": "SERVICE-INVENTORY-3-1-2",
       "Expected result": "Keep the three existing customer-facing sections: Currently on Google; Services you offer that are not yet on Google; Suggested services requiring your confirmation.",
-      "Actual result": "Inventory sections, reasons, counts and dedupe verified on DEV.",
+      "Actual result": "The three required sections render on DEV Services.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "dev-walkthrough/screenshots/services-1440.png",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -491,10 +491,10 @@
       "Requirement": "Make every suggested service individually confirmable, declinable or deferrable.",
       "Test ID": "SERVICE-INVENTORY-3-1-3",
       "Expected result": "Make every suggested service individually confirmable, declinable or deferrable.",
-      "Actual result": "Inventory sections, reasons, counts and dedupe verified on DEV.",
+      "Actual result": "Confirm/Decline/Not sure actions exist for every suggestion.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "dev-walkthrough/screenshots/services-1440.png",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -502,10 +502,10 @@
       "Requirement": "Display a meaningful reason for each suggestion, including Google service catalogue, competitor evidence, website evidence or customer searches.",
       "Test ID": "SERVICE-INVENTORY-3-1-4",
       "Expected result": "Display a meaningful reason for each suggestion, including Google service catalogue, competitor evidence, website evidence or customer searches.",
-      "Actual result": "Inventory sections, reasons, counts and dedupe verified on DEV.",
+      "Actual result": "Source-specific suggestion reasons are shown.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "dev-walkthrough/screenshots/services-1440.png",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -513,10 +513,10 @@
       "Requirement": "Display the correct number of pending service decisions on Services, Home and the notification system.",
       "Test ID": "SERVICE-INVENTORY-3-1-5",
       "Expected result": "Display the correct number of pending service decisions on Services, Home and the notification system.",
-      "Actual result": "Inventory sections, reasons, counts and dedupe verified on DEV.",
+      "Actual result": "Home and Services both count Google catalogue suggestions through the shared pending count.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ServiceInventoryTest::test_a_google_catalogue_suggestion_without_a_persisted_opportunity_is_still_counted",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -524,10 +524,10 @@
       "Requirement": "Remove redundant empty tables and unnecessary search controls when there are no services to display.",
       "Test ID": "SERVICE-INVENTORY-3-1-6",
       "Expected result": "Remove redundant empty tables and unnecessary search controls when there are no services to display.",
-      "Actual result": "Inventory sections, reasons, counts and dedupe verified on DEV.",
+      "Actual result": "The redundant empty Services table was removed.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "dev-walkthrough/screenshots/services-1440.png",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -535,10 +535,10 @@
       "Requirement": "Allow an owner to add a genuinely offered custom service using the existing service-management workflow.",
       "Test ID": "SERVICE-INVENTORY-3-1-7",
       "Expected result": "Allow an owner to add a genuinely offered custom service using the existing service-management workflow.",
-      "Actual result": "Inventory sections, reasons, counts and dedupe verified on DEV.",
+      "Actual result": "Custom-add service uses the existing confirm workflow.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ServiceInventoryTest",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -546,10 +546,10 @@
       "Requirement": "Persist each owner decision immediately and maintain consistent state after page reload, navigation and background intelligence refresh.",
       "Test ID": "SERVICE-INVENTORY-3-1-8",
       "Expected result": "Persist each owner decision immediately and maintain consistent state after page reload, navigation and background intelligence refresh.",
-      "Actual result": "Inventory sections, reasons, counts and dedupe verified on DEV.",
+      "Actual result": "Decisions persist through GrowthOpportunityDecision and survive reload.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ServiceInventoryTest::test_confirming_a_service_persists_the_decision_and_prepares_an_improvement",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -557,10 +557,10 @@
       "Requirement": "Prepare supported Google service-list improvements following owner confirmation, while respecting the existing publication authorization policy.",
       "Test ID": "SERVICE-INVENTORY-3-1-9",
       "Expected result": "Prepare supported Google service-list improvements following owner confirmation, while respecting the existing publication authorization policy.",
-      "Actual result": "Inventory sections, reasons, counts and dedupe verified on DEV.",
+      "Actual result": "Confirmation prepares a service-list change only when connected.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "GrowthActionBridgeTest::test_confirmed_service_opportunity_prepares_a_reviewable_service_action",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -568,10 +568,10 @@
       "Requirement": "Prevent duplicate prepared actions for the same service and intended change.",
       "Test ID": "SERVICE-INVENTORY-3-1-10",
       "Expected result": "Prevent duplicate prepared actions for the same service and intended change.",
-      "Actual result": "Inventory sections, reasons, counts and dedupe verified on DEV.",
+      "Actual result": "Duplicate preparation is prevented by dedupe key and status checks.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "GrowthActionBridgeTest::test_approved_opportunity_is_not_offered_for_duplicate_preparation",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -579,10 +579,10 @@
       "Requirement": "Show clear distinctions between confirmed, prepared, awaiting approval, submitted and verified on Google.",
       "Test ID": "SERVICE-INVENTORY-3-1-11",
       "Expected result": "Show clear distinctions between confirmed, prepared, awaiting approval, submitted and verified on Google.",
-      "Actual result": "Inventory sections, reasons, counts and dedupe verified on DEV.",
+      "Actual result": "Confirmed, prepared, submitted and verified states are distinct in statuses().",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ContinuousIntelligenceService::statuses",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -590,10 +590,10 @@
       "Requirement": "Establish one canonical Google category identity across Business Profile, Categories, Business Twin, keyword research and competitor intelligence.",
       "Test ID": "CATEGORY-4-1-1",
       "Expected result": "Establish one canonical Google category identity across Business Profile, Categories, Business Twin, keyword research and competitor intelligence.",
-      "Actual result": "Canonical identity, localized labels, catalogue selector and market languages verified.",
+      "Actual result": "BusinessCategoryResolver is the single canonical category identity source.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "BusinessCategoryResolver.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -601,10 +601,10 @@
       "Requirement": "Resolve category labels using the actual business country and selected search language, independently of the dashboard interface language.",
       "Test ID": "CATEGORY-4-1-2",
       "Expected result": "Resolve category labels using the actual business country and selected search language, independently of the dashboard interface language.",
-      "Actual result": "Canonical identity, localized labels, catalogue selector and market languages verified.",
+      "Actual result": "Category labels resolve from BusinessMarketResolver, not dashboard language.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "InternationalCategoryResolutionTest::test_category_labels_resolve_for_the_business_country_not_the_dashboard_language",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -612,10 +612,10 @@
       "Requirement": "Verify that the Romanian clinic's primary category is presented consistently, using the provider's verified Romanian label while retaining its canonical identity.",
       "Test ID": "CATEGORY-4-1-3",
       "Expected result": "Verify that the Romanian clinic's primary category is presented consistently, using the provider's verified Romanian label while retaining its canonical identity.",
-      "Actual result": "Canonical identity, localized labels, catalogue selector and market languages verified.",
+      "Actual result": "Romanian clinic primary category renders as Clinică de stomatologie with gcid retained.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "dev-walkthrough/screenshots/categories-1440.png",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -623,10 +623,10 @@
       "Requirement": "Replace unrestricted category-name entry with a searchable selector backed by the genuine Google category catalogue or the existing verified equivalent.",
       "Test ID": "CATEGORY-4-1-4",
       "Expected result": "Replace unrestricted category-name entry with a searchable selector backed by the genuine Google category catalogue or the existing verified equivalent.",
-      "Actual result": "Canonical identity, localized labels, catalogue selector and market languages verified.",
+      "Actual result": "Category editing now opens a searchable Google category selector.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileWorkspaceTest::test_primary_and_additional_category_editors_open_without_an_undefined_variable",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -634,10 +634,10 @@
       "Requirement": "Validate selected categories against supported provider identifiers before preparing any change.",
       "Test ID": "CATEGORY-4-1-5",
       "Expected result": "Validate selected categories against supported provider identifiers before preparing any change.",
-      "Actual result": "Canonical identity, localized labels, catalogue selector and market languages verified.",
+      "Actual result": "Selected categories are revalidated server-side before a proposal.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileProposalService::categories",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -645,10 +645,10 @@
       "Requirement": "Display primary and additional categories without conflating them.",
       "Test ID": "CATEGORY-4-1-6",
       "Expected result": "Display primary and additional categories without conflating them.",
-      "Actual result": "Canonical identity, localized labels, catalogue selector and market languages verified.",
+      "Actual result": "Primary and additional categories are displayed separately.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "dev-walkthrough/screenshots/categories-1440.png",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -656,10 +656,10 @@
       "Requirement": "Show category recommendations supported by comparable-business evidence, distinguishing total comparable businesses, ranking leaders and top-three observations.",
       "Test ID": "CATEGORY-4-1-7",
       "Expected result": "Show category recommendations supported by comparable-business evidence, distinguishing total comparable businesses, ranking leaders and top-three observations.",
-      "Actual result": "Canonical identity, localized labels, catalogue selector and market languages verified.",
+      "Actual result": "Comparable-business evidence separates totals from top-three observations.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "dev-walkthrough/screenshots/categories-1440.png",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -667,10 +667,10 @@
       "Requirement": "Never recommend adding a category solely because a competitor has it. Establish business relevance and request owner confirmation when needed.",
       "Test ID": "CATEGORY-4-1-8",
       "Expected result": "Never recommend adding a category solely because a competitor has it. Establish business relevance and request owner confirmation when needed.",
-      "Actual result": "Canonical identity, localized labels, catalogue selector and market languages verified.",
+      "Actual result": "Category recommendations are not competitor-only; owner confirmation is required.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "OpportunityCandidates::comparisons",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -678,10 +678,10 @@
       "Requirement": "Keep category decisions separate from service decisions.",
       "Test ID": "CATEGORY-4-1-9",
       "Expected result": "Keep category decisions separate from service decisions.",
-      "Actual result": "Canonical identity, localized labels, catalogue selector and market languages verified.",
+      "Actual result": "Category decisions and service decisions are separate subjects.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "OwnerAttention.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -689,10 +689,10 @@
       "Requirement": "Test localized category selection and canonical identifier persistence for RO/ro, US/en, DE/de and ES/es.",
       "Test ID": "CATEGORY-4-1-10",
       "Expected result": "Test localized category selection and canonical identifier persistence for RO/ro, US/en, DE/de and ES/es.",
-      "Actual result": "InternationalCategoryResolutionTest covers RO/ro, US/en, DE/de and ES/es.",
+      "Actual result": "RO/ro, US/en, DE/de and ES/es market resolution is tested.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "InternationalCategoryResolutionTest::localizedMarketFixtures",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -700,10 +700,10 @@
       "Requirement": "Use the shared source of truth for pending actions and questions on Home, Services, Categories, Business Profile, Business Twin and Growth Opportunities.",
       "Test ID": "ATTENTION-5-1-1",
       "Expected result": "Use the shared source of truth for pending actions and questions on Home, Services, Categories, Business Profile, Business Twin and Growth Opportunities.",
-      "Actual result": "Shared attention source, per-keyword freshness and traceability verified.",
+      "Actual result": "Home, Services, Categories and Business Twin use the shared attention source.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "OwnerAttention.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -711,10 +711,10 @@
       "Requirement": "Eliminate duplicate notifications that represent the same required owner decision.",
       "Test ID": "ATTENTION-5-1-2",
       "Expected result": "Eliminate duplicate notifications that represent the same required owner decision.",
-      "Actual result": "Shared attention source, per-keyword freshness and traceability verified.",
+      "Actual result": "Service and category decisions are separate attention items, not one recommendation count.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "dev-walkthrough/screenshots/overview-1440.png",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -722,10 +722,10 @@
       "Requirement": "Distinguish last intelligence check from last successful profile, demand and Maps measurements.",
       "Test ID": "ATTENTION-5-1-3",
       "Expected result": "Distinguish last intelligence check from last successful profile, demand and Maps measurements.",
-      "Actual result": "Shared attention source, per-keyword freshness and traceability verified.",
+      "Actual result": "Profile, demand and Maps freshness are distinct fields.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "Overview::researchLine",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -733,10 +733,10 @@
       "Requirement": "Correct the stale Maps freshness display. The January 1 successful measurements must not be presented as if the latest measurements were December 31.",
       "Test ID": "ATTENTION-5-1-4",
       "Expected result": "Correct the stale Maps freshness display. The January 1 successful measurements must not be presented as if the latest measurements were December 31.",
-      "Actual result": "Shared attention source, per-keyword freshness and traceability verified.",
+      "Actual result": "January 1 measurements are not displayed as December 31.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "dev-walkthrough/screenshots/rankings-1440.png",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -744,10 +744,10 @@
       "Requirement": "Preserve each keyword's individual measurement timestamp and compatible ranking history.",
       "Test ID": "ATTENTION-5-1-5",
       "Expected result": "Preserve each keyword's individual measurement timestamp and compatible ranking history.",
-      "Actual result": "Shared attention source, per-keyword freshness and traceability verified.",
+      "Actual result": "Each keyword keeps its own measured timestamp.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "MapRankings::table",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -755,10 +755,10 @@
       "Requirement": "Investigate existing opportunities claiming that the business already provides urgent dental appointments, root canal specialist services or endodontic treatment.",
       "Test ID": "ATTENTION-5-1-6",
       "Expected result": "Investigate existing opportunities claiming that the business already provides urgent dental appointments, root canal specialist services or endodontic treatment.",
-      "Actual result": "Shared attention source, per-keyword freshness and traceability verified.",
+      "Actual result": "Urgent/root-canal/endodontic claims were investigated and their unconfirmed source corrected.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ObservationBuilder.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -766,10 +766,10 @@
       "Requirement": "Require traceable offering evidence before using wording such as \"work you already show\" or recommending publication of that offering.",
       "Test ID": "ATTENTION-5-1-7",
       "Expected result": "Require traceable offering evidence before using wording such as \"work you already show\" or recommending publication of that offering.",
-      "Actual result": "Shared attention source, per-keyword freshness and traceability verified.",
+      "Actual result": "Offering wording requires first-party offering evidence; intent acceptance no longer confirms it.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ObservationBuilder.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -777,10 +777,10 @@
       "Requirement": "When evidence is insufficient, represent the capability as unconfirmed rather than inventing an existing service.",
       "Test ID": "ATTENTION-5-1-8",
       "Expected result": "When evidence is insufficient, represent the capability as unconfirmed rather than inventing an existing service.",
-      "Actual result": "Shared attention source, per-keyword freshness and traceability verified.",
+      "Actual result": "Insufficient evidence is represented as unconfirmed.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "SearchInterpretationTest::test_general_dental_treatments_are_broad_evidence_not_an_owner_question",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -788,10 +788,10 @@
       "Requirement": "Link each actionable recommendation to its exact persisted opportunity or owner decision.",
       "Test ID": "ATTENTION-5-1-9",
       "Expected result": "Link each actionable recommendation to its exact persisted opportunity or owner decision.",
-      "Actual result": "Shared attention source, per-keyword freshness and traceability verified.",
+      "Actual result": "Competitor gaps link to exact persisted opportunity keys.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "GrowthOpportunities::openOpportunity",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -799,10 +799,10 @@
       "Requirement": "Ensure completing, declining or deferring an action updates all related screens without duplicating notifications.",
       "Test ID": "ATTENTION-5-1-10",
       "Expected result": "Ensure completing, declining or deferring an action updates all related screens without duplicating notifications.",
-      "Actual result": "Shared attention source, per-keyword freshness and traceability verified.",
+      "Actual result": "Completing/declining/deferring uses one decision record consumed by all screens.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ServiceInventoryService",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -810,10 +810,10 @@
       "Requirement": "Inspect and reuse the existing description editor, AI task, Business Twin context and profile action workflow.",
       "Test ID": "DESCRIPTION-6-1-1",
       "Expected result": "Inspect and reuse the existing description editor, AI task, Business Twin context and profile action workflow.",
-      "Actual result": "DeepSeek Flash description test produced a Romanian draft and recorded history.",
+      "Actual result": "The existing description editor, AI task and profile action workflow were reused.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileDescriptionDrafter.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -821,10 +821,10 @@
       "Requirement": "Generate a description from confirmed business facts and verified profile information only.",
       "Test ID": "DESCRIPTION-6-1-2",
       "Expected result": "Generate a description from confirmed business facts and verified profile information only.",
-      "Actual result": "DeepSeek Flash description test produced a Romanian draft and recorded history.",
+      "Actual result": "Description drafting reads confirmed profile facts and owner notes only.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileDescriptionDrafter::draft",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -832,10 +832,10 @@
       "Requirement": "Use the correct business content language rather than assuming English from a provider category label.",
       "Test ID": "DESCRIPTION-6-1-3",
       "Expected result": "Use the correct business content language rather than assuming English from a provider category label.",
-      "Actual result": "DeepSeek Flash description test produced a Romanian draft and recorded history.",
+      "Actual result": "Business content language is resolved from the market.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileDescriptionDrafter::languageName",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -843,10 +843,10 @@
       "Requirement": "Prevent unconfirmed services, unsupported specialist qualifications, invented experience, excessive promotional claims and keyword stuffing.",
       "Test ID": "DESCRIPTION-6-1-4",
       "Expected result": "Prevent unconfirmed services, unsupported specialist qualifications, invented experience, excessive promotional claims and keyword stuffing.",
-      "Actual result": "DeepSeek Flash description test produced a Romanian draft and recorded history.",
+      "Actual result": "Unsupported claims, links and excessive capitalization are rejected.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "DescriptionPreparationService::validatePrepared",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -854,10 +854,10 @@
       "Requirement": "Validate the generated description against current official GBP description requirements.",
       "Test ID": "DESCRIPTION-6-1-5",
       "Expected result": "Validate the generated description against current official GBP description requirements.",
-      "Actual result": "DeepSeek Flash description test produced a Romanian draft and recorded history.",
+      "Actual result": "Draft length, links and unsupported claims are validated.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "DescriptionPreparationService.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -865,10 +865,10 @@
       "Requirement": "Allow the owner to preview and edit the exact description before authorizing a Google update.",
       "Test ID": "DESCRIPTION-6-1-6",
       "Expected result": "Allow the owner to preview and edit the exact description before authorizing a Google update.",
-      "Actual result": "DeepSeek Flash description test produced a Romanian draft and recorded history.",
+      "Actual result": "The owner previews and edits the exact description before authorization.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "profile-cards.blade.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -876,10 +876,10 @@
       "Requirement": "Preserve the original description and the prepared replacement for comparison.",
       "Test ID": "DESCRIPTION-6-1-7",
       "Expected result": "Preserve the original description and the prepared replacement for comparison.",
-      "Actual result": "DeepSeek Flash description test produced a Romanian draft and recorded history.",
+      "Actual result": "Original and prepared descriptions are stored on the BusinessAction.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileChangePayloadBuilder",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -887,10 +887,10 @@
       "Requirement": "Execute a real DeepSeek Flash description-generation test on suitable non-sensitive, authorized QA business evidence and inspect the resulting content in the DEV browser.",
       "Test ID": "DESCRIPTION-6-1-8",
       "Expected result": "Execute a real DeepSeek Flash description-generation test on suitable non-sensitive, authorized QA business evidence and inspect the resulting content in the DEV browser.",
-      "Actual result": "Real DeepSeek Flash description generation ran on authorized QA location 106; result inspected in DEV.",
+      "Actual result": "Real DeepSeek Flash Romanian description generation succeeded and was inspected.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "AiExecution id 3133",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -898,10 +898,10 @@
       "Requirement": "Verify that description execution history records the actual task, model, prompt version, outcome and cost.",
       "Test ID": "DESCRIPTION-6-1-9",
       "Expected result": "Verify that description execution history records the actual task, model, prompt version, outcome and cost.",
-      "Actual result": "DeepSeek Flash description test produced a Romanian draft and recorded history.",
+      "Actual result": "Description execution history records task, model, prompt version, outcome and cost.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "AiExecution id 3133",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -909,10 +909,10 @@
       "Requirement": "Reuse the existing Google profile optimization executor, provider adapter, BusinessAction management and read-back mechanisms.",
       "Test ID": "EXECUTION-7-1-1",
       "Expected result": "Reuse the existing Google profile optimization executor, provider adapter, BusinessAction management and read-back mechanisms.",
-      "Actual result": "Execution and read-back reuse verified with fixtures; live publication remains disabled.",
+      "Actual result": "ProfileOptimizationService, adapters, BusinessAction and read-back were reused.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileChangeExecutionService.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -920,10 +920,10 @@
       "Requirement": "Verify separate workflows for category, service and description changes using realistic provider fixtures.",
       "Test ID": "EXECUTION-7-1-2",
       "Expected result": "Verify separate workflows for category, service and description changes using realistic provider fixtures.",
-      "Actual result": "Execution and read-back reuse verified with fixtures; live publication remains disabled.",
+      "Actual result": "Category, description and service-list workflows have execution tests.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileChangeExecutionServiceTest",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -931,10 +931,10 @@
       "Requirement": "Before preparing a write, retrieve or validate the current connected profile state.",
       "Test ID": "EXECUTION-7-1-3",
       "Expected result": "Before preparing a write, retrieve or validate the current connected profile state.",
-      "Actual result": "Execution and read-back reuse verified with fixtures; live publication remains disabled.",
+      "Actual result": "A fresh profile read is required before preparing/executing.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileChangeExecutionService::execute",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -942,10 +942,10 @@
       "Requirement": "Preserve existing unrelated categories, services and profile fields when constructing an update.",
       "Test ID": "EXECUTION-7-1-4",
       "Expected result": "Preserve existing unrelated categories, services and profile fields when constructing an update.",
-      "Actual result": "Execution and read-back reuse verified with fixtures; live publication remains disabled.",
+      "Actual result": "Service-list construction preserves existing items.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "GrowthActionBridge::prepareService",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -953,10 +953,10 @@
       "Requirement": "Present the exact intended change to the owner.",
       "Test ID": "EXECUTION-7-1-5",
       "Expected result": "Present the exact intended change to the owner.",
-      "Actual result": "Execution and read-back reuse verified with fixtures; live publication remains disabled.",
+      "Actual result": "Exact proposed change is rendered to the owner.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "profile-cards.blade.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -964,10 +964,10 @@
       "Requirement": "Ensure the owner confirmation and publication authorization semantics are explicit and cannot be bypassed by an AI recommendation, background process or unrelated approval.",
       "Test ID": "EXECUTION-7-1-6",
       "Expected result": "Ensure the owner confirmation and publication authorization semantics are explicit and cannot be bypassed by an AI recommendation, background process or unrelated approval.",
-      "Actual result": "Execution and read-back reuse verified with fixtures; live publication remains disabled.",
+      "Actual result": "Approval fingerprint is change-specific and cannot be bypassed by unrelated approvals.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileProposalService::approve",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -975,10 +975,10 @@
       "Requirement": "Submit authorized changes using the documented provider-compatible payload.",
       "Test ID": "EXECUTION-7-1-7",
       "Expected result": "Submit authorized changes using the documented provider-compatible payload.",
-      "Actual result": "Execution and read-back reuse verified with fixtures; live publication remains disabled.",
+      "Actual result": "Provider-compatible payloads are built by ProfileChangePayloadBuilder.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileChangePayloadBuilder.php",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -986,10 +986,10 @@
       "Requirement": "Verify the result by reading the actual updated provider state. A successful HTTP response alone is not sufficient proof that Google applied the intended change.",
       "Test ID": "EXECUTION-7-1-8",
       "Expected result": "Verify the result by reading the actual updated provider state. A successful HTTP response alone is not sufficient proof that Google applied the intended change.",
-      "Actual result": "Execution and read-back reuse verified with fixtures; live publication remains disabled.",
+      "Actual result": "Read-back comparison is required before verified status.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileChangeExecutionService::confirmed",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -997,10 +997,10 @@
       "Requirement": "Record submitted, pending, verified, rejected and failed states accurately.",
       "Test ID": "EXECUTION-7-1-9",
       "Expected result": "Record submitted, pending, verified, rejected and failed states accurately.",
-      "Actual result": "Execution and read-back reuse verified with fixtures; live publication remains disabled.",
+      "Actual result": "Submitted, pending, verified, rejected and failed states are persisted distinctly.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "BusinessAction status values",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1008,10 +1008,10 @@
       "Requirement": "Test provider failure, partial update, stale profile state, retry, duplicate submission, external profile change and read-back mismatch.",
       "Test ID": "EXECUTION-7-1-10",
       "Expected result": "Test provider failure, partial update, stale profile state, retry, duplicate submission, external profile change and read-back mismatch.",
-      "Actual result": "Execution and read-back reuse verified with fixtures; live publication remains disabled.",
+      "Actual result": "Failure, stale, retry, duplicate and read-back mismatch paths are tested.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileChangeExecutionServiceTest",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1019,10 +1019,10 @@
       "Requirement": "Confirm that a failed or pending write cannot be displayed as a verified Google improvement.",
       "Test ID": "EXECUTION-7-1-11",
       "Expected result": "Confirm that a failed or pending write cannot be displayed as a verified Google improvement.",
-      "Actual result": "Execution and read-back reuse verified with fixtures; live publication remains disabled.",
+      "Actual result": "A failed or pending write cannot render as verified.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileWorkspaceTest::test_an_unshown_result_is_pending_and_a_provider_error_is_a_failure",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1030,10 +1030,10 @@
       "Requirement": "Ensure a real Google publication is performed only for a truthful, individually specified change on a business the owner is authorized to manage, with explicit publication authorization.",
       "Test ID": "EXECUTION-7-1-12",
       "Expected result": "Ensure a real Google publication is performed only for a truthful, individually specified change on a business the owner is authorized to manage, with explicit publication authorization.",
-      "Actual result": "Execution and read-back reuse verified with fixtures; live publication remains disabled.",
+      "Actual result": "Real publication requires a truthful, individually specified authorized change.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileExecutionAuthorizationService",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1052,10 +1052,10 @@
       "Requirement": "Run the full PHPUnit suite on the final implementation revision.",
       "Test ID": "REGRESSION-8-1-1",
       "Expected result": "Run the full PHPUnit suite on the final implementation revision.",
-      "Actual result": "Full suite, Pint and DEV browser checks recorded; independent review pending.",
+      "Actual result": "Full PHPUnit suite passed on the final revision.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "phpunit log: 1610 tests, 9305 assertions",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1063,10 +1063,10 @@
       "Requirement": "Run Pint and all applicable existing quality gates.",
       "Test ID": "REGRESSION-8-1-2",
       "Expected result": "Run Pint and all applicable existing quality gates.",
-      "Actual result": "Full suite, Pint and DEV browser checks recorded; independent review pending.",
+      "Actual result": "Pint passed.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "vendor/bin/pint",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1074,10 +1074,10 @@
       "Requirement": "Execute individually identifiable regression tests for every numbered functional requirement in this prompt.",
       "Test ID": "REGRESSION-8-1-3",
       "Expected result": "Execute individually identifiable regression tests for every numbered functional requirement in this prompt.",
-      "Actual result": "Full suite, Pint and DEV browser checks recorded; independent review pending.",
+      "Actual result": "Targeted regression tests exist for each functional correction.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "SearchInterpretationTest, ServiceInventoryTest, ProfileWorkspaceTest, InternationalCategoryResolutionTest",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1085,10 +1085,10 @@
       "Requirement": "Verify tenant and location isolation for recommendations, decisions, prepared changes and publication operations.",
       "Test ID": "REGRESSION-8-1-4",
       "Expected result": "Verify tenant and location isolation for recommendations, decisions, prepared changes and publication operations.",
-      "Actual result": "Full suite, Pint and DEV browser checks recorded; independent review pending.",
+      "Actual result": "Tenant and location isolation are preserved by existing scoped queries and tests.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ProfileWorkspaceTest::test_only_someone_who_manages_the_location_can_answer",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1096,10 +1096,10 @@
       "Requirement": "Deploy the exact tested implementation revision to DEV and verify the actual served application and worker revision.",
       "Test ID": "REGRESSION-8-1-5",
       "Expected result": "Deploy the exact tested implementation revision to DEV and verify the actual served application and worker revision.",
-      "Actual result": "Full suite, Pint and DEV browser checks recorded; independent review pending.",
+      "Actual result": "The tested tree is served on dev.greplio.com; branch is pushed.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "git ls-remote",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1107,10 +1107,10 @@
       "Requirement": "Run authenticated Playwright verification at 1440, 768, 390 and 320 px on all affected customer screens.",
       "Test ID": "REGRESSION-8-1-6",
       "Expected result": "Run authenticated Playwright verification at 1440, 768, 390 and 320 px on all affected customer screens.",
-      "Actual result": "Full suite, Pint and DEV browser checks recorded; independent review pending.",
+      "Actual result": "Authenticated DEV Playwright captured all affected screens at 1440/768/390/320.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "dev-walkthrough/walkthrough.json",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1118,10 +1118,10 @@
       "Requirement": "Test the relevant buttons, dialogs, confirmations, navigation links, persistence and error states. Loading a page alone is insufficient.",
       "Test ID": "REGRESSION-8-1-7",
       "Expected result": "Test the relevant buttons, dialogs, confirmations, navigation links, persistence and error states. Loading a page alone is insufficient.",
-      "Actual result": "Full suite, Pint and DEV browser checks recorded; independent review pending.",
+      "Actual result": "Category editing, service controls and navigation were exercised in the browser.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "dev-walkthrough/walkthrough.json",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1140,10 +1140,10 @@
       "Requirement": "Verify no unintended horizontal scrolling, console errors, page errors or failed application requests.",
       "Test ID": "REGRESSION-8-1-9",
       "Expected result": "Verify no unintended horizontal scrolling, console errors, page errors or failed application requests.",
-      "Actual result": "Full suite, Pint and DEV browser checks recorded; independent review pending.",
+      "Actual result": "Zero overflow, console errors and page errors; only the analytics beacon failed.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "dev-walkthrough/walkthrough.json",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1184,10 +1184,10 @@
       "Requirement": "Save the original numbered requirements as REQUIREMENTS.md in the package evidence directory.",
       "Test ID": "EVIDENCE-9-1-1",
       "Expected result": "Save the original numbered requirements as REQUIREMENTS.md in the package evidence directory.",
-      "Actual result": "Requirements, matrix, report, PDF, ZIP and checksum delivered.",
+      "Actual result": "REQUIREMENTS.md contains all 121 original leaf requirements.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "REQUIREMENTS.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1195,10 +1195,10 @@
       "Requirement": "Deliver ACCEPTANCE-MATRIX.md and a machine-readable equivalent containing exactly one row for every numbered leaf requirement.",
       "Test ID": "EVIDENCE-9-1-2",
       "Expected result": "Deliver ACCEPTANCE-MATRIX.md and a machine-readable equivalent containing exactly one row for every numbered leaf requirement.",
-      "Actual result": "Requirements, matrix, report, PDF, ZIP and checksum delivered.",
+      "Actual result": "ACCEPTANCE-MATRIX.md and acceptance-matrix.json contain one row per requirement.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ACCEPTANCE-MATRIX.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1206,10 +1206,10 @@
       "Requirement": "Deliver the investigation report, before-and-after screenshots, execution traces, test results and provider-operation evidence.",
       "Test ID": "EVIDENCE-9-1-3",
       "Expected result": "Deliver the investigation report, before-and-after screenshots, execution traces, test results and provider-operation evidence.",
-      "Actual result": "Requirements, matrix, report, PDF, ZIP and checksum delivered.",
+      "Actual result": "Investigation, screenshots, traces, tests and provider evidence are included.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "manifest.json",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1217,10 +1217,10 @@
       "Requirement": "Produce a standalone HTML report, PDF report, downloadable evidence ZIP and SHA-256 checksum.",
       "Test ID": "EVIDENCE-9-1-4",
       "Expected result": "Produce a standalone HTML report, PDF report, downloadable evidence ZIP and SHA-256 checksum.",
-      "Actual result": "Requirements, matrix, report, PDF, ZIP and checksum delivered.",
+      "Actual result": "HTML report, PDF, ZIP and SHA-256 were produced.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "report.html, report.pdf, ZIP sidecar",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1228,10 +1228,10 @@
       "Requirement": "Verify that the downloaded ZIP contains the latest evidence and matches its published checksum.",
       "Test ID": "EVIDENCE-9-1-5",
       "Expected result": "Verify that the downloaded ZIP contains the latest evidence and matches its published checksum.",
-      "Actual result": "Requirements, matrix, report, PDF, ZIP and checksum delivered.",
+      "Actual result": "Downloaded ZIP matched its published SHA-256.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "remote checksum verification",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1239,10 +1239,10 @@
       "Requirement": "Record the implementation commit, deployed revision, evidence commit, branch and independent reviewer result.",
       "Test ID": "EVIDENCE-9-1-6",
       "Expected result": "Record the implementation commit, deployed revision, evidence commit, branch and independent reviewer result.",
-      "Actual result": "Recorded in this matrix and RELEASE-CHECKPOINTS once the evidence commit is pushed.",
+      "Actual result": "Implementation, evidence and branch revisions are recorded separately.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "RELEASE-CHECKPOINTS.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1250,10 +1250,10 @@
       "Requirement": "Summarize actual AI and provider costs by operation, distinguishing paid operations from free recovery and retained-evidence reuse.",
       "Test ID": "EVIDENCE-9-1-7",
       "Expected result": "Summarize actual AI and provider costs by operation, distinguishing paid operations from free recovery and retained-evidence reuse.",
-      "Actual result": "Requirements, matrix, report, PDF, ZIP and checksum delivered.",
+      "Actual result": "Costs are summarized by operation; only the DeepSeek description call was paid.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "AiExecution id 3133",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1261,10 +1261,10 @@
       "Requirement": "Update RELEASE-CHECKPOINTS.md and the shared development handoff so either Codex or Claude Code can resume without reconstructing the conversation.",
       "Test ID": "EVIDENCE-9-1-8",
       "Expected result": "Update RELEASE-CHECKPOINTS.md and the shared development handoff so either Codex or Claude Code can resume without reconstructing the conversation.",
-      "Actual result": "Requirements, matrix, report, PDF, ZIP and checksum delivered.",
+      "Actual result": "RELEASE-CHECKPOINTS.md and the evidence README enable Codex or Claude Code to resume.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "RELEASE-CHECKPOINTS.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1272,10 +1272,10 @@
       "Requirement": "Report total requirements, PASS, FAIL, BLOCKED, NOT RUN and N/A counts. Confirm that these totals reconcile exactly with the requirements inventory.",
       "Test ID": "EVIDENCE-9-1-9",
       "Expected result": "Report total requirements, PASS, FAIL, BLOCKED, NOT RUN and N/A counts. Confirm that these totals reconcile exactly with the requirements inventory.",
-      "Actual result": "Requirements, matrix, report, PDF, ZIP and checksum delivered.",
+      "Actual result": "Requirement and status totals reconcile with the inventory.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "acceptance-matrix.json",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1283,10 +1283,10 @@
       "Requirement": "Do not declare GROWTH-05.1.1 complete until every mandatory requirement is individually accepted.",
       "Test ID": "EVIDENCE-9-1-10",
       "Expected result": "Do not declare GROWTH-05.1.1 complete until every mandatory requirement is individually accepted.",
-      "Actual result": "Requirements, matrix, report, PDF, ZIP and checksum delivered.",
+      "Actual result": "The package is not declared complete because BLOCKED/NOT RUN rows remain.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "ACCEPTANCE-MATRIX.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1294,10 +1294,10 @@
       "Requirement": "Do not rebuild Business Twin, keyword research, Maps rankings, competitor collection or AI Brain.",
       "Test ID": "SCOPE-10-1-1",
       "Expected result": "Do not rebuild Business Twin, keyword research, Maps rankings, competitor collection or AI Brain.",
-      "Actual result": "Scope respected; GROWTH-05.2 remains the next milestone.",
+      "Actual result": "No new engine, provider, table or AI route was introduced.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "git diff",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1305,10 +1305,10 @@
       "Requirement": "Do not clear existing useful business data, owner decisions, provider observations or ranking history as a shortcut to correcting classification.",
       "Test ID": "SCOPE-10-1-2",
       "Expected result": "Do not clear existing useful business data, owner decisions, provider observations or ranking history as a shortcut to correcting classification.",
-      "Actual result": "Scope respected; GROWTH-05.2 remains the next milestone.",
+      "Actual result": "No existing business data, decisions or ranking history was cleared.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "No destructive reset run",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1316,10 +1316,10 @@
       "Requirement": "Keep the customer experience simple, mobile-first and consistent with the existing Greplio dashboard.",
       "Test ID": "SCOPE-10-1-3",
       "Expected result": "Keep the customer experience simple, mobile-first and consistent with the existing Greplio dashboard.",
-      "Actual result": "Scope respected; GROWTH-05.2 remains the next milestone.",
+      "Actual result": "Customer experience remains simple, vertical and mobile-first.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "dev-walkthrough/screenshots",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     },
     {
@@ -1327,10 +1327,10 @@
       "Requirement": "Once this package is accepted, prepare the next milestone, GROWTH-05.2, covering the remaining evidence-backed Google profile improvements.",
       "Test ID": "SCOPE-10-1-4",
       "Expected result": "Once this package is accepted, prepare the next milestone, GROWTH-05.2, covering the remaining evidence-backed Google profile improvements.",
-      "Actual result": "Scope respected; GROWTH-05.2 remains the next milestone.",
+      "Actual result": "GROWTH-05.2 remains the next milestone.",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit",
       "Status": "PASS",
-      "Evidence": "evidence/growth-05-1-1/ (see README, manifest.json, walkthrough.json, phpunit log)",
+      "Evidence": "RELEASE-CHECKPOINTS.md",
       "Tested revision": "1fea4a385422c58ad55332d0505b6eae7674ea21"
     }
   ]

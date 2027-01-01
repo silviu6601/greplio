@@ -471,6 +471,7 @@ class ProfileOptimization extends Page
         $this->editing = $area;
         $this->photo = null;
         $card = $this->cards()->firstWhere('key', $area);
+        $service = app(ProfileOpportunityService::class);
         // Start from the full proposed or current value: nothing is retyped, and
         // a form that replaces the whole value cannot drop what was left out.
         $this->input = in_array($area, ['description', 'primary_category', 'additional_categories', 'services', 'phone', 'website', 'products', 'service_area'], true)
@@ -478,7 +479,6 @@ class ProfileOptimization extends Page
             : ['text' => ''];
 
         if ($area === 'address') {
-            $service = app(ProfileOpportunityService::class);
             $action = $card['action_id'] === null || ! in_array($card['state'], ['ready_for_approval', 'approved', 'reconfirm'], true) ? null : $this->location()->businessActions()->find($card['action_id']);
             $address = (array) ($action?->proposed_value ?? $service->currentValue('address', $service->snapshot($this->location())));
             $this->input = [

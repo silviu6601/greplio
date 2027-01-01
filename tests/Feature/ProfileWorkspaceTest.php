@@ -322,6 +322,54 @@ class ProfileWorkspaceTest extends FeatureTest
         $this->assertTrue($asked());
     }
 
+    public function test_primary_and_additional_category_editors_open_without_an_undefined_variable(): void
+    {
+        $this->snapshot(['primary_category' => 'available']);
+        $page = Livewire::test(ProfileOptimization::class, ['location' => $this->location->id]);
+
+        $page->call('edit', 'primary_category')
+            ->assertHasNoErrors()
+            ->assertSet('editing', 'primary_category')
+            ->assertSet('categoryChoices', ['categories/gcid:dentist' => 'Dentist']);
+
+        $page->call('edit', 'additional_categories')
+            ->assertHasNoErrors()
+            ->assertSet('editing', 'additional_categories')
+            ->assertSet('categoryChoices', []);
+    }
+
+    public function test_selected_category_identifier_is_revalidated_server_side(): void
+    {
+        $this->snapshot(['primary_category' => 'available']);
+        $this->mock(BundleSocialClient::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('isConfigured')->andReturn(false);
+            $mock->shouldReceive('getGoogleBusinessAvailableCategories')->once()->andReturn([
+                'categories' => [['name' => 'categories/gcid:dental_clinic', 'displayName' => 'Dental clinic']],
+            ]);
+        });
+
+        $action = $this->propose('primary_category', [
+            'categories' => [['name' => 'categories/gcid:dental_clinic', 'displayName' => 'Dental clinic']],
+        ]);
+
+        $this->assertSame('categories/gcid:dental_clinic', data_get($action->proposed_value, 'name'));
+    }
+
+    public function test_nonexistent_category_identifier_is_rejected(): void
+    {
+        $this->snapshot(['primary_category' => 'available']);
+        $this->mock(BundleSocialClient::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('isConfigured')->andReturn(false);
+            $mock->shouldReceive('getGoogleBusinessAvailableCategories')->once()->andReturn(['categories' => []]);
+        });
+
+        $this->expectException(ValidationException::class);
+
+        $this->propose('primary_category', [
+            'categories' => [['name' => 'categories/gcid:does_not_exist', 'displayName' => 'Does not exist']],
+        ]);
+    }
+
     public function test_only_someone_who_manages_the_location_can_answer(): void
     {
         $this->expectException(AuthorizationException::class);

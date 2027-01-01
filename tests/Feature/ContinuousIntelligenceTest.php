@@ -469,7 +469,7 @@ class ContinuousIntelligenceTest extends FeatureTest
         // tracked search are not new searches.
         $this->assertSame(['plumber', 'burst pipe repair'], array_column($section['observation']['discovered'], 'keyword'));
         $this->assertContains('new_search', array_column($section['changes']['items'], 'kind'));
-        $this->assertContains('New search to check: “burst pipe repair”', $this->service()->opportunities($this->location)->pluck('title'));
+        $this->assertContains('Do you offer “burst pipe repair”?', $this->service()->opportunities($this->location)->pluck('title'));
     }
 
     public function test_google_search_terms_join_discovery_with_their_source_and_are_quality_checked(): void

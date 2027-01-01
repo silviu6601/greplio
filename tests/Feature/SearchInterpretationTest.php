@@ -110,6 +110,23 @@ class SearchInterpretationTest extends TestCase
         $this->assertSame(SearchInterpretation::SERVICE, $service->interpret('desayuno incluido', $hotel)['concept']);
     }
 
+    public function test_multi_industry_service_boundaries_are_not_merged_by_shared_words(): void
+    {
+        $interpret = app(SearchInterpretation::class);
+
+        $plumber = $this->observation('Plumber', 'en', 'New York');
+        $this->assertSame('boiler repair', $interpret->interpret('boiler repair', $plumber)['service']);
+        $this->assertSame('boiler installation', $interpret->interpret('boiler installation', $plumber)['service']);
+        $this->assertNotSame(
+            $interpret->interpret('boiler repair', $plumber)['service'],
+            $interpret->interpret('boiler installation', $plumber)['service'],
+        );
+
+        $hotel = $this->observation('Hotel', 'es', 'Madrid');
+        $this->assertSame(SearchInterpretation::SERVICE, $interpret->interpret('transfer aeropuerto', $hotel)['concept']);
+        $this->assertSame(SearchInterpretation::BUSINESS_TYPE, $interpret->interpret('hotel cerca del centro', $hotel)['concept']);
+    }
+
     public function test_geographic_variations_do_not_become_owner_questions(): void
     {
         $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
@@ -285,5 +302,25 @@ class SearchInterpretationTest extends TestCase
         $this->assertContains('tratament retragerea gingiilor', $questions);
         $this->assertNotContains('tratamente dentare', $questions);
         $this->assertNotContains('tratamente stomatologice', $questions);
+    }
+
+    public function test_laser_dentistry_wordings_share_one_question_and_home_treatment_is_rejected(): void
+    {
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+        $observation['discovered'] = array_map(fn (string $keyword): array => [
+            'keyword' => $keyword, 'confirmed' => false, 'source' => 'keywords_for_keywords', 'volume' => 10, 'quality' => 'credible',
+        ], [
+            'tratamente dentare laser',
+            'tratamente stomatologice laser',
+            'tratare carii acasa',
+        ]);
+
+        $candidates = app(OpportunityCandidates::class)->from($observation);
+        $questions = collect($candidates)->where('type', Engine::TYPE_UNCONFIRMED_SERVICE)->pluck('offering')->all();
+
+        $this->assertCount(1, array_values(array_filter($questions, fn (string $question): bool => str_contains($question, 'laser'))));
+        $this->assertNotContains('tratare carii acasa', $questions);
     }
 }

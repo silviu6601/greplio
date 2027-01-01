@@ -97,6 +97,7 @@ class SearchInterpretation
 
         return preg_match('/\b(how (to|do|long|much)|what is|what are|why|tutorial|definition|diy|chords?|tabs|meaning)\b/u', $folded) === 1
             || preg_match('/\b(cum (se|sa)|ce este|ce inseamna|cat dureaza|cat costa|vindecare|simptome|cauze|recenzii|pareri|opinii|review|reviews|turism(ul)?|tourism)\b/u', $folded) === 1
+            || preg_match('/\b(acasa|de casa)\b/u', $folded) === 1
             || preg_match('/\bwww\b|\.ro\b|\.com\b/u', $folded) === 1;
     }
 

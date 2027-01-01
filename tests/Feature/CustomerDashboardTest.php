@@ -214,7 +214,9 @@ class CustomerDashboardTest extends FeatureTest
         $lists = array_filter($queries, fn (string $sql): bool => str_contains($sql, 'from `locations`') && str_contains($sql, 'order by `name`'));
         $this->assertCount(1, $lists);
         // One of these reads the stored profile recommendations the attention list counts.
-        $this->assertLessThanOrEqual(60, count($queries));
+        // The extra query is the shared catalogue-pending count so Home, Services and the
+        // header never disagree about a Google-catalogue suggestion without a persisted row.
+        $this->assertLessThanOrEqual(61, count($queries));
     }
 
     public function test_the_chosen_business_is_kept_between_screens(): void

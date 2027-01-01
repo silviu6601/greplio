@@ -9,6 +9,7 @@ use App\Models\Location;
 use App\Models\User;
 use App\Services\BusinessManager\ServiceIdentity;
 use App\Services\ProfileOptimization\GrowthActionBridge;
+use App\Services\ProfileOptimization\ProfileOpportunityService;
 use App\Services\ProfileOptimization\ProfileOptimizationException;
 use App\Services\Prospects\GrowthOpportunityEngine;
 use Illuminate\Support\Collection;
@@ -90,6 +91,47 @@ class ServiceInventoryService
     public function pendingDecisions(Location $location): int
     {
         return $this->sections($location)['suggested']->count();
+    }
+
+    /**
+     * Google catalogue suggestions that have no persisted growth opportunity
+     * yet. Home and the header add this to the open opportunity count so a
+     * catalogue suggestion is never missing from one screen and present on
+     * another.
+     *
+     * @param  array<int, string>  $openOfferings  canonical names already counted
+     */
+    public function cataloguePendingCount(Location $location, array $openOfferings = []): int
+    {
+        $snapshot = app(ProfileOpportunityService::class)->snapshot($location);
+
+        if ($snapshot === null) {
+            return 0;
+        }
+
+        $configured = collect((array) data_get($snapshot->normalized, 'service_items', []))
+            ->map(fn (mixed $item): string => ServiceIdentity::canonical((string) data_get($item, 'freeFormServiceItem.label.displayName')))
+            ->filter()
+            ->all();
+        $declined = GrowthOpportunityDecision::query()
+            ->where('location_id', $location->getKey())
+            ->where('tenant_id', $location->tenant_id)
+            ->where('subject_type', 'service')
+            ->where('decision', GrowthOpportunityDecision::NO)
+            ->whereNull('superseded_at')
+            ->pluck('subject_key')
+            ->map(fn (string $key): string => ServiceIdentity::canonical($key))
+            ->all();
+        $already = collect([...$configured, ...$openOfferings, ...$declined])
+            ->map(fn (string $name): string => ServiceIdentity::canonical($name))
+            ->all();
+
+        return collect((array) data_get($snapshot->normalized, 'primary_category.serviceTypes', []))
+            ->map(fn (mixed $type): string => ServiceIdentity::canonical((string) data_get($type, 'displayName')))
+            ->filter()
+            ->unique()
+            ->reject(fn (string $name): bool => in_array($name, $already, true))
+            ->count();
     }
 
     /**

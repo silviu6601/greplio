@@ -10,7 +10,9 @@ use App\Filament\Dashboard\Pages\ProfileGuard;
 use App\Filament\Dashboard\Pages\ProfileOptimization;
 use App\Filament\Dashboard\Pages\ReviewCenter;
 use App\Models\Location;
+use App\Services\BusinessManager\ServiceIdentity;
 use App\Services\BusinessTwin\BusinessRecommendations;
+use App\Services\BusinessTwin\ServiceInventoryService;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use App\Services\ProfileOptimization\ProfileQuestionService;
 use App\Services\Prospects\GrowthOpportunityEngine;
@@ -58,9 +60,12 @@ class OwnerAttention
             ->filter(fn (array $status, int $opportunityId): bool => in_array($status['state'], ['needs_confirmation', 'prepared'], true)
                 && $openById->get($opportunityId)?->type !== GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE)
             ->count() + $profileTopics;
-        $serviceDecisions = $open->filter(fn ($opportunity): bool => $opportunity->type === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE
+        $openServiceRows = $open->filter(fn ($opportunity): bool => $opportunity->type === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE
             && data_get($opportunity->evidence, 'source') !== 'category'
-            && in_array($opportunity->lifecycle_state, ['detected', 'new'], true))->count();
+            && in_array($opportunity->lifecycle_state, ['detected', 'new'], true))->values();
+        $openServiceOfferings = $openServiceRows->map(fn ($opportunity): string => ServiceIdentity::canonical((string) $opportunity->offering))->all();
+        $serviceDecisions = $openServiceRows->count()
+            + app(ServiceInventoryService::class)->cataloguePendingCount($location, $openServiceOfferings);
         $categoryDecisions = $open->filter(fn ($opportunity): bool => $opportunity->type === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE
             && data_get($opportunity->evidence, 'source') === 'category'
             && in_array($opportunity->lifecycle_state, ['detected', 'new'], true))->count();

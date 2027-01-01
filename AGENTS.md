@@ -17,6 +17,10 @@
    does not prove a successful real Google write.
 8. Add a lightweight requirement-coverage check, using the existing delivery tooling where
    possible, to detect missing requirement IDs, duplicate IDs and acceptance rows without evidence.
+   Acceptance generators must never assign a default PASS from a requirement's section. Every PASS
+   must reference an actual executed test or an individually documented verification procedure;
+   anything without such evidence remains NOT RUN. Generic evidence such as "see README,
+   manifest.json, walkthrough.json, phpunit log" is not sufficient.
 9. These permanent rules apply equally to Codex and Claude Code; both agents must resolve the same
    instructions.
 10. Reject any completion claim if any mandatory requirement is FAIL, BLOCKED or NOT RUN.
