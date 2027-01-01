@@ -1378,3 +1378,33 @@ ZIP (cache-busting URL): https://dev.greplio.com/growth-05-1-1-evidence/greplio-
 
 Open: live Google publication is BLOCKED (public writes remain disabled and no live write was
 performed), independent review and independent visual acceptance are still required.
+
+## GROWTH-05.1.2 — real acceptance closure and profile optimization corrections (1 January 2027)
+
+In progress on `feature/customer-dashboard` (implementation commit `386a8dab`; not complete).
+This pass repairs the acceptance process and the functional defects found by the independent
+review of GROWTH-05.1.1:
+
+- The acceptance generator no longer assigns a PASS from a requirement's section. Every requirement
+  defaults to NOT RUN, and a PASS requires a specific executed test or verification reference.
+  `acceptance-validator.mjs` and its node tests cover missing, duplicate and unknown IDs, missing
+  evidence, fabricated/default PASS and mismatched revision.
+- Category editing no longer fails with "Undefined variable $service". Primary and additional
+  category editors are covered by automated tests, and browser-supplied category identifiers are
+  revalidated server-side against the provider catalogue with no US/English fallback.
+- Laser dentistry wordings share one service decision while distinct treatments stay separate;
+  "tratare carii acasa" is treated as informational, not an owner service question; intent-only
+  acquisition keywords no longer become "work you already show" claims.
+- Home and Services now agree on pending service counts by including Google catalogue suggestions
+  that do not yet have a persisted growth opportunity.
+- The real DeepSeek Flash description execution now records its sanitized input evidence in
+  addition to provider, model, prompt version, outcome and cost.
+
+Full suite: 1616 tests, 9323 assertions, 0 failures; Pint passed; the acceptance-validator node
+tests pass. DEV verification confirmed the category editor opens without a 500 and the service
+counts match across Home and Services.
+
+Open: independent execution-based QA, independent visual inspection, authenticated admin-screen
+verification, live Google publication (still BLOCKED), the separate GROWTH-05.1.2 correction
+matrix, and final evidence re-packaging. GROWTH-05.1.1 and GROWTH-05.1.2 are not declared complete
+while those mandatory gates remain.
