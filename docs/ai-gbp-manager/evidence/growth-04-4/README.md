@@ -1,6 +1,6 @@
 # GROWTH-04.4 — from local intelligence to actionable business improvements
 
-Tested revision: `585352a3` (HEAD at capture). Environment: the DEV machine itself
+Tested revision: `c852679b` (final revision; code built at `585352a3`). Environment: the DEV machine itself
 (`APP_ENV=production`, `APP_URL=https://dev.greplio.com`, MySQL `greplio_clean`).
 Verification business: location 106, tenant 1, "Dental Clinic Demo Postify",
 Iași, Romania. Operator: automated Playwright browser. Data source: retained

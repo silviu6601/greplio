@@ -1,6 +1,6 @@
 {
   "release": "GROWTH-04.4",
-  "tested_sha": "585352a3",
+  "tested_sha": "c852679b",
   "environment": "https://dev.greplio.com",
   "captured_at": "2026-12-31T23:30:00+00:00",
   "operator": "automated_browser",

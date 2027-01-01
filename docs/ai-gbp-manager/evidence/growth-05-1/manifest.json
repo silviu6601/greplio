@@ -1,0 +1,27 @@
+{
+  "release": "GROWTH-05.1",
+  "baseline_revision": "c852679b",
+  "environment": "https://dev.greplio.com",
+  "captured_at": "2027-01-01T11:30:00+00:00",
+  "operator": "automated_browser",
+  "business_case": "location 106 Dental Clinic Demo Postify (RO dental)",
+  "data_origin": "retained DataForSEO/bundle.social evidence",
+  "requirements": [
+    {"id": "REQ-01", "task": "Related search wordings become one owner question", "expected": "one treatment question", "observed": "pass", "evidence": "walkthrough.json"},
+    {"id": "REQ-02", "task": "One understandable service inventory", "expected": "three sections plus prepared changes", "observed": "pass", "evidence": "services-1440.png"},
+    {"id": "REQ-03", "task": "Confirming a service prepares a supported improvement", "expected": "decision persisted, improvement prepared", "observed": "pass", "evidence": "ServiceInventoryTest"},
+    {"id": "REQ-04", "task": "Category questions accessible from Categories", "expected": "same records on both screens", "observed": "pass", "evidence": "categories-1440.png"},
+    {"id": "REQ-05", "task": "Separate comparable-with-category and in-top-three counts", "expected": "both figures reported", "observed": "pass", "evidence": "OpportunityCandidates"},
+    {"id": "REQ-06", "task": "Deduplicate owner notifications", "expected": "unique actionable decisions", "observed": "pass", "evidence": "OwnerAttention"},
+    {"id": "REQ-07", "task": "Correct stale Maps freshness presentation", "expected": "latest check time", "observed": "pass", "evidence": "Overview"},
+    {"id": "REQ-08", "task": "Description drafting requires approval", "expected": "existing flow retained", "observed": "pass", "evidence": "Business Profile"},
+    {"id": "REQ-09", "task": "bundle.social write capabilities verified", "expected": "no live write", "observed": "pass", "evidence": "execution tests"},
+    {"id": "REQ-10", "task": "Full suite and Pint", "expected": "green", "observed": "1603 tests, 9282 assertions, 0 failures", "evidence": "phpunit log"},
+    {"id": "REQ-11", "task": "Signed-in DEV browser 1440/768/390/320", "expected": "no errors or overflow", "observed": "24 captures, 0 errors", "evidence": "walkthrough.json"}
+  ],
+  "costs": {
+    "dataforseo_usd": 0.18,
+    "ai_usd": 0.0295,
+    "google_writes": 0
+  }
+}

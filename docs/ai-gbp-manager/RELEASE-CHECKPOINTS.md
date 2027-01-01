@@ -1277,7 +1277,8 @@ independent review and independent visual acceptance are still required.
 
 ## GROWTH-04.4 — from local intelligence to actionable business improvements (31 December 2026)
 
-Implemented and DEV-verified on `feature/customer-dashboard`, tested revision `585352a3`
+Implemented and DEV-verified on `feature/customer-dashboard`, tested revision `c852679b`
+(code built at `585352a3`, plus two regression tests in `c852679b`).
 (pushed; not independently accepted). A focused correction, not a new engine:
 
 - One shared competitor collection: every observed Maps business is kept with a
@@ -1311,3 +1312,38 @@ errors, 0 failed requests, no horizontal overflow. Evidence:
 https://dev.greplio.com/growth-04-4-evidence/
 
 Open: independent review and independent visual acceptance are still required.
+
+## GROWTH-05.1 — from intelligence to Google profile improvements (1 January 2027)
+
+Implemented and DEV-verified on `feature/customer-dashboard` (baseline `c852679b`;
+not independently accepted). A focused execution pass that reuses the existing
+Business Twin, Growth Opportunity, BusinessAction, authorization and execution
+infrastructure — no new engine, table or provider integration:
+
+- Related search wordings now become one owner question. Generic service heads
+  (`tratament`, `treatment`, `service`) cluster into a single decision with the
+  alternate wordings kept as evidence; navigational candidates (street, district,
+  university, hospital) are rejected deterministically.
+- The Services screen now shows three sections — Currently on Google, Services you
+  offer that are not yet on Google, Suggested services requiring your confirmation —
+  plus prepared changes and a custom-add input. Confirming a service persists the
+  decision and immediately attempts the supported service-list improvement.
+- Category questions are answered on Categories through the same persisted
+  opportunity records, and comparison summaries now separate total comparable
+  businesses with a category from those seen in the top three.
+- Notifications no longer double-count the services/categories profile topics, the
+  generic "which services do you offer" question was removed in favour of the
+  inventory, and Home's last-checked date prefers the latest intelligence check.
+
+Real verification on location 106: the seven raw service candidates reduced to two
+suggested items (one treatment cluster + the structured "Teeth whitening" service),
+the two category questions are visible on Categories, and no navigational junk
+remains. Full suite: 1603 tests, 9282 assertions, 0 failures; Pint passed.
+Signed-in DEV Playwright: 24 captures at 1440/768/390/320 with 0 console/page
+errors, 0 failed requests and no horizontal overflow. DataForSEO DEV spend for the
+package: USD 0.18; AI spend USD 0.0295 (DeepSeek Flash runtime tasks); no Google
+write was performed. Evidence: `docs/ai-gbp-manager/evidence/growth-05-1/`;
+report and ZIP: https://dev.greplio.com/growth-05-1-evidence/
+
+Open: live Google publication (disabled and deferred to the next authorized
+package), independent review and independent visual acceptance.

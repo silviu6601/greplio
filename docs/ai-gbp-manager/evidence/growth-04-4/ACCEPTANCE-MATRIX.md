@@ -1,6 +1,6 @@
 # GROWTH-04.4 — requirement and acceptance matrix
 
-DEV status on `feature/customer-dashboard`, tested revision `585352a3`.
+DEV status on `feature/customer-dashboard`, tested revision `c852679b`.
 Statuses are implementation/test/live verification only. Independent acceptance
 and independent visual acceptance are separate owner/reviewer decisions.
 

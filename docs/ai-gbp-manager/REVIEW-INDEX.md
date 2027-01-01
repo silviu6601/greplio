@@ -1568,4 +1568,11 @@ Evidence: `evidence/project-investigation-2026-12-30/`. Investigation; awaiting 
 Report: https://dev.greplio.com/growth-04-4-evidence/report.html
 Evidence: `evidence/growth-04-4/`; ZIP:
 https://dev.greplio.com/growth-04-4-evidence/greplio-growth-04-4-evidence.zip
-Tested revision `585352a3`. DEV-verified; awaiting independent review and independent visual acceptance.
+Tested revision `c852679b`. DEV-verified; awaiting independent review and independent visual acceptance.
+
+## GROWTH-05.1 — from intelligence to Google profile improvements (1 January 2027)
+
+Report: https://dev.greplio.com/growth-05-1-evidence/report.html
+Evidence: `evidence/growth-05-1/`; ZIP:
+https://dev.greplio.com/growth-05-1-evidence/greplio-growth-05-1-evidence.zip
+Baseline `c852679b`. DEV-verified; awaiting independent review and independent visual acceptance.
