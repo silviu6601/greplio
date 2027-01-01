@@ -46,9 +46,12 @@ class OwnerAttention
         }
 
         $id = ['location' => $location->id];
+        $profileTopics = app(BusinessRecommendations::class)->open($location)
+            ->reject(fn (array $row): bool => in_array($row['topic'] ?? null, ['services', 'categories'], true))
+            ->count();
         $asks = $this->intelligence->statuses($location, $this->intelligence->open($location))
             ->filter(fn (array $status): bool => in_array($status['state'], ['needs_confirmation', 'prepared'], true))->count()
-            + app(BusinessRecommendations::class)->open($location)->count();
+            + $profileTopics;
         $reviews = $location->businessReviews()->whereIn('reply_status', ['awaiting_approval', 'unanswered'])
             ->selectRaw('reply_status, count(*) as total')->groupBy('reply_status')->pluck('total', 'reply_status');
         $items = [

@@ -147,8 +147,94 @@ class OpportunityCandidates
     {
         $observation += ['listed_services' => [], 'website_services' => [], 'city' => ''];
         [$pending, $names] = $this->claims($observation, array_column($this->confirmations($observation), 'offering'));
+        $language = (string) ($observation['language'] ?? 'en');
 
-        return array_slice(array_values(array_filter($pending, fn (string $s): bool => $names($keyword, $s, false))), 0, 3);
+        return array_slice(array_values(array_filter($pending, function (string $s) use ($names, $keyword, $language): bool {
+            return $names($keyword, $s, false)
+                || ($this->serviceHead($keyword, $language) !== null && $this->serviceHead($keyword, $language) === $this->serviceHead($s, $language));
+        })), 0, 3);
+    }
+
+    /**
+     * Several search wordings can describe one offering. A generic service head ("tratament",
+     * "treatment", "service") groups them into one owner question with the most-searched wording
+     * as its label; the others stay in the evidence so nothing is silently assumed.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function clusterConfirmations(array $rows, array $observation): array
+    {
+        $language = (string) ($observation['language'] ?? 'en');
+        $clusters = [];
+        foreach ($rows as $row) {
+            $head = $this->serviceHead((string) $row['name'], $language);
+            $key = $head ?? ServiceIdentity::canonical((string) $row['name']);
+            $clusters[$key][] = $row;
+        }
+
+        $clustered = [];
+        foreach ($clusters as $members) {
+            if (count($members) === 1) {
+                $clustered[] = $members[0];
+
+                continue;
+            }
+            usort($members, fn (array $a, array $b): int => [
+                (int) ($b['demand']['volume'] ?? -1),
+                mb_strlen((string) $b['name']),
+            ] <=> [
+                (int) ($a['demand']['volume'] ?? -1),
+                mb_strlen((string) $a['name']),
+            ]);
+            $representative = $members[0];
+            $representative['alternate_names'] = array_slice(array_values(array_unique(array_map(
+                fn (array $member): string => (string) $member['name'],
+                $members,
+            ))), 0, 6);
+
+            $clustered[] = $representative;
+        }
+
+        return $clustered;
+    }
+
+    /**
+     * The generic service-head word of an offering, when the phrase is "service + what", so that
+     * "tratament canal măsea microscop" and "tratament nerv dinte" are one decision, while
+     * repair/installation of different things stay separate because they name different work.
+     */
+    private function serviceHead(string $name, string $language): ?string
+    {
+        $folded = app(KeywordNormalizer::class)->fold($name);
+        if ($folded === '') {
+            return null;
+        }
+        $patterns = [
+            'ro' => '/^(tratamente?|tratamentul|terapii?|serviciu|servicii|consiliere|consultatii?|consulturi?)\b/u',
+            'en' => '/^(treatments?|therap(y|ies)|services?|consultations?|counsel(ling|ing)?)\b/u',
+            'de' => '/^(behandlung(en)?|therapien?|service|beratungen?)\b/u',
+            'es' => '/^(tratamientos?|terapias?|servicios?|consultas?)\b/u',
+            'fr' => '/^(traitements?|therapies?|services?|consultations?)\b/u',
+            'it' => '/^(trattament[io]|terapie|servizi[oi]|consult[oi])\b/u',
+            'pt' => '/^(tratamentos?|terapias?|servicos?|consultas?)\b/u',
+        ];
+        $language = mb_strtolower($language);
+        $pattern = $patterns[$language] ?? $patterns['en'];
+
+        if (preg_match($pattern, $folded, $matches) !== 1) {
+            return null;
+        }
+        $head = (string) $matches[0];
+        // Fold the Romanian definite article and Romance plurals so "tratamentul" and
+        // "tratamente" name the same decision as "tratament".
+        if ($language === 'ro' && str_ends_with($head, 'ul')) {
+            $head = mb_substr($head, 0, -2);
+        } elseif (in_array($language, ['en', 'es', 'fr', 'pt'], true) && str_ends_with($head, 's') && mb_strlen($head) > 3) {
+            $head = mb_substr($head, 0, -1);
+        }
+
+        return $head;
     }
 
     /** @return array{0: array<int, string>, 1: \Closure} Services still unanswered, and the test of whether wording names one. */
@@ -342,6 +428,7 @@ class OpportunityCandidates
         }
 
         $rows = array_filter($rows, fn (array $r): bool => ! in_array(ServiceIdentity::canonical($r['name']), [...$listed, ...$categories], true));
+        $rows = $this->clusterConfirmations($rows, $observation);
         usort($rows, fn (array $a, array $b): int => (int) ($b['demand']['volume'] ?? 0) <=> (int) ($a['demand']['volume'] ?? 0));
 
         return array_map(function (array $row) use ($observation): array {
@@ -359,6 +446,9 @@ class OpportunityCandidates
                         ? 'Customers search for '.$row['search'].'. '
                         : 'Customers search for it. ',
                 }
+                    .(($row['alternate_names'] ?? []) !== []
+                        ? 'Customers also use these related wordings: '.implode(', ', $row['alternate_names']).'. '
+                        : '')
                     .'It is not confirmed on the Google profile evidence.',
                 'why_it_matters' => isset($demand['volume'])
                     ? number_format($demand['volume'])." monthly searches for \u{201C}{$demand['keyword']}\u{201D} in {$observation['city']}."
@@ -469,9 +559,10 @@ class OpportunityCandidates
             'competitors' => ['services', [...$observation['listed_services'], ...array_column($observation['website_services'], 'name')], 'Do you offer “%s”?']] as $source => [$field, $own, $title]) {
             foreach (array_slice($gap($field, $own), 0, config('continuous_intelligence.limits.category'), true) as $value => $who) {
                 $seen = count(array_filter($who, fn (array $c): bool => array_sum((array) ($c['visibility'] ?? [])) > 0));
+                $total = count($who);
                 $rows[] = $this->candidate(Engine::TYPE_UNCONFIRMED_SERVICE, $source.':'.$value, sprintf($title, $value), [
                     'service' => (string) $value,
-                    'summary' => count($who).' comparable businesses '.($seen > 0 ? 'seen in the top three show it' : 'observed in your market show it').', including '.$names($who).'. Your profile evidence does not.',
+                    'summary' => $total.' comparable businesses show it'.($seen > 0 ? ', '.$seen.' of them in the top three' : '').', including '.$names($who).'. Your profile evidence does not.',
                     'why_it_matters' => 'Customers can only match you to what your profile says. This is a difference, not the cause of any ranking.',
                     'recommended_improvement' => 'Tell me whether it is true for you. Nothing is added unless you say yes.',
                     'owner_involvement' => 'service_confirmation',

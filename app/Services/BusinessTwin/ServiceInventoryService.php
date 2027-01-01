@@ -2,38 +2,53 @@
 
 namespace App\Services\BusinessTwin;
 
+use App\Models\BusinessAction;
 use App\Models\GrowthOpportunity;
 use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
+use App\Models\User;
 use App\Services\BusinessManager\ServiceIdentity;
+use App\Services\ProfileOptimization\GrowthActionBridge;
+use App\Services\ProfileOptimization\ProfileOptimizationException;
+use App\Services\Prospects\GrowthOpportunityEngine;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
- * One owner-friendly list of what the business offers, built from evidence the Business Twin
- * already holds. Confirmed, declined and candidate states share the existing service-decision
- * records, so one answer updates every screen and a declined offering never reappears.
+ * One owner-friendly service inventory, built from evidence the Business Twin already holds.
+ * Confirmed, declined and candidate states share the existing service-decision records, and a
+ * confirmation immediately attempts the supported Google profile improvement.
  */
 class ServiceInventoryService
 {
     public function __construct(
         private readonly BusinessIntelligenceContext $context,
         private readonly ServiceAliases $aliases,
+        private readonly GrowthActionBridge $bridge,
     ) {}
 
     /**
-     * @return Collection<int, array{name: string, state: string, source: string, source_label: string}>
+     * @return array{
+     *   configured: Collection<int, array<string, mixed>>,
+     *   offered: Collection<int, array<string, mixed>>,
+     *   suggested: Collection<int, array<string, mixed>>,
+     *   prepared: Collection<int, BusinessAction>
+     * }
      */
-    public function items(Location $location): Collection
+    public function sections(Location $location): array
     {
         $services = $this->context->build($location)['services'];
-        $rows = [];
+        $structured = $this->structuredServices($location);
 
-        foreach (array_values((array) ($services['configured'] ?? [])) as $name) {
-            $rows[ServiceIdentity::canonical($name)] = $this->row($name, 'configured', 'On Google');
-        }
-        foreach ($this->aliases->terms($location, array_values((array) ($services['owner_confirmed'] ?? []))) as $name) {
-            $rows[ServiceIdentity::canonical($name)] ??= $this->row($name, 'confirmed', 'You confirmed');
-        }
+        $configured = collect(array_values((array) ($services['configured'] ?? [])))
+            ->map(fn (string $name): array => $this->row($name, 'configured', 'On Google', $structured[$name] ?? null))
+            ->values();
+
+        $configuredKeys = $configured->map(fn (array $row): string => ServiceIdentity::canonical($row['name']));
+        $offered = collect($this->aliases->terms($location, array_values((array) ($services['owner_confirmed'] ?? []))))
+            ->reject(fn (string $name): bool => $configuredKeys->contains(ServiceIdentity::canonical($name)))
+            ->map(fn (string $name): array => $this->row($name, 'confirmed', 'You confirmed', $structured[$name] ?? null))
+            ->values();
 
         $candidates = [];
         foreach ([
@@ -52,24 +67,39 @@ class ServiceInventoryService
         }
 
         $declined = array_map(ServiceIdentity::canonical(...), array_values((array) ($services['declined_terms'] ?? [])));
-        $configured = array_map(ServiceIdentity::canonical(...), array_values((array) ($services['configured'] ?? [])));
+        $known = $configuredKeys->merge($offered->map(fn (array $row): string => ServiceIdentity::canonical($row['name'])))->unique();
+        $suggested = collect();
         foreach ($candidates as $key => [$name, $label]) {
-            if (isset($rows[$key]) || in_array($key, $configured, true)) {
+            if ($known->contains($key) || in_array($key, $declined, true)) {
                 continue;
             }
-            $rows[$key] = in_array($key, $declined, true)
-                ? $this->row($name, 'declined', 'You declined')
-                : $this->row($name, 'candidate', $label);
+            $suggested->push($this->row($name, 'candidate', $label, $structured[$name] ?? null));
         }
+        $suggested = $suggested->sortBy(fn (array $row): string => $row['name'])->values();
 
-        uasort($rows, fn (array $a, array $b): int => $this->order($a['state']) <=> $this->order($b['state']));
+        $prepared = $location->businessActions()
+            ->where('registry_key', 'update_service_list')
+            ->whereIn('status', ['awaiting_approval', 'approved'])
+            ->latest('id')
+            ->get();
 
-        return collect(array_values($rows));
+        return compact('configured', 'offered', 'suggested', 'prepared');
     }
 
-    public function confirm(Location $location, string $name): void
+    /**
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function items(Location $location): Collection
+    {
+        $sections = $this->sections($location);
+
+        return $sections['configured']->concat($sections['offered'])->concat($sections['suggested'])->values();
+    }
+
+    public function confirm(Location $location, User $user, string $name): void
     {
         $this->decide($location, $name, GrowthOpportunityDecision::YES);
+        $this->prepareImprovement($location, $user, $name);
     }
 
     public function decline(Location $location, string $name): void
@@ -82,13 +112,13 @@ class ServiceInventoryService
         $this->decide($location, $name, GrowthOpportunityDecision::ASK_LATER);
     }
 
-    public function add(Location $location, string $name): void
+    public function add(Location $location, User $user, string $name): void
     {
         $name = ServiceIdentity::display($name);
         if (trim($name) === '') {
             return;
         }
-        $this->decide($location, $name, GrowthOpportunityDecision::YES);
+        $this->confirm($location, $user, $name);
     }
 
     private function decide(Location $location, string $name, string $decision): void
@@ -116,20 +146,83 @@ class ServiceInventoryService
         );
     }
 
-    /** @return array{name: string, state: string, source: string, source_label: string} */
-    private function row(string $name, string $state, string $sourceLabel): array
+    /** Confirming a fact immediately tries to prepare the supported Google improvement. */
+    private function prepareImprovement(Location $location, User $user, string $name): void
+    {
+        if (! $location->isGoogleConnected() || blank($location->bundle_team_id)) {
+            return;
+        }
+        $key = ServiceIdentity::canonical($name);
+        $opportunity = GrowthOpportunity::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->getKey())
+            ->where('type', GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE)
+            ->whereNull('superseded_at')
+            ->get()
+            ->first(fn (GrowthOpportunity $row): bool => ServiceIdentity::canonical((string) $row->offering) === $key);
+
+        if ($opportunity === null) {
+            $opportunity = new GrowthOpportunity([
+                'uuid' => (string) Str::uuid(),
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->getKey(),
+                'scope_key' => 'location:'.$location->getKey(),
+                'business_key' => 'location:'.$location->getKey(),
+                'opportunity_key' => 'service:'.Str::slug($key),
+                'type' => GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE,
+                'offering' => ServiceIdentity::display($name),
+                'title' => 'Add '.ServiceIdentity::display($name).' to your profile',
+                'summary' => 'You confirmed this service. It is not yet on the Google profile.',
+                'why_it_matters' => 'Customers can only match you to what your profile says you offer.',
+                'evidence' => ['source' => 'service_inventory'],
+                'priority' => 'high',
+                'lifecycle_state' => 'confirmed',
+                'detected_at' => now(),
+                'evidence_freshness_at' => now(),
+            ]);
+            $opportunity->save();
+        } else {
+            $opportunity->forceFill(['lifecycle_state' => 'confirmed', 'superseded_at' => null])->save();
+        }
+
+        try {
+            $this->bridge->prepareService($location, $user, $opportunity);
+        } catch (ProfileOptimizationException) {
+            // The decision is kept; an unsupported or already-listed service simply has no draft.
+        }
+    }
+
+    /** @return array{name: string, state: string, source: string, source_label: string, service_type_id: ?string} */
+    private function row(string $name, string $state, string $sourceLabel, ?string $serviceTypeId = null): array
     {
         return [
             'name' => ServiceIdentity::display($name),
             'state' => $state,
             'source' => ServiceIdentity::canonical($name),
             'source_label' => $sourceLabel,
+            'service_type_id' => $serviceTypeId,
         ];
     }
 
-    private function order(string $state): int
+    /** @return array<string, string> canonical service name => official Google service type id */
+    private function structuredServices(Location $location): array
     {
-        return ['configured' => 0, 'confirmed' => 1, 'candidate' => 2, 'declined' => 3][$state] ?? 4;
+        $snapshot = $location->profileSnapshots()
+            ->where('provider', 'bundle_social')
+            ->where('status', '!=', 'failed')
+            ->latest('captured_at')
+            ->first();
+        $types = (array) data_get($snapshot?->normalized, 'primary_category.serviceTypes', []);
+        $map = [];
+        foreach ($types as $type) {
+            $display = (string) data_get($type, 'displayName', '');
+            $id = (string) data_get($type, 'serviceTypeId', '');
+            if ($display !== '' && $id !== '') {
+                $map[ServiceIdentity::canonical($display)] = $id;
+            }
+        }
+
+        return $map;
     }
 
     /** Services the growth engine is still asking the owner to confirm. */
@@ -138,7 +231,7 @@ class ServiceInventoryService
         return GrowthOpportunity::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->getKey())
-            ->where('type', 'unconfirmed_service')
+            ->where('type', GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE)
             ->whereNull('superseded_at')
             ->whereNotIn('lifecycle_state', ['confirmed', 'declined', 'completed'])
             ->get()

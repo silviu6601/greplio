@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\Location;
+use App\Models\User;
 use App\Services\BusinessTwin\ServiceInventoryService;
 use App\Services\LocationAccessService;
 use Filament\Facades\Filament;
@@ -21,7 +22,7 @@ class ServiceInventory extends Component
 
     public function confirm(string $name): void
     {
-        $this->run(fn (ServiceInventoryService $service, Location $location) => $service->confirm($location, $name), __('Saved. I will keep it on your service list.'));
+        $this->run(fn (ServiceInventoryService $service, Location $location, User $user) => $service->confirm($location, $user, $name), __('Saved. I prepared the Google profile change for you to review.'));
     }
 
     public function decline(string $name): void
@@ -40,7 +41,7 @@ class ServiceInventory extends Component
         if ($name === '') {
             return;
         }
-        $this->run(fn (ServiceInventoryService $service, Location $location) => $service->add($location, $name), __('Added to your services.'));
+        $this->run(fn (ServiceInventoryService $service, Location $location, User $user) => $service->add($location, $user, $name), __('Added to your services.'));
         $this->newService = '';
     }
 
@@ -50,7 +51,7 @@ class ServiceInventory extends Component
 
         return view('livewire.service-inventory', [
             'location' => $location,
-            'items' => $service->items($location),
+            'sections' => $service->sections($location),
             'canManage' => app(LocationAccessService::class)->canManage(auth()->user(), $location),
         ]);
     }
@@ -59,7 +60,7 @@ class ServiceInventory extends Component
     {
         $location = $this->location();
         abort_unless(app(LocationAccessService::class)->canManage(auth()->user(), $location), 403);
-        $action(app(ServiceInventoryService::class), $location);
+        $action(app(ServiceInventoryService::class), $location, auth()->user());
         Notification::make()->title($message)->success()->send();
     }
 

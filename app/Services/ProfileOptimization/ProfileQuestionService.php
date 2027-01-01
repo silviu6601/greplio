@@ -79,10 +79,6 @@ class ProfileQuestionService
         // Every screen header counts these questions, so only what they need is read.
         $normalized = (array) $snapshot->normalized;
 
-        if ($current('services') === [] && $this->opportunities->editable('services', $snapshot) && ! $busy('services') && ! $answered('provide:services') && $this->intelligence->offeredServices($location) === []) {
-            $add('provide:services', 'services', 'Which treatments or services do you actually offer?', ['change' => 'List them', 'later' => 'Ask me later']);
-        }
-
         if (blank($normalized['place_actions'] ?? null) && $this->opportunities->editable('links', $snapshot) && ! $busy('links') && ! $answered('provide:links')) {
             $add('provide:links', 'links', 'How can customers book with you?', ['change' => 'Add a booking link', 'none' => 'We don’t take online bookings']);
         }

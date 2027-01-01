@@ -50,6 +50,26 @@
             @if ($this instanceof \App\Filament\Dashboard\Pages\Location\Services)
                 @livewire(\App\Livewire\ServiceInventory::class, ['locationId' => (int) $location->id], key('service-inventory'))
             @endif
+            @if ($this instanceof \App\Filament\Dashboard\Pages\Location\Categories && $this->categoryQuestions()->isNotEmpty())
+                <x-greplio.section :title="__('Suggested categories')">
+                    <ul class="divide-y divide-gray-200 dark:divide-white/10">
+                        @foreach ($this->categoryQuestions() as $question)
+                            <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
+                                <div class="min-w-0">
+                                    <p class="font-semibold text-gray-950 dark:text-white">{{ $question->offering }}</p>
+                                    <p class="greplio-supporting">{{ $question->summary }}</p>
+                                </div>
+                                @if ($this->canManageLocation($location))
+                                    <div class="flex flex-wrap gap-2">
+                                        <x-filament::button size="sm" color="success" wire:click="confirmCategory({{ $question->id }})">{{ __('Confirm') }}</x-filament::button>
+                                        <x-filament::button size="sm" color="gray" wire:click="declineCategory({{ $question->id }})">{{ __('Decline') }}</x-filament::button>
+                                    </div>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-greplio.section>
+            @endif
             @php $tabled = $this instanceof \Filament\Tables\Contracts\HasTable; @endphp
             @if ($tabled)
                 {{ $this->table }}

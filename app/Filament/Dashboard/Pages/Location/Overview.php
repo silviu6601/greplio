@@ -140,7 +140,7 @@ class Overview extends LocationPage
         $location = $this->location();
         $latest = collect([
             $this->check()['checked_at'] ?? null,
-            $location->weeklyManagerCycles()->max('finished_at'),
+            $location->weeklyManagerCycles()->whereNotNull('summary->intelligence')->max('finished_at'),
             $location->profileGuardScans()->where('status', 'completed')->max('updated_at'),
         ])->filter()->map(fn ($at): Carbon => Carbon::parse($at))->max();
 

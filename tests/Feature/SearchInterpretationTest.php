@@ -200,4 +200,27 @@ class SearchInterpretationTest extends TestCase
 
         $this->assertCount(1, array_values(array_filter($questions, fn (string $question): bool => str_contains($question, 'implant dentar'))));
     }
+
+    public function test_related_treatment_wordings_become_one_question_but_imaging_stays_distinct(): void
+    {
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+        $observation['discovered'] = array_map(fn (string $keyword): array => [
+            'keyword' => $keyword, 'confirmed' => false, 'source' => 'keywords_for_keywords', 'volume' => 10, 'quality' => 'credible',
+        ], [
+            'tratament canal masea microscop pret',
+            'tratament microscop dentar',
+            'tratament nerv dinte',
+            'tratamentul endodontic',
+            'tomograf dentar pret',
+        ]);
+
+        $candidates = app(OpportunityCandidates::class)->from($observation);
+        $questions = collect($candidates)->where('type', Engine::TYPE_UNCONFIRMED_SERVICE)->pluck('offering')->all();
+
+        $treatments = array_values(array_filter($questions, fn (string $question): bool => str_contains($question, 'tratament')));
+        $this->assertCount(1, $treatments, 'Related treatment searches must share one question.');
+        $this->assertContains('tomograf dentar', $questions, 'Imaging is a separate offering.');
+    }
 }
