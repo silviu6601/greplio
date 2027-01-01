@@ -36,10 +36,108 @@ function containsExecutionRecord(file, row) {
   return markers.some((marker) => content.includes(marker));
 }
 
+function jsonContent(file) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+
+    return typeof parsed === "object" && parsed !== null ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {string} file absolute path to an execution artifact
+ * @returns {{revision: string|null, results: Array<{id: string, status: string}>, kind: string}}
+ */
+export function parseExecutionArtifact(file) {
+  const extension = path.extname(file).toLowerCase();
+  const content = fs.readFileSync(file, "utf8");
+
+  if (extension === ".xml") {
+    return parseJunit(content);
+  }
+
+  if (extension === ".json") {
+    const json = jsonContent(file);
+    if (json === null) {
+      return { revision: null, results: [], kind: "unknown" };
+    }
+
+    if (Array.isArray(json.checks)) {
+      return {
+        revision: typeof json.revision === "string" ? json.revision : null,
+        kind: "playwright",
+        results: json.checks.map((check) => ({
+          id: String(check.id ?? ""),
+          status: String(check.status ?? ""),
+        })),
+      };
+    }
+
+    if (Array.isArray(json.tests)) {
+      return {
+        revision: typeof json.revision === "string" ? json.revision : null,
+        kind: "node",
+        results: json.tests.map((test) => ({
+          id: String(test.name ?? ""),
+          status: String(test.status ?? ""),
+        })),
+      };
+    }
+
+    if (Array.isArray(json.records)) {
+      return {
+        revision: typeof json.revision === "string" ? json.revision : null,
+        kind: "manual",
+        results: json.records.map((record) => ({
+          id: String(record.id ?? ""),
+          status: record.result === "pass" ? "pass" : String(record.result ?? ""),
+        })),
+      };
+    }
+
+    if (Array.isArray(json.results)) {
+      return {
+        revision: typeof json.revision === "string" ? json.revision : null,
+        kind: "execution",
+        results: json.results.map((result) => ({
+          id: String(result.testId ?? result.id ?? ""),
+          status: String(result.status ?? ""),
+        })),
+      };
+    }
+  }
+
+  return { revision: null, results: [], kind: "unknown" };
+}
+
+/** @param {string} content JUnit XML */
+function parseJunit(content) {
+  const revision = content.match(/<property\s+name="revision"\s+value="([^"]+)"/)?.[1] ?? null;
+  const results = [];
+
+  for (const match of content.matchAll(/<testcase\b([^>]*?)(?:\/>|>(.*?)<\/testcase>)/gs)) {
+    const attributes = match[1] ?? "";
+    const name = attributes.match(/\bname="([^"]+)"/)?.[1] ?? "";
+    const body = match[2] ?? "";
+    const status = /<skipped\b/i.test(body) ? "skipped" : (/<failure\b|<error\b/i.test(body) ? "fail" : "pass");
+    results.push({ id: name, status });
+  }
+
+  return { revision, kind: "phpunit", results };
+}
+
+function resultFor(row, artifact) {
+  const markers = [row["Test ID"], row["Requirement ID"]].filter((value) => typeof value === "string" && value.trim() !== "");
+
+  return artifact.results.find((result) => markers.includes(result.id)) ?? null;
+}
+
 /**
  * Evidence must be a real artifact inside the evidence directory, and a text
- * artifact must contain the requirement or test identifier it is claimed to
- * record. A valid-looking filename alone is not evidence.
+ * artifact must record a real executed outcome for the requirement or test it
+ * is claimed to record. A filename or a bare identifier alone is not evidence.
  */
 export function validateEvidenceArtifacts(rows, evidenceRoot) {
   const errors = [];
@@ -59,8 +157,26 @@ export function validateEvidenceArtifacts(rows, evidenceRoot) {
 
       continue;
     }
-    if (!containsExecutionRecord(file, row)) {
-      errors.push(`${row["Requirement ID"]}: evidence artifact does not contain the execution record: ${row.Evidence}`);
+    const artifact = parseExecutionArtifact(file);
+    if (artifact.kind === "unknown") {
+      // Plain-text logs keep the original identifier-presence check.
+      if (!containsExecutionRecord(file, row)) {
+        errors.push(`${row["Requirement ID"]}: evidence artifact does not contain the execution record: ${row.Evidence}`);
+      }
+
+      continue;
+    }
+    const result = resultFor(row, artifact);
+    if (result === null) {
+      errors.push(`${row["Requirement ID"]}: evidence artifact does not contain an executed result for ${row["Test ID"]}: ${row.Evidence}`);
+
+      continue;
+    }
+    if (result.status !== "pass") {
+      errors.push(`${row["Requirement ID"]}: evidence artifact records a non-passing result (${result.status}) for ${row["Test ID"]}`);
+    }
+    if (artifact.revision !== null && row["Tested revision"] && artifact.revision !== row["Tested revision"]) {
+      errors.push(`${row["Requirement ID"]}: evidence artifact revision ${artifact.revision} does not match ${row["Tested revision"]}`);
     }
   }
 

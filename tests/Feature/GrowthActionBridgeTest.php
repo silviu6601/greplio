@@ -149,10 +149,65 @@ class GrowthActionBridgeTest extends FeatureTest
         $this->assertSame($first->getKey(), $actionable->first()->getKey());
     }
 
+    public function test_prepare_service_preserves_the_complete_existing_list_and_adds_one(): void
+    {
+        [$location, $manager, $opportunity] = $this->bridgeScenario(
+            existingServices: [
+                ['structuredServiceItem' => ['serviceTypeId' => 'job_type_id:drain_cleaning', 'description' => 'Clearing blocked drains.']],
+                ['freeFormServiceItem' => ['category' => 'categories/gcid:plumber', 'label' => ['displayName' => 'Emergency Plumbing']]],
+                ['structuredServiceItem' => ['serviceTypeId' => 'job_type_id:water_heater_repair']],
+                ['freeFormServiceItem' => ['category' => 'categories/gcid:plumber', 'label' => ['displayName' => 'Leak Detection', 'description' => 'Finding hidden leaks.']]],
+            ],
+            serviceTypes: [
+                ['serviceTypeId' => 'job_type_id:water_heater_installation', 'displayName' => 'Water Heater Installation'],
+            ],
+        );
+        $this->mock(ServiceDescriptionDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draft')->once()->andReturn('Professional water heater installation and replacement.'));
+
+        $action = app(GrowthActionBridge::class)->prepareService($location, $manager, $opportunity);
+
+        $services = data_get($action->proposed_value, 'serviceItems', []);
+        $this->assertCount(5, $services);
+        $this->assertSame($this->existingServiceNames(), [
+            data_get($services[0], 'structuredServiceItem.serviceTypeId'),
+            data_get($services[1], 'freeFormServiceItem.label.displayName'),
+            data_get($services[2], 'structuredServiceItem.serviceTypeId'),
+            data_get($services[3], 'freeFormServiceItem.label.displayName'),
+        ]);
+        $this->assertSame('job_type_id:water_heater_installation', data_get($services[4], 'structuredServiceItem.serviceTypeId'));
+        $this->assertArrayNotHasKey('freeFormServiceItem', $services[4]);
+    }
+
+    public function test_unrelated_services_remain_separate_across_industries(): void
+    {
+        $cases = [
+            'plumbing' => ['categories/gcid:plumber', 'Water Heater Installation'],
+            'dental' => ['categories/gcid:dentist', 'Teeth Whitening'],
+            'restaurant' => ['categories/gcid:restaurant', 'Private Dining'],
+            'hotel' => ['categories/gcid:hotel', 'Room Service'],
+        ];
+
+        foreach ($cases as $industry => [$categoryId, $offering]) {
+            [$location, $manager, $opportunity] = $this->bridgeScenario(
+                categoryId: $categoryId,
+                offering: $offering,
+            );
+            $this->mock(ServiceDescriptionDrafter::class, fn (MockInterface $mock) => $mock
+                ->shouldReceive('draft')->once()->andReturn('A factual service description.'));
+
+            $action = app(GrowthActionBridge::class)->prepareService($location, $manager, $opportunity);
+
+            $services = data_get($action->proposed_value, 'serviceItems', []);
+            $this->assertCount(1, $services, $industry);
+            $this->assertSame($offering, data_get($services[0], 'freeFormServiceItem.label.displayName'), $industry);
+        }
+    }
+
     /**
      * @return array{0: Location, 1: User, 2: GrowthOpportunity}
      */
-    private function bridgeScenario(): array
+    private function bridgeScenario(array $existingServices = [], array $serviceTypes = [], string $categoryId = 'categories/gcid:plumber', string $offering = 'Water Heater Installation'): array
     {
         $tenant = $this->createTenant();
         $manager = $this->createUser($tenant);
@@ -187,9 +242,13 @@ class GrowthActionBridgeTest extends FeatureTest
             'status' => 'completed',
             'normalized' => [
                 'business_name' => 'Test Plumbing',
-                'primary_category' => ['name' => 'categories/gcid:plumber', 'displayName' => 'Plumber'],
+                'primary_category' => [
+                    'name' => $categoryId,
+                    'displayName' => 'Plumber',
+                    'serviceTypes' => $serviceTypes,
+                ],
                 'address' => ['regionCode' => 'US'],
-                'service_items' => [],
+                'service_items' => $existingServices,
             ],
             'capability_matrix' => ['service_list_editable' => 'available'],
             'expires_at' => now()->addDay(),
@@ -207,11 +266,11 @@ class GrowthActionBridgeTest extends FeatureTest
             'evidence_fingerprint' => 'fingerprint-1',
             'type' => 'unconfirmed_service',
             'opportunity_category' => 'confirmation',
-            'offering' => 'Water Heater Installation',
-            'title' => 'Add Water Heater Installation',
+            'offering' => $offering,
+            'title' => 'Add '.$offering,
             'summary' => 'Confirmed service missing from the profile.',
             'why_it_matters' => 'Customers searching for installation cannot see it.',
-            'evidence' => ['offering' => 'Water Heater Installation', 'service_available' => true],
+            'evidence' => ['offering' => $offering, 'service_available' => true],
             'score' => 82,
             'score_breakdown' => ['factors' => [], 'weights' => [], 'weighted_total' => 0, 'applicable_weight' => 0.5, 'missing_factors' => [], 'raw_score' => 82],
             'confidence' => 75,
@@ -221,5 +280,16 @@ class GrowthActionBridgeTest extends FeatureTest
         ]);
 
         return [$location, $manager, $opportunity];
+    }
+
+    /** @return array<int, string> */
+    private function existingServiceNames(): array
+    {
+        return [
+            'job_type_id:drain_cleaning',
+            'Emergency Plumbing',
+            'job_type_id:water_heater_repair',
+            'Leak Detection',
+        ];
     }
 }

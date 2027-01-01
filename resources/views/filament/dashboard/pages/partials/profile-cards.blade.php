@@ -119,15 +119,39 @@
                             <x-filament::button type="button" wire:click="draftDescription" wire:loading.attr="disabled" color="gray" icon="heroicon-o-sparkles" class="min-h-11 w-full sm:w-auto">{{ __('Draft it for me') }}</x-filament::button>
                             <p class="text-sm text-gray-600 dark:text-gray-400" wire:loading wire:target="draftDescription">{{ __('I am writing a draft from your profile facts…') }}</p>
                             @break
-                        @case('services')
+                        @case('primary_category')
                         @case('additional_categories')
+                            @php $categoryResults = $this->categoryResults(); @endphp
+                            @if ($this->categoryChoices !== [])
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach ($this->categoryChoices as $name => $displayName)
+                                        <span class="inline-flex min-h-11 items-center gap-2 px-1 py-2 text-sm font-semibold text-gray-950 dark:text-white">
+                                            {{ $displayName }}
+                                            <button type="button" wire:click="removeCategory('{{ $name }}')" class="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300" aria-label="{{ __('Remove :category', ['category' => $displayName]) }}">×</button>
+                                        </span>
+                                    @endforeach
+                                </div>
+                            @endif
+                            <label class="block text-sm font-semibold">{{ __('Search Google categories') }}
+                                <input type="search" wire:model.live="categorySearch" placeholder="{{ __('Type to search…') }}" class="{{ $field }} mt-1">
+                            </label>
+                            @if ($categoryResults !== [])
+                                <ul class="divide-y divide-gray-200 dark:divide-white/10">
+                                    @foreach ($categoryResults as $result)
+                                        <li class="py-1">
+                                            <button type="button" wire:click="selectCategory('{{ $result['name'] }}', '{{ $result['displayName'] }}')" class="w-full text-left text-sm text-gray-700 hover:text-gray-950 dark:text-gray-300 dark:hover:text-white">{{ $result['displayName'] }}</button>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                            @break
+                        @case('services')
                         @case('products')
                         @case('service_area')
                             <label class="block text-sm font-semibold">{{ match ($card['key']) {
                                 'services' => __('Your services, one per line, optionally “Name - short description”. Add, reword or delete lines.'),
                                 'products' => __('The products you sell, one per line'),
                                 'service_area' => __('The towns or areas you serve, one per line'),
-                                default => __('Every additional category you want, one Google category per line'),
                             } }}
                                 <textarea wire:model="input.text" rows="5" class="{{ $field }} mt-1"></textarea>
                             </label>

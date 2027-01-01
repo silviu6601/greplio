@@ -291,6 +291,66 @@ class ContinuousIntelligenceService
         }
     }
 
+    /**
+     * Recompute derived opportunity rows and freshness from the latest retained
+     * observation using the current classification rules. No provider call, no
+     * purchase and no history deletion: rows that no longer qualify are
+     * superseded through the existing GrowthOpportunityEngine lifecycle.
+     *
+     * @return array{opportunities: int, freshness: array<string, mixed>}
+     */
+    public function reconcile(Location $location): array
+    {
+        $report = $this->sourceReport($location);
+        $latest = $this->latest($location);
+
+        if ($report === null || $latest === null) {
+            throw new RuntimeException('This location has no retained intelligence to reconcile.');
+        }
+
+        $lock = Cache::lock('intelligence:'.$location->id, 300);
+        if (! $lock->get()) {
+            throw new RuntimeException('A check for this location is already running.');
+        }
+
+        try {
+            $observation = (array) ($latest['observation'] ?? []);
+            $observation = $this->relevance->prune($observation);
+            $observation['competitor_gaps'] = $this->candidates->gaps($observation);
+            $plan = $this->planner->plan($observation);
+            $opportunities = $this->engine->monitor(
+                $report,
+                $this->candidates->from($observation),
+                (int) $location->tenant_id,
+                (int) $location->id,
+                (string) config('continuous_intelligence.version'),
+                $observation['observed_at'] ?? now()->toIso8601String(),
+            );
+
+            $cycle = $location->weeklyManagerCycles()
+                ->whereNotNull('summary->intelligence')
+                ->latest('updated_at')
+                ->latest('id')
+                ->first();
+
+            if ($cycle !== null) {
+                $summary = (array) $cycle->summary;
+                $summary['intelligence']['observation']['competitor_gaps'] = $observation['competitor_gaps'];
+                $summary['intelligence']['plan'] = $plan;
+                $summary['intelligence']['opportunities'] = array_column($opportunities, 'title', 'opportunity_key');
+                $cycle->summary = $summary;
+                $cycle->save();
+            }
+
+            return [
+                'opportunities' => count($opportunities),
+                'freshness' => (array) ($plan['freshness'] ?? []),
+            ];
+        } finally {
+            $lock->release();
+        }
+    }
+
     /** @return ?array<string, mixed> the section kept by the newest check */
     public function latest(Location $location): ?array
     {

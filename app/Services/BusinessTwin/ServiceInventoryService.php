@@ -104,7 +104,75 @@ class ServiceInventoryService
     /** The number of service decisions still waiting on the owner. */
     public function pendingDecisions(Location $location): int
     {
-        return $this->sections($location)['suggested']->count();
+        $snapshot = app(ProfileOpportunityService::class)->snapshot($location);
+
+        if ($snapshot === null) {
+            return 0;
+        }
+
+        $normalized = (array) $snapshot->normalized;
+        $primary = (array) ($normalized['primary_category'] ?? []);
+        $additional = array_values(array_filter(
+            (array) ($normalized['secondary_categories'] ?? []),
+            fn (mixed $category): bool => is_array($category),
+        ));
+        $context = [
+            'market' => ['language' => Str::lower((string) (data_get($normalized, 'address.languageCode') ?: $location->search_language ?: 'en'))],
+            'categories' => [
+                'primary' => (string) ($primary['displayName'] ?? $primary['name'] ?? ''),
+                'additional' => array_values(array_filter(array_map(
+                    fn (array $category): string => (string) ($category['displayName'] ?? $category['name'] ?? ''),
+                    $additional,
+                ))),
+                'canonical' => ['primary' => $primary, 'additional' => $additional],
+            ],
+        ];
+        $concept = fn (string $name): string => $this->serviceKey->fromContext($name, $context);
+        $configured = collect((array) ($normalized['service_items'] ?? []))
+            ->map(fn (mixed $item): string => $concept((string) data_get($item, 'freeFormServiceItem.label.displayName')))
+            ->filter()
+            ->values();
+        $decisions = GrowthOpportunityDecision::query()
+            ->where('location_id', $location->getKey())
+            ->where('tenant_id', $location->tenant_id)
+            ->where('subject_type', 'service')
+            ->whereNull('superseded_at')
+            ->get(['subject_key', 'decision']);
+        $declined = $decisions->where('decision', GrowthOpportunityDecision::NO)
+            ->pluck('subject_key')->map($concept)->all();
+        $known = $configured->merge(
+            $decisions->where('decision', GrowthOpportunityDecision::YES)->pluck('subject_key')->map($concept),
+        )->unique()->values();
+        $candidates = [];
+
+        foreach ((array) data_get($normalized, 'primary_category.serviceTypes', []) as $type) {
+            $name = trim((string) data_get($type, 'displayName', ''));
+            if ($name !== '') {
+                $candidates[$concept($name)] ??= $name;
+            }
+        }
+
+        foreach (GrowthOpportunity::query()
+            ->where('location_id', $location->getKey())
+            ->where('tenant_id', $location->tenant_id)
+            ->where('type', GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE)
+            ->whereNull('superseded_at')
+            ->whereNotIn('lifecycle_state', ['confirmed', 'declined', 'completed'])
+            ->get(['offering', 'evidence']) as $row) {
+            if (data_get($row->evidence, 'source') === 'category') {
+                continue;
+            }
+            $name = trim((string) $row->offering);
+            if ($name === '') {
+                continue;
+            }
+            $candidates[$concept($name)] ??= $name;
+        }
+
+        return collect($candidates)
+            ->keys()
+            ->reject(fn (string $key): bool => $known->contains($key) || in_array($key, $declined, true))
+            ->count();
     }
 
     /**

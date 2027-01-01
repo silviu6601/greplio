@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { validateRows } from "./acceptance-validator.mjs";
+import { parseExecutionArtifact, validateRows } from "./acceptance-validator.mjs";
 
 const projectRoot = path.resolve(import.meta.dirname, "..", "..", "..", "..");
 const testedRevision = process.env.TESTED_SHA || "";
@@ -34,6 +34,34 @@ function readJson(name, fallback = {}) {
   }
 
   return JSON.parse(fs.readFileSync(file, "utf8"));
+}
+
+function artifactRevision(name) {
+  const file = path.join(evidenceDir, name);
+  if (!fs.existsSync(file)) {
+    return null;
+  }
+
+  return parseExecutionArtifact(file).revision;
+}
+
+function assertArtifactRevisionsMatch() {
+  const files = [testMap.phpunit?.file, testMap.playwright?.file, testMap.node?.file, testMap.manual?.file]
+    .filter((file) => typeof file === "string" && file !== "");
+  const mismatches = [];
+
+  for (const file of files) {
+    const revision = artifactRevision(file);
+    if (revision !== null && revision !== testedRevision) {
+      mismatches.push(`${file} records revision ${revision}, expected ${testedRevision}`);
+    }
+  }
+
+  if (mismatches.length > 0) {
+    console.error("Execution artifact revision mismatch:");
+    console.error(mismatches.join("\n"));
+    process.exit(1);
+  }
 }
 
 function phpunitOutcomes(file) {
@@ -75,7 +103,8 @@ function lookup(record) {
   if (record.source === "playwright") {
     const file = testMap.playwright?.file ?? "dev-walkthrough/walkthrough.json";
     const walkthrough = readJson(file);
-    const check = (walkthrough.checks ?? []).find((entry) => entry.id === record.testId);
+    const check = (walkthrough.checks ?? []).find((entry) => entry.id === record.testId
+      && (record.kind === undefined || entry.kind === undefined || entry.kind === record.kind));
     if (check === undefined) {
       return { status: "NOT RUN", actual: `Playwright walkthrough does not contain ${record.testId}.` };
     }
@@ -94,7 +123,8 @@ function lookup(record) {
   }
   if (record.source === "manual") {
     const manual = readJson(testMap.manual?.file ?? "manual-verification.json");
-    const entry = (manual.records ?? []).find((item) => item.id === record.id);
+    const entry = (manual.records ?? []).find((item) => item.id === (record.id ?? record.testId)
+      || item.testId === record.testId);
     if (entry === undefined) {
       return { status: "NOT RUN", actual: "No manual verification record is present." };
     }
@@ -108,6 +138,20 @@ function lookup(record) {
   }
 
   return { status: "NOT RUN", actual: `Unknown source ${record.source}.` };
+}
+
+function lookupRecord(record) {
+  const checks = Array.isArray(record.checks) && record.checks.length > 0
+    ? record.checks
+    : [record];
+  const outcomes = checks.map((check) => lookup(check));
+  const aggregate = outcomes.some((outcome) => outcome.status === "FAIL") ? "FAIL"
+    : outcomes.some((outcome) => outcome.status === "NOT RUN") ? "NOT RUN"
+      : outcomes.some((outcome) => outcome.status === "BLOCKED") ? "BLOCKED"
+        : "PASS";
+  const actual = outcomes.map((outcome) => outcome.actual).join(" ");
+
+  return { status: aggregate, actual };
 }
 
 const testPrefix = {
@@ -136,7 +180,7 @@ const rows = ids.map((id) => {
   const testId = record?.testId ?? `${testPrefix[section]}-${id.replaceAll(".", "-")}`;
   const outcome = record === undefined
     ? { status: "NOT RUN", actual: "No test mapping or execution record is recorded for this requirement." }
-    : lookup(record);
+    : lookupRecord(record);
 
   return {
     "Requirement ID": id,
@@ -151,6 +195,7 @@ const rows = ids.map((id) => {
   };
 });
 
+assertArtifactRevisionsMatch();
 const validationErrors = validateRows(rows, ids, ids, testedRevision, { evidenceRoot: evidenceDir });
 if (validationErrors.length > 0) {
   console.error("Acceptance matrix validation failed:");

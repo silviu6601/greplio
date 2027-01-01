@@ -6,6 +6,7 @@ use App\Constants\LocationAccessLevel;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\ProfileOptimization;
 use App\Jobs\ExecuteApprovedProfileChange;
+use App\Models\AiExecution;
 use App\Models\BusinessAction;
 use App\Models\BusinessAssessment;
 use App\Models\BusinessFact;
@@ -21,6 +22,7 @@ use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\GoogleBusiness\BundleSocialClient;
 use App\Services\GoogleBusiness\BundleSocialException;
 use App\Services\LocationAccessService;
+use App\Services\ProfileOptimization\DescriptionPreparationService;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
 use App\Services\ProfileOptimization\ProfileChangeExecutionService;
 use App\Services\ProfileOptimization\ProfileOpportunityService;
@@ -464,6 +466,81 @@ class ProfileWorkspaceTest extends FeatureTest
         $this->assertSame(0, BusinessAction::query()->whereBelongsTo($this->location)->count());
     }
 
+    public function test_primary_category_select_preview_and_cancel_leave_state_unchanged(): void
+    {
+        $this->mockBundleCategories();
+
+        $page = Livewire::test(ProfileOptimization::class, ['location' => $this->location->id])
+            ->call('edit', 'primary_category')
+            ->call('selectCategory', 'categories/gcid:dental_clinic', 'Dental clinic');
+
+        $page->assertSet('editing', 'primary_category')
+            ->assertSet('categoryChoices', ['categories/gcid:dental_clinic' => 'Dental clinic'])
+            ->assertSet('input.categories', [['name' => 'categories/gcid:dental_clinic', 'displayName' => 'Dental clinic']]);
+
+        $page->call('cancelEdit')
+            ->assertSet('editing', null)
+            ->assertSet('categoryChoices', [])
+            ->assertSet('input', []);
+
+        $this->assertSame(0, BusinessAction::query()->whereBelongsTo($this->location)->count());
+    }
+
+    public function test_primary_category_proposal_keeps_the_canonical_identity_and_uses_the_localized_label(): void
+    {
+        $this->mockBundleCategories();
+
+        Livewire::test(ProfileOptimization::class, ['location' => $this->location->id])
+            ->call('edit', 'primary_category')
+            ->call('selectCategory', 'categories/gcid:dental_clinic', 'Dental clinic')
+            ->call('saveProposal')
+            ->assertHasNoErrors();
+
+        $action = $this->action('update_primary_category');
+        $this->assertSame('awaiting_approval', $action->status);
+        $this->assertSame('categories/gcid:dental_clinic', data_get($action->proposed_value, 'name'));
+        $this->assertSame('Dental clinic', data_get($action->proposed_value, 'displayName'));
+    }
+
+    public function test_additional_categories_prevent_duplicates_and_preserve_unrelated_selection(): void
+    {
+        $this->mockBundleCategories();
+        $this->google['secondary_categories'] = [
+            ['name' => 'categories/gcid:cosmetic_dentist', 'displayName' => 'Cosmetic dentist'],
+        ];
+        $this->snapshot(['secondary_categories' => 'available']);
+
+        $page = Livewire::test(ProfileOptimization::class, ['location' => $this->location->id])
+            ->call('edit', 'additional_categories')
+            ->call('selectCategory', 'categories/gcid:dental_clinic', 'Dental clinic')
+            ->call('selectCategory', 'categories/gcid:dental_clinic', 'Dental clinic');
+
+        $this->assertSame(
+            ['categories/gcid:cosmetic_dentist', 'categories/gcid:dental_clinic'],
+            array_keys($page->get('categoryChoices')),
+        );
+        $page->call('removeCategory', 'categories/gcid:dental_clinic');
+
+        $this->assertSame(['categories/gcid:cosmetic_dentist'], array_keys($page->get('categoryChoices')));
+    }
+
+    public function test_category_proposal_rejects_an_unsupported_market_identifier(): void
+    {
+        $this->mock(BundleSocialClient::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('isConfigured')->andReturn(true);
+            $mock->shouldReceive('getGoogleBusinessAvailableCategories')->andReturn(['categories' => []]);
+        });
+
+        $this->expectException(ValidationException::class);
+
+        app(ProfileProposalService::class)->propose(
+            $this->location,
+            $this->owner,
+            'primary_category',
+            ['categories' => [['name' => 'categories/gcid:not_offered_here', 'displayName' => 'Not offered']]],
+        );
+    }
+
     public function test_a_drafted_description_only_fills_the_box(): void
     {
         $this->seed(AiBrainSeeder::class);
@@ -481,6 +558,48 @@ class ProfileWorkspaceTest extends FeatureTest
             ->assertSet('input.text', 'We are a dentist in Austin.');
 
         $this->assertSame(0, BusinessAction::query()->whereBelongsTo($this->location)->count());
+    }
+
+    public function test_description_generation_records_provider_model_prompt_and_cost_in_ai_history(): void
+    {
+        $this->seed(AiBrainSeeder::class);
+        $this->mock(AiProviderRouter::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('run')->once()->andReturn(new AiProviderResult(
+                'deepseek',
+                'deepseek-flash',
+                'chat_completions',
+                '{}',
+                ['description' => 'A factual family dentistry description.'],
+                inputTokens: 120,
+                outputTokens: 18,
+                durationMs: 520,
+                estimatedCost: 0.001,
+            ));
+        });
+
+        Livewire::test(ProfileOptimization::class, ['location' => $this->location->id])
+            ->call('edit', 'description')
+            ->set('input.text', 'Family dentist, check-ups and cleanings, evening visits.')
+            ->call('draftDescription')
+            ->assertHasNoErrors();
+
+        $execution = AiExecution::query()->where('operation', 'profile_description_draft')->latest('id')->firstOrFail();
+        $this->assertSame('success', $execution->status);
+        $this->assertSame('deepseek', $execution->provider);
+        $this->assertSame('deepseek-flash', $execution->model);
+        $this->assertNotNull(data_get($execution->input_summary, 'prompt_version'));
+        $this->assertSame('A factual family dentistry description.', data_get($execution->output_summary, 'description'));
+        $this->assertNotNull($execution->estimated_cost);
+    }
+
+    public function test_prepared_description_enforces_google_length_and_content_policy(): void
+    {
+        $service = app(DescriptionPreparationService::class);
+
+        $this->assertContains('The prepared description must be between 1 and 750 characters.', $service->validatePrepared(str_repeat('a', 751)));
+        $this->assertContains('The prepared description must not contain website links.', $service->validatePrepared('Visit https://example.com for more.'));
+        $this->assertContains('The description contains an unsupported ranking, guarantee or superlative claim.', $service->validatePrepared('We are the best in Austin for family dentistry.'));
+        $this->assertSame([], $service->validatePrepared('Family dentistry with a calm, modern practice in Austin.'));
     }
 
     private function fact(string $key): BusinessFact
@@ -525,6 +644,18 @@ class ProfileWorkspaceTest extends FeatureTest
         $action = $this->propose($area, $input);
 
         return $this->proposals()->approve($this->location, $this->owner, $action->id, $this->card($area)['fingerprint']);
+    }
+
+    private function mockBundleCategories(): void
+    {
+        $this->mock(BundleSocialClient::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('isConfigured')->andReturn(true);
+            $mock->shouldReceive('getGoogleBusinessAvailableCategories')->andReturn([
+                'categories' => [
+                    ['name' => 'categories/gcid:dental_clinic', 'displayName' => 'Dental clinic'],
+                ],
+            ]);
+        });
     }
 
     /**

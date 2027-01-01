@@ -71,10 +71,12 @@
                 </x-greplio.section>
             @endif
             @php $tabled = $this instanceof \Filament\Tables\Contracts\HasTable; @endphp
-            @if ($tabled)
+            @if ($tabled && ! $this instanceof \App\Filament\Dashboard\Pages\Location\Services)
                 {{ $this->table }}
             @endif
-            @include('filament.dashboard.pages.partials.profile-cards', ['tabled' => $tabled])
+            @if (! $this instanceof \App\Filament\Dashboard\Pages\Location\Services)
+                @include('filament.dashboard.pages.partials.profile-cards', ['tabled' => $tabled])
+            @endif
             <x-filament::button tag="a" color="gray" :href="\App\Filament\Dashboard\Pages\ProfileOptimization::getUrl(['location' => $location->id])" icon="heroicon-o-clipboard-document-check" class="min-h-11">{{ __('Full profile review and history') }}</x-filament::button>
         @endif
     </div>

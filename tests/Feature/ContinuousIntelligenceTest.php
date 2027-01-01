@@ -112,6 +112,75 @@ class ContinuousIntelligenceTest extends FeatureTest
         }
     }
 
+    public function test_reconcile_recomputes_ranking_freshness_from_retained_observations(): void
+    {
+        $cycle = $this->check();
+        $intel = $cycle->summary['intelligence'];
+        $intel['observation']['ranking'] = [
+            'emergency plumber' => $this->rankingScan('emergency plumber', '2027-01-01T10:00:00+00:00'),
+            'drain cleaning' => $this->rankingScan('drain cleaning', '2026-12-31T20:00:00+00:00'),
+        ];
+        // Simulate a plan that was written before the later successful grid completed.
+        $intel['plan']['freshness']['ranking'] = [
+            'observed_at' => '2026-12-31T20:00:00+00:00',
+            'oldest_observed_at' => '2026-12-31T20:00:00+00:00',
+            'stale' => false,
+            'due_at' => '2027-01-30T20:00:00+00:00',
+            'days' => 30,
+        ];
+        $cycle->summary = [...$cycle->summary, 'intelligence' => $intel];
+        $cycle->save();
+
+        $result = $this->service()->reconcile($this->location);
+
+        $this->assertSame('2027-01-01T10:00:00+00:00', data_get($result, 'freshness.ranking.observed_at'));
+        $this->assertSame('2026-12-31T20:00:00+00:00', data_get($result, 'freshness.ranking.oldest_observed_at'));
+        $this->assertSame(
+            data_get($result, 'freshness.ranking.observed_at'),
+            data_get($this->service()->latest($this->location), 'plan.freshness.ranking.observed_at'),
+        );
+    }
+
+    public function test_reconcile_is_idempotent_and_preserves_owner_decisions(): void
+    {
+        $this->check();
+        GrowthOpportunityDecision::query()->create([
+            'tenant_id' => $this->location->tenant_id,
+            'location_id' => $this->location->id,
+            'scope_key' => 'location:'.$this->location->id,
+            'business_key' => 'location:'.$this->location->id,
+            'subject_type' => 'service',
+            'subject_key' => 'water heater installation',
+            'decision' => GrowthOpportunityDecision::NO,
+            'decided_at' => now(),
+        ]);
+        $before = GrowthOpportunity::query()->where('location_id', $this->location->id)->whereNull('superseded_at')->get(['id', 'opportunity_key', 'lifecycle_state'])->toArray();
+
+        $first = $this->service()->reconcile($this->location);
+        $second = $this->service()->reconcile($this->location);
+
+        $this->assertSame($first['opportunities'], $second['opportunities']);
+        $this->assertSame(
+            $before,
+            GrowthOpportunity::query()->where('location_id', $this->location->id)->whereNull('superseded_at')->get(['id', 'opportunity_key', 'lifecycle_state'])->toArray(),
+        );
+        $this->assertDatabaseHas('growth_opportunity_decisions', [
+            'location_id' => $this->location->id,
+            'subject_type' => 'service',
+            'subject_key' => 'water heater installation',
+            'decision' => GrowthOpportunityDecision::NO,
+        ]);
+    }
+
+    public function test_reconcile_command_reports_the_corrected_freshness(): void
+    {
+        $this->check();
+
+        $this->artisan('intelligence:reconcile', ['location' => $this->location->id])
+            ->expectsOutputToContain('Reconciled')
+            ->assertSuccessful();
+    }
+
     public function test_provider_observed_competitors_survive_when_no_map_scan_completed(): void
     {
         $held = [
@@ -1012,6 +1081,20 @@ class ContinuousIntelligenceTest extends FeatureTest
         $this->store($report);
 
         return $report;
+    }
+
+    /** @return array<string, mixed> */
+    private function rankingScan(string $keyword, string $observedAt): array
+    {
+        $points = [];
+        foreach (range(0, 8) as $i) {
+            $points[] = ['row' => intdiv($i, 3), 'column' => $i % 3, 'lat' => 41.87 + intdiv($i, 3) / 100, 'lng' => -87.63 + ($i % 3) / 100, 'position' => 2, 'status' => 'observed', 'query' => $keyword];
+        }
+
+        return ['keyword' => $keyword, 'observed_at' => $observedAt, 'radius_meters' => 5000, 'grid' => ['rows' => 3, 'columns' => 3], 'configuration' => ['fingerprint' => md5($keyword)], 'points' => $points,
+            'competitors' => [
+                ['place_id' => 'rival', 'name' => 'Rapid Plumbing', 'category' => 'Plumber', 'rating' => 4.9, 'review_count' => 300, 'top3' => 8],
+            ]];
     }
 
     private function store(ProspectReport $report, array $override = [], array $evidence = []): void

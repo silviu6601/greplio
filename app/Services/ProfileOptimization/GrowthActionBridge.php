@@ -7,6 +7,7 @@ use App\Models\BusinessGrowthPlan;
 use App\Models\GrowthOpportunity;
 use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
+use App\Models\ProfileSnapshot;
 use App\Models\User;
 use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\BusinessManager\ServiceIdentity;
@@ -128,10 +129,16 @@ class GrowthActionBridge
 
         $description = $this->drafter->draft($snapshot, $name, $notes);
         $primary = (string) data_get($snapshot->normalized, 'primary_category.name');
-        $newItem = ['freeFormServiceItem' => ['category' => $primary, 'label' => array_filter([
-            'displayName' => $name,
-            'description' => $description ?? '',
-        ])]];
+        $serviceTypeId = $this->serviceTypeIdFor($snapshot, $name);
+        $newItem = $serviceTypeId === null
+            ? ['freeFormServiceItem' => ['category' => $primary, 'label' => array_filter([
+                'displayName' => $name,
+                'description' => $description ?? '',
+            ])]]
+            : ['structuredServiceItem' => array_filter([
+                'serviceTypeId' => $serviceTypeId,
+                'description' => $description ?? '',
+            ])];
         $proposed = ['serviceItems' => [...$existing->values()->all(), $newItem]];
 
         if ($regenerateStale && $pending instanceof BusinessAction) {
@@ -285,6 +292,25 @@ class GrowthActionBridge
     private function activePlan(Location $location): ?BusinessGrowthPlan
     {
         return $location->businessGrowthPlans()->where('status', 'active')->latest('version')->first();
+    }
+
+    /**
+     * A verified Google service type for the business's own category stays a
+     * structured identity instead of being written back as free-form text.
+     */
+    private function serviceTypeIdFor(ProfileSnapshot $snapshot, string $name): ?string
+    {
+        $types = (array) data_get($snapshot->normalized, 'primary_category.serviceTypes', []);
+        foreach ($types as $type) {
+            $display = trim((string) data_get($type, 'displayName', ''));
+            if ($display !== '' && mb_strtolower($display) === mb_strtolower($name)) {
+                $id = (string) data_get($type, 'serviceTypeId', '');
+
+                return $id === '' ? null : $id;
+            }
+        }
+
+        return null;
     }
 
     private function authorizeManager(Location $location, User $user): void
