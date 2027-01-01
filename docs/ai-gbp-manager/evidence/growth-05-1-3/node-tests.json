@@ -46,15 +46,7 @@
     },
     {
       "name": "negative acceptance evidence cases are rejected",
-      "status": "fail"
-    },
-    {
-      "name": "failing tests:",
-      "status": "fail"
-    },
-    {
-      "name": "negative acceptance evidence cases are rejected",
-      "status": "fail"
+      "status": "pass"
     }
   ]
 }

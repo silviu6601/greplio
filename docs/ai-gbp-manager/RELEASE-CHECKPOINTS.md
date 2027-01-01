@@ -1408,3 +1408,34 @@ Open: independent execution-based QA, independent visual inspection, authenticat
 verification, live Google publication (still BLOCKED), the separate GROWTH-05.1.2 correction
 matrix, and final evidence re-packaging. GROWTH-05.1.1 and GROWTH-05.1.2 are not declared complete
 while those mandatory gates remain.
+
+## GROWTH-05.1.3 — focused profile optimization and acceptance closure (1 January 2027)
+
+Implemented on `feature/customer-dashboard`; implementation commit `f41c6b2c` (not complete).
+This pass repairs the remaining GROWTH-05.1.2 defects:
+
+- The category editor now uses the canonical `BusinessCategoryResolver` localized label, so the
+  Categories table and editor show the same label while the Google category id stays unchanged.
+- A shared `ServiceConfirmationKey` gives equivalent wordings (for example Endodontic Treatment and
+  Tratamentul Endodontic) one owner decision, while distinct treatments stay distinct. Original
+  phrases are preserved as alternate evidence.
+- `SearchInterpretation` no longer turns practitioner titles such as Root Canal Specialist into a
+  service confirmation, and declined services no longer reappear through equivalent wordings or
+  catalogue suggestions.
+- Maps freshness now reports the latest successful measurement and keeps the oldest active
+  measurement for staleness; failed or pending scans never advance freshness.
+- Owner attention no longer double-counts a profile recommendation that already has a
+  corresponding short question.
+- The acceptance generator no longer contains hardcoded PASS outcomes. PASS rows are derived only
+  from PHPUnit, Playwright, Node or manual verification artifacts, and the validator rejects
+  fabricated, empty, unrelated or revision-mismatched evidence.
+
+Full PHPUnit: 1624 tests, 9338 assertions, 0 failures. Acceptance-validator node tests: 14 pass.
+Authenticated DEV Playwright: 9 screens × 1440/768/390/320, 0 console/page errors, 0 horizontal
+overflow, 13/13 real interaction checks passed, and only the blocked analytics beacon failed.
+
+Open: DEV deployment/revision parity is BLOCKED (no deployment path available), independent visual
+review and independent execution-based review remain outstanding, authenticated admin-screen
+verification is BLOCKED, and live Google publication remains BLOCKED. Do not declare GROWTH-05.1.3
+complete while those gates remain. Next milestone: GROWTH-05.2 should close the authorized Google
+profile execution loop before automatic content generation.

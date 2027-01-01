@@ -43,10 +43,15 @@ function phpunitOutcomes(file) {
   }
   const xml = fs.readFileSync(pathName, "utf8");
   const outcomes = new Map();
-  for (const match of xml.matchAll(/<testcase\b[^>]*\bname="([^"]+)"[^>]*>(.*?)<\/testcase>/gs)) {
+  for (const match of xml.matchAll(/<testcase\b([^>]*?)(?:\/>|>(.*?)<\/testcase>)/gs)) {
+    const attributes = match[1] ?? "";
+    const nameMatch = attributes.match(/\bname="([^"]+)"/);
+    if (nameMatch === null) {
+      continue;
+    }
     const body = match[2] ?? "";
     const status = /<skipped\b/i.test(body) ? "SKIPPED" : (/<failure\b|<error\b/i.test(body) ? "FAIL" : "PASS");
-    outcomes.set(match[1], status);
+    outcomes.set(nameMatch[1], status);
   }
 
   return outcomes;
@@ -99,7 +104,7 @@ function lookup(record) {
 
     return entry.result === "pass"
       ? { status: "PASS", actual: `${entry.observed} (reviewer ${entry.reviewer ?? "unknown"}, ${entry.timestamp ?? "no timestamp"}).` }
-      : { status: entry.result === "fail" ? "FAIL" : "NOT RUN", actual: entry.observed ?? entry.result ?? "No observed result." };
+      : { status: entry.result === "fail" ? "FAIL" : (entry.result === "blocked" ? "BLOCKED" : "NOT RUN"), actual: entry.observed ?? entry.result ?? "No observed result." };
   }
 
   return { status: "NOT RUN", actual: `Unknown source ${record.source}.` };

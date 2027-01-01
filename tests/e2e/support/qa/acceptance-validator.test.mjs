@@ -116,7 +116,8 @@ test("negative acceptance evidence cases are rejected", () => {
 
     assert.ok(validateRows([row("1.1.1", "PASS", "unrelated.log", "rev-2")], ids, ids, "rev-1")
       .some((error) => error.includes("mismatched revision")));
-    assert.ok(isFabricatedPass(row("1.1.1", "PASS", "unrelated.log", "rev-1"), "rev-1"));
+    assert.ok(validateRows([row("1.1.1", "PASS", "unrelated.log", "rev-1")], ids, ids, "rev-1", { evidenceRoot: dir })
+      .some((error) => error.includes("does not contain the execution record")));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
