@@ -177,7 +177,9 @@ const rows = ids.map((id) => {
     .trim() ?? id;
   const record = mapByRequirement.get(id);
   const section = id.split(".")[0];
-  const testId = record?.testId ?? `${testPrefix[section]}-${id.replaceAll(".", "-")}`;
+  const testId = record?.checks?.map((check) => check.testId).join(", ")
+    ?? record?.testId
+    ?? `${testPrefix[section]}-${id.replaceAll(".", "-")}`;
   const outcome = record === undefined
     ? { status: "NOT RUN", actual: "No test mapping or execution record is recorded for this requirement." }
     : lookupRecord(record);

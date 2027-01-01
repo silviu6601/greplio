@@ -31,7 +31,7 @@ function containsExecutionRecord(file, row) {
     return fs.statSync(file).size > 0;
   }
   const content = fs.readFileSync(file, "utf8");
-  const markers = [row["Test ID"], row["Requirement ID"]].filter((value) => typeof value === "string" && value.trim() !== "");
+  const markers = [...testIds(row), row["Requirement ID"]].filter((value) => typeof value === "string" && value.trim() !== "");
 
   return markers.some((marker) => content.includes(marker));
 }
@@ -128,10 +128,15 @@ function parseJunit(content) {
   return { revision, kind: "phpunit", results };
 }
 
-function resultFor(row, artifact) {
-  const markers = [row["Test ID"], row["Requirement ID"]].filter((value) => typeof value === "string" && value.trim() !== "");
+function testIds(row) {
+  const value = typeof row["Test ID"] === "string" && row["Test ID"].trim() !== ""
+    ? row["Test ID"]
+    : row["Requirement ID"];
+  if (typeof value !== "string") {
+    return [];
+  }
 
-  return artifact.results.find((result) => markers.includes(result.id)) ?? null;
+  return [...new Set(value.split(/[,;|]+/).map((part) => part.trim()).filter(Boolean))];
 }
 
 /**
@@ -166,17 +171,19 @@ export function validateEvidenceArtifacts(rows, evidenceRoot) {
 
       continue;
     }
-    const result = resultFor(row, artifact);
-    if (result === null) {
-      errors.push(`${row["Requirement ID"]}: evidence artifact does not contain an executed result for ${row["Test ID"]}: ${row.Evidence}`);
+    for (const id of testIds(row)) {
+      const result = artifact.results.find((entry) => entry.id === id);
+      if (result === undefined) {
+        errors.push(`${row["Requirement ID"]}: evidence artifact does not contain an executed result for ${id}: ${row.Evidence}`);
 
-      continue;
-    }
-    if (result.status !== "pass") {
-      errors.push(`${row["Requirement ID"]}: evidence artifact records a non-passing result (${result.status}) for ${row["Test ID"]}`);
-    }
-    if (artifact.revision !== null && row["Tested revision"] && artifact.revision !== row["Tested revision"]) {
-      errors.push(`${row["Requirement ID"]}: evidence artifact revision ${artifact.revision} does not match ${row["Tested revision"]}`);
+        continue;
+      }
+      if (result.status !== "pass") {
+        errors.push(`${row["Requirement ID"]}: evidence artifact records a non-passing result (${result.status}) for ${id}`);
+      }
+      if (artifact.revision !== null && row["Tested revision"] && artifact.revision !== row["Tested revision"]) {
+        errors.push(`${row["Requirement ID"]}: evidence artifact revision ${artifact.revision} does not match ${row["Tested revision"]}`);
+      }
     }
   }
 
