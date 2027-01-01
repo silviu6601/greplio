@@ -6,6 +6,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Models\BusinessAiState;
 use App\Models\BusinessFact;
 use App\Models\BusinessTwinVersion;
+use App\Models\GoogleCategoryLabel;
 use App\Models\GrowthOpportunity;
 use App\Models\GrowthOpportunityDecision;
 use App\Models\Location;
@@ -128,12 +129,27 @@ class ProvisionWeeklyPostQa extends Command
                 'cost_usd' => 0,
                 'cost_basis' => 'no_charge',
             ]);
+            GoogleCategoryLabel::query()->updateOrCreate([
+                'canonical_id' => $fixture['category_id'],
+                'region' => $fixture['country'],
+                'language' => $fixture['language'],
+            ], [
+                'localized_label' => $fixture['category_label'],
+                'original_label' => $fixture['category_label'],
+                'source' => 'qa_fixture',
+                'payload' => ['qa_fixture' => true, 'fictional' => true],
+                'observed_at' => now(),
+            ]);
             BusinessTwinVersion::query()->updateOrCreate([
                 'location_id' => $location->getKey(),
                 'version' => 1,
             ], [
                 'tenant_id' => $tenant->getKey(),
-                'identity' => ['place_id' => 'qa-'.$fixture['slug']],
+                'identity' => [
+                    'place_id' => 'qa-'.$fixture['slug'],
+                    'match_status' => 'matched',
+                    'match_method' => 'qa_fixture',
+                ],
                 'public_profile' => [
                     'name' => $fixture['name'],
                     'location' => [
