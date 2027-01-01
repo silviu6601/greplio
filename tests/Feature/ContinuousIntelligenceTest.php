@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Constants\GoogleConnectionStatus;
+use App\Filament\Dashboard\Pages\Location\Categories;
 use App\Filament\Dashboard\Pages\Location\GrowthOpportunities;
 use App\Filament\Dashboard\Pages\WeeklySummary;
 use App\Jobs\RunWeeklyManagerCycle;
+use App\Livewire\ServiceInventory;
 use App\Models\AiBrainFeature;
 use App\Models\AiExecution;
 use App\Models\AiKnowledgeVersion;
@@ -179,6 +181,81 @@ class ContinuousIntelligenceTest extends FeatureTest
         $this->artisan('intelligence:reconcile', ['location' => $this->location->id])
             ->expectsOutputToContain('Reconciled')
             ->assertSuccessful();
+    }
+
+    public function test_isolated_service_confirm_decline_and_not_sure_interactions_persist(): void
+    {
+        $this->actingAs($this->user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($this->location->tenant);
+        app(LocationAccessService::class)->assign($this->user, $this->location);
+
+        Livewire::test(ServiceInventory::class, ['locationId' => $this->location->id])
+            ->call('confirm', 'Water heater repair')
+            ->call('decline', 'Water heater installation')
+            ->call('unsure', 'Drain replacement')
+            ->assertNotified('Saved. I will ask you again later.')
+            ->call('$refresh');
+
+        $decisions = GrowthOpportunityDecision::query()
+            ->where('location_id', $this->location->id)
+            ->where('subject_type', 'service')
+            ->get()
+            ->keyBy('subject_key');
+        $this->assertSame(GrowthOpportunityDecision::YES, $decisions['water heater repair']->decision);
+        $this->assertSame(GrowthOpportunityDecision::NO, $decisions['water heater installation']->decision);
+        $this->assertSame(GrowthOpportunityDecision::ASK_LATER, $decisions['drain replacement']->decision);
+    }
+
+    public function test_isolated_category_confirm_and_decline_interactions_persist(): void
+    {
+        $this->actingAs($this->user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($this->location->tenant);
+        app(LocationAccessService::class)->assign($this->user, $this->location);
+        $this->check();
+        $confirmed = $this->row('Do you offer Water heater installation?');
+        $confirmed->forceFill(['evidence' => [...$confirmed->evidence, 'source' => 'category']])->save();
+        $declined = $confirmed->replicate();
+        $declined->forceFill([
+            'uuid' => (string) Str::uuid(),
+            'opportunity_key' => 'category-decline-'.Str::uuid(),
+            'offering' => 'Water heater replacement',
+            'title' => 'Is Water heater replacement a category for your business?',
+            'evidence' => [...$confirmed->evidence, 'source' => 'category'],
+        ])->save();
+        $cycle = WeeklyManagerCycle::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'tenant_id' => $this->location->tenant_id,
+            'location_id' => $this->location->id,
+            'status' => 'completed',
+            'trigger' => 'manual',
+            'period_key' => now()->format('o-\WW'),
+            'summary' => [],
+            'activity' => [],
+            'started_at' => now(),
+            'finished_at' => now(),
+        ]);
+        $this->mock(WeeklyManagerService::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('run')->twice()->andReturn($cycle));
+
+        Livewire::test(Categories::class, ['location' => $this->location->id])
+            ->call('confirmCategory', $confirmed->id)
+            ->call('declineCategory', $declined->id)
+            ->assertNotified('Understood. I will not suggest this category again.');
+
+        $this->assertDatabaseHas('growth_opportunity_decisions', [
+            'location_id' => $this->location->id,
+            'subject_type' => 'service',
+            'subject_key' => 'Water heater installation',
+            'decision' => GrowthOpportunityDecision::YES,
+        ]);
+        $this->assertDatabaseHas('growth_opportunity_decisions', [
+            'location_id' => $this->location->id,
+            'subject_type' => 'service',
+            'subject_key' => 'Water heater replacement',
+            'decision' => GrowthOpportunityDecision::NO,
+        ]);
     }
 
     public function test_provider_observed_competitors_survive_when_no_map_scan_completed(): void
