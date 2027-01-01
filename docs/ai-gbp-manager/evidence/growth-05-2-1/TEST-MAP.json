@@ -1,0 +1,86 @@
+{
+  "phpunit": { "file": "phpunit-junit.xml" },
+  "playwright": { "file": "dev-walkthrough/walkthrough.json" },
+  "node": { "file": "node-tests.json" },
+  "manual": { "file": "manual-verification.json" },
+  "rows": [
+    {"id": "0.1.1", "source": "manual", "testId": "ENG-0-1-1", "evidence": "manual-verification.json"},
+    {"id": "0.1.2", "source": "manual", "testId": "ENG-0-1-2", "evidence": "manual-verification.json"},
+    {"id": "0.1.3", "source": "manual", "testId": "ENG-0-1-3", "evidence": "manual-verification.json"},
+
+    {"id": "1.1.1", "source": "manual", "testId": "INV-1-1-1", "evidence": "manual-verification.json"},
+    {"id": "1.1.2", "source": "manual", "testId": "INV-1-1-2", "evidence": "manual-verification.json"},
+    {"id": "1.1.3", "source": "manual", "testId": "INV-1-1-3", "evidence": "manual-verification.json"},
+    {"id": "1.1.4", "source": "manual", "testId": "INV-1-1-4", "evidence": "manual-verification.json"},
+
+    {"id": "2.1.1", "source": "manual", "testId": "CAT-2-1-1", "evidence": "manual-verification.json"},
+    {"id": "2.1.2", "source": "phpunit", "testId": "test_stale_confirmed_discovered_rows_are_reclassified_by_source", "evidence": "phpunit-junit.xml"},
+    {"id": "2.1.3", "source": "phpunit", "testId": "test_only_a_confirmed_distinct_service_is_work_the_business_already_shows", "evidence": "phpunit-junit.xml"},
+    {"id": "2.1.4", "source": "phpunit", "testId": "test_reconcile_is_idempotent_and_preserves_owner_decisions", "evidence": "phpunit-junit.xml"},
+    {"id": "2.1.5", "source": "phpunit", "testId": "test_international_regression_fixtures_classify_unconfirmed_offerings", "evidence": "phpunit-junit.xml"},
+
+    {"id": "3.1.1", "source": "manual", "testId": "SVC-3-1-1", "evidence": "manual-verification.json"},
+    {"id": "3.1.2", "source": "manual", "testId": "SVC-3-1-2", "evidence": "manual-verification.json"},
+    {"id": "3.1.3", "source": "manual", "testId": "SVC-3-1-3", "evidence": "manual-verification.json"},
+    {"id": "3.1.4", "source": "manual", "testId": "SVC-3-1-4", "evidence": "manual-verification.json"},
+
+    {"id": "4.1.1", "source": "playwright", "testId": "description-edit-draft", "kind": "interaction", "checks": [
+      {"source": "playwright", "testId": "description-edit-draft", "kind": "interaction"},
+      {"source": "playwright", "testId": "description-edit-cancel", "kind": "interaction"},
+      {"source": "playwright", "testId": "description-edit-reopen", "kind": "interaction"}
+    ], "evidence": "dev-walkthrough/walkthrough.json"},
+    {"id": "4.1.2", "source": "playwright", "testId": "category-search-select-remove", "kind": "interaction", "checks": [
+      {"source": "playwright", "testId": "category-search-select-remove", "kind": "interaction"},
+      {"source": "playwright", "testId": "category-editor-cancel", "kind": "interaction"}
+    ], "evidence": "dev-walkthrough/walkthrough.json"},
+    {"id": "4.1.3", "source": "phpunit", "testId": "test_successful_write_is_verified_only_after_a_matching_provider_read_back", "checks": [
+      {"source": "phpunit", "testId": "test_successful_write_is_verified_only_after_a_matching_provider_read_back"},
+      {"source": "phpunit", "testId": "test_verified_execution_refreshes_the_business_twin_fact_and_completes_the_opportunity"}
+    ], "evidence": "phpunit-junit.xml"},
+    {"id": "4.1.4", "source": "phpunit", "testId": "test_provider_rejection_never_marks_the_change_verified", "checks": [
+      {"source": "phpunit", "testId": "test_provider_rejection_never_marks_the_change_verified"},
+      {"source": "phpunit", "testId": "test_timeout_reads_provider_state_before_failing_and_never_retries_blindly"},
+      {"source": "phpunit", "testId": "test_stale_provider_state_blocks_execution_and_preserves_newer_information"},
+      {"source": "phpunit", "testId": "test_duplicate_execution_after_verification_is_rejected"},
+      {"source": "phpunit", "testId": "test_a_successful_patch_without_read_back_match_waits_for_google_review"}
+    ], "evidence": "phpunit-junit.xml"},
+    {"id": "4.1.5", "source": "manual", "testId": "MAP-4-1-5", "evidence": "manual-verification.json"},
+    {"id": "4.1.6", "source": "manual", "testId": "MAP-4-1-6", "evidence": "manual-verification.json"},
+    {"id": "4.1.7", "source": "manual", "testId": "MAP-4-1-7", "evidence": "manual-verification.json"},
+
+    {"id": "5.1.1", "source": "manual", "testId": "ATT-5-1-1", "evidence": "manual-verification.json"},
+    {"id": "5.1.2", "source": "manual", "testId": "ATT-5-1-2", "evidence": "manual-verification.json"},
+    {"id": "5.1.3", "source": "node", "testId": "a file containing only a requirement id is not an execution result", "checks": [
+      {"source": "node", "testId": "a file containing only a requirement id is not an execution result"},
+      {"source": "node", "testId": "a failed test from an older revision cannot validate a current pass"},
+      {"source": "node", "testId": "an empty execution artifact is rejected"}
+    ], "evidence": "node-tests.json"},
+    {"id": "5.1.4", "source": "manual", "testId": "ATT-5-1-4", "evidence": "manual-verification.json"},
+    {"id": "5.1.5", "source": "manual", "testId": "ATT-5-1-5", "evidence": "manual-verification.json"},
+
+    {"id": "6.1.1", "source": "manual", "testId": "admin-ai-tasks", "evidence": "admin/admin-walkthrough.json"},
+    {"id": "6.1.2", "source": "manual", "testId": "admin-deepseek", "evidence": "admin/admin-walkthrough.json"},
+    {"id": "6.1.3", "source": "manual", "testId": "admin-history-description", "evidence": "admin/admin-walkthrough.json"},
+    {"id": "6.1.4", "source": "manual", "testId": "admin-provider-history", "evidence": "admin/admin-walkthrough.json"},
+
+    {"id": "7.1.1", "source": "manual", "testId": "QA-7-1-1", "evidence": "manual-verification.json"},
+    {"id": "7.1.2", "source": "manual", "testId": "QA-7-1-2", "evidence": "manual-verification.json"},
+    {"id": "7.1.3", "source": "playwright", "testId": "description-edit-draft", "kind": "interaction", "checks": [
+      {"source": "playwright", "testId": "page-load-overview", "kind": "page_load"},
+      {"source": "playwright", "testId": "description-edit-draft", "kind": "interaction"}
+    ], "evidence": "dev-walkthrough/walkthrough.json"},
+    {"id": "7.1.4", "source": "manual", "testId": "QA-7-1-4", "evidence": "manual-verification.json"},
+    {"id": "7.1.5", "source": "manual", "testId": "QA-7-1-5", "evidence": "manual-verification.json"},
+    {"id": "7.1.6", "source": "manual", "testId": "QA-7-1-6", "evidence": "manual-verification.json"},
+
+    {"id": "8.1.1", "source": "manual", "testId": "SCOPE-8-1-1", "evidence": "manual-verification.json"},
+    {"id": "8.1.2", "source": "manual", "testId": "SCOPE-8-1-2", "evidence": "manual-verification.json"},
+    {"id": "8.1.3", "source": "manual", "testId": "SCOPE-8-1-3", "evidence": "manual-verification.json"},
+    {"id": "8.1.4", "source": "manual", "testId": "SCOPE-8-1-4", "evidence": "manual-verification.json"},
+
+    {"id": "9.1.1", "source": "manual", "testId": "DELIVERY-9-1-1", "evidence": "manual-verification.json"},
+    {"id": "9.1.2", "source": "manual", "testId": "DELIVERY-9-1-2", "evidence": "manual-verification.json"},
+    {"id": "9.1.3", "source": "manual", "testId": "DELIVERY-9-1-3", "evidence": "manual-verification.json"},
+    {"id": "9.1.4", "source": "manual", "testId": "DELIVERY-9-1-4", "evidence": "manual-verification.json"}
+  ]
+}

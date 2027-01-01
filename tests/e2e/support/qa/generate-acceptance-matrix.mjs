@@ -7,6 +7,7 @@ const testedRevision = process.env.TESTED_SHA || "";
 const evidenceDir = process.argv[2]
   ? path.resolve(projectRoot, process.argv[2])
   : path.join(projectRoot, "docs/ai-gbp-manager/evidence/growth-05-1-3");
+const packageName = path.basename(evidenceDir).toUpperCase();
 const requirementsFile = path.join(evidenceDir, "REQUIREMENTS.md");
 const testMapFile = path.join(evidenceDir, "TEST-MAP.json");
 const matrixFile = path.join(evidenceDir, "ACCEPTANCE-MATRIX.md");
@@ -207,7 +208,7 @@ if (validationErrors.length > 0) {
 
 const header = Object.keys(rows[0]);
 const md = [
-  "# GROWTH-05.1.3 — acceptance matrix",
+  `# ${packageName} — acceptance matrix`,
   "",
   `| ${header.join(" | ")} |`,
   `| ${header.map(() => "---").join(" | ")} |`,
@@ -216,7 +217,7 @@ const md = [
 ].join("\n");
 
 fs.writeFileSync(matrixFile, md + "\n");
-fs.writeFileSync(jsonFile, JSON.stringify({ package: "GROWTH-05.1.3", generatedAt: new Date().toISOString(), rows }, null, 2) + "\n");
+fs.writeFileSync(jsonFile, JSON.stringify({ package: packageName, generatedAt: new Date().toISOString(), rows }, null, 2) + "\n");
 
 const summary = rows.reduce((counts, row) => ({ ...counts, [row.Status]: (counts[row.Status] ?? 0) + 1 }), {});
 console.log(`Wrote ${rows.length} acceptance rows (${JSON.stringify(summary)}) to ${path.relative(projectRoot, matrixFile)} and JSON.`);

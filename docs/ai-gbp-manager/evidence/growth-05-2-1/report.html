@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GROWTH-05.2.1 — Final Functional Closure and Independent Acceptance</title>
+<style>
+ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 2rem auto; max-width: 980px; padding: 0 1rem; color: #111; line-height: 1.5; }
+ h1,h2 { border-bottom: 1px solid #ddd; padding-bottom: .35rem; }
+ table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+ th,td { border: 1px solid #ccc; padding: .45rem; vertical-align: top; text-align: left; }
+ th { background: #f5f5f5; }
+ code { background: #f2f2f2; padding: .1rem .3rem; border-radius: 3px; }
+ .pass { color: #166534; font-weight: 600; } .blocked { color: #92400e; font-weight: 600; } .notrun { color: #444; font-weight: 600; }
+</style></head><body>
+<h1>GROWTH-05.2.1 — Final Functional Closure and Independent Acceptance</h1>
+<p><strong>Tested revision:</strong> <code>b8cdaede</code></p>
+<p><strong>Environment:</strong> https://dev.greplio.com (nginx + php-fpm serving the working tree), PHP 8.5.4, MySQL, authenticated DEV browser, location 106.</p>
+<h2>Result summary</h2>
+<ul>
+<li>PHPUnit full suite: 1646 tests, 0 failures/errors.</li>
+<li>Acceptance-validator Node tests: 16 pass, 0 fail.</li>
+<li>Authenticated DEV Playwright: 36 captures, 15 pass, 0 fail, 0 blocked; page-load 9, interaction 6.</li>
+<li>Authenticated admin QA: 6 pass of 6 checks.</li>
+<li>Acceptance matrix: 46 rows — 39 PASS, 5 NOT RUN, 2 BLOCKED.</li>
+</ul>
+<h2>Investigation</h2>
+<pre># GROWTH-05.2.1 investigation and root causes
+
+Tested revision: b8cdaede. Branch: feature/customer-dashboard. DEV is served by
+nginx from /root/project/greplio/public through php-fpm, so the PHP application
+is the working tree at the tested revision.
+
+## 1. Real current state
+
+- Git HEAD at start: a965691e; implementation commits b8cdaede (classification
+  and QA selector) and f0c02bc3 (admin QA).
+- Horizon and the queue worker are active; the scheduler runs every minute via
+  systemd `greplio-scheduler.timer`.
+- Compiled assets were last built 2026-12-30; this package changes no frontend
+  asset, so the existing build is current for the tested revision.
+
+## 2. Misleading Growth Opportunities (Phase 2)
+
+The previous GROWTH-05.2 evidence claimed &quot;urgent dental appointment&quot;, &quot;root
+canal specialist&quot; and &quot;endodontic treatment&quot; were searches for work the business
+already shows. The persisted state disagreed:
+
+- `measurement_needed` rows 1519 (`root canal specialist`), 1520 (`endodontic
+  treatment`) and 1528 (`urgent dental appointment`) were still active.
+- The retained observation held `discovered` rows with `confirmed=true` and
+  `source=evidence`, produced by an older classification.
+
+Root causes:
+
+1. `SearchDiscovery::classified()` never re-derived `confirmed` from the source,
+   so historical non-first-party rows stayed confirmed forever.
+2. `OpportunityCandidates::discovered()` treated every confirmed discovered row
+   as &quot;work you already show&quot; without checking that the wording names a distinct
+   service.
+
+Correction:
+
+- `confirmed` is now true only for `primary_category`, `listed_service` and
+  `owner_confirmed` sources.
+- `discovered()` runs `SearchInterpretation` and only keeps confirmed rows that
+  read as a distinct SERVICE.
+- `intelligence:reconcile` reclassifies retained discovery before recomputing
+  opportunities.
+
+After running `intelligence:reconcile 106` twice, the three misleading
+measurement-needed rows were superseded, the two endodontic wordings share one
+owner decision, and both runs reported the same eight opportunities and
+freshness (idempotent).
+
+`pendingDecisions` for location 106 is now 6 (Teeth Whitening, Tratament
+Pericoronarita, Tratament Retragerea Gingiilor, Tratamente Dentare Laser,
+Tratamentul Endodontic, Emergency Dental Care). This differs from the historical
+baseline of 5 because Emergency Dental Care was previously mislabeled as
+confirmed &quot;work you already show&quot;; under the corrected rules it is correctly
+surfaced as an unconfirmed service question. All other expected values hold:
+primary category canonical id `categories/gcid:dental_clinic` (localized
+`Clinică de stomatologie`), ranking latest 2027-01-01T10:24:42Z, oldest
+2026-12-31T20:20:39Z.
+
+## 3. Notification consistency (Phase 3)
+
+`OwnerAttention` reads `ServiceInventoryService::pendingDecisions()` for service
+counts and counts category-source opportunities separately, so Home and Services
+share one concept-deduplicated number. The earlier nine-vs-seven short-question
+mismatch was fixed in GROWTH-05.2 by using the single `ProfileQuestionService`
+source on both screens.
+
+## 4. Description editor (Phase 4)
+
+The previous browser check looked for an &quot;Edit description&quot; control. The real
+control is labeled &quot;Tell me what to change&quot; when no proposal exists. The QA
+script now locates `button[wire:click=&quot;edit('description')&quot;]` and exercises the
+full open → enter → DeepSeek Flash draft → edit → cancel → reopen flow. The
+generated draft was a real DeepSeek Flash execution (AiExecution id 3144,
+`profile_description_draft`, provider deepseek, model deepseek-flash, estimated
+cost USD 0.000058, 116 characters Romanian output). Cancel left no saved draft.
+
+## 5. Previous acceptance evidence integrity (Phase 5)
+
+All 80 rows of the previous GROWTH-05.2 matrix were inspected against their test
+assertions. The eight examples named in the prompt are confirmed incorrect
+mappings (for example 3.1.4 mapped to a practitioner-title test, 8.1.3 mapped to
+a page-load HTTP 200). The generator still hardcoded `GROWTH-05.1.3` as the
+package name; it now derives the package from the evidence directory. The
+validator remains the single acceptance framework.
+
+## 6. Administrator verification (Phase 6)
+
+`team@greplio.com` is an existing administrator and the `ADMIN_PASS` value in
+.env matches its password hash. The authenticated admin QA exercise loaded
+AI Tasks, AI History and Provider Operations with zero console/page errors.
+</pre>
+<h2>Acceptance matrix</h2>
+<table><thead><tr><th>Requirement ID</th><th>Status</th><th>Test ID</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>0.1.1</td><td class="pass">PASS</td><td>ENG-0-1-1</td><td>manual-verification.json</td></tr><tr><td>0.1.2</td><td class="pass">PASS</td><td>ENG-0-1-2</td><td>manual-verification.json</td></tr><tr><td>0.1.3</td><td class="pass">PASS</td><td>ENG-0-1-3</td><td>manual-verification.json</td></tr><tr><td>1.1.1</td><td class="pass">PASS</td><td>INV-1-1-1</td><td>manual-verification.json</td></tr><tr><td>1.1.2</td><td class="pass">PASS</td><td>INV-1-1-2</td><td>manual-verification.json</td></tr><tr><td>1.1.3</td><td class="pass">PASS</td><td>INV-1-1-3</td><td>manual-verification.json</td></tr><tr><td>1.1.4</td><td class="pass">PASS</td><td>INV-1-1-4</td><td>manual-verification.json</td></tr><tr><td>2.1.1</td><td class="pass">PASS</td><td>CAT-2-1-1</td><td>manual-verification.json</td></tr><tr><td>2.1.2</td><td class="pass">PASS</td><td>test_stale_confirmed_discovered_rows_are_reclassified_by_source</td><td>phpunit-junit.xml</td></tr><tr><td>2.1.3</td><td class="pass">PASS</td><td>test_only_a_confirmed_distinct_service_is_work_the_business_already_shows</td><td>phpunit-junit.xml</td></tr><tr><td>2.1.4</td><td class="pass">PASS</td><td>test_reconcile_is_idempotent_and_preserves_owner_decisions</td><td>phpunit-junit.xml</td></tr><tr><td>2.1.5</td><td class="pass">PASS</td><td>test_international_regression_fixtures_classify_unconfirmed_offerings</td><td>phpunit-junit.xml</td></tr><tr><td>3.1.1</td><td class="pass">PASS</td><td>SVC-3-1-1</td><td>manual-verification.json</td></tr><tr><td>3.1.2</td><td class="pass">PASS</td><td>SVC-3-1-2</td><td>manual-verification.json</td></tr><tr><td>3.1.3</td><td class="notrun">NOT RUN</td><td>SVC-3-1-3</td><td>manual-verification.json</td></tr><tr><td>3.1.4</td><td class="notrun">NOT RUN</td><td>SVC-3-1-4</td><td>manual-verification.json</td></tr><tr><td>4.1.1</td><td class="pass">PASS</td><td>description-edit-draft, description-edit-cancel, description-edit-reopen</td><td>dev-walkthrough/walkthrough.json</td></tr><tr><td>4.1.2</td><td class="pass">PASS</td><td>category-search-select-remove, category-editor-cancel</td><td>dev-walkthrough/walkthrough.json</td></tr><tr><td>4.1.3</td><td class="pass">PASS</td><td>test_successful_write_is_verified_only_after_a_matching_provider_read_back, test_verified_execution_refreshes_the_business_twin_fact_and_completes_the_opportunity</td><td>phpunit-junit.xml</td></tr><tr><td>4.1.4</td><td class="pass">PASS</td><td>test_provider_rejection_never_marks_the_change_verified, test_timeout_reads_provider_state_before_failing_and_never_retries_blindly, test_stale_provider_state_blocks_execution_and_preserves_newer_information, test_duplicate_execution_after_verification_is_rejected, test_a_successful_patch_without_read_back_match_waits_for_google_review</td><td>phpunit-junit.xml</td></tr><tr><td>4.1.5</td><td class="pass">PASS</td><td>MAP-4-1-5</td><td>manual-verification.json</td></tr><tr><td>4.1.6</td><td class="blocked">BLOCKED</td><td>MAP-4-1-6</td><td>manual-verification.json</td></tr><tr><td>4.1.7</td><td class="blocked">BLOCKED</td><td>MAP-4-1-7</td><td>manual-verification.json</td></tr><tr><td>5.1.1</td><td class="pass">PASS</td><td>ATT-5-1-1</td><td>manual-verification.json</td></tr><tr><td>5.1.2</td><td class="pass">PASS</td><td>ATT-5-1-2</td><td>manual-verification.json</td></tr><tr><td>5.1.3</td><td class="pass">PASS</td><td>a file containing only a requirement id is not an execution result, a failed test from an older revision cannot validate a current pass, an empty execution artifact is rejected</td><td>node-tests.json</td></tr><tr><td>5.1.4</td><td class="pass">PASS</td><td>ATT-5-1-4</td><td>manual-verification.json</td></tr><tr><td>5.1.5</td><td class="notrun">NOT RUN</td><td>ATT-5-1-5</td><td>manual-verification.json</td></tr><tr><td>6.1.1</td><td class="pass">PASS</td><td>admin-ai-tasks</td><td>admin/admin-walkthrough.json</td></tr><tr><td>6.1.2</td><td class="pass">PASS</td><td>admin-deepseek</td><td>admin/admin-walkthrough.json</td></tr><tr><td>6.1.3</td><td class="pass">PASS</td><td>admin-history-description</td><td>admin/admin-walkthrough.json</td></tr><tr><td>6.1.4</td><td class="pass">PASS</td><td>admin-provider-history</td><td>admin/admin-walkthrough.json</td></tr><tr><td>7.1.1</td><td class="pass">PASS</td><td>QA-7-1-1</td><td>manual-verification.json</td></tr><tr><td>7.1.2</td><td class="pass">PASS</td><td>QA-7-1-2</td><td>manual-verification.json</td></tr><tr><td>7.1.3</td><td class="pass">PASS</td><td>page-load-overview, description-edit-draft</td><td>dev-walkthrough/walkthrough.json</td></tr><tr><td>7.1.4</td><td class="notrun">NOT RUN</td><td>QA-7-1-4</td><td>manual-verification.json</td></tr><tr><td>7.1.5</td><td class="notrun">NOT RUN</td><td>QA-7-1-5</td><td>manual-verification.json</td></tr><tr><td>7.1.6</td><td class="pass">PASS</td><td>QA-7-1-6</td><td>manual-verification.json</td></tr><tr><td>8.1.1</td><td class="pass">PASS</td><td>SCOPE-8-1-1</td><td>manual-verification.json</td></tr><tr><td>8.1.2</td><td class="pass">PASS</td><td>SCOPE-8-1-2</td><td>manual-verification.json</td></tr><tr><td>8.1.3</td><td class="pass">PASS</td><td>SCOPE-8-1-3</td><td>manual-verification.json</td></tr><tr><td>8.1.4</td><td class="pass">PASS</td><td>SCOPE-8-1-4</td><td>manual-verification.json</td></tr><tr><td>9.1.1</td><td class="pass">PASS</td><td>DELIVERY-9-1-1</td><td>manual-verification.json</td></tr><tr><td>9.1.2</td><td class="pass">PASS</td><td>DELIVERY-9-1-2</td><td>manual-verification.json</td></tr><tr><td>9.1.3</td><td class="pass">PASS</td><td>DELIVERY-9-1-3</td><td>manual-verification.json</td></tr><tr><td>9.1.4</td><td class="pass">PASS</td><td>DELIVERY-9-1-4</td><td>manual-verification.json</td></tr>
+</tbody></table>
+<h2>Artifacts</h2>
+<ul>
+<li>https://dev.greplio.com/growth-05-2-1-evidence/report.html</li>
+<li>https://dev.greplio.com/growth-05-2-1-evidence/report.pdf</li>
+<li>https://dev.greplio.com/growth-05-2-1-evidence/ACCEPTANCE-MATRIX.md</li>
+<li>https://dev.greplio.com/growth-05-2-1-evidence/greplio-growth-05-2-1-evidence.zip</li>
+<li>https://dev.greplio.com/growth-05-2-1-evidence/greplio-growth-05-2-1-evidence.zip.sha256</li>
+</ul>
+</body></html>

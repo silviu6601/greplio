@@ -1477,3 +1477,37 @@ inspection and independent execution-based review remain outstanding, and authen
 admin-screen verification is BLOCKED. Do not declare GROWTH-05.2 complete while those gates
 remain. Next milestone: GROWTH-06 automatic Google post generation should stay behind until the
 authorized live publication loop is independently cleared.
+
+## GROWTH-05.2.1 — final functional closure and independent acceptance (1 January 2027)
+
+Implemented on `feature/customer-dashboard` (implementation `b8cdaede`; evidence
+`b8cdaede`; not independently accepted). A focused closure, not a redesign:
+
+- `SearchDiscovery::classified()` now re-derives a discovered row's `confirmed` flag from its
+  source only (`primary_category`, `listed_service`, `owner_confirmed`), so stale historical
+  `source=evidence` rows can no longer stay confirmed forever.
+- `OpportunityCandidates::discovered()` runs `SearchInterpretation` and only promotes a confirmed
+  row to "work you already show" when it names a distinct service. Business-type, practitioner-
+  title and appointment wording no longer becomes measured work.
+- `SearchInterpretation` classifies urgency-qualified trade words ("emergency plumbing") and
+  delivery/service nouns ("Lieferservice") as unconfirmed offerings, while booking searches stay
+  unknown. `intelligence:reconcile` reclassifies retained discovery before recomputing.
+- Location 106 reconciliation is idempotent and retires the misleading `measurement_needed` rows
+  for root canal specialist, endodontic treatment and urgent dental appointment.
+- The description QA selector now uses the real "Tell me what to change" control; the full
+  open → enter → DeepSeek Flash draft → edit → cancel → reopen flow passes in DEV.
+- Authenticated admin verification (team@greplio.com) now passes for AI Tasks, AI History and
+  Provider Operations.
+
+Full PHPUnit: 1646 tests, 9445 assertions, 0 failures. Pint passed. Acceptance-validator node
+tests: 16 pass. Authenticated DEV Playwright: 9 screens × 1440/768/390/320, 15/15 checks passed
+(9 page-load, 6 interaction), 0 console/page errors and only the blocked analytics beacon.
+Admin QA: 6/6 checks passed. Acceptance matrix: 46 rows — 39 PASS, 5 NOT RUN, 2 BLOCKED.
+Evidence: `docs/ai-gbp-manager/evidence/growth-05-2-1/`; report and ZIP:
+https://dev.greplio.com/growth-05-2-1-evidence/
+
+Open: live Google publication and external read-back remain BLOCKED (no specific external-write
+authorization), isolated QA service/category decision interactions (3.1.3, 3.1.4) are NOT RUN,
+and independent visual and execution-based review (5.1.5, 7.1.4, 7.1.5) are NOT RUN because the
+environment could not deliver tasks to independent reviewer agents and this model cannot view
+images. These are recorded honestly; the package is not declared complete.
