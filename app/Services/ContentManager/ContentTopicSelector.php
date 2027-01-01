@@ -248,7 +248,7 @@ class ContentTopicSelector
 
     private function containsService(mixed $objectives, string $service): bool
     {
-        $text = collect($objectives)->flatten()->filter(is_string(...))->implode(' ');
+        $text = collect($objectives)->flatten()->filter(fn (mixed $value): bool => is_string($value))->implode(' ');
 
         return $text !== '' && $this->context->mentionsAny($text, [$service]);
     }
