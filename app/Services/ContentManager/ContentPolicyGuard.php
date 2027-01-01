@@ -90,6 +90,8 @@ class ContentPolicyGuard
         'besuchen',
         'vorbei',
         'passt gut zum mittagsmenü',
+        'mit dem mittagsmenü in verbindung bringen',
+        'als eigener service geführt',
     ];
 
     /**

@@ -405,7 +405,7 @@ class WeeklyPostDraftTest extends FeatureTest
                 ...$this->aiDraft(),
                 'draft' => [
                     'headline' => 'Mittagstisch und Mittagsmenü in Berlin',
-                    'body' => 'Das Mittagsmenü gehört zum bestätigten Angebot und passt gut zum Mittagsmenü; planen Sie einen Besuch vor Ort mit Freunden.',
+                    'body' => 'Das Mittagsmenü gehört zum bestätigten Angebot und lässt sich mit dem Mittagsmenü in Verbindung bringen; es ist als eigener Service geführt.',
                     'call_to_action' => 'Kommen Sie vorbei und besuchen Sie das Gasthaus.',
                 ],
             ]));
