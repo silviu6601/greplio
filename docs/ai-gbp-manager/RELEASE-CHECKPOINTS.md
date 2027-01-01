@@ -1304,7 +1304,7 @@ service questions are gone (2 category questions remain on the Categories screen
 The 18 fresh Romanian primary-category grids were recovered for free and the cycle
 completed, adding `dental clinic` (best #1) and `clinică de stomatologie` (best #3)
 alongside the historical `dental clinic near me`. New DEV provider spend: USD 0.1953;
-AI spend USD 0.00. Full suite: 1598 tests, 9270 assertions, 0 failures;
+AI spend USD 0.00. Full suite: 1600 tests, 9275 assertions, 0 failures;
 Pint passed. Signed-in DEV Playwright: 28 captures at 1440/768/390/320, 0 console/page
 errors, 0 failed requests, no horizontal overflow. Evidence:
 `docs/ai-gbp-manager/evidence/growth-04-4/`; report and ZIP:

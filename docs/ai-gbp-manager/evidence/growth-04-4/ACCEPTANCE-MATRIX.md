@@ -19,7 +19,7 @@ and independent visual acceptance are separate owner/reviewer decisions.
 | 11 | Unsupported service-list capability produces no draft | Implemented | `canModifyServiceList` respected by existing cards |
 | 12 | Publishing disabled, no Google write | Verified live | `public_write_enabled` off |
 | 13 | Cross-industry regression coverage | Verified tests | Full suite incl. RO/EN/DE/ES fixtures |
-| 14 | Full suite and Pint | Verified | 1598 tests, 9270 assertions, 0 failures; Pint passed |
+| 14 | Full suite and Pint | Verified | 1600 tests, 9275 assertions, 0 failures; Pint passed |
 | 15 | Signed-in DEV browser 1440/768/390/320 | Verified live | 28 screenshots, 0 errors/overflow |
 | 16 | Independent acceptance | Not awarded here | Reviewer must inspect code, screenshots and data |
 | 17 | Independent visual acceptance | Pending | ChatGPT vision review required |

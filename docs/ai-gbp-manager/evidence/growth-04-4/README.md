@@ -23,7 +23,7 @@ cycle was run to rebuild the observation with the corrected logic.
 | REQ-10 | Existing configured services are never re-confirmed | Configured items render "On Google" without a question | ServiceInventoryService | Pass |
 | REQ-11 | No unsupported Google write | `public_write_enabled` off; no Google write attempted | deployment config | Pass |
 | REQ-12 | Cross-industry regression (RO dental, EN plumbing, DE restaurant, ES hospitality, product business) | Covered by existing and new tests; full suite green | phpunit log | Pass |
-| REQ-13 | Full suite, Pint, static checks | 1598 tests, 9270 assertions, 0 failures; Pint passed | phpunit log | Pass |
+| REQ-13 | Full suite, Pint, static checks | 1600 tests, 9275 assertions, 0 failures; Pint passed | phpunit log | Pass |
 | REQ-14 | Signed-in DEV browser at 1440/768/390/320 | 28 screenshots, 0 console/page errors, 0 overflow, 0 failed requests | walkthrough.json, screenshots | Pass |
 
 ## Costs

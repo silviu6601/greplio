@@ -164,6 +164,54 @@ class ContinuousIntelligenceTest extends FeatureTest
         $this->assertSame('cid:123', array_key_first($result));
     }
 
+    public function test_a_newer_listing_without_a_rating_keeps_the_last_valid_rating(): void
+    {
+        $held = [
+            'pid-1' => [
+                'place_id' => 'pid-1', 'name' => 'Rapid Plumbing', 'cid' => 1, 'categories' => ['Plumber'],
+                'services' => null, 'products' => null, 'hours' => null, 'posts' => null, 'website_info' => null,
+                'category_ids' => null, 'rating' => 4.7, 'reviews' => 120, 'visibility' => [],
+                'sources' => ['rating' => ['at' => '2026-12-20T00:00:00+00:00', 'source' => 'maps'], 'reviews' => ['at' => '2026-12-20T00:00:00+00:00', 'source' => 'maps']],
+            ],
+        ];
+        $observation = [
+            'competitors' => $held,
+            'business' => ['categories' => ['Plumber'], 'direct_categories' => ['Plumber']],
+            'ranking' => ['emergency plumber' => [
+                'observed_at' => '2026-12-31T00:00:00+00:00',
+                'competitors' => [
+                    ['place_id' => 'pid-1', 'name' => 'Rapid Plumbing', 'cid' => 1, 'category' => 'Plumber', 'rating' => null, 'review_count' => null, 'top3' => 3, 'comparable' => true],
+                ],
+            ]],
+        ];
+
+        $result = app(CompetitorProfiles::class)->refresh($observation);
+
+        $this->assertSame(4.7, $result['pid-1']['rating']);
+        $this->assertSame(120, $result['pid-1']['reviews']);
+    }
+
+    public function test_same_name_different_place_ids_stay_distinct_businesses(): void
+    {
+        $observation = [
+            'competitors' => [],
+            'business' => ['categories' => ['Plumber'], 'direct_categories' => ['Plumber']],
+            'ranking' => ['emergency plumber' => [
+                'observed_at' => '2026-12-31T00:00:00+00:00',
+                'competitors' => [
+                    ['place_id' => 'pid-a', 'name' => 'Same Name Plumbing', 'cid' => 11, 'category' => 'Plumber', 'rating' => 4.5, 'review_count' => 10, 'top3' => 2, 'comparable' => true],
+                    ['place_id' => 'pid-b', 'name' => 'Same Name Plumbing', 'cid' => 22, 'category' => 'Plumber', 'rating' => 4.9, 'review_count' => 500, 'top3' => 1, 'comparable' => true],
+                ],
+            ]],
+        ];
+
+        $result = app(CompetitorProfiles::class)->refresh($observation);
+
+        $this->assertCount(2, $result);
+        $this->assertArrayHasKey('pid-a', $result);
+        $this->assertArrayHasKey('pid-b', $result);
+    }
+
     public function test_retained_evidence_is_usable_when_the_report_snapshot_never_finished(): void
     {
         $report = $this->report();
