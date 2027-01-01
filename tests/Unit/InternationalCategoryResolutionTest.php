@@ -190,6 +190,43 @@ class InternationalCategoryResolutionTest extends TestCase
         $this->assertSame('medium', $market['confidence']);
     }
 
+    #[DataProvider('localizedMarketFixtures')]
+    public function test_category_labels_resolve_for_the_business_country_not_the_dashboard_language(
+        string $region,
+        string $expectedLanguage,
+    ): void {
+        $location = Location::factory()->create([
+            'search_language' => null,
+            'google_connection_status' => 'connected',
+            'google_location_id' => 'locations/1',
+        ]);
+        ProfileSnapshot::factory()->create([
+            'location_id' => $location->id,
+            'tenant_id' => $location->tenant_id,
+            'provider' => 'bundle_social',
+            'status' => 'completed',
+            'normalized' => [
+                'address' => ['regionCode' => $region, 'languageCode' => $expectedLanguage],
+            ],
+        ]);
+
+        $market = app(BusinessMarketResolver::class)->resolve($location);
+
+        $this->assertSame($region, $market['country_code']);
+        $this->assertSame($expectedLanguage, $market['language']);
+        $this->assertSame('connected_profile', $market['source']);
+    }
+
+    public static function localizedMarketFixtures(): array
+    {
+        return [
+            'Romanian clinic' => ['RO', 'ro'],
+            'US business' => ['US', 'en'],
+            'German business' => ['DE', 'de'],
+            'Spanish business' => ['ES', 'es'],
+        ];
+    }
+
     public function test_category_resolver_keeps_identity_and_label_separate_without_network(): void
     {
         $location = Location::factory()->create([

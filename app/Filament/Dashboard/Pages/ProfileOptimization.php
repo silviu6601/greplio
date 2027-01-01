@@ -10,6 +10,8 @@ use App\Models\Location;
 use App\Models\ProfileAudit;
 use App\Models\ProfileGuardScan;
 use App\Models\ProfileSnapshot;
+use App\Services\BusinessTwin\BusinessMarketResolver;
+use App\Services\GoogleBusiness\BundleSocialClient;
 use App\Services\LocationAccessService;
 use App\Services\ProfileOptimization\GoogleProfileReadService;
 use App\Services\ProfileOptimization\GrowthActionBridge;
@@ -43,6 +45,11 @@ class ProfileOptimization extends Page
 
     /** @var array<string, mixed> */
     public array $input = [];
+
+    /** Canonical category name => localized display label, used by the category picker. */
+    public array $categoryChoices = [];
+
+    public string $categorySearch = '';
 
     public $photo = null;
 
@@ -482,6 +489,21 @@ class ProfileOptimization extends Page
             ];
         }
 
+        $this->categoryChoices = [];
+        if ($area === 'primary_category') {
+            $category = $service->currentValue('primary_category', $service->snapshot($this->location()));
+            if (is_array($category)) {
+                $this->categoryChoices[(string) data_get($category, 'name')] = (string) (data_get($category, 'displayName') ?: data_get($category, 'name'));
+            }
+        } elseif ($area === 'additional_categories') {
+            foreach ((array) $service->currentValue('additional_categories', $service->snapshot($this->location())) as $category) {
+                if (is_array($category)) {
+                    $this->categoryChoices[(string) data_get($category, 'name')] = (string) (data_get($category, 'displayName') ?: data_get($category, 'name'));
+                }
+            }
+        }
+        $this->syncCategoryInput();
+
         foreach ($card['periods'] as $period) {
             $formatter = app(ProfileValueFormatter::class);
             $close = $formatter->time($period['closeTime'] ?? null);
@@ -494,8 +516,74 @@ class ProfileOptimization extends Page
 
     public function cancelEdit(): void
     {
-        $this->reset('editing', 'input', 'photo');
+        $this->reset('editing', 'input', 'photo', 'categoryChoices', 'categorySearch');
         $this->resetValidation();
+    }
+
+    /**
+     * Google categories the owner can choose from, localized for the business
+     * market and fetched through the existing bundle.social catalogue.
+     *
+     * @return array<int, array{name: string, displayName: string}>
+     */
+    public function categoryResults(): array
+    {
+        $location = $this->location();
+        if (! $location->isGoogleConnected() || blank($location->bundle_team_id) || trim($this->categorySearch) === '') {
+            return [];
+        }
+
+        $market = app(BusinessMarketResolver::class)->resolve($location);
+        try {
+            $answer = app(BundleSocialClient::class)->getGoogleBusinessAvailableCategories(
+                (string) $location->bundle_team_id,
+                (string) ($market['country_code'] ?? 'US'),
+                (string) ($market['language'] ?? 'en'),
+                $this->categorySearch,
+            );
+        } catch (\Throwable) {
+            return [];
+        }
+
+        $rows = [];
+        foreach (['categories', 'items', 'data', 'results'] as $key) {
+            if (is_array($answer[$key] ?? null) && $answer[$key] !== []) {
+                $rows = array_values($answer[$key]);
+                break;
+            }
+        }
+
+        return collect($rows)
+            ->filter(fn (mixed $row): bool => is_array($row) && filled(data_get($row, 'name')))
+            ->map(fn (array $row): array => [
+                'name' => (string) data_get($row, 'name'),
+                'displayName' => (string) (data_get($row, 'displayName') ?: data_get($row, 'localizedDisplayName') ?: data_get($row, 'name')),
+            ])
+            ->take(12)
+            ->values()
+            ->all();
+    }
+
+    public function selectCategory(string $name, string $displayName): void
+    {
+        $this->categoryChoices = $this->editing === 'primary_category' ? [] : $this->categoryChoices;
+        $this->categoryChoices[$name] = $displayName;
+        $this->categorySearch = '';
+        $this->syncCategoryInput();
+    }
+
+    public function removeCategory(string $name): void
+    {
+        unset($this->categoryChoices[$name]);
+        $this->syncCategoryInput();
+    }
+
+    private function syncCategoryInput(): void
+    {
+        $this->input['categories'] = collect($this->categoryChoices)
+            ->map(fn (string $displayName, string $name): array => ['name' => $name, 'displayName' => $displayName])
+            ->values()
+            ->all();
     }
 
     public function draftDescription(): void
@@ -533,6 +621,10 @@ class ProfileOptimization extends Page
             Notification::make()->title(__('I saved your list, ready for you to add in Google.'))->success()->send();
 
             return;
+        }
+
+        if (in_array($this->editing, ['primary_category', 'additional_categories'], true)) {
+            $this->syncCategoryInput();
         }
 
         app(ProfileProposalService::class)->propose($this->location(), auth()->user(), $this->editing, $this->input, $this->photo);

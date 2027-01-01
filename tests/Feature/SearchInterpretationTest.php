@@ -201,7 +201,7 @@ class SearchInterpretationTest extends TestCase
         $this->assertCount(1, array_values(array_filter($questions, fn (string $question): bool => str_contains($question, 'implant dentar'))));
     }
 
-    public function test_related_treatment_wordings_become_one_question_but_imaging_stays_distinct(): void
+    public function test_distinct_treatments_stay_distinct_but_imaging_stays_distinct(): void
     {
         $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
             'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
@@ -220,7 +220,70 @@ class SearchInterpretationTest extends TestCase
         $questions = collect($candidates)->where('type', Engine::TYPE_UNCONFIRMED_SERVICE)->pluck('offering')->all();
 
         $treatments = array_values(array_filter($questions, fn (string $question): bool => str_contains($question, 'tratament')));
-        $this->assertCount(1, $treatments, 'Related treatment searches must share one question.');
+        $this->assertCount(4, $treatments, 'Commercially distinct treatments must stay separate questions.');
+        $this->assertContains('tratament canal masea microscop', $questions);
+        $this->assertContains('tratamentul endodontic', $questions);
         $this->assertContains('tomograf dentar', $questions, 'Imaging is a separate offering.');
+    }
+
+    public function test_named_treatments_are_asked_about_individually(): void
+    {
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+        $observation['discovered'] = array_map(fn (string $keyword): array => [
+            'keyword' => $keyword, 'confirmed' => false, 'source' => 'keywords_for_keywords', 'volume' => 10, 'quality' => 'credible',
+        ], [
+            'tratament retragerea gingiilor',
+            'tratament pericoronarită',
+            'tratamentul endodontic',
+        ]);
+
+        $candidates = app(OpportunityCandidates::class)->from($observation);
+        $questions = collect($candidates)->where('type', Engine::TYPE_UNCONFIRMED_SERVICE)->pluck('offering')->all();
+
+        $this->assertContains('tratament retragerea gingiilor', $questions);
+        $this->assertContains('tratament pericoronarita', $questions);
+        $this->assertContains('tratamentul endodontic', $questions);
+        $this->assertCount(3, array_values(array_filter($questions, fn (string $question): bool => str_contains($question, 'tratament'))));
+    }
+
+    public function test_a_search_waits_only_on_the_service_it_names(): void
+    {
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+        $observation['discovered'] = array_map(fn (string $keyword): array => [
+            'keyword' => $keyword, 'confirmed' => false, 'source' => 'keywords_for_keywords', 'volume' => 10, 'quality' => 'credible',
+        ], [
+            'tratament retragerea gingiilor',
+            'tratamentul endodontic',
+        ]);
+
+        $waiting = app(OpportunityCandidates::class)->waitingOn('tratamentul endodontic', $observation);
+
+        $this->assertContains('tratamentul endodontic', $waiting);
+        $this->assertNotContains('tratament retragerea gingiilor', $waiting);
+    }
+
+    public function test_general_dental_treatments_are_broad_evidence_not_an_owner_question(): void
+    {
+        $observation = $this->observation('Clinică de stomatologie', 'ro', 'Iași', [
+            'primary' => ['canonical_id' => 'categories/gcid:dental_clinic', 'original_label' => 'Dental clinic', 'localized_label' => 'Clinică de stomatologie'],
+        ]);
+        $observation['discovered'] = array_map(fn (string $keyword): array => [
+            'keyword' => $keyword, 'confirmed' => false, 'source' => 'keywords_for_keywords', 'volume' => 10, 'quality' => 'credible',
+        ], [
+            'tratamente dentare',
+            'tratamente stomatologice',
+            'tratament retragerea gingiilor',
+        ]);
+
+        $candidates = app(OpportunityCandidates::class)->from($observation);
+        $questions = collect($candidates)->where('type', Engine::TYPE_UNCONFIRMED_SERVICE)->pluck('offering')->all();
+
+        $this->assertContains('tratament retragerea gingiilor', $questions);
+        $this->assertNotContains('tratamente dentare', $questions);
+        $this->assertNotContains('tratamente stomatologice', $questions);
     }
 }

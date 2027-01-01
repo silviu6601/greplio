@@ -1,0 +1,264 @@
+{
+  "generatedAt": "2027-01-01T12:13:57.925Z",
+  "baseURL": "https://dev.greplio.com",
+  "location": 106,
+  "records": [
+    {
+      "slug": "overview",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/overview-1440.png"
+    },
+    {
+      "slug": "overview",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/overview-768.png"
+    },
+    {
+      "slug": "overview",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/overview-390.png"
+    },
+    {
+      "slug": "overview",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/overview-320.png"
+    },
+    {
+      "slug": "services",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/services-1440.png"
+    },
+    {
+      "slug": "services",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/services-768.png"
+    },
+    {
+      "slug": "services",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/services-390.png"
+    },
+    {
+      "slug": "services",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/services-320.png"
+    },
+    {
+      "slug": "categories",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/categories-1440.png"
+    },
+    {
+      "slug": "categories",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/categories-768.png"
+    },
+    {
+      "slug": "categories",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/categories-390.png"
+    },
+    {
+      "slug": "categories",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/categories-320.png"
+    },
+    {
+      "slug": "business-profile",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/business-profile-1440.png"
+    },
+    {
+      "slug": "business-profile",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/business-profile-768.png"
+    },
+    {
+      "slug": "business-profile",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/business-profile-390.png"
+    },
+    {
+      "slug": "business-profile",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/business-profile-320.png"
+    },
+    {
+      "slug": "business-twin",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/business-twin-1440.png"
+    },
+    {
+      "slug": "business-twin",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/business-twin-768.png"
+    },
+    {
+      "slug": "business-twin",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/business-twin-390.png"
+    },
+    {
+      "slug": "business-twin",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/business-twin-320.png"
+    },
+    {
+      "slug": "opportunities",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/opportunities-1440.png"
+    },
+    {
+      "slug": "opportunities",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/opportunities-768.png"
+    },
+    {
+      "slug": "opportunities",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/opportunities-390.png"
+    },
+    {
+      "slug": "opportunities",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/opportunities-320.png"
+    },
+    {
+      "slug": "keywords",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/keywords-1440.png"
+    },
+    {
+      "slug": "keywords",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/keywords-768.png"
+    },
+    {
+      "slug": "keywords",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/keywords-390.png"
+    },
+    {
+      "slug": "keywords",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/keywords-320.png"
+    },
+    {
+      "slug": "competitors",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/competitors-1440.png"
+    },
+    {
+      "slug": "competitors",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/competitors-768.png"
+    },
+    {
+      "slug": "competitors",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/competitors-390.png"
+    },
+    {
+      "slug": "competitors",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/competitors-320.png"
+    },
+    {
+      "slug": "rankings",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/rankings-1440.png"
+    },
+    {
+      "slug": "rankings",
+      "width": 768,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/rankings-768.png"
+    },
+    {
+      "slug": "rankings",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/rankings-390.png"
+    },
+    {
+      "slug": "rankings",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "screenshot": "screenshots/rankings-320.png"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [
+    "https://region1.google-analytics.com/g/collect?v=2&tid=G-XXXXX&gtm=45je6cg1h1z88_G-XXXXXza208xf1&_p=1798805596225&gcd=13l3l3l2l1l1&npa=1&dma_cps=a&dma=1&are=1&cid=1420618191.1798805596&frm=0&pscdl=noapi&rcb=10&sr=1440x1000&uaa=x86&uab=64&uafvl=Not%253DA%253FBrand%3B99.0.0.0%7CHeadlessChrome%3B151.0.7922.34%7CChromium%3B151.0.7922.34&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938465~115938469~120385423~124411064~125040403~125040411&sid=1798805596&sct=1&seg=0&dl=https%3A%2F%2Fdev.greplio.com%2Flogin&dt=Greplio&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=414 :: net::ERR_ABORTED"
+  ]
+}

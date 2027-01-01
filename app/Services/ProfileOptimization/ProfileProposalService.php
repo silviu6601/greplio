@@ -9,6 +9,7 @@ use App\Models\ProfileSnapshot;
 use App\Models\User;
 use App\Services\BusinessManager\BusinessActionRegistry;
 use App\Services\BusinessManager\BusinessContextService;
+use App\Services\BusinessTwin\BusinessMarketResolver;
 use App\Services\GoogleBusiness\BundleSocialClient;
 use App\Services\GoogleBusiness\BundleSocialException;
 use App\Services\LocationAccessService;
@@ -51,6 +52,7 @@ class ProfileProposalService
         private readonly BusinessActionRegistry $registry,
         private readonly BusinessContextService $context,
         private readonly BundleSocialClient $client,
+        private readonly BusinessMarketResolver $market,
         private readonly ProfileValueFormatter $formatter,
     ) {}
 
@@ -190,6 +192,23 @@ class ProfileProposalService
             return;
         }
 
+        if (in_array($area, ['primary_category', 'additional_categories'], true)) {
+            $namesOf = fn (mixed $rows): array => collect(is_array($rows) ? $rows : [$rows])
+                ->map(fn (mixed $row): string => (string) (is_array($row) ? data_get($row, 'name') : $row))
+                ->filter()
+                ->sort()
+                ->values()
+                ->all();
+            $proposed = $namesOf($area === 'primary_category' ? $value : data_get($value, 'additionalCategories', []));
+            $existing = $namesOf($area === 'primary_category' ? $current : $current);
+
+            if ($proposed === $existing) {
+                $this->fail('That category is already what your profile shows, so there is nothing to change.');
+            }
+
+            return;
+        }
+
         $names = [...$this->opportunities->attributeOptions($snapshot, false), ...$this->opportunities->attributeOptions($snapshot, true)];
         $proposed = $this->formatter->lines($area, $value, $names);
         $existing = $this->formatter->lines($area, $current, $names);
@@ -282,10 +301,10 @@ class ProfileProposalService
 
         return match ($area) {
             'description' => ['text' => $text],
-            'primary_category' => $this->categories($location, $snapshot, [$text])[0],
+            'primary_category' => $this->category($location, $snapshot, $input, $text),
             'additional_categories' => [
                 'primaryCategory' => $primary,
-                'additionalCategories' => $this->categories($location, $snapshot, $this->lines($text)),
+                'additionalCategories' => $this->categories($location, $snapshot, $this->lines($text), $input),
             ],
             'services' => ['serviceItems' => $this->services($snapshot, $text, $primary)],
             'attributes', 'accessibility' => $this->attribute($snapshot, $area === 'accessibility', $input),
@@ -301,25 +320,50 @@ class ProfileProposalService
     }
 
     /**
+     * One category chosen from the verified selector, or the typed value
+     * validated against the provider catalogue as the fallback.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{name: string, displayName: string}
+     */
+    private function category(Location $location, ProfileSnapshot $snapshot, array $input, string $text): array
+    {
+        $selected = array_values((array) ($input['categories'] ?? []));
+
+        return $selected[0] ?? $this->categories($location, $snapshot, [$text])[0];
+    }
+
+    /**
      * Only categories Google actually offers this business are accepted.
      *
      * @param  array<int, string>  $names
+     * @param  array<string, mixed>  $input
      * @return array<int, array{name: string, displayName: string}>
      */
-    private function categories(Location $location, ProfileSnapshot $snapshot, array $names): array
+    private function categories(Location $location, ProfileSnapshot $snapshot, array $names, array $input = []): array
     {
         $names = array_values(array_filter(array_map('trim', $names)));
 
-        if ($names === []) {
+        $selected = array_values((array) ($input['categories'] ?? []));
+
+        if ($names === [] && $selected === []) {
             $this->fail('Type the category you want.');
         }
 
-        return array_map(function (string $wanted) use ($location, $snapshot): array {
+        if ($selected !== []) {
+            return $selected;
+        }
+
+        $market = $this->market->resolve($location);
+        $language = (string) ($market['language'] ?? 'en');
+        $region = (string) ($market['country_code'] ?? 'US');
+
+        return array_map(function (string $wanted) use ($location, $region, $language): array {
             try {
                 $found = (array) data_get($this->client->getGoogleBusinessAvailableCategories(
                     (string) $location->bundle_team_id,
-                    (string) data_get($snapshot->normalized, 'address.regionCode', 'US'),
-                    'en',
+                    $region,
+                    $language,
                     $wanted,
                 ), 'categories', []);
             } catch (BundleSocialException $exception) {

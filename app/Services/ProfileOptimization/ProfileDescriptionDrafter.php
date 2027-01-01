@@ -3,12 +3,16 @@
 namespace App\Services\ProfileOptimization;
 
 use App\Models\AiBrainFeature;
+use App\Models\AiBrainPrompt;
+use App\Models\AiCostReservation;
+use App\Models\AiExecution;
 use App\Models\ProfileSnapshot;
 use App\Services\AiBrain\AiProviderRouter;
 use App\Services\AiBrain\AiTaskResolver;
 use App\Services\AiBrain\BudgetGuard;
 use App\Services\AiBrain\PromptRegistryService;
 use App\Services\BusinessTwin\BusinessIntelligenceContext;
+use App\Services\BusinessTwin\BusinessMarketResolver;
 use Throwable;
 
 /**
@@ -23,6 +27,7 @@ class ProfileDescriptionDrafter
         private readonly BudgetGuard $budgets,
         private readonly PromptRegistryService $prompts,
         private readonly DescriptionPreparationService $descriptions,
+        private readonly BusinessMarketResolver $market,
     ) {}
 
     /**
@@ -55,8 +60,9 @@ class ProfileDescriptionDrafter
         $provider = $task->provider;
         $model = $task->model;
         $reservation = null;
+        $market = $this->market->resolve($snapshot->location);
         $parts = $this->prompts->composeParts($prompt, [
-            'language' => data_get($profile, 'address.regionCode') === 'RO' ? 'Romanian' : 'American English',
+            'language' => $this->languageName((string) $market['language']),
             'name' => (string) ($profile['business_name'] ?? ''),
             'category' => (string) data_get($profile, 'primary_category.displayName', ''),
             'additional_categories' => implode(', ', array_column((array) ($profile['secondary_categories'] ?? []), 'displayName')),
@@ -82,14 +88,52 @@ class ProfileDescriptionDrafter
         } catch (Throwable $exception) {
             if ($reservation !== null) {
                 $this->budgets->settleFailure($reservation, $exception, recordResearch: false);
+                $this->record($feature, $prompt, $reservation, null, $exception);
             }
 
             return null;
         }
 
         $text = trim((string) data_get($result->structured, 'description'));
+        $this->record($feature, $prompt, $reservation, $result);
 
         return $text !== '' && mb_strlen($text) <= 750 && $this->descriptions->validatePrepared($text) === []
             && ! app(BusinessIntelligenceContext::class)->mentionsAny($text, app(BusinessIntelligenceContext::class)->declinedServices($snapshot->location)) ? $text : null;
+    }
+
+    private function languageName(string $code): string
+    {
+        return match ($code) {
+            'ro' => 'Romanian',
+            'de' => 'German',
+            'es' => 'Spanish',
+            'fr' => 'French',
+            'it' => 'Italian',
+            'pt' => 'Portuguese',
+            'nl' => 'Dutch',
+            'pl' => 'Polish',
+            default => 'American English',
+        };
+    }
+
+    private function record(AiBrainFeature $feature, AiBrainPrompt $prompt, AiCostReservation $reservation, mixed $result, ?Throwable $error = null): void
+    {
+        AiExecution::query()->create([
+            'ai_brain_feature_id' => $feature->getKey(),
+            'ai_brain_prompt_id' => $prompt->getKey(),
+            'ai_cost_reservation_id' => $reservation->getKey(),
+            'operation' => 'profile_description_draft',
+            'provider' => $result?->provider ?? $reservation->provider,
+            'model' => $result?->model ?? (string) $reservation->model,
+            'status' => $result === null ? 'failed' : 'success',
+            'input_summary' => ['prompt_version' => $prompt->version],
+            'output_summary' => $result === null ? null : ['description' => (string) data_get($result->structured, 'description')],
+            'duration_ms' => $result?->durationMs,
+            'input_tokens' => $result?->inputTokens,
+            'output_tokens' => $result?->outputTokens,
+            'estimated_cost' => $result?->estimatedCost,
+            'cost_basis' => $reservation->cost_basis ?? 'unavailable',
+            'error_category' => $error === null ? null : 'unknown_error',
+        ]);
     }
 }

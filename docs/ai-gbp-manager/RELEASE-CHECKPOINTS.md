@@ -1347,3 +1347,32 @@ report and ZIP: https://dev.greplio.com/growth-05-1-evidence/
 
 Open: live Google publication (disabled and deferred to the next authorized
 package), independent review and independent visual acceptance.
+
+## GROWTH-05.1.1 — correct service intelligence, categories and publication readiness (1 January 2027)
+
+Implemented and DEV-verified on `feature/customer-dashboard` from the GROWTH-05.1 baseline
+(not independently accepted). A focused correction of GROWTH-05.1, not a new engine:
+
+- Generic service-head clustering (`tratament`, `treatment`, `service`, …) is removed.
+  `implant dentar Iași` and `prețuri implant dentar` still share one identity because
+  `SearchInterpretation` strips modifiers, while `tratament retragerea gingiilor`,
+  `tratament pericoronarită` and `tratamentul endodontic` remain separate owner decisions.
+  Generic "general dental treatments" wording is broad evidence, not an owner question.
+- Services keeps the three required sections without the redundant empty profile table; every
+  suggestion shows a source-specific reason and the pending decision count. Home now reports
+  service, category and recommendation counts from one shared attention source.
+- Categories uses the verified localized label ("Clinică de stomatologie") while retaining the
+  canonical `categories/gcid:dental_clinic` identity, and primary/additional category editing uses
+  a searchable Google category selector resolved against the business market language.
+- The description workflow resolves the business language from the market, records the AI task,
+  model, prompt version, outcome and cost, and a real DeepSeek Flash Romanian description was
+  generated and inspected on DEV.
+- Full suite: 1610 tests, 9305 assertions, 0 failures; Pint passed. Authenticated DEV Playwright:
+  9 screens × 1440/768/390/320 px, 0 horizontal overflow, 0 console errors, 0 page errors and only
+  the blocked Google Analytics beacon as a failed request.
+
+Evidence: `docs/ai-gbp-manager/evidence/growth-05-1-1/`; report and ZIP:
+https://dev.greplio.com/growth-05-1-1-evidence/
+
+Open: live Google publication is BLOCKED (public writes remain disabled and no live write was
+performed), independent review and independent visual acceptance are still required.

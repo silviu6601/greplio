@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GROWTH-05.1.1 — evidence report</title>
+  <style>
+    :root { --ink:#111827; --muted:#6b7280; --line:#e5e7eb; --page:#f7f7f8; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--page); color:var(--ink); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    main { max-width:1100px; margin:0 auto; padding:32px 20px 64px; }
+    h1,h2,h3 { line-height:1.2; }
+    h1 { font-size:1.8rem; }
+    h2 { margin-top:2rem; border-bottom:1px solid var(--line); padding-bottom:.35rem; }
+    table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); }
+    th,td { border-bottom:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+    th { background:#fafafa; font-weight:600; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; }
+    figure { margin:0; background:#fff; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+    figcaption { padding:6px 8px; font-size:.8rem; color:var(--muted); }
+    img { display:block; width:100%; height:auto; }
+    code { background:#fff; border:1px solid var(--line); border-radius:4px; padding:1px 4px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>GROWTH-05.1.1 — Correct Service Intelligence, Category Management and Profile Optimization Readiness</h1>
+  <p>Evidence report. Generated 2027-01-01. Branch <code>feature/customer-dashboard</code>, DEV environment.</p>
+
+  <h2>Summary</h2>
+  <table>
+    <tr><th>Item</th><th>Result</th></tr>
+    <tr><td>Full PHPUnit suite</td><td>1610 tests, 9305 assertions, 0 failures</td></tr>
+    <tr><td>Pint</td><td>Passed (Pint fixed only formatting/import order)</td></tr>
+    <tr><td>Authenticated DEV screens</td><td>9 screens × 4 widths = 36 captures</td></tr>
+    <tr><td>Horizontal overflow</td><td>0 captures</td></tr>
+    <tr><td>Console errors</td><td>0</td></tr>
+    <tr><td>Page errors</td><td>0</td></tr>
+    <tr><td>Failed requests</td><td>1 (Google Analytics beacon aborted; no application request failed)</td></tr>
+    <tr><td>Real DeepSeek Flash description test</td><td>Success, provider <code>deepseek</code>, model <code>deepseek-flash</code>, estimated cost 0.000056</td></tr>
+    <tr><td>Live Google publication</td><td>BLOCKED — <code>public_write_enabled</code> is off; no real Google write was performed</td></tr>
+  </table>
+
+  <h2>Key corrected behavior observed on DEV</h2>
+  <ul>
+    <li>Generic-head clustering removed: distinct treatments appear as separate service decisions.</li>
+    <li>Services screen keeps the three required sections without the redundant empty profile table.</li>
+    <li>Each suggested service shows a source-specific reason (Google catalogue, competitor, website, customer searches).</li>
+    <li>Home shows separate service, category and recommendation counts from one shared attention source.</li>
+    <li>Primary category displays the verified localized Romanian label “Clinică de stomatologie” while retaining its canonical <code>gcid</code> identity.</li>
+    <li>Category editing uses a searchable Google category selector instead of free text.</li>
+    <li>Description drafting resolves the business language from the market, records the task/model/prompt/cost, and produced a Romanian draft.</li>
+  </ul>
+
+  <h2>Requirement inventory and acceptance</h2>
+  <p><code>REQUIREMENTS.md</code> contains every numbered leaf requirement. <code>ACCEPTANCE-MATRIX.md</code> contains one row per requirement with the mandatory columns.</p>
+
+  <h2>Authenticated DEV captures</h2>
+  <div class="grid">
+    <figure><img src="dev-walkthrough/screenshots/overview-1440.png" alt="Home 1440"><figcaption>Home 1440</figcaption></figure>
+    <figure><img src="dev-walkthrough/screenshots/services-1440.png" alt="Services 1440"><figcaption>Services 1440</figcaption></figure>
+    <figure><img src="dev-walkthrough/screenshots/categories-1440.png" alt="Categories 1440"><figcaption>Categories 1440</figcaption></figure>
+    <figure><img src="dev-walkthrough/screenshots/business-profile-1440.png" alt="Business Profile 1440"><figcaption>Business Profile 1440</figcaption></figure>
+    <figure><img src="dev-walkthrough/screenshots/business-twin-1440.png" alt="Business Twin 1440"><figcaption>Business Twin 1440</figcaption></figure>
+    <figure><img src="dev-walkthrough/screenshots/opportunities-1440.png" alt="Growth Opportunities 1440"><figcaption>Growth Opportunities 1440</figcaption></figure>
+    <figure><img src="dev-walkthrough/screenshots/keywords-1440.png" alt="Keyword Research 1440"><figcaption>Keyword Research 1440</figcaption></figure>
+    <figure><img src="dev-walkthrough/screenshots/competitors-1440.png" alt="Competitor Intelligence 1440"><figcaption>Competitor Intelligence 1440</figcaption></figure>
+    <figure><img src="dev-walkthrough/screenshots/rankings-1440.png" alt="Google Maps Rankings 1440"><figcaption>Google Maps Rankings 1440</figcaption></figure>
+  </div>
+
+  <p>All widths (1440/768/390/320) for every screen are in <code>dev-walkthrough/screenshots/</code> and indexed by <code>dev-walkthrough/walkthrough.json</code>.</p>
+</main>
+</body>
+</html>

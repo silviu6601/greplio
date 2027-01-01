@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Filament\Dashboard\Pages\ContentManager;
+use App\Filament\Dashboard\Pages\Location\Categories;
 use App\Filament\Dashboard\Pages\Location\GrowthOpportunities;
+use App\Filament\Dashboard\Pages\Location\Services;
 use App\Filament\Dashboard\Pages\ProfileGuard;
 use App\Filament\Dashboard\Pages\ProfileOptimization;
 use App\Filament\Dashboard\Pages\ReviewCenter;
@@ -11,6 +13,7 @@ use App\Models\Location;
 use App\Services\BusinessTwin\BusinessRecommendations;
 use App\Services\ContinuousIntelligence\ContinuousIntelligenceService;
 use App\Services\ProfileOptimization\ProfileQuestionService;
+use App\Services\Prospects\GrowthOpportunityEngine;
 use Illuminate\Support\Carbon;
 
 /** What is really waiting on the owner for one business, from data already stored. */
@@ -49,13 +52,24 @@ class OwnerAttention
         $profileTopics = app(BusinessRecommendations::class)->open($location)
             ->reject(fn (array $row): bool => in_array($row['topic'] ?? null, ['services', 'categories'], true))
             ->count();
-        $asks = $this->intelligence->statuses($location, $this->intelligence->open($location))
-            ->filter(fn (array $status): bool => in_array($status['state'], ['needs_confirmation', 'prepared'], true))->count()
-            + $profileTopics;
+        $open = $this->intelligence->open($location);
+        $openById = $open->keyBy('id');
+        $asks = $this->intelligence->statuses($location, $open)
+            ->filter(fn (array $status, int $opportunityId): bool => in_array($status['state'], ['needs_confirmation', 'prepared'], true)
+                && $openById->get($opportunityId)?->type !== GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE)
+            ->count() + $profileTopics;
+        $serviceDecisions = $open->filter(fn ($opportunity): bool => $opportunity->type === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE
+            && data_get($opportunity->evidence, 'source') !== 'category'
+            && in_array($opportunity->lifecycle_state, ['detected', 'new'], true))->count();
+        $categoryDecisions = $open->filter(fn ($opportunity): bool => $opportunity->type === GrowthOpportunityEngine::TYPE_UNCONFIRMED_SERVICE
+            && data_get($opportunity->evidence, 'source') === 'category'
+            && in_array($opportunity->lifecycle_state, ['detected', 'new'], true))->count();
         $reviews = $location->businessReviews()->whereIn('reply_status', ['awaiting_approval', 'unanswered'])
             ->selectRaw('reply_status, count(*) as total')->groupBy('reply_status')->pluck('total', 'reply_status');
         $items = [
             [$this->openGuardFindings($location), ':count profile protection finding needs review|:count profile protection findings need review', ProfileGuard::class],
+            [$serviceDecisions, ':count service needs your confirmation|:count services need your confirmation', Services::class],
+            [$categoryDecisions, ':count category needs your confirmation|:count categories need your confirmation', Categories::class],
             [$asks, ':count recommendation needs your answer|:count recommendations need your answer', GrowthOpportunities::class],
             [$location->businessActions()->where('status', 'awaiting_approval')->count(), ':count profile change needs your approval|:count profile changes need your approval', ProfileOptimization::class],
             [$this->questions->questions($location)->count(), ':count short question about your business|:count short questions about your business', ProfileOptimization::class],

@@ -1,5 +1,28 @@
 # Greplio Instructions
 
+## Permanent implementation-prompt and acceptance-matrix rules (owner, 1 January 2027)
+
+1. Every implementation prompt must assign a unique hierarchical requirement number to every
+   feature, correction and acceptance condition.
+2. Every numbered leaf requirement must have an individually identifiable test or verification
+   procedure.
+3. Every delivery must contain a final acceptance matrix with every requirement from the original
+   implementation prompt, without omissions, consolidation or silent removal.
+4. The acceptance matrix must use these columns:
+   `Requirement ID | Requirement | Test ID | Expected result | Actual result | Environment | Status | Evidence | Tested revision`.
+5. Allowed acceptance statuses are PASS, FAIL, BLOCKED, NOT RUN and N/A. N/A requires documented
+   justification and, where it removes an originally mandatory requirement, owner agreement.
+6. Never report PASS for a test that was not executed.
+7. Distinguish fixture verification from real provider execution. A passing mocked Google write
+   does not prove a successful real Google write.
+8. Add a lightweight requirement-coverage check, using the existing delivery tooling where
+   possible, to detect missing requirement IDs, duplicate IDs and acceptance rows without evidence.
+9. These permanent rules apply equally to Codex and Claude Code; both agents must resolve the same
+   instructions.
+10. Reject any completion claim if any mandatory requirement is FAIL, BLOCKED or NOT RUN.
+11. Report progress after each implementation stage: completed requirement IDs, failures,
+    discoveries, execution time, changed files and remaining work.
+
 ## Development agent independence (owner rule, 30 December 2026)
 
 Greplio is agent-independent: it can be developed, maintained, debugged, tested and extended with

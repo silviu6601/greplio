@@ -6,6 +6,7 @@ use App\Models\BusinessAction;
 use App\Models\BusinessFact;
 use App\Models\Location;
 use App\Models\ProfileSnapshot;
+use App\Services\BusinessTwin\BusinessCategoryResolver;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -49,6 +50,7 @@ class ProfileOpportunityService
     public function __construct(
         private readonly ProfileValueFormatter $formatter,
         private readonly ProfileChangeValidator $validator,
+        private readonly BusinessCategoryResolver $categories,
     ) {}
 
     public function snapshot(Location $location): ?ProfileSnapshot
@@ -127,6 +129,11 @@ class ProfileOpportunityService
             && filled($action->proposed_value)
             && $this->belongsTo($action, $key, $snapshot));
         $proposed = $action === null ? [] : $this->formatter->lines($key, $action->proposed_value, $names);
+        if ($key === 'primary_category') {
+            $current = $this->primaryCategoryLines($location, $snapshot);
+        } elseif ($key === 'additional_categories') {
+            $current = $this->additionalCategoryLines($location);
+        }
         $editable = $this->editable($key, $snapshot);
         $state = $this->state($action, $area['action'], $editable, $current);
         $listed = $area['action'] === null ? $this->ownerList($location, $key) : [];
@@ -209,6 +216,39 @@ class ProfileOpportunityService
                     : $action?->failure_message,
             },
         ];
+    }
+
+    /**
+     * The provider-verified localized label of the primary category, with the
+     * raw connected label as a fallback. The canonical identity is preserved
+     * in the proposed value, not in this display line.
+     *
+     * @return array<int, string>
+     */
+    private function primaryCategoryLines(Location $location, ProfileSnapshot $snapshot): array
+    {
+        $resolved = $this->categories->resolve($location);
+        $label = (string) ($resolved['primary']['localized_label'] ?? $resolved['primary']['original_label'] ?? '');
+
+        if ($label === '') {
+            $label = (string) (data_get($snapshot->normalized, 'primary_category.displayName')
+                ?: Str::afterLast(Str::afterLast((string) data_get($snapshot->normalized, 'primary_category.name'), '/'), ':'));
+        }
+
+        return $label === '' ? [] : [$label];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function additionalCategoryLines(Location $location): array
+    {
+        $resolved = $this->categories->resolve($location);
+
+        return array_values(array_filter(array_map(
+            fn (array $identity): string => (string) ($identity['localized_label'] ?? $identity['original_label'] ?? ''),
+            (array) $resolved['additional'],
+        )));
     }
 
     private function state(?BusinessAction $action, ?string $actionKey, bool $editable, array $current): string

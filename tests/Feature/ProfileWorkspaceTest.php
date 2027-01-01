@@ -160,6 +160,7 @@ class ProfileWorkspaceTest extends FeatureTest
     {
         config()->set('services.profile_optimization.public_write_enabled', true);
         $this->mock(BundleSocialClient::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('isConfigured')->andReturn(false);
             $mock->shouldReceive('updateGoogleBusinessHours')->once()->andReturnUsing(function (string $team, array $fields, array $hours): array {
                 $this->google['special_hours'] = $hours['specialHours'];
 
@@ -181,6 +182,7 @@ class ProfileWorkspaceTest extends FeatureTest
     {
         config()->set('services.profile_optimization.public_write_enabled', true);
         $this->mock(BundleSocialClient::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('isConfigured')->andReturn(false);
             $mock->shouldReceive('createGoogleBusinessPlaceActionLink')->once()->andReturn([]);
             $mock->shouldReceive('updateGoogleBusinessLocation')->once()->andThrow(new BundleSocialException(500, 'Google connection could not be completed.'));
         });
@@ -198,6 +200,7 @@ class ProfileWorkspaceTest extends FeatureTest
         Storage::fake('local');
         config()->set('services.profile_optimization.public_write_enabled', true);
         $this->mock(BundleSocialClient::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('isConfigured')->andReturn(false);
             $mock->shouldReceive('uploadFile')->once()->andReturn(['id' => 'upload-1']);
             $mock->shouldReceive('createGoogleBusinessMedia')->once()->andReturnUsing(function (): array {
                 $this->google['media_items'] = [['name' => 'media/1']];
@@ -216,6 +219,7 @@ class ProfileWorkspaceTest extends FeatureTest
     {
         config()->set('services.profile_optimization.public_write_enabled', true);
         $this->mock(BundleSocialClient::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('isConfigured')->andReturn(false);
             $mock->shouldReceive('updateGoogleBusinessAttributes')->once()->andReturnUsing(function (string $team, array $attributes): array {
                 $this->google['current_attributes'] = [['name' => 'attributes/has_restroom', 'values' => [true]], ...$attributes];
 
@@ -281,6 +285,7 @@ class ProfileWorkspaceTest extends FeatureTest
     {
         config()->set('services.profile_optimization.public_write_enabled', true);
         $this->mock(BundleSocialClient::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('isConfigured')->andReturn(false);
             $mock->shouldReceive('updateGoogleBusinessAttributes')->once()->andReturnUsing(function (string $team, array $attributes): array {
                 $this->google['current_attributes'] = $attributes;
 
@@ -341,6 +346,7 @@ class ProfileWorkspaceTest extends FeatureTest
     {
         config()->set('services.profile_optimization.public_write_enabled', true);
         $this->mock(BundleSocialClient::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('isConfigured')->andReturn(false);
             $mock->shouldReceive('updateGoogleBusinessLocation')->twice()->andReturn([]);
         });
         $this->google['address'] = ['regionCode' => 'US', 'addressLines' => ['100 Congress Ave'], 'locality' => 'Austin', 'administrativeArea' => 'TX', 'postalCode' => '78701'];

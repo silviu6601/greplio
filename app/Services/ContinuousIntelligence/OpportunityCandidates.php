@@ -6,6 +6,7 @@ use App\Services\BusinessManager\ServiceIdentity;
 use App\Services\BusinessTwin\BusinessIntelligenceContext;
 use App\Services\Prospects\GrowthOpportunityEngine as Engine;
 use App\Services\Prospects\QueryTaxonomy;
+use App\Services\Prospects\SearchIntelligenceService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -147,102 +148,16 @@ class OpportunityCandidates
     {
         $observation += ['listed_services' => [], 'website_services' => [], 'city' => ''];
         [$pending, $names] = $this->claims($observation, array_column($this->confirmations($observation), 'offering'));
-        $language = (string) ($observation['language'] ?? 'en');
+        // A search can only wait on the service it names. Its interpretation
+        // removes price, place, hours, urgency and insurance modifiers, so
+        // "implant dentar Iași" and "prețuri implant dentar" wait on the same
+        // "implant dentar" question, while two different treatments never do.
+        $reading = $this->interpretation->interpret($keyword, $observation);
+        $wanted = ServiceIdentity::canonical((string) ($reading['service'] ?? $keyword));
 
-        return array_slice(array_values(array_filter($pending, function (string $s) use ($names, $keyword, $language): bool {
-            return $names($keyword, $s, false)
-                || ($this->serviceHead($keyword, $language) !== null && $this->serviceHead($keyword, $language) === $this->serviceHead($s, $language));
+        return array_slice(array_values(array_filter($pending, function (string $s) use ($names, $keyword, $wanted): bool {
+            return $names($keyword, $s, false) || $wanted === ServiceIdentity::canonical($s);
         })), 0, 3);
-    }
-
-    /**
-     * Several search wordings can describe one offering. A generic service head ("tratament",
-     * "treatment", "service") groups them into one owner question with the most-searched wording
-     * as its label; the others stay in the evidence so nothing is silently assumed.
-     *
-     * @param  array<int, array<string, mixed>>  $rows
-     * @return array<int, array<string, mixed>>
-     */
-    private function clusterConfirmations(array $rows, array $observation): array
-    {
-        $language = (string) ($observation['language'] ?? 'en');
-        $clusters = [];
-        foreach ($rows as $row) {
-            $head = $this->serviceHead((string) $row['name'], $language);
-            $key = $head ?? ServiceIdentity::canonical((string) $row['name']);
-            $clusters[$key][] = $row;
-        }
-
-        $clustered = [];
-        foreach ($clusters as $members) {
-            if (count($members) === 1) {
-                $clustered[] = $members[0];
-
-                continue;
-            }
-            usort($members, fn (array $a, array $b): int => [
-                (int) ($b['demand']['volume'] ?? -1),
-                mb_strlen((string) $b['name']),
-            ] <=> [
-                (int) ($a['demand']['volume'] ?? -1),
-                mb_strlen((string) $a['name']),
-            ]);
-            $representative = $members[0];
-            $representative['alternate_names'] = array_slice(array_values(array_unique(array_map(
-                fn (array $member): string => (string) $member['name'],
-                $members,
-            ))), 0, 6);
-
-            $clustered[] = $representative;
-        }
-
-        return $clustered;
-    }
-
-    /**
-     * The generic service-head word of an offering, when the phrase is "service + what", so that
-     * "tratament canal măsea microscop" and "tratament nerv dinte" are one decision, while
-     * repair/installation of different things stay separate because they name different work.
-     */
-    private function serviceHead(string $name, string $language): ?string
-    {
-        $folded = app(KeywordNormalizer::class)->fold($name);
-        if ($folded === '') {
-            return null;
-        }
-        if ($language === 'ro' && preg_match('/^trat(a(ment|re|ri)?|amente|amentul)\b/u', $folded) === 1) {
-            return 'tratament';
-        }
-        $patterns = [
-            'ro' => '/^(tratamente?|tratamentul|terapii?|serviciu|servicii|consiliere|consultatii?|consulturi?)\b/u',
-            'en' => '/^(treatments?|therap(y|ies)|services?|consultations?|counsel(ling|ing)?)\b/u',
-            'de' => '/^(behandlung(en)?|therapien?|service|beratungen?)\b/u',
-            'es' => '/^(tratamientos?|terapias?|servicios?|consultas?)\b/u',
-            'fr' => '/^(traitements?|therapies?|services?|consultations?)\b/u',
-            'it' => '/^(trattament[io]|terapie|servizi[oi]|consult[oi])\b/u',
-            'pt' => '/^(tratamentos?|terapias?|servicos?|consultas?)\b/u',
-        ];
-        $language = mb_strtolower($language);
-        $pattern = $patterns[$language] ?? $patterns['en'];
-
-        if (preg_match($pattern, $folded, $matches) !== 1) {
-            return null;
-        }
-        $head = (string) $matches[0];
-        // Romanian "tratament", "tratamente", "tratamentul" and "tratare" all name one
-        // treatment decision; "terapie" stays its own word.
-        if ($language === 'ro' && str_starts_with($head, 'trat')) {
-            return 'tratament';
-        }
-        // Fold the Romanian definite article and Romance plurals so "tratamentul" and
-        // "tratamente" name the same decision as "tratament".
-        if ($language === 'ro' && str_ends_with($head, 'ul')) {
-            $head = mb_substr($head, 0, -2);
-        } elseif (in_array($language, ['en', 'es', 'fr', 'pt'], true) && str_ends_with($head, 's') && mb_strlen($head) > 3) {
-            $head = mb_substr($head, 0, -1);
-        }
-
-        return $head;
     }
 
     /** @return array{0: array<int, string>, 1: \Closure} Services still unanswered, and the test of whether wording names one. */
@@ -387,14 +302,17 @@ class OpportunityCandidates
         $categories = array_map(fn (string $s): string => ServiceIdentity::canonical($s), $observation['business']['categories']);
         $language = (string) ($observation['language'] ?? 'en');
         $rows = [];
+        $alternateNames = [];
 
         foreach ($observation['website_services'] as $service) {
             $name = $this->serviceName((string) $service['name'], $language);
-            if ($name === '' || $this->relevance->isBusinessTypeTerm($name, $observation)) {
+            if ($name === '' || $this->relevance->isBusinessTypeTerm($name, $observation) || $this->isGenericHeadOnly($name, $observation)) {
                 continue;
             }
-            $rows[$name] = ['name' => $name, 'source' => 'website', 'quote' => $service['quote'] ?? null, 'url' => $service['url'] ?? null,
+            $key = ServiceIdentity::canonical($name);
+            $rows[$key] ??= ['name' => $name, 'source' => 'website', 'quote' => $service['quote'] ?? null, 'url' => $service['url'] ?? null,
                 'demand' => $this->related($observation, $name)];
+            $alternateNames[$key][$name] = $name;
         }
 
         $known = $this->stems(implode(' ', [...$observation['business']['categories'], ...array_column($observation['website_services'], 'name')]));
@@ -414,7 +332,12 @@ class OpportunityCandidates
                 continue;
             }
             $name = $reading['service'];
-            $rows[ServiceIdentity::canonical($name)] = ['name' => $name, 'search' => $demand['keyword'], 'source' => 'search demand', 'quote' => null, 'url' => null, 'demand' => $demand];
+            if ($this->isGenericHeadOnly($name, $observation)) {
+                continue;
+            }
+            $key = ServiceIdentity::canonical($name);
+            $rows[$key] ??= ['name' => $name, 'search' => $demand['keyword'], 'source' => 'search demand', 'quote' => null, 'url' => null, 'demand' => $demand];
+            $alternateNames[$key][$demand['keyword']] = $demand['keyword'];
         }
 
         // Searches found since the report that are not confirmed as this business's work.
@@ -431,12 +354,22 @@ class OpportunityCandidates
                     continue;
                 }
                 $name = $reading['service'];
-                $rows[ServiceIdentity::canonical($name)] ??= ['name' => $name, 'search' => $search['keyword'], 'source' => 'new search', 'quote' => null, 'url' => null, 'demand' => null];
+                if ($this->isGenericHeadOnly($name, $observation)) {
+                    continue;
+                }
+                $key = ServiceIdentity::canonical($name);
+                $rows[$key] ??= ['name' => $name, 'search' => $search['keyword'], 'source' => 'new search', 'quote' => null, 'url' => null, 'demand' => null];
+                $alternateNames[$key][$search['keyword']] = $search['keyword'];
             }
         }
 
         $rows = array_filter($rows, fn (array $r): bool => ! in_array(ServiceIdentity::canonical($r['name']), [...$listed, ...$categories], true));
-        $rows = $this->clusterConfirmations($rows, $observation);
+        foreach ($rows as $key => $row) {
+            $names = array_values(array_diff(array_keys($alternateNames[$key] ?? []), [(string) $row['name']]));
+            if ($names !== []) {
+                $rows[$key]['alternate_names'] = array_slice($names, 0, 6);
+            }
+        }
         usort($rows, fn (array $a, array $b): int => (int) ($b['demand']['volume'] ?? 0) <=> (int) ($a['demand']['volume'] ?? 0));
 
         return array_map(function (array $row) use ($observation): array {
@@ -473,6 +406,69 @@ class OpportunityCandidates
                 'success_measurement' => ['Once listed, measure the related search and compare over time.'],
             ]);
         }, array_slice($rows, 0, config('continuous_intelligence.limits.confirm')));
+    }
+
+    /**
+     * "General dental treatments" is broad evidence, not a service the owner
+     * must confirm. A generic head word followed only by the business type is
+     * skipped; a head word followed by a distinct body part, procedure or
+     * capability stays a real question.
+     */
+    private function isGenericHeadOnly(string $name, array $observation): bool
+    {
+        $language = mb_strtolower((string) ($observation['language'] ?? 'en'));
+        $heads = [
+            'ro' => ['tratament', 'tratamente', 'serviciu', 'servicii', 'terapie', 'terapii', 'consiliere', 'consultatii', 'consulturi'],
+            'en' => ['treatment', 'treatments', 'service', 'services', 'therapy', 'therapies', 'counselling', 'counseling', 'consultation', 'consultations'],
+            'de' => ['behandlung', 'behandlungen', 'therapie', 'therapien', 'service', 'beratung', 'beratungen'],
+            'es' => ['tratamiento', 'tratamientos', 'servicio', 'servicios', 'terapia', 'terapias', 'consulta', 'consultas'],
+            'fr' => ['traitement', 'traitements', 'service', 'services', 'therapie', 'therapies', 'consultation', 'consultations'],
+            'it' => ['trattamento', 'trattamenti', 'servizio', 'servizi', 'terapia', 'terapie', 'consulenza', 'consulenze'],
+            'pt' => ['tratamento', 'tratamentos', 'servico', 'servicos', 'terapia', 'terapias', 'consulta', 'consultas'],
+        ];
+        $heads = $heads[$language] ?? $heads['en'];
+        $tokens = preg_split('/\s+/u', app(KeywordNormalizer::class)->fold($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if ($tokens === [] || ! in_array($tokens[0], $heads, true)) {
+            return false;
+        }
+
+        $remaining = array_values(array_diff($tokens, $heads));
+        if ($remaining === []) {
+            return true;
+        }
+
+        $canonical = (array) data_get($observation, 'business.canonical', []);
+        $labels = array_values(array_unique(array_filter([
+            ...(array) data_get($observation, 'business.categories', []),
+            data_get($canonical, 'primary.original_label'),
+            data_get($canonical, 'primary.localized_label'),
+            ...array_map(fn (array $identity): ?string => $identity['original_label'] ?? $identity['localized_label'] ?? null, (array) data_get($canonical, 'additional', [])),
+        ], fn (mixed $label): bool => is_string($label) && $label !== '')));
+        $terms = $labels;
+        foreach ($labels as $label) {
+            $terms = [...$terms, ...app(SearchIntelligenceService::class)->seedTerms(['category' => $label], $language)];
+        }
+        $terms = array_values(array_unique(array_filter($terms, fn (mixed $term): bool => is_string($term) && $term !== '')));
+        $normalizer = app(KeywordNormalizer::class);
+        $vocabulary = [];
+        foreach ($terms as $term) {
+            foreach (preg_split('/\s+/u', $normalizer->fold($term), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
+                if (mb_strlen($word) >= 3) {
+                    $vocabulary[] = mb_substr($word, 0, 6);
+                }
+            }
+        }
+        $vocabulary = array_values(array_unique($vocabulary));
+
+        foreach ($remaining as $word) {
+            $prefix = mb_substr($word, 0, 6);
+            if (! in_array($prefix, $vocabulary, true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

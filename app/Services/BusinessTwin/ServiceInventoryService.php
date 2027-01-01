@@ -62,8 +62,8 @@ class ServiceInventoryService
                 $candidates[ServiceIdentity::canonical($name)] ??= [$name, $label];
             }
         }
-        foreach ($this->questionedServices($location) as $name) {
-            $candidates[ServiceIdentity::canonical($name)] ??= [$name, 'Related search'];
+        foreach ($this->questionedServices($location) as $key => [$name, $label]) {
+            $candidates[$key] ??= [$name, $label];
         }
 
         $declined = array_map(ServiceIdentity::canonical(...), array_values((array) ($services['declined_terms'] ?? [])));
@@ -84,6 +84,12 @@ class ServiceInventoryService
             ->get();
 
         return compact('configured', 'offered', 'suggested', 'prepared');
+    }
+
+    /** The number of service decisions still waiting on the owner. */
+    public function pendingDecisions(Location $location): int
+    {
+        return $this->sections($location)['suggested']->count();
     }
 
     /**
@@ -230,7 +236,12 @@ class ServiceInventoryService
         return $map;
     }
 
-    /** Services the growth engine is still asking the owner to confirm. */
+    /**
+     * Services the growth engine is still asking the owner to confirm, with a
+     * source-specific reason instead of one generic label.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
     private function questionedServices(Location $location): array
     {
         return GrowthOpportunity::query()
@@ -241,11 +252,21 @@ class ServiceInventoryService
             ->whereNotIn('lifecycle_state', ['confirmed', 'declined', 'completed'])
             ->get()
             ->filter(fn (GrowthOpportunity $row): bool => data_get($row->evidence, 'source') !== 'category')
-            ->pluck('offering')
-            ->map(fn (string $offering): string => trim($offering))
-            ->filter()
-            ->unique()
-            ->values()
+            ->mapWithKeys(function (GrowthOpportunity $row): array {
+                $name = trim((string) $row->offering);
+                if ($name === '') {
+                    return [];
+                }
+                $source = (string) data_get($row->evidence, 'source');
+                $label = match ($source) {
+                    'website' => 'On your website',
+                    'competitors' => 'Competitor evidence',
+                    'search demand', 'new search' => 'Customer searches',
+                    default => 'Related search',
+                };
+
+                return [ServiceIdentity::canonical($name) => [$name, $label]];
+            })
             ->all();
     }
 }
