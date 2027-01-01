@@ -63,6 +63,18 @@ class ContentPolicyGuard
         'recomandare medicală',
         'medizinische beratung',
         'consejo médico',
+        'estimate',
+        'written quote',
+        'presupuesto',
+        'presupuestos',
+        'estimare',
+        'devis',
+        'kostenvoranschlag',
+        'tagesauswahl',
+        'gerichte des tages',
+        'tagesangebot',
+        'lässt sich mit dem mittagsmenü verbinden',
+        'kann mit dem mittagsmenü kombiniert werden',
     ];
 
     /**

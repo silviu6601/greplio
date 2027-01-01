@@ -225,6 +225,26 @@ class WeeklyPostDraftTest extends FeatureTest
         $this->assertDatabaseCount('business_content_items', 0);
     }
 
+    public function test_unconfirmed_daily_specials_estimates_and_offer_combinations_are_rejected(): void
+    {
+        $location = $this->business(['Mittagsmenü'], country: 'DE', locality: 'Berlin', language: 'de');
+        $period = app(WeeklyPostDraftService::class)->period($location);
+        $this->mock(ContentDrafter::class, fn (MockInterface $mock) => $mock
+            ->shouldReceive('draftPost')->once()->andReturn([
+                ...$this->aiDraft(),
+                'draft' => [
+                    'headline' => 'Tagesauswahl und Mittagsmenü',
+                    'body' => 'Die Tagesauswahl lässt sich mit dem Mittagsmenü verbinden.',
+                    'call_to_action' => 'Fragen Sie nach einem Kostenvoranschlag.',
+                ],
+            ]));
+
+        $result = app(WeeklyPostDraftService::class)->run($location, $period['period_key']);
+
+        $this->assertSame('failed', $result['status']);
+        $this->assertDatabaseCount('business_content_items', 0);
+    }
+
     public function test_database_unique_key_prevents_two_workers_claiming_one_week(): void
     {
         $location = $this->business(['Water Heater Repair']);
