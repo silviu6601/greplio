@@ -405,8 +405,8 @@ class WeeklyPostDraftTest extends FeatureTest
                 ...$this->aiDraft(),
                 'draft' => [
                     'headline' => 'Mittagstisch und Mittagsmenü in Berlin',
-                    'body' => 'Sie können mittags mit Fleisch oder ohne bestellen, auch wenn nicht alle am Tisch Fleisch essen; planen Sie einen Besuch mit Freunden.',
-                    'call_to_action' => 'Kommen Sie vorbei.',
+                    'body' => 'Das Mittagsmenü gehört zum bestätigten Angebot und passt gut zum Mittagsmenü; planen Sie einen Besuch vor Ort mit Freunden.',
+                    'call_to_action' => 'Kommen Sie vorbei und besuchen Sie das Gasthaus.',
                 ],
             ]));
 

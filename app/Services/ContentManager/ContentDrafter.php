@@ -53,7 +53,7 @@ class ContentDrafter
                 .implode("\n", (array) $business['verified_facts']);
         }
         $parts['user'] .= "\n\nEvidence limits:\n"
-            .'Do not infer dine-in, takeaway, delivery, table service, daily-changing specials, meal combinations, meat options, professional roles, treatment frequency, prices, promotions, guarantees or unsupported contact channels unless those facts are explicitly supplied above.';
+            .'Do not infer dine-in, takeaway, delivery, table service, daily-changing specials, meal combinations, meat options, professional roles, treatment frequency, prices, promotions, guarantees or unsupported contact channels unless those facts are explicitly supplied above. Never expose an internal confirmation process or use confirmed/unconfirmed wording. Do not tell customers to visit, come in or be on site unless on-site service is explicitly supplied above.';
         $task = app(AiTaskResolver::class)->resolve($prompt->key, $prompt);
         $provider = $task->provider;
         $model = $task->model;

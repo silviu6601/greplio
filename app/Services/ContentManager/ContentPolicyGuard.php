@@ -83,6 +83,13 @@ class ContentPolicyGuard
         'besuch mit der familie',
         'kommen sie vorbei',
         'besuchen sie uns',
+        'bestätigt',
+        'unbestätigt',
+        'vor ort',
+        'besuch',
+        'besuchen',
+        'vorbei',
+        'passt gut zum mittagsmenü',
     ];
 
     /**
