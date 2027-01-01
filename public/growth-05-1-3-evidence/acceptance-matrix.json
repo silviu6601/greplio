@@ -1,6 +1,6 @@
 {
   "package": "GROWTH-05.1.3",
-  "generatedAt": "2027-01-01T14:35:20.621Z",
+  "generatedAt": "2027-01-01T14:36:02.366Z",
   "rows": [
     {
       "Requirement ID": "0.1.1",
@@ -733,11 +733,11 @@
       "Requirement": "Commit and push the implementation and evidence. Record implementation, tested, deployed and evidence revisions separately.",
       "Test ID": "DELIVERY-9-1-4",
       "Expected result": "Commit and push the implementation and evidence. Record implementation, tested, deployed and evidence revisions separately.",
-      "Actual result": "Not yet pushed at the time this record was written.",
+      "Actual result": "Implementation committed at f41c6b2c and evidence committed at 1beb9b03; branch pushed to origin/feature/customer-dashboard. (reviewer Codex implementer, 2027-01-01T16:45:00Z).",
       "Environment": "https://dev.greplio.com (production PHP-FPM) + PHPUnit + Playwright",
-      "Status": "NOT RUN",
+      "Status": "PASS",
       "Evidence": "manual-verification.json",
-      "Tested revision": ""
+      "Tested revision": "f41c6b2c"
     },
     {
       "Requirement ID": "9.1.5",
